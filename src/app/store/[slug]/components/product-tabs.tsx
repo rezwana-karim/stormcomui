@@ -6,6 +6,35 @@ import { Button } from "@/components/ui/button";
 import { Star, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+// Mock reviews data for demonstration (can be replaced with actual data from API)
+const MOCK_REVIEWS = [
+  {
+    id: "1",
+    author: "John Doe",
+    rating: 5,
+    date: "2024-03-15",
+    comment: "Excellent product! Highly recommended.",
+    verified: true,
+  },
+  {
+    id: "2",
+    author: "Jane Smith",
+    rating: 4,
+    date: "2024-03-10",
+    comment: "Good quality, fast delivery.",
+    verified: true,
+  },
+];
+
+interface Review {
+  id: string;
+  author: string;
+  rating: number;
+  date: string;
+  comment: string;
+  verified: boolean;
+}
+
 interface ProductTabsProps {
   description?: string | null;
   specifications?: Record<string, string>;
@@ -17,6 +46,8 @@ interface ProductTabsProps {
     width?: number | null;
     height?: number | null;
   };
+  reviews?: Review[];
+  averageRating?: number;
   className?: string;
 }
 
@@ -31,27 +62,16 @@ export function ProductTabs({
   barcode,
   weight,
   dimensions,
+  reviews = MOCK_REVIEWS,
+  averageRating,
   className,
 }: ProductTabsProps) {
-  // Mock reviews data (can be replaced with actual data from API)
-  const mockReviews = [
-    {
-      id: "1",
-      author: "John Doe",
-      rating: 5,
-      date: "2024-03-15",
-      comment: "Excellent product! Highly recommended.",
-      verified: true,
-    },
-    {
-      id: "2",
-      author: "Jane Smith",
-      rating: 4,
-      date: "2024-03-10",
-      comment: "Good quality, fast delivery.",
-      verified: true,
-    },
-  ];
+  // Calculate average rating from reviews if not provided
+  const calculatedRating = averageRating ?? (
+    reviews.length > 0
+      ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
+      : 0
+  );
 
   const hasSpecs = Object.keys(specifications).length > 0 || sku || barcode || weight || 
     (dimensions?.length && dimensions?.width && dimensions?.height);
@@ -77,7 +97,7 @@ export function ProductTabs({
           value="reviews"
           className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent"
         >
-          Reviews ({mockReviews.length})
+          Reviews ({reviews.length})
         </TabsTrigger>
       </TabsList>
 
@@ -149,17 +169,19 @@ export function ProductTabs({
                       key={star}
                       className={cn(
                         "h-5 w-5",
-                        star <= 4.5
+                        star <= calculatedRating
                           ? "fill-yellow-400 text-yellow-400"
                           : "text-gray-300"
                       )}
                     />
                   ))}
                 </div>
-                <span className="text-2xl font-bold">4.5</span>
+                <span className="text-2xl font-bold">
+                  {calculatedRating > 0 ? calculatedRating.toFixed(1) : "N/A"}
+                </span>
               </div>
               <p className="text-sm text-muted-foreground">
-                Based on {mockReviews.length} reviews
+                Based on {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
               </p>
             </div>
             <Button variant="outline">Write a Review</Button>
@@ -167,57 +189,63 @@ export function ProductTabs({
 
           {/* Reviews List */}
           <div className="space-y-4">
-            {mockReviews.map((review) => (
-              <Card key={review.id}>
-                <CardContent className="pt-6">
-                  <div className="space-y-3">
-                    {/* Reviewer Info */}
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
-                          <User className="h-5 w-5 text-muted-foreground" />
+            {reviews.length > 0 ? (
+              reviews.map((review) => (
+                <Card key={review.id}>
+                  <CardContent className="pt-6">
+                    <div className="space-y-3">
+                      {/* Reviewer Info */}
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
+                            <User className="h-5 w-5 text-muted-foreground" />
+                          </div>
+                          <div>
+                            <p className="font-medium flex items-center gap-2">
+                              {review.author}
+                              {review.verified && (
+                                <span className="text-xs text-green-600 bg-green-100 dark:bg-green-900/30 px-2 py-0.5 rounded">
+                                  Verified Purchase
+                                </span>
+                              )}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {new Date(review.date).toLocaleDateString("en-US", {
+                                year: "numeric",
+                                month: "long",
+                                day: "numeric",
+                              })}
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="font-medium flex items-center gap-2">
-                            {review.author}
-                            {review.verified && (
-                              <span className="text-xs text-green-600 bg-green-100 dark:bg-green-900/30 px-2 py-0.5 rounded">
-                                Verified Purchase
-                              </span>
-                            )}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {new Date(review.date).toLocaleDateString("en-US", {
-                              year: "numeric",
-                              month: "long",
-                              day: "numeric",
-                            })}
-                          </p>
+                        <div className="flex items-center">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                              key={star}
+                              className={cn(
+                                "h-4 w-4",
+                                star <= review.rating
+                                  ? "fill-yellow-400 text-yellow-400"
+                                  : "text-gray-300"
+                              )}
+                            />
+                          ))}
                         </div>
                       </div>
-                      <div className="flex items-center">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <Star
-                            key={star}
-                            className={cn(
-                              "h-4 w-4",
-                              star <= review.rating
-                                ? "fill-yellow-400 text-yellow-400"
-                                : "text-gray-300"
-                            )}
-                          />
-                        ))}
-                      </div>
-                    </div>
 
-                    {/* Review Comment */}
-                    <p className="text-sm text-muted-foreground">
-                      {review.comment}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                      {/* Review Comment */}
+                      <p className="text-sm text-muted-foreground">
+                        {review.comment}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            ) : (
+              <div className="text-center py-12 text-muted-foreground">
+                <p>No reviews yet. Be the first to review this product!</p>
+              </div>
+            )}
           </div>
 
           {/* Load More */}
