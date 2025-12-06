@@ -9,8 +9,8 @@ import { StockBadge } from "../../components/stock-badge";
 import { VariantSelector } from "../../components/variant-selector";
 import { AddToCartButton } from "../../components/add-to-cart-button";
 import { ProductGrid } from "../../components/product-grid";
+import { ProductTabs } from "../../components/product-tabs";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Package, TruckIcon, RefreshCw, ShieldCheck } from "lucide-react";
 
 interface StoreProductPageProps {
@@ -297,65 +297,17 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
 
         {/* Product Details Tabs */}
         <div className="mb-16">
-          <Tabs defaultValue="description" className="w-full">
-            <TabsList className="w-full justify-start border-b rounded-none h-auto p-0 bg-transparent">
-              <TabsTrigger
-                value="description"
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent"
-              >
-                Description
-              </TabsTrigger>
-              <TabsTrigger
-                value="specs"
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent"
-              >
-                Specifications
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="description" className="mt-6">
-              <div className="prose prose-sm max-w-none dark:prose-invert">
-                {product.description ? (
-                  <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                    {product.description}
-                  </p>
-                ) : (
-                  <p className="text-muted-foreground">
-                    No description available for this product.
-                  </p>
-                )}
-              </div>
-            </TabsContent>
-
-            <TabsContent value="specs" className="mt-6">
-              <div className="grid gap-3">
-                <div className="grid grid-cols-3 gap-4 py-3 border-b">
-                  <span className="font-medium">SKU</span>
-                  <span className="col-span-2 text-muted-foreground">{product.sku}</span>
-                </div>
-                {product.barcode && (
-                  <div className="grid grid-cols-3 gap-4 py-3 border-b">
-                    <span className="font-medium">Barcode</span>
-                    <span className="col-span-2 text-muted-foreground">{product.barcode}</span>
-                  </div>
-                )}
-                {product.weight && (
-                  <div className="grid grid-cols-3 gap-4 py-3 border-b">
-                    <span className="font-medium">Weight</span>
-                    <span className="col-span-2 text-muted-foreground">{product.weight} kg</span>
-                  </div>
-                )}
-                {(product.length && product.width && product.height) && (
-                  <div className="grid grid-cols-3 gap-4 py-3 border-b">
-                    <span className="font-medium">Dimensions</span>
-                    <span className="col-span-2 text-muted-foreground">
-                      {product.length} × {product.width} × {product.height} cm
-                    </span>
-                  </div>
-                )}
-              </div>
-            </TabsContent>
-          </Tabs>
+          <ProductTabs
+            description={product.description}
+            sku={product.sku}
+            barcode={product.barcode}
+            weight={product.weight}
+            dimensions={{
+              length: product.length,
+              width: product.width,
+              height: product.height,
+            }}
+          />
         </div>
 
         {/* Related Products */}
