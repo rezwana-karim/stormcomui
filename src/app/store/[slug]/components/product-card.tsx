@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 import { PriceDisplay } from "./price-display";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface ProductCardProps {
   product: {
@@ -127,3 +128,34 @@ export function ProductCard({ product, storeSlug, className }: ProductCardProps)
     </Link>
   );
 }
+
+/**
+ * Product card skeleton loader
+ * Used for loading states in product grids
+ */
+export function ProductCardSkeleton({ className }: { className?: string }) {
+  return (
+    <Card className={cn("overflow-hidden", className)}>
+      <CardContent className="p-0">
+        {/* Image Skeleton */}
+        <Skeleton className="aspect-square w-full" />
+
+        {/* Product Info Skeleton */}
+        <div className="p-4 space-y-3">
+          {/* Category */}
+          <Skeleton className="h-3 w-20" />
+
+          {/* Product Name */}
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-3/4" />
+          </div>
+
+          {/* Price */}
+          <Skeleton className="h-6 w-24" />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
