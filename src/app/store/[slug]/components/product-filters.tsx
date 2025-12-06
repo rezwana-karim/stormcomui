@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,6 +50,38 @@ export function ProductFilters({
   const selectedBrand = searchParams.get("brand");
   const currentQuery = searchParams.get("q");
 
+  // Debounced search - waits 300ms after user stops typing
+  // Use useRef to avoid React Compiler memoization issues
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  
+  const debouncedSearch = useCallback((value: string) => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+    
+    searchTimeoutRef.current = setTimeout(() => {
+      const params = new URLSearchParams(searchParams);
+      if (value) {
+        params.set("q", value);
+      } else {
+        params.delete("q");
+      }
+      params.delete("page"); // Reset to page 1
+      
+      const query = params.toString();
+      router.push(`/store/${storeSlug}/products${query ? `?${query}` : ""}`);
+    }, 300);
+  }, [searchParams, storeSlug, router]);
+  
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
+  }, []);
+
   // Build filter URL
   const buildUrl = (updates: Record<string, string | null>) => {
     const params = new URLSearchParams(searchParams);
@@ -71,7 +103,17 @@ export function ProductFilters({
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    // Immediate search on form submit
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+      searchTimeoutRef.current = null;
+    }
     router.push(buildUrl({ q: searchQuery || null }));
+  };
+  
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    debouncedSearch(value);
   };
 
   const clearFilters = () => {
@@ -153,12 +195,13 @@ export function ProductFilters({
           <Input
             id="search"
             type="text"
-            placeholder="Search..."
+            placeholder="Search... (auto-searches as you type)"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => handleSearchChange(e.target.value)}
             className="flex-1"
+            aria-label="Search products"
           />
-          <Button type="submit" size="icon">
+          <Button type="submit" size="icon" aria-label="Search products">
             <Search className="h-4 w-4" />
             <span className="sr-only">Search</span>
           </Button>
