@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ShoppingCart, Search, Menu, X } from "lucide-react";
@@ -43,9 +44,7 @@ interface StoreHeaderProps {
 export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [cartBadgeKey, setCartBadgeKey] = useState(0);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
-  const prevCartCountRef = useRef(0);
   
   // Use proper Zustand selectors for reactive updates
   // Subscribe to items array directly to trigger re-renders on cart changes
@@ -57,16 +56,6 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
   useEffect(() => {
     setStoreSlug(store.slug);
   }, [store.slug, setStoreSlug]);
-  
-  // Animate cart badge only on actual count change
-  useEffect(() => {
-    if (cartCount !== prevCartCountRef.current && cartCount > 0) {
-      setCartBadgeKey(prev => prev + 1);
-      prevCartCountRef.current = cartCount;
-    } else if (cartCount === 0) {
-      prevCartCountRef.current = 0;
-    }
-  }, [cartCount]);
   
   // Close mobile menu on ESC key and handle outside click
   useEffect(() => {
@@ -213,7 +202,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
                 <ShoppingCart className="h-5 w-5" />
                 {cartCount > 0 && (
                   <span 
-                    key={cartBadgeKey}
+                    key={`cart-${cartCount}`}
                     className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center font-medium animate-in zoom-in-50 duration-300"
                   >
                     {cartCount > 9 ? "9+" : cartCount}

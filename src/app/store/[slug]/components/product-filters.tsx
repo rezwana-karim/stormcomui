@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -51,14 +51,15 @@ export function ProductFilters({
   const currentQuery = searchParams.get("q");
 
   // Debounced search - waits 300ms after user stops typing
-  const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout | null>(null);
+  // Use useRef to avoid React Compiler memoization issues
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   const debouncedSearch = useCallback((value: string) => {
-    if (searchTimeout) {
-      clearTimeout(searchTimeout);
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
     }
     
-    const timeout = setTimeout(() => {
+    searchTimeoutRef.current = setTimeout(() => {
       const params = new URLSearchParams(searchParams);
       if (value) {
         params.set("q", value);
@@ -70,18 +71,16 @@ export function ProductFilters({
       const query = params.toString();
       router.push(`/store/${storeSlug}/products${query ? `?${query}` : ""}`);
     }, 300);
-    
-    setSearchTimeout(timeout);
   }, [searchParams, storeSlug, router]);
   
   // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
-      if (searchTimeout) {
-        clearTimeout(searchTimeout);
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
       }
     };
-  }, [searchTimeout]);
+  }, []);
 
   // Build filter URL
   const buildUrl = (updates: Record<string, string | null>) => {
@@ -105,9 +104,9 @@ export function ProductFilters({
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     // Immediate search on form submit
-    if (searchTimeout) {
-      clearTimeout(searchTimeout);
-      setSearchTimeout(null);
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+      searchTimeoutRef.current = null;
     }
     router.push(buildUrl({ q: searchQuery || null }));
   };
