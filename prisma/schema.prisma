@@ -753,7 +753,7 @@ model Order {
   status      OrderStatus @default(PENDING)
   
   // Idempotency support for duplicate prevention
-  idempotencyKey String? @unique
+  idempotencyKey String?
   
   subtotal        Float
   taxAmount       Float @default(0)
@@ -798,10 +798,10 @@ model Order {
   deletedAt DateTime?
   
   @@unique([storeId, orderNumber])
+  @@unique([storeId, idempotencyKey])
   @@index([storeId, customerId])
   @@index([storeId, status])
   @@index([storeId, createdAt])
-  @@index([storeId, idempotencyKey]) // Fast lookup for duplicate detection
   // Note: Removed @@index([orderNumber]) to prevent cross-tenant queries
   // Note: Removed @@index([paymentStatus]) to prevent cross-tenant queries
   @@index([storeId, customerId, createdAt]) // Customer order history (tenant-isolated)
