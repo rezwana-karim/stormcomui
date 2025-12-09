@@ -163,7 +163,7 @@ Total Route Files: 75
 
 ### 2.1 Current Schema Summary
 
-**Location**: `prisma/schema.sqlite.prisma` (SQLite for dev) / `prisma/schema.postgres.prisma` (PostgreSQL for prod)
+**Location**: `prisma/schema.prisma` (PostgreSQL for dev and prod)
 
 | Model | Status | Multi-tenant | Relations |
 |-------|--------|--------------|-----------|
@@ -618,8 +618,7 @@ docs/                 40+ documentation files
 - `docs/IMPLEMENTATION_STATUS_AND_ROADMAP.md` - Detailed roadmap
 - `docs/research/codebase_feature_gap_analysis.md` - Gap analysis
 - `docs/complete-implementations/API_IMPLEMENTATION_STATUS.md` - API tracking
-- `prisma/schema.sqlite.prisma` - Database schema (dev)
-- `prisma/schema.postgres.prisma` - Database schema (prod)
+- `prisma/schema.prisma` - Database schema (dev and prod)
 
 ---
 

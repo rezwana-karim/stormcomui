@@ -41,13 +41,13 @@ if (!databaseUrl) {
 let schemaPath;
 if (databaseUrl.startsWith('postgresql://') || databaseUrl.startsWith('postgres://')) {
   console.log('🐘 Using PostgreSQL schema');
-  schemaPath = 'prisma/schema.postgres.prisma';
+  schemaPath = 'prisma/schema.prisma';
 } else if (databaseUrl.startsWith('file:')) {
   console.log('🗄️  Using SQLite schema');
   schemaPath = 'prisma/schema.prisma';
 } else {
   console.log('⚠️  Unknown database, defaulting to PostgreSQL');
-  schemaPath = 'prisma/schema.postgres.prisma';
+  schemaPath = 'prisma/schema.prisma';
 }
 
 // Generate Prisma Client
