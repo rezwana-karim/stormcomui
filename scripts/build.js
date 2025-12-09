@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Build script for Next.js with unified Prisma schema
+// Build script for Next.js with PostgreSQL and Prisma v7
 // This script ensures Prisma Client is generated before building
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -34,22 +34,20 @@ const databaseUrl = process.env.DATABASE_URL;
 
 if (!databaseUrl) {
   console.error('❌ Error: DATABASE_URL is not set');
-  console.log('💡 Tip: Create a .env.local file with DATABASE_URL="file:./dev.db"');
+  console.log('💡 Tip: Set DATABASE_URL to your PostgreSQL connection string');
+  console.log('   Example: DATABASE_URL="postgresql://user:password@host:5432/dbname"');
   process.exit(1);
 }
 
-// Detect and log database type
-if (databaseUrl.startsWith('postgresql://') || databaseUrl.startsWith('postgres://')) {
-  console.log('🐘 Detected PostgreSQL database');
-} else if (databaseUrl.startsWith('file:')) {
-  console.log('🗄️  Detected SQLite database');
-} else {
-  console.log('⚠️  Unknown database type, proceeding with build');
+// Verify PostgreSQL connection
+if (!databaseUrl.startsWith('postgresql://') && !databaseUrl.startsWith('postgres://')) {
+  console.error('❌ Error: This project requires PostgreSQL');
+  console.error('   DATABASE_URL must start with postgresql:// or postgres://');
+  console.error(`   Current value: ${databaseUrl.substring(0, 30)}...`);
+  process.exit(1);
 }
 
-// Use unified schema
-const schemaPath = 'prisma/schema.prisma';
-console.log(`📋 Using unified schema: ${schemaPath}`);
+console.log('🐘 Using PostgreSQL database (Prisma v7)');
 
 try {
   // Generate Prisma Client
