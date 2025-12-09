@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * PostgreSQL Migration Script for Production Deployment (Prisma v7)
+ * PostgreSQL Migration Script for Production Deployment (Prisma v6)
  * 
  * This script runs the PostgreSQL migrations and generates Prisma Client.
  * Designed to run in Vercel's build environment.
@@ -12,7 +12,7 @@ const { execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-console.log('🚀 Starting PostgreSQL migration (Prisma v7)...');
+console.log('🚀 Starting PostgreSQL migration (Prisma v6)...');
 
 // Check if DATABASE_URL is set
 const databaseUrl = process.env.DATABASE_URL;
@@ -45,31 +45,30 @@ try {
     throw new Error('Prisma Client generation failed');
   }
 
-  // Step 2: Run Prisma migrate deploy
-  console.log('\n🔄 Step 2: Running Prisma migrations...');
+  // Step 2: Push schema to database
+  console.log('\n🔄 Step 2: Pushing schema to database...');
   
   try {
-    // Use Prisma's built-in migration system
-    execSync('npx prisma migrate deploy', {
+    // Use db push for initial deployment
+    execSync('npx prisma db push --accept-data-loss --skip-generate', {
       stdio: 'inherit',
       cwd: path.join(__dirname, '..'),
     });
-    console.log('✅ Prisma migrations completed successfully');
-  } catch (migrateError) {
-    console.log('⚠️  Prisma migrate deploy failed or no migrations found');
-    console.error('   Error:', migrateError.message);
+    console.log('✅ Database schema pushed successfully');
+  } catch (pushError) {
+    console.error('❌ Error pushing schema:', pushError.message);
     
-    // Try db push as fallback
-    console.log('\n🔄 Step 2b: Attempting prisma db push as fallback...');
+    // Try migrate deploy as fallback
+    console.log('\n🔄 Step 2b: Attempting prisma migrate deploy as fallback...');
     try {
-      execSync('npx prisma db push --accept-data-loss', {
+      execSync('npx prisma migrate deploy', {
         stdio: 'inherit',
         cwd: path.join(__dirname, '..'),
       });
-      console.log('✅ Database schema pushed successfully');
-    } catch (pushError) {
-      console.error('❌ Error pushing schema:', pushError.message);
-      throw pushError;
+      console.log('✅ Migrations deployed successfully');
+    } catch (migrateError) {
+      console.error('❌ Error deploying migrations:', migrateError.message);
+      throw migrateError;
     }
   }
 

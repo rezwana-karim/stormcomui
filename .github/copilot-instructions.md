@@ -3,10 +3,10 @@
 ## Repository Overview
 **StormCom** - Next.js 16 multi-tenant SaaS e-commerce platform with authentication, user management, and organization features.
 
-**Tech Stack**: Next.js 16.0.3 (Turbopack), React 19.2, TypeScript 5, Prisma 7.1.0, NextAuth 4.24, shadcn-ui  
+**Tech Stack**: Next.js 16.0.3 (Turbopack), React 19.2, TypeScript 5, Prisma 6.19.0 (PostgreSQL adapter), NextAuth 4.24, shadcn-ui  
 **Size**: ~1,900 lines of TypeScript, 580 npm packages  
 **Runtime**: Node.js v20+ required  
-**Database**: PostgreSQL (all environments, Prisma v7)
+**Database**: PostgreSQL (all environments, Prisma v6 with adapter)
 
 ## Critical Build & Validation Workflow
 
@@ -100,13 +100,13 @@ components.json                 # shadcn-ui config
 - **Client Session**: Use `useSession()` hook in Client Components
 
 ### Database Layer (Multi-Tenant)
-- **Schema**: `prisma/schema.prisma` (PostgreSQL with Prisma v7)
+- **Schema**: `prisma/schema.prisma` (PostgreSQL with Prisma v6)
 - **Adapter**: Uses `@prisma/adapter-pg` with connection pooling (see `src/lib/prisma.ts`)
 - **Models**: `User` (NextAuth), `Account`, `Session`, `VerificationToken`, `Organization`, `Membership` (with `Role` enum)
 - **Multi-Tenancy**: ALWAYS filter queries by BOTH `userId` AND `organizationId` (or `slug`) to prevent data leakage
 - **Prisma Client**: Singleton in `src/lib/prisma.ts` with PrismaPg adapter - NEVER instantiate `new PrismaClient()` elsewhere
 - **Key Relations**: `User` ↔ `Membership` ↔ `Organization` (unique `[userId, organizationId]`)
-- **Migration**: See [PRISMA_V7_MIGRATION.md](../PRISMA_V7_MIGRATION.md) for v7 upgrade details
+- **Migration**: See [PRISMA_V7_MIGRATION.md](../PRISMA_V7_MIGRATION.md) for PostgreSQL migration details
 
 ### UI/Component Patterns
 - **shadcn-ui**: Primitives in `src/components/ui` (Button, Card, Dialog, etc.)
@@ -179,12 +179,14 @@ npm run prisma:migrate # Run migrations (dev mode)
 3. **Singleton Prisma**: NEVER create `new PrismaClient()` outside `src/lib/prisma.ts`
 
 ### PostgreSQL Migration (Completed)
-✅ **Migration to Prisma v7 with PostgreSQL completed!**
+✅ **Migration to PostgreSQL with Prisma v6 completed!**
 
-- Upgraded from Prisma v6.19.0 to v7.1.0
 - Migrated from SQLite to PostgreSQL exclusively
-- Implemented PostgreSQL adapter pattern with connection pooling
+- Using Prisma v6.19.0 (latest v6) with PostgreSQL adapter for connection pooling
+- Implemented adapter pattern for production-grade connection management
 - See [PRISMA_V7_MIGRATION.md](../PRISMA_V7_MIGRATION.md) for complete details
+
+**Note**: Prisma v6 chosen over v7 for production stability. Prisma v7 is too new and has compatibility issues with standard CLI workflows.
 
 ## Planned Features (Not Implemented)
 - **Password Auth**: Add `passwordHash` to User model, implement CredentialsProvider (dev only)

@@ -1,14 +1,14 @@
-// Prisma schema for PostgreSQL (Prisma v7)
+// Prisma schema for PostgreSQL (Prisma v6 with PostgreSQL adapter)
 // 
 // This schema is configured for PostgreSQL database.
+// Uses Prisma v6 with @prisma/adapter-pg for connection pooling.
 // 
 // Database Configuration:
 //   DATABASE_URL="postgresql://user:password@host:5432/dbname"
-//   Use: npm run prisma:migrate:dev (development)
-//   Use: npm run prisma:migrate:deploy (production)
 //
-// Note: This project now exclusively uses PostgreSQL for both development and production.
-// SQLite support has been removed.
+// Note: Prisma v6 is used instead of v7 for production stability.
+// The adapter pattern provides connection pooling while maintaining
+// compatibility with standard Prisma CLI commands (migrate, db push).
 
 generator client {
   provider = "prisma-client-js"
@@ -16,6 +16,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 // NextAuth core models (Prisma Adapter)

@@ -14,7 +14,7 @@ A production-ready Next.js 16 SaaS boilerplate with authentication, multi-tenanc
 
 ### Authentication & Security
 - ✅ **NextAuth.js v4** with email magic links
-- ✅ **Prisma v7** ORM with PostgreSQL
+- ✅ **Prisma v6** ORM with PostgreSQL (adapter pattern for connection pooling)
 - ✅ **Session Management** with JWT strategy
 - ✅ **Security Headers** via proxy.ts
 - ✅ **Rate Limiting** for API protection
@@ -42,7 +42,7 @@ A production-ready Next.js 16 SaaS boilerplate with authentication, multi-tenanc
 | Styling | Tailwind CSS v4 |
 | Components | shadcn/ui |
 | Authentication | NextAuth.js 4.24 |
-| Database | Prisma 7.1 (PostgreSQL) |
+| Database | Prisma 6.19 (PostgreSQL + Adapter) |
 | Email | Resend |
 
 ## 🚦 Getting Started

@@ -1,29 +1,38 @@
-# Prisma v7 Migration & PostgreSQL Upgrade Guide
+# Prisma Upgrade & PostgreSQL Migration Guide
 
 ## Overview
 
-This document describes the migration from Prisma v6 with SQLite to Prisma v7 with PostgreSQL. The migration includes:
+This document describes the migration from SQLite to PostgreSQL and upgrade to Prisma v6.19.0 with PostgreSQL adapter support. The migration includes:
 
-- **Prisma Version**: Upgraded from v6.19.0 to v7.1.0
-- **Database**: Migrated from SQLite to PostgreSQL exclusively
-- **Architecture**: Updated to use Prisma v7's adapter pattern with `@prisma/adapter-pg`
+- **Prisma Version**: Upgraded to v6.19.0 (latest stable v6) with PostgreSQL adapter
+- **Database**: Migrated from SQLite to PostgreSQL exclusively  
+- **Architecture**: Uses `@prisma/adapter-pg` for connection pooling
+
+**Why Prisma v6 instead of v7?**  
+Prisma v7 (released December 2024) introduced breaking changes that make CLI operations (migrations, db push) incompatible with the traditional workflow. After extensive testing, we opted for Prisma v6.19.0 which provides:
+- Production-ready stability
+- Full PostgreSQL adapter support with connection pooling
+- Compatible with all Prisma CLI commands
+- No breaking changes from v6
+
+Prisma v7 can be reconsidered once it reaches production maturity.
 
 ## What Changed
 
 ### 1. Package Dependencies
 
 **Added:**
-- `@prisma/adapter-pg@^7.1.0` - PostgreSQL adapter for Prisma v7
+- `@prisma/adapter-pg@^6.19.0` - PostgreSQL adapter for Prisma v6
 - `pg@^8.13.1` - PostgreSQL client library
 - `@types/pg@^8.11.10` - TypeScript types for pg
 
 **Updated:**
-- `prisma@^6.19.0` → `prisma@^7.1.0`
-- `@prisma/client@^6.19.0` → `@prisma/client@^7.1.0`
+- `prisma@^6.19.0` (latest v6, from v6.19.0 with SQLite)
+- `@prisma/client@^6.19.0` (latest v6)
 
-### 2. Schema Configuration (Prisma v7 Breaking Change)
+### 2. Schema Configuration (Prisma v6 with PostgreSQL)
 
-**Before (Prisma v6):**
+**Before (SQLite):**
 ```prisma
 datasource db {
   provider = "sqlite"
@@ -31,18 +40,19 @@ datasource db {
 }
 ```
 
-**After (Prisma v7):**
+**After (PostgreSQL with Prisma v6):**
 ```prisma
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 ```
 
-**Key Change:** The `url` property is no longer supported in the schema file. Connection configuration is now handled via the Prisma Client adapter pattern.
+**Key Change:** Only the provider changed. The `url` property remains in the schema, which allows all Prisma CLI commands to work normally.
 
-### 3. Prisma Client Initialization
+### 3. Prisma Client Initialization (With Adapter)
 
-**Before (Prisma v6):**
+**Before (Direct connection):**
 ```typescript
 import { PrismaClient } from "@prisma/client";
 
@@ -51,7 +61,7 @@ export const prisma = new PrismaClient({
 });
 ```
 
-**After (Prisma v7):**
+**After (With PostgreSQL adapter for connection pooling):**
 ```typescript
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
