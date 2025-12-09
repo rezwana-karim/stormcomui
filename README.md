@@ -63,7 +63,7 @@ RESEND_API_KEY="re_your_key"
 EMAIL_FROM="noreply@yourdomain.com"
 ```
 
-> **Note**: This project now uses PostgreSQL exclusively with Prisma v7. See [PRISMA_V7_MIGRATION.md](./PRISMA_V7_MIGRATION.md) for migration details.
+> **Note**: This project now uses PostgreSQL exclusively with Prisma v6 (with adapter). See [PRISMA_V7_MIGRATION.md](./PRISMA_V7_MIGRATION.md) for migration details.
 
 3. Generate Prisma Client and run migrations:
 ```bash
