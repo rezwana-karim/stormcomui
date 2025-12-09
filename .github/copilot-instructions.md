@@ -3,10 +3,10 @@
 ## Repository Overview
 **StormCom** - Next.js 16 multi-tenant SaaS e-commerce platform with authentication, user management, and organization features.
 
-**Tech Stack**: Next.js 16.0.3 (Turbopack), React 19.2, TypeScript 5, Prisma 6.19.0, NextAuth 4.24, shadcn-ui  
+**Tech Stack**: Next.js 16.0.3 (Turbopack), React 19.2, TypeScript 5, Prisma 7.1.0, NextAuth 4.24, shadcn-ui  
 **Size**: ~1,900 lines of TypeScript, 580 npm packages  
 **Runtime**: Node.js v20+ required  
-**Database**: SQLite (dev), PostgreSQL (production planned)
+**Database**: PostgreSQL (all environments, Prisma v7)
 
 ## Critical Build & Validation Workflow
 
@@ -14,16 +14,18 @@
 1. **Install Dependencies**: `npm install` (takes ~20-30s)
 2. **Environment Setup**: Create `.env.local` with ALL required variables:
    ```bash
-   DATABASE_URL="file:./dev.db"
+   DATABASE_URL="postgresql://user:password@localhost:5432/stormcom"
    NEXTAUTH_SECRET="development-secret-at-least-32-chars"
    NEXTAUTH_URL="http://localhost:3000"
    EMAIL_FROM="noreply@example.com"
    RESEND_API_KEY="re_dummy_key_for_build"  # REQUIRED even with dummy value
    ```
    **CRITICAL**: Build WILL FAIL without `RESEND_API_KEY` (even dummy value like `re_dummy_key_for_build`) because `new Resend()` is instantiated at module level in `src/lib/auth.ts`. Dev mode logs magic links to console when API key is missing.
+   
+   **NOTE**: This project uses PostgreSQL exclusively with Prisma v7. See [PRISMA_V7_MIGRATION.md](../PRISMA_V7_MIGRATION.md) for details.
 
 3. **Generate Prisma Client**: `npm run prisma:generate` (takes ~5s)
-4. **Run Migrations** (first time only): `npm run prisma:migrate:dev` (requires env vars sourced: `export $(cat .env.local | xargs) && npm run prisma:migrate:dev`)
+4. **Run Migrations** (first time only): `npm run prisma:migrate` (requires DATABASE_URL to be set)
 5. **Type Check**: `npm run type-check` (takes ~10s)
 6. **Lint**: `npm run lint` (takes ~10s, warnings acceptable, zero errors)
 7. **Build**: `npm run build` (takes ~20s with Turbopack)
@@ -73,10 +75,9 @@
     utils.ts                    # Helper functions (cn, etc.)
   /hooks                        # Custom React hooks
 /prisma
-  schema.prisma                 # SQLite schema (ACTIVE for dev)
-  schema.postgres.prisma,.md    # PostgreSQL schema (RENAME before use)
-  /migrations                   # Database migrations
-  dev.db                        # SQLite database file
+  schema.prisma                 # PostgreSQL schema (Prisma v7)
+  schema.postgres.prisma.example # Reference copy of main schema
+  /migrations                   # Database migrations (PostgreSQL)
 /public                         # Static assets (SVG icons)
 /.github
   copilot-instructions.md       # This file
@@ -99,12 +100,13 @@ components.json                 # shadcn-ui config
 - **Client Session**: Use `useSession()` hook in Client Components
 
 ### Database Layer (Multi-Tenant)
-- **Dev Schema**: `prisma/schema.prisma` (ACTIVE)
-- **Prod Schema**: `prisma/schema.postgres.prisma,.md` (TYPO: rename to `.prisma` before deploy)
+- **Schema**: `prisma/schema.prisma` (PostgreSQL with Prisma v7)
+- **Adapter**: Uses `@prisma/adapter-pg` with connection pooling (see `src/lib/prisma.ts`)
 - **Models**: `User` (NextAuth), `Account`, `Session`, `VerificationToken`, `Organization`, `Membership` (with `Role` enum)
 - **Multi-Tenancy**: ALWAYS filter queries by BOTH `userId` AND `organizationId` (or `slug`) to prevent data leakage
-- **Prisma Client**: Singleton in `src/lib/prisma.ts` - NEVER instantiate `new PrismaClient()` elsewhere
+- **Prisma Client**: Singleton in `src/lib/prisma.ts` with PrismaPg adapter - NEVER instantiate `new PrismaClient()` elsewhere
 - **Key Relations**: `User` ↔ `Membership` ↔ `Organization` (unique `[userId, organizationId]`)
+- **Migration**: See [PRISMA_V7_MIGRATION.md](../PRISMA_V7_MIGRATION.md) for v7 upgrade details
 
 ### UI/Component Patterns
 - **shadcn-ui**: Primitives in `src/components/ui` (Button, Card, Dialog, etc.)
@@ -124,26 +126,19 @@ npm run start           # Start production server
 npm run lint            # Run ESLint (ESLint 9 flat config)
 npm run type-check      # TypeScript validation (no emit)
 npm run prisma:generate # Generate Prisma Client
-npm run prisma:migrate:dev # Run migrations + generate
+npm run prisma:migrate # Run migrations (dev mode)
 ```
 
 ### Database Migrations
-**IMPORTANT**: Prisma CLI does NOT auto-load `.env.local`. Workarounds:
-```bash
-# Option 1: Source env vars before command
-export $(cat .env.local | xargs) && npm run prisma:migrate:dev
-
-# Option 2: Use dotenv-cli (if installed)
-dotenv -e .env.local -- npm run prisma:migrate:dev
-
-# Option 3: Use npx with dotenv
-npx dotenv -e .env.local -- prisma migrate dev --schema=prisma/schema.prisma
-```
+**PostgreSQL with Prisma v7**: The connection URL is configured via the adapter pattern in `src/lib/prisma.ts`.
 
 **Migration Workflow**:
 1. Modify `prisma/schema.prisma`
-2. Run `npm run prisma:migrate:dev` (creates migration + generates client)
-3. Commit both schema and migration files
+2. Ensure `DATABASE_URL` is set in `.env.local` or environment
+3. Run `npm run prisma:migrate` (creates migration + generates client)
+4. Commit both schema and migration files
+
+**Note**: For production migrations, use `npx prisma migrate deploy` in your CI/CD pipeline.
 
 ### Adding Protected Routes
 1. Create route folder in `src/app/your-route`
@@ -183,11 +178,13 @@ npx dotenv -e .env.local -- prisma migrate dev --schema=prisma/schema.prisma
 2. **Session user ID**: ALWAYS preserve `session.user.id` in auth callback (line 48-49 in `auth.ts`)
 3. **Singleton Prisma**: NEVER create `new PrismaClient()` outside `src/lib/prisma.ts`
 
-### PostgreSQL Migration (Not Yet Done)
-1. Rename `prisma/schema.postgres.prisma,.md` → `schema.postgres.prisma`
-2. Update `DATABASE_URL` to PostgreSQL connection string
-3. Run `npx prisma migrate deploy` (production)
-4. Update `package.json` scripts to use postgres schema
+### PostgreSQL Migration (Completed)
+✅ **Migration to Prisma v7 with PostgreSQL completed!**
+
+- Upgraded from Prisma v6.19.0 to v7.1.0
+- Migrated from SQLite to PostgreSQL exclusively
+- Implemented PostgreSQL adapter pattern with connection pooling
+- See [PRISMA_V7_MIGRATION.md](../PRISMA_V7_MIGRATION.md) for complete details
 
 ## Planned Features (Not Implemented)
 - **Password Auth**: Add `passwordHash` to User model, implement CredentialsProvider (dev only)

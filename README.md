@@ -14,7 +14,7 @@ A production-ready Next.js 16 SaaS boilerplate with authentication, multi-tenanc
 
 ### Authentication & Security
 - ✅ **NextAuth.js v4** with email magic links
-- ✅ **Prisma** ORM with SQLite (dev) / PostgreSQL (prod)
+- ✅ **Prisma v7** ORM with PostgreSQL
 - ✅ **Session Management** with JWT strategy
 - ✅ **Security Headers** via proxy.ts
 - ✅ **Rate Limiting** for API protection
@@ -42,7 +42,7 @@ A production-ready Next.js 16 SaaS boilerplate with authentication, multi-tenanc
 | Styling | Tailwind CSS v4 |
 | Components | shadcn/ui |
 | Authentication | NextAuth.js 4.24 |
-| Database | Prisma 6.19 |
+| Database | Prisma 7.1 (PostgreSQL) |
 | Email | Resend |
 
 ## 🚦 Getting Started
@@ -56,17 +56,19 @@ npm install
 
 2. Set up environment variables in `.env.local`:
 ```env
-DATABASE_URL=\"file:./dev.db\"
-NEXTAUTH_URL=\"http://localhost:3000\"
-NEXTAUTH_SECRET=\"your-secret-min-32-chars\"
-RESEND_API_KEY=\"re_your_key\"
-EMAIL_FROM=\"noreply@yourdomain.com\"
+DATABASE_URL="postgresql://user:password@localhost:5432/stormcom"
+NEXTAUTH_URL="http://localhost:3000"
+NEXTAUTH_SECRET="your-secret-min-32-chars"
+RESEND_API_KEY="re_your_key"
+EMAIL_FROM="noreply@yourdomain.com"
 ```
+
+> **Note**: This project now uses PostgreSQL exclusively with Prisma v7. See [PRISMA_V7_MIGRATION.md](./PRISMA_V7_MIGRATION.md) for migration details.
 
 3. Generate Prisma Client and run migrations:
 ```bash
 npm run prisma:generate
-export $(cat .env.local | xargs) && npm run prisma:migrate:dev
+npm run prisma:migrate
 ```
 
 4. Start development:
