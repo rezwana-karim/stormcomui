@@ -1,5 +1,5 @@
--- CreateTable
-CREATE TABLE "DiscountCode" (
+-- CreateTable (idempotent - safe to run if table exists)
+CREATE TABLE IF NOT EXISTS "DiscountCode" (
     "id" TEXT NOT NULL,
     "storeId" TEXT NOT NULL,
     "code" TEXT NOT NULL,
@@ -25,8 +25,8 @@ CREATE TABLE "DiscountCode" (
     CONSTRAINT "DiscountCode_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
-CREATE TABLE "Webhook" (
+-- CreateTable (idempotent - safe to run if table exists)
+CREATE TABLE IF NOT EXISTS "Webhook" (
     "id" TEXT NOT NULL,
     "storeId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -47,8 +47,8 @@ CREATE TABLE "Webhook" (
     CONSTRAINT "Webhook_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
-CREATE TABLE "WebhookDelivery" (
+-- CreateTable (idempotent - safe to run if table exists)
+CREATE TABLE IF NOT EXISTS "WebhookDelivery" (
     "id" TEXT NOT NULL,
     "webhookId" TEXT NOT NULL,
     "event" TEXT NOT NULL,
@@ -63,26 +63,62 @@ CREATE TABLE "WebhookDelivery" (
     CONSTRAINT "WebhookDelivery_pkey" PRIMARY KEY ("id")
 );
 
--- CreateIndex
-CREATE INDEX "DiscountCode_storeId_isActive_idx" ON "DiscountCode"("storeId", "isActive");
+-- CreateIndex (idempotent - only creates if not exists)
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'DiscountCode_storeId_isActive_idx') THEN
+        CREATE INDEX "DiscountCode_storeId_isActive_idx" ON "DiscountCode"("storeId", "isActive");
+    END IF;
+END $$;
 
--- CreateIndex
-CREATE INDEX "DiscountCode_storeId_expiresAt_idx" ON "DiscountCode"("storeId", "expiresAt");
+-- CreateIndex (idempotent - only creates if not exists)
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'DiscountCode_storeId_expiresAt_idx') THEN
+        CREATE INDEX "DiscountCode_storeId_expiresAt_idx" ON "DiscountCode"("storeId", "expiresAt");
+    END IF;
+END $$;
 
--- CreateIndex
-CREATE UNIQUE INDEX "DiscountCode_storeId_code_key" ON "DiscountCode"("storeId", "code");
+-- CreateIndex (idempotent - only creates if not exists)
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'DiscountCode_storeId_code_key') THEN
+        CREATE UNIQUE INDEX "DiscountCode_storeId_code_key" ON "DiscountCode"("storeId", "code");
+    END IF;
+END $$;
 
--- CreateIndex
-CREATE INDEX "Webhook_storeId_isActive_idx" ON "Webhook"("storeId", "isActive");
+-- CreateIndex (idempotent - only creates if not exists)
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'Webhook_storeId_isActive_idx') THEN
+        CREATE INDEX "Webhook_storeId_isActive_idx" ON "Webhook"("storeId", "isActive");
+    END IF;
+END $$;
 
--- CreateIndex
-CREATE INDEX "WebhookDelivery_webhookId_createdAt_idx" ON "WebhookDelivery"("webhookId", "createdAt");
+-- CreateIndex (idempotent - only creates if not exists)
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'WebhookDelivery_webhookId_createdAt_idx') THEN
+        CREATE INDEX "WebhookDelivery_webhookId_createdAt_idx" ON "WebhookDelivery"("webhookId", "createdAt");
+    END IF;
+END $$;
 
--- CreateIndex
-CREATE INDEX "WebhookDelivery_webhookId_success_idx" ON "WebhookDelivery"("webhookId", "success");
+-- CreateIndex (idempotent - only creates if not exists)
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'WebhookDelivery_webhookId_success_idx') THEN
+        CREATE INDEX "WebhookDelivery_webhookId_success_idx" ON "WebhookDelivery"("webhookId", "success");
+    END IF;
+END $$;
 
--- AddForeignKey
-ALTER TABLE "DiscountCode" ADD CONSTRAINT "DiscountCode_storeId_fkey" FOREIGN KEY ("storeId") REFERENCES "Store"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+-- AddForeignKey (idempotent - only adds if not exists)
+DO $$ BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'DiscountCode_storeId_fkey'
+    ) THEN
+        ALTER TABLE "DiscountCode" ADD CONSTRAINT "DiscountCode_storeId_fkey" FOREIGN KEY ("storeId") REFERENCES "Store"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+    END IF;
+END $$;
 
--- AddForeignKey
-ALTER TABLE "Webhook" ADD CONSTRAINT "Webhook_storeId_fkey" FOREIGN KEY ("storeId") REFERENCES "Store"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+-- AddForeignKey (idempotent - only adds if not exists)
+DO $$ BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'Webhook_storeId_fkey'
+    ) THEN
+        ALTER TABLE "Webhook" ADD CONSTRAINT "Webhook_storeId_fkey" FOREIGN KEY ("storeId") REFERENCES "Store"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+    END IF;
+END $$;
