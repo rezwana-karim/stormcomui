@@ -327,8 +327,7 @@ export class OrderService {
         shippingAmount: validatedData.shippingAmount,
         discountAmount: validatedData.discountAmount,
         totalAmount: validatedData.totalAmount,
-        // SECURITY: Normalize discount code to uppercase for consistent comparison
-        discountCode: validatedData.discountCode?.trim().toUpperCase() ?? null,
+        discountCode: validatedData.discountCode,
         shippingMethod: validatedData.shippingMethod,
         trackingNumber: validatedData.trackingNumber,
         trackingUrl: validatedData.trackingUrl,
