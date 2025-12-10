@@ -366,8 +366,7 @@ export class CheckoutService {
           shippingAmount,
           discountAmount,
           totalAmount,
-          // SECURITY: Normalize discount code to uppercase for consistent comparison
-          discountCode: input.discountCode?.trim().toUpperCase() ?? null,
+          discountCode: input.discountCode,
           paymentStatus: PaymentStatus.PENDING,
           paymentMethod: input.paymentMethod ? (input.paymentMethod as PaymentMethod) : null,
           paymentGateway: input.paymentGateway ? (input.paymentGateway as PaymentGateway) : null,
