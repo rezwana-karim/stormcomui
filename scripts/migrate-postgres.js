@@ -32,6 +32,23 @@ if (!databaseUrl.startsWith('postgresql://') && !databaseUrl.startsWith('postgre
 console.log('✅ PostgreSQL DATABASE_URL detected');
 
 try {
+  // Proactively clear any failed migrations (e.g., P3009) so deploy can proceed
+  const knownMigrations = [
+    '20251205014330_add_discount_codes_and_webhooks',
+  ];
+
+  console.log('\n🧹 Pre-resolving known migration failures (rolled back)...');
+  knownMigrations.forEach((migrationName) => {
+    try {
+      execSync(`npx prisma migrate resolve --rolled-back ${migrationName} --schema=prisma/schema.prisma`, {
+        stdio: 'inherit',
+        cwd: path.join(__dirname, '..'),
+      });
+    } catch (resolveError) {
+      console.warn(`⚠️  Unable to resolve migration ${migrationName}: ${resolveError.message}`);
+    }
+  });
+
   // Step 1: Generate Prisma Client from PostgreSQL schema
   console.log('\n📦 Step 1: Generating Prisma Client...');
   try {
