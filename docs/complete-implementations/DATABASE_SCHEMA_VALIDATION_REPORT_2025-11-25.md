@@ -37,7 +37,7 @@ Created a single unified `prisma/schema.prisma` file with:
 
 ```prisma
 datasource db {
-  provider = "sqlite"  // Default for development
+  provider = "postgres"  // Default for development
   url      = env("DATABASE_URL")
 }
 ```

@@ -214,7 +214,7 @@ This document provides a detailed comparison between two GitHub issues planning 
 
 | Component | Completion % | Source Files | V1.0 Reference | V2.0 Reference |
 |-----------|-------------|--------------|----------------|----------------|
-| **Database Schema** | 85% | `schema.sqlite.prisma` | ✅ Validated | ✅ Issue #0.2 validates |
+| **Database Schema** | 85% | `schema.prisma` | ✅ Validated | ✅ Issue #0.2 validates |
 | **Product Service** | 70% | `product.service.ts` (1,121 lines) | ✅ Issue #1 extends | ✅ Issue #1.1 uses |
 | **Inventory Service** | 60% | `inventory.service.ts` (800+ lines) | ✅ Issue #7-9 extend | ✅ Issue #1.3 uses |
 | **Order Model** | 50% | Order, OrderItem models | ✅ Issue #1-3 extend | ✅ Issue #1.7 uses |

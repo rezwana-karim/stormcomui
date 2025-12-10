@@ -128,7 +128,7 @@ const user = await prisma.user.findUnique({
 ### 3. **Missing Database Schema** (P0)
 **Issue**: No `Project` model in Prisma schema
 
-**Required Addition** to `prisma/schema.sqlite.prisma`:
+**Required Addition** to `prisma/schema.prisma`:
 ```prisma
 model Project {
   id            String   @id @default(cuid())
