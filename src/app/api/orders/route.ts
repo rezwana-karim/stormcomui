@@ -7,6 +7,7 @@ import { authOptions } from '@/lib/auth';
 import { checkPermission } from '@/lib/auth-helpers';
 import { OrderService } from '@/lib/services/order.service';
 import { OrderProcessingService } from '@/lib/services/order-processing.service';
+import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { OrderStatus } from '@prisma/client';
 
@@ -27,7 +28,7 @@ const querySchema = z.object({
 const createOrderSchema = z.object({
   customerEmail: z.string().email(),
   customerName: z.string().min(1),
-  customerPhone: z.string().min(10),
+  customerPhone: z.string().regex(/^\+?[0-9]{10,15}$/, 'Invalid phone number format'),
   shippingAddress: z.string().min(5),
   billingAddress: z.string().optional(),
   items: z
@@ -36,7 +37,6 @@ const createOrderSchema = z.object({
         productId: z.string().cuid(),
         variantId: z.string().cuid().optional(),
         quantity: z.number().int().positive(),
-        price: z.number().positive(),
       })
     )
     .min(1),
@@ -119,6 +119,15 @@ export async function GET(request: NextRequest) {
 // POST /api/orders - Create new order
 export async function POST(request: NextRequest) {
   try {
+    // Check authentication first
+    const session = await getServerSession(authOptions);
+    if (!session?.user) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
     // Check permission for creating orders
     const hasPermission = await checkPermission('orders:create');
     if (!hasPermission) {
@@ -128,7 +137,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const session = await getServerSession(authOptions);
     const storeId = request.headers.get('x-store-id');
     const idempotencyKey = request.headers.get('idempotency-key');
 
@@ -136,14 +144,32 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Store required (x-store-id header)' }, { status: 400 });
     }
 
+    // Verify user has access to this store
+    const store = await prisma.store.findFirst({
+      where: {
+        id: storeId,
+        OR: [
+          { organization: { memberships: { some: { userId: session.user.id } } } },
+          { staff: { some: { userId: session.user.id, isActive: true } } },
+        ],
+      },
+    });
+
+    if (!store) {
+      return NextResponse.json(
+        { error: 'Access denied. You do not have access to this store.' },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
     const data = createOrderSchema.parse(body);
 
-    const service = OrderProcessingService.getInstance();
+    const service = new OrderProcessingService();
     const order = await service.createOrder(
       data,
       storeId,
-      session?.user?.id || 'guest',
+      session.user.id,
       idempotencyKey || undefined
     );
 
@@ -162,6 +188,9 @@ export async function POST(request: NextRequest) {
     }
     if (errorMessage.includes('Product not found')) {
       return NextResponse.json({ error: errorMessage }, { status: 404 });
+    }
+    if (errorMessage.includes('does not belong to store')) {
+      return NextResponse.json({ error: errorMessage }, { status: 403 });
     }
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

@@ -373,7 +373,7 @@ Total Route Files: 75
 
 ### 5.1 Current Schema Summary
 
-**Location**: `prisma/schema.sqlite.prisma` (SQLite for dev) / `prisma/schema.postgres.prisma` (PostgreSQL for prod)
+**Location**: `prisma/schema.prisma` (PostgreSQL for dev and prod)
 
 **Total Existing Models**: 21
 

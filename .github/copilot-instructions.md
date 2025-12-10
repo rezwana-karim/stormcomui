@@ -73,8 +73,7 @@
     utils.ts                    # Helper functions (cn, etc.)
   /hooks                        # Custom React hooks
 /prisma
-  schema.prisma                 # SQLite schema (ACTIVE for dev)
-  schema.postgres.prisma,.md    # PostgreSQL schema (RENAME before use)
+  schema.prisma                 # PostgreSQL schema (ACTIVE for dev and prod)
   /migrations                   # Database migrations
   dev.db                        # SQLite database file
 /public                         # Static assets (SVG icons)
@@ -99,8 +98,7 @@ components.json                 # shadcn-ui config
 - **Client Session**: Use `useSession()` hook in Client Components
 
 ### Database Layer (Multi-Tenant)
-- **Dev Schema**: `prisma/schema.prisma` (ACTIVE)
-- **Prod Schema**: `prisma/schema.postgres.prisma,.md` (TYPO: rename to `.prisma` before deploy)
+- **Dev and Prod Schema**: `prisma/schema.prisma` (ACTIVE)
 - **Models**: `User` (NextAuth), `Account`, `Session`, `VerificationToken`, `Organization`, `Membership` (with `Role` enum)
 - **Multi-Tenancy**: ALWAYS filter queries by BOTH `userId` AND `organizationId` (or `slug`) to prevent data leakage
 - **Prisma Client**: Singleton in `src/lib/prisma.ts` - NEVER instantiate `new PrismaClient()` elsewhere
@@ -183,11 +181,12 @@ npx dotenv -e .env.local -- prisma migrate dev --schema=prisma/schema.prisma
 2. **Session user ID**: ALWAYS preserve `session.user.id` in auth callback (line 48-49 in `auth.ts`)
 3. **Singleton Prisma**: NEVER create `new PrismaClient()` outside `src/lib/prisma.ts`
 
-### PostgreSQL Migration (Not Yet Done)
+<!-- Depricated Use PostgreSQL for both dev and prod -->
+<!-- ### PostgreSQL Migration (Not Yet Done)
 1. Rename `prisma/schema.postgres.prisma,.md` → `schema.postgres.prisma`
 2. Update `DATABASE_URL` to PostgreSQL connection string
 3. Run `npx prisma migrate deploy` (production)
-4. Update `package.json` scripts to use postgres schema
+4. Update `package.json` scripts to use postgres schema -->
 
 ## Planned Features (Not Implemented)
 - **Password Auth**: Add `passwordHash` to User model, implement CredentialsProvider (dev only)

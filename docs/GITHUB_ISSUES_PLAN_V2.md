@@ -42,7 +42,7 @@ Each issue should include:
 - **Phase**: 0
 - **Estimate**: 3 days
 - **Description**:
-  - Review all existing models in prisma/schema.sqlite.prisma
+  - Review all existing models in prisma/schema.prisma
   - Document which API routes are stubbed vs implemented
   - Test existing authentication flow end-to-end
   - Validate multi-tenancy isolation
@@ -727,7 +727,7 @@ Each issue should include:
 - **CHANGELOG.md** - Version history
 
 ### Codebase
-- **prisma/schema.sqlite.prisma** - Database schema (review first!)
+- **prisma/schema.prisma** - Database schema (review first!)
 - **src/app/api/** - API route structure (50+ routes)
 - **src/lib/auth.ts** - NextAuth configuration
 - **middleware.ts** - Route protection

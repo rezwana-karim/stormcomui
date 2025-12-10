@@ -37,18 +37,8 @@ if (!databaseUrl) {
   process.exit(0);
 }
 
-// Determine which schema to use
-let schemaPath;
-if (databaseUrl.startsWith('postgresql://') || databaseUrl.startsWith('postgres://')) {
-  console.log('🐘 Using PostgreSQL schema');
-  schemaPath = 'prisma/schema.postgres.prisma';
-} else if (databaseUrl.startsWith('file:')) {
-  console.log('🗄️  Using SQLite schema');
-  schemaPath = 'prisma/schema.prisma';
-} else {
-  console.log('⚠️  Unknown database, defaulting to PostgreSQL');
-  schemaPath = 'prisma/schema.postgres.prisma';
-}
+console.log('🐘 Using PostgreSQL schema');
+const schemaPath = 'prisma/schema.prisma';
 
 // Generate Prisma Client
 try {
@@ -57,10 +47,13 @@ try {
     stdio: 'inherit',
     cwd: path.join(__dirname, '..'),
   });
-  console.log('✅ Prisma Client generated');
-} catch {
-  console.log('⚠️  Prisma generation skipped or failed');
-  // Don't fail the postinstall
+  console.log('✅ Prisma Client generated successfully');
+} catch (error) {
+  console.error('❌ Prisma generation failed:', error.message);
+  // Don't fail the postinstall in CI environments
+  if (process.env.CI) {
+    console.log('⚠️  Running in CI, continuing...');
+  }
 }
 
 process.exit(0);

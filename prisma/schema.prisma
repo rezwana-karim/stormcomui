@@ -1,28 +1,11 @@
-// Unified Prisma schema supporting both SQLite (development) and PostgreSQL (production)
-// 
-// This schema is designed to work with both databases with minimal differences.
-// The actual provider is set at runtime based on your DATABASE_URL format:
-//   - file:./dev.db → SQLite
-//   - postgresql://... → PostgreSQL
-//
-// For development (SQLite):
-//   DATABASE_URL="file:./dev.db"
-//   Use: npm run prisma:migrate:dev
-//
-// For production (PostgreSQL):
-//   DATABASE_URL="postgresql://user:password@localhost:5432/dbname"
-//   Use: npm run prisma:migrate:deploy
-//
-// Note: By default, this schema is configured for SQLite (development).
-// For production deployment, the provider should be changed to "postgresql"
-// via environment-specific schema files or build scripts.
+// Prisma schema supporting for both PostgreSQL (local andproduction)
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -753,7 +736,7 @@ model Order {
   status      OrderStatus @default(PENDING)
   
   // Idempotency support for duplicate prevention
-  idempotencyKey String? @unique
+  idempotencyKey String?
   
   subtotal        Float
   taxAmount       Float @default(0)
@@ -798,10 +781,10 @@ model Order {
   deletedAt DateTime?
   
   @@unique([storeId, orderNumber])
+  @@unique([storeId, idempotencyKey])
   @@index([storeId, customerId])
   @@index([storeId, status])
   @@index([storeId, createdAt])
-  @@index([storeId, idempotencyKey]) // Fast lookup for duplicate detection
   // Note: Removed @@index([orderNumber]) to prevent cross-tenant queries
   // Note: Removed @@index([paymentStatus]) to prevent cross-tenant queries
   @@index([storeId, customerId, createdAt]) // Customer order history (tenant-isolated)

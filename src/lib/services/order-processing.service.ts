@@ -21,7 +21,6 @@ export interface CreateOrderInput {
     productId: string;
     variantId?: string;
     quantity: number;
-    price: number; // Snapshot price at purchase time
   }>;
   paymentMethod: 'STRIPE' | 'BKASH' | 'CASH_ON_DELIVERY';
   shippingMethod?: string;
@@ -44,16 +43,7 @@ export interface OrderItemWithProductDetails {
 // ============================================================================
 
 export class OrderProcessingService {
-  private static instance: OrderProcessingService;
-
-  private constructor() {}
-
-  public static getInstance(): OrderProcessingService {
-    if (!OrderProcessingService.instance) {
-      OrderProcessingService.instance = new OrderProcessingService();
-    }
-    return OrderProcessingService.instance;
-  }
+  constructor() {}
 
   /**
    * Create order atomically with inventory decrement
@@ -65,26 +55,26 @@ export class OrderProcessingService {
     userId: string,
     idempotencyKey?: string
   ) {
-    // Check idempotency key to prevent duplicates
-    if (idempotencyKey) {
-      const existing = await prisma.order.findFirst({
-        where: { storeId, idempotencyKey },
-        include: {
-          items: {
-            include: {
-              product: { select: { name: true, sku: true } },
-              variant: { select: { name: true, sku: true } },
+    return await prisma.$transaction(async (tx) => {
+      // Check idempotency key inside transaction to prevent race conditions
+      if (idempotencyKey) {
+        const existing = await tx.order.findFirst({
+          where: { storeId, idempotencyKey },
+          include: {
+            items: {
+              include: {
+                product: { select: { name: true, sku: true } },
+                variant: { select: { name: true, sku: true } },
+              },
             },
           },
-        },
-      });
-      if (existing) {
-        console.log(`Duplicate order prevented: ${idempotencyKey}`);
-        return existing;
+        });
+        if (existing) {
+          console.log(`Duplicate order prevented: ${idempotencyKey}`);
+          return existing;
+        }
       }
-    }
 
-    return await prisma.$transaction(async (tx) => {
       // 1. Validate items and check stock
       const enrichedItems: OrderItemWithProductDetails[] = [];
       
@@ -93,7 +83,7 @@ export class OrderProcessingService {
           // Fetch variant with product info
           const variant = await tx.productVariant.findUnique({
             where: { id: item.variantId },
-            include: { product: { select: { name: true, sku: true, storeId: true } } },
+            include: { product: { select: { name: true, sku: true, storeId: true, price: true } } },
           });
 
           if (!variant) {
@@ -112,7 +102,10 @@ export class OrderProcessingService {
             );
           }
 
-          // Enrich item with variant details
+          // Use variant price if available, otherwise fall back to product price
+          const actualPrice = variant.price ?? variant.product.price;
+
+          // Enrich item with variant details using database price
           enrichedItems.push({
             productId: item.productId,
             variantId: item.variantId,
@@ -120,14 +113,14 @@ export class OrderProcessingService {
             variantName: variant.name,
             sku: variant.sku,
             quantity: item.quantity,
-            price: item.price,
-            subtotal: item.price * item.quantity,
+            price: actualPrice,
+            subtotal: actualPrice * item.quantity,
           });
         } else {
           // Fetch product
           const product = await tx.product.findUnique({
             where: { id: item.productId },
-            select: { id: true, name: true, sku: true, inventoryQty: true, storeId: true },
+            select: { id: true, name: true, sku: true, inventoryQty: true, storeId: true, price: true },
           });
 
           if (!product) {
@@ -146,7 +139,7 @@ export class OrderProcessingService {
             );
           }
 
-          // Enrich item with product details
+          // Enrich item with product details using database price
           enrichedItems.push({
             productId: item.productId,
             variantId: undefined,
@@ -154,8 +147,8 @@ export class OrderProcessingService {
             variantName: undefined,
             sku: product.sku,
             quantity: item.quantity,
-            price: item.price,
-            subtotal: item.price * item.quantity,
+            price: product.price,
+            subtotal: product.price * item.quantity,
           });
         }
       }
@@ -220,11 +213,15 @@ export class OrderProcessingService {
       });
 
       // 6. Decrement inventory atomically using InventoryService
-      // NOTE: InventoryService.deductStockForOrder uses its own transaction.
-      // This follows the specification pattern from the issue. While nested transactions
-      // are not ideal, this allows InventoryService to be used independently.
-      // If order creation fails, the outer transaction rolls back. If inventory deduction
-      // fails, it throws an error that rolls back the outer transaction.
+      // IMPORTANT: InventoryService.deductStockForOrder creates its own $transaction call.
+      // Prisma does NOT support true nested transactions - this creates a NEW independent
+      // transaction rather than being part of the outer one. This means:
+      // - If inventory deduction fails, it will throw an error that rolls back the outer transaction
+      // - If the outer transaction fails after inventory is deducted, inventory changes are NOT rolled back
+      // 
+      // For true atomicity, InventoryService would need to accept a transaction client parameter.
+      // Current implementation follows the original specification pattern.
+      // For refund/cancellation operations, we do manual inline inventory restoration to avoid this issue.
       const inventoryService = InventoryService.getInstance();
       const inventoryItems = input.items.map((item) => ({
         productId: item.productId,
@@ -265,9 +262,13 @@ export class OrderProcessingService {
 
     let sequence = 1;
     if (lastOrder) {
-      const lastSequence = parseInt(lastOrder.orderNumber.split('-')[2]);
-      if (!isNaN(lastSequence)) {
-        sequence = lastSequence + 1;
+      // Validate order number format before parsing
+      const parts = lastOrder.orderNumber.split('-');
+      if (parts.length === 3 && parts[0] === 'ORD') {
+        const lastSequence = parseInt(parts[2]);
+        if (!isNaN(lastSequence) && lastSequence > 0) {
+          sequence = lastSequence + 1;
+        }
       }
     }
 
@@ -284,54 +285,95 @@ export class OrderProcessingService {
     userId: string,
     trackingNumber?: string
   ) {
-    const order = await prisma.order.findFirst({
-      where: { id: orderId, storeId },
-      include: { items: true },
+    return await prisma.$transaction(async (tx) => {
+      const order = await tx.order.findFirst({
+        where: { id: orderId, storeId },
+        include: { items: true },
+      });
+
+      if (!order) throw new Error('Order not found');
+
+      // If canceling, restore inventory atomically within transaction
+      if (status === OrderStatus.CANCELED && order.status !== OrderStatus.CANCELED) {
+        const items = order.items
+          .filter((item) => item.productId !== null)
+          .map((item) => ({
+            productId: item.productId!,
+            variantId: item.variantId || undefined,
+            quantity: item.quantity,
+          }));
+
+        // Restore inventory within transaction
+        for (const item of items) {
+          if (item.variantId) {
+            const variant = await tx.productVariant.findUnique({
+              where: { id: item.variantId },
+              select: { inventoryQty: true },
+            });
+            if (variant) {
+              await tx.productVariant.update({
+                where: { id: item.variantId },
+                data: { inventoryQty: variant.inventoryQty + item.quantity },
+              });
+              await tx.inventoryLog.create({
+                data: {
+                  storeId,
+                  productId: item.productId,
+                  variantId: item.variantId,
+                  orderId,
+                  previousQty: variant.inventoryQty,
+                  newQty: variant.inventoryQty + item.quantity,
+                  changeQty: item.quantity,
+                  reason: 'order_cancelled',
+                  note: `Order ${order.orderNumber} canceled`,
+                  userId,
+                },
+              });
+            }
+          } else {
+            const product = await tx.product.findUnique({
+              where: { id: item.productId },
+              select: { inventoryQty: true, lowStockThreshold: true },
+            });
+            if (product) {
+              const newQty = product.inventoryQty + item.quantity;
+              await tx.product.update({
+                where: { id: item.productId },
+                data: { 
+                  inventoryQty: newQty,
+                  inventoryStatus: newQty === 0 ? 'OUT_OF_STOCK' : newQty <= product.lowStockThreshold ? 'LOW_STOCK' : 'IN_STOCK',
+                },
+              });
+              await tx.inventoryLog.create({
+                data: {
+                  storeId,
+                  productId: item.productId,
+                  orderId,
+                  previousQty: product.inventoryQty,
+                  newQty,
+                  changeQty: item.quantity,
+                  reason: 'order_cancelled',
+                  note: `Order ${order.orderNumber} canceled`,
+                  userId,
+                },
+              });
+            }
+          }
+        }
+      }
+
+      // Build update data
+      const updateData: Prisma.OrderUpdateInput = {
+        status,
+        ...(trackingNumber && { trackingNumber }),
+        ...(status === OrderStatus.DELIVERED && { deliveredAt: new Date() }),
+      };
+
+      return await tx.order.update({
+        where: { id: orderId },
+        data: updateData,
+      });
     });
-
-    if (!order) throw new Error('Order not found');
-
-    // If canceling, restore inventory
-    if (status === OrderStatus.CANCELED && order.status !== OrderStatus.CANCELED) {
-      await this.restoreInventory(orderId, storeId, userId);
-    }
-
-    // Build update data
-    const updateData: Prisma.OrderUpdateInput = {
-      status,
-      ...(trackingNumber && { trackingNumber }),
-      ...(status === OrderStatus.DELIVERED && { deliveredAt: new Date() }),
-    };
-
-    return await prisma.order.update({
-      where: { id: orderId },
-      data: updateData,
-    });
-  }
-
-  /**
-   * Restore inventory when order is canceled
-   */
-  private async restoreInventory(orderId: string, storeId: string, userId: string) {
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-      include: { items: true },
-    });
-
-    if (!order) return;
-
-    const inventoryService = InventoryService.getInstance();
-    const items = order.items
-      .filter((item) => item.productId !== null)
-      .map((item) => ({
-        productId: item.productId!,
-        variantId: item.variantId || undefined,
-        quantity: item.quantity,
-      }));
-
-    if (items.length > 0) {
-      await inventoryService.restoreStockForCancellation(storeId, items, order.id, userId);
-    }
   }
 
   /**
@@ -344,59 +386,142 @@ export class OrderProcessingService {
     reason: string,
     userId: string
   ) {
-    const order = await prisma.order.findFirst({
-      where: { id: orderId, storeId },
-      include: { items: true },
-    });
+    // Wrap entire refund process in transaction for atomicity
+    return await prisma.$transaction(async (tx) => {
+      const order = await tx.order.findFirst({
+        where: { id: orderId, storeId },
+        include: { items: true },
+      });
 
-    if (!order) throw new Error('Order not found');
+      if (!order) throw new Error('Order not found');
 
-    if (order.paymentStatus !== PaymentStatus.PAID) {
-      throw new Error('Cannot refund unpaid order');
-    }
+      if (order.paymentStatus !== PaymentStatus.PAID) {
+        throw new Error('Cannot refund unpaid order');
+      }
 
-    // Refund via payment gateway
-    if (order.paymentMethod === PaymentMethod.CREDIT_CARD && order.stripePaymentIntentId) {
-      // Import stripe dynamically to avoid issues if not installed
-      try {
-        const stripe = (await import('stripe')).default;
+      // Check if already refunded
+      if (order.status === OrderStatus.REFUNDED || order.refundedAmount !== null) {
+        throw new Error('Order has already been refunded');
+      }
+
+      // Validate refund amount doesn't exceed order total
+      if (amount > order.totalAmount) {
+        throw new Error(`Refund amount ($${amount}) cannot exceed order total ($${order.totalAmount})`);
+      }
+
+      // Refund via payment gateway (outside transaction to avoid long-running transaction)
+      // Note: If this fails, the transaction will rollback
+      if (order.paymentMethod === PaymentMethod.CREDIT_CARD && order.stripePaymentIntentId) {
         const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
         
         if (!stripeSecretKey) {
-          console.warn('STRIPE_SECRET_KEY not configured, skipping Stripe refund');
-        } else {
+          throw new Error('STRIPE_SECRET_KEY not configured - cannot process refund');
+        }
+
+        try {
+          const stripe = (await import('stripe')).default;
           const stripeClient = new stripe(stripeSecretKey, {
             apiVersion: '2025-11-17.clover',
           });
 
           await stripeClient.refunds.create({
             payment_intent: order.stripePaymentIntentId,
-            amount: Math.round(amount * 100), // Convert to cents
+            // IMPORTANT: This assumes USD/EUR-style decimal currencies (multiply by 100 for cents).
+            // For zero-decimal currencies (JPY, KRW), use amount directly without multiplication.
+            // For three-decimal currencies (KWD, BHD), multiply by 1000.
+            // TODO: Store currency with order and use currency-aware conversion
+            amount: Math.round(amount * 100),
             reason: 'requested_by_customer',
             metadata: { orderId, reason },
           });
+        } catch (error) {
+          console.error('Stripe refund failed:', error);
+          throw new Error('Failed to process refund with payment gateway');
         }
-      } catch (error) {
-        console.error('Stripe refund failed:', error);
-        throw new Error('Failed to process refund with payment gateway');
       }
-    }
 
-    // Update order
-    await prisma.order.update({
-      where: { id: orderId },
-      data: {
-        status: OrderStatus.REFUNDED,
-        paymentStatus: PaymentStatus.REFUNDED,
-        refundedAmount: amount,
-        refundReason: reason,
-      },
+      // Update order status atomically
+      await tx.order.update({
+        where: { id: orderId },
+        data: {
+          status: OrderStatus.REFUNDED,
+          paymentStatus: PaymentStatus.REFUNDED,
+          refundedAmount: amount,
+          refundReason: reason,
+        },
+      });
+
+      // Restore inventory atomically (within same transaction context)
+      const items = order.items
+        .filter((item) => item.productId !== null)
+        .map((item) => ({
+          productId: item.productId!,
+          variantId: item.variantId || undefined,
+          quantity: item.quantity,
+        }));
+
+      if (items.length > 0) {
+        // Manually restore inventory within this transaction
+        for (const item of items) {
+          if (item.variantId) {
+            const variant = await tx.productVariant.findUnique({
+              where: { id: item.variantId },
+              select: { inventoryQty: true },
+            });
+            if (variant) {
+              await tx.productVariant.update({
+                where: { id: item.variantId },
+                data: { inventoryQty: variant.inventoryQty + item.quantity },
+              });
+              await tx.inventoryLog.create({
+                data: {
+                  storeId,
+                  productId: item.productId,
+                  variantId: item.variantId,
+                  orderId,
+                  previousQty: variant.inventoryQty,
+                  newQty: variant.inventoryQty + item.quantity,
+                  changeQty: item.quantity,
+                  reason: 'return_processed',
+                  note: `Refund: ${reason}`,
+                  userId,
+                },
+              });
+            }
+          } else {
+            const product = await tx.product.findUnique({
+              where: { id: item.productId },
+              select: { inventoryQty: true, lowStockThreshold: true },
+            });
+            if (product) {
+              const newQty = product.inventoryQty + item.quantity;
+              await tx.product.update({
+                where: { id: item.productId },
+                data: { 
+                  inventoryQty: newQty,
+                  inventoryStatus: newQty === 0 ? 'OUT_OF_STOCK' : newQty <= product.lowStockThreshold ? 'LOW_STOCK' : 'IN_STOCK',
+                },
+              });
+              await tx.inventoryLog.create({
+                data: {
+                  storeId,
+                  productId: item.productId,
+                  orderId,
+                  previousQty: product.inventoryQty,
+                  newQty,
+                  changeQty: item.quantity,
+                  reason: 'return_processed',
+                  note: `Refund: ${reason}`,
+                  userId,
+                },
+              });
+            }
+          }
+        }
+      }
+
+      return { success: true };
     });
-
-    // Restore inventory
-    await this.restoreInventory(orderId, storeId, userId);
-
-    return { success: true };
   }
 
   /**

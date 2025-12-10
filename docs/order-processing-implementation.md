@@ -20,7 +20,7 @@ Successfully implemented Phase 1: Order Processing API with complete feature set
 **File**: `prisma/schema.prisma`
 
 Added fields to Order model:
-- `idempotencyKey` (String?, @unique) - Duplicate prevention
+- `idempotencyKey` (String?, composite unique with storeId via @@unique([storeId, idempotencyKey])) - Duplicate prevention scoped per store
 - `stripePaymentIntentId` (String?) - For Stripe refunds
 - `customerEmail` (String?) - Guest checkout
 - `customerName` (String?) - Guest checkout
@@ -29,8 +29,8 @@ Added fields to Order model:
 - `refundedAmount` (Float?) - Refund tracking
 - `refundReason` (String?) - Refund tracking
 
-Indexes added:
-- `@@index([storeId, idempotencyKey])` - Fast duplicate lookup
+Constraints added:
+- `@@unique([storeId, idempotencyKey])` - Fast duplicate lookup and duplicate prevention per store
 
 **Migration**: Applied via `prisma db push` and `prisma generate`
 
@@ -76,7 +76,7 @@ Indexes added:
     productId: string;
     variantId?: string;
     quantity: number;
-    price: number;
+    // Note: price is fetched from database, not provided by client
   }>;
   paymentMethod: 'STRIPE' | 'BKASH' | 'CASH_ON_DELIVERY';
   shippingMethod?: string;
