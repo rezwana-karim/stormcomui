@@ -32,20 +32,62 @@ if (!databaseUrl.startsWith('postgresql://') && !databaseUrl.startsWith('postgre
 console.log('✅ PostgreSQL DATABASE_URL detected');
 
 try {
-  // Proactively clear any failed migrations (e.g., P3009) so deploy can proceed
+  // Proactively check migration status and only attempt a --rolled-back resolve
+  // when the migration is actually in a failed state. This avoids Prisma P3012
+  // when the migration is not failed and prevents noisy errors in the build log.
   const knownMigrations = [
     '20251205014330_add_discount_codes_and_webhooks',
   ];
 
-  console.log('\n🧹 Pre-resolving known migration failures (rolled back)...');
-  knownMigrations.forEach((migrationName) => {
+  console.log('\n🧹 Checking known migration statuses before attempting resolves...');
+
+  const checkMigrationStatus = (migrationName) => {
     try {
-      execSync(`npx prisma migrate resolve --rolled-back ${migrationName} --schema=prisma/schema.prisma`, {
-        stdio: 'inherit',
+      const out = execSync(`npx prisma migrate status --schema=prisma/schema.prisma --json`, {
         cwd: path.join(__dirname, '..'),
+        encoding: 'utf8',
       });
-    } catch (resolveError) {
-      console.warn(`⚠️  Unable to resolve migration ${migrationName}: ${resolveError.message}`);
+      try {
+        const data = JSON.parse(out);
+        // Prisma's JSON shape can vary between versions; look in a few likely places
+        const candidates = data.migrations || data.appliedMigrations || data.history || [];
+        for (const m of candidates) {
+          if (!m) continue;
+          const name = m.migrationName || m.migrationId || m.name || m.id;
+          if (!name) continue;
+          if (name === migrationName) return m;
+        }
+      } catch (parseErr) {
+        // If JSON parse fails, fallthrough and return null
+        return null;
+      }
+    } catch (err) {
+      // If migrate status fails (e.g., older Prisma without --json), return null
+      return null;
+    }
+    return null;
+  };
+
+  knownMigrations.forEach((migrationName) => {
+    const statusEntry = checkMigrationStatus(migrationName);
+    if (statusEntry) {
+      const statusText = (statusEntry.status || '').toString().toLowerCase();
+      const failed = statusText.includes('failed') || statusEntry.failed === true || statusEntry.rolledBack === false && statusEntry.applied === false;
+      if (failed) {
+        console.log(`\n🧩 Migration ${migrationName} appears failed — attempting --rolled-back resolve`);
+        try {
+          execSync(`npx prisma migrate resolve --rolled-back ${migrationName} --schema=prisma/schema.prisma`, {
+            stdio: 'inherit',
+            cwd: path.join(__dirname, '..'),
+          });
+        } catch (resolveError) {
+          console.warn(`⚠️  Unable to resolve migration ${migrationName}: ${resolveError.message}`);
+        }
+      } else {
+        console.log(`ℹ️  Migration ${migrationName} is not in a failed state (status: ${statusEntry.status || 'unknown'}) — skipping rolled-back resolve`);
+      }
+    } else {
+      console.log(`⚠️  Could not determine status for ${migrationName}; skipping pre-resolve to avoid P3012`);
     }
   });
 
