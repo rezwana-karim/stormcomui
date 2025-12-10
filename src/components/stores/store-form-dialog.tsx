@@ -55,7 +55,7 @@ const storeFormSchema = z.object({
   description: z.string().optional(),
   address: z.string().optional(),
   subscriptionPlan: z.enum(['FREE', 'STARTER', 'PRO', 'ENTERPRISE']),
-  subscriptionStatus: z.enum(['TRIALING', 'ACTIVE', 'PAST_DUE', 'CANCELED', 'UNPAID']),
+  subscriptionStatus: z.enum(['TRIAL', 'ACTIVE', 'PAST_DUE', 'CANCELED', 'UNPAID']),
   isActive: z.boolean().default(true),
   settings: z.object({
     currency: z.string().default('USD'),
@@ -106,7 +106,7 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
       description: '',
       address: '',
       subscriptionPlan: 'FREE',
-      subscriptionStatus: 'TRIALING',
+      subscriptionStatus: 'TRIAL',
       isActive: true,
       settings: {
         currency: 'USD',
@@ -126,7 +126,7 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
         description: store.description || '',
         address: store.address || '',
         subscriptionPlan: store.subscriptionPlan as 'FREE' | 'STARTER' | 'PRO' | 'ENTERPRISE',
-        subscriptionStatus: store.subscriptionStatus as 'TRIALING' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'UNPAID',
+        subscriptionStatus: store.subscriptionStatus as 'TRIAL' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'UNPAID',
         isActive: store.isActive,
         settings: {
           currency: store.settings?.currency || 'USD',
@@ -319,7 +319,7 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="TRIALING">Trialing</SelectItem>
+                          <SelectItem value="TRIAL">Trial</SelectItem>
                           <SelectItem value="ACTIVE">Active</SelectItem>
                           <SelectItem value="PAST_DUE">Past Due</SelectItem>
                           <SelectItem value="CANCELED">Canceled</SelectItem>

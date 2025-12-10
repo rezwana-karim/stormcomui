@@ -1,28 +1,11 @@
-// Unified Prisma schema supporting both SQLite (development) and PostgreSQL (production)
-// 
-// This schema is designed to work with both databases with minimal differences.
-// The actual provider is set at runtime based on your DATABASE_URL format:
-//   - file:./dev.db → SQLite
-//   - postgresql://... → PostgreSQL
-//
-// For development (SQLite):
-//   DATABASE_URL="file:./dev.db"
-//   Use: npm run prisma:migrate:dev
-//
-// For production (PostgreSQL):
-//   DATABASE_URL="postgresql://user:password@localhost:5432/dbname"
-//   Use: npm run prisma:migrate:deploy
-//
-// Note: By default, this schema is configured for SQLite (development).
-// For production deployment, the provider should be changed to "postgresql"
-// via environment-specific schema files or build scripts.
+// Prisma schema supporting for both PostgreSQL (local andproduction)
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -134,7 +117,7 @@ model Organization {
 
   memberships Membership[]
   projects    Project[]
-  store       Store?        // E-commerce store for this organization
+  stores      Store[]       // Multiple stores for this organization (multi-store support)
 
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
@@ -287,7 +270,7 @@ enum SubscriptionStatus {
 // Store model (E-commerce tenant - extends Organization)
 model Store {
   id             String   @id @default(cuid())
-  organizationId String   @unique
+  organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   
   name           String

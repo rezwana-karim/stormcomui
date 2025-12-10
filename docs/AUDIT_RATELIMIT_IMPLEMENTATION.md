@@ -409,7 +409,7 @@ curl -X POST http://localhost:3000/api/stores \
   -d '{"name": "Test Store", "slug": "test-store"}'
 
 # 2. Query audit logs via Prisma Studio
-npx prisma studio --schema=prisma/schema.sqlite.prisma
+npx prisma studio --schema=prisma/schema.prisma
 
 # 3. Check audit_logs table:
 # - Should see PERMISSION_CHECK entry with permission="stores:create"
@@ -742,7 +742,7 @@ main();
 - `src/lib/auth-helpers.ts` - Integrated audit logging
 - `src/app/api/stores/route.ts` - Added rate limiting
 - `src/app/api/stores/[id]/route.ts` - Added rate limiting
-- `prisma/schema.sqlite.prisma` - Extended schemas
+- `prisma/schema.prisma` - Extended schemas
 
 **Migration**: `20251129000003_add_audit_ratelimit_fields`
 

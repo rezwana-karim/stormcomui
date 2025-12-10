@@ -48,17 +48,11 @@ The project maintains ONE schema file: `prisma/schema.prisma`
 - ✅ Reduced risk of inconsistencies
 - ✅ Simplified migration workflow
 
-### Legacy Schema Files
 
-The following files are deprecated but kept for reference:
-- `prisma/schema.sqlite.prisma` (use `schema.prisma` instead)
-- `prisma/schema.postgres.prisma` (use `schema.prisma` instead)
-
-Do not modify these files. They will be removed in a future update.
 
 ## Database Provider Switching
 
-The unified schema defaults to SQLite for development. To switch providers:
+The unified schema defaults to PostgreSQL for both development and production. To switch providers:
 
 ```bash
 # Switch to PostgreSQL

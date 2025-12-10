@@ -156,3 +156,16 @@ npm run prisma:push      # Push schema changes
 npm run prisma:seed      # Seed database
 npm run prisma:studio    # Open Prisma Studio
 npm run db:seed          # Alias for prisma:seed
+
+
+
+🔑 Super Admin Credentials:
+   Email: superadmin@example.com
+   Password: SuperAdmin123!@#
+
+🔑 Test User Credentials (Password: Test123!@#):     
+   Owner: owner@example.com
+   Admin: admin@example.com
+   Member: member@example.com
+   Primary Store ID: cmiz4k6ad000dfmrcpwawd3by       
+   Secondary Store ID: cmiz4k6ae000ffmrco99lczvs   

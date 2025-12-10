@@ -43,7 +43,7 @@ import { toast } from 'sonner';
 import { usePermissions } from '@/hooks/use-permissions';
 
 type SubscriptionPlan = 'FREE' | 'STARTER' | 'PRO' | 'ENTERPRISE';
-type SubscriptionStatus = 'TRIALING' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'UNPAID';
+type SubscriptionStatus = 'TRIAL' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'UNPAID';
 
 interface Store {
   id: string;
@@ -147,7 +147,7 @@ export function StoresList() {
 
   const getStatusBadgeVariant = (status: SubscriptionStatus) => {
     const variants: Record<SubscriptionStatus, 'default' | 'destructive' | 'outline' | 'secondary'> = {
-      TRIALING: 'secondary',
+      TRIAL: 'secondary',
       ACTIVE: 'default',
       PAST_DUE: 'destructive',
       CANCELED: 'outline',
@@ -204,7 +204,7 @@ export function StoresList() {
           <SelectContent>
             <SelectItem value="all">All Statuses</SelectItem>
             <SelectItem value="ACTIVE">Active</SelectItem>
-            <SelectItem value="TRIALING">Trialing</SelectItem>
+            <SelectItem value="TRIAL">Trial</SelectItem>
             <SelectItem value="PAST_DUE">Past Due</SelectItem>
             <SelectItem value="CANCELED">Canceled</SelectItem>
             <SelectItem value="UNPAID">Unpaid</SelectItem>

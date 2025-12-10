@@ -35,7 +35,7 @@ try {
   // Step 1: Generate Prisma Client from PostgreSQL schema
   console.log('\n📦 Step 1: Generating Prisma Client...');
   try {
-    execSync('npx prisma generate --schema=prisma/schema.postgres.prisma', {
+    execSync('npx prisma generate --schema=prisma/schema.prisma', {
       stdio: 'inherit',
       cwd: path.join(__dirname, '..'),
     });
@@ -65,7 +65,7 @@ try {
   if (!skipPrismaMigrate) {
     try {
       // First, try to use Prisma's built-in migration system
-      execSync('npx prisma migrate deploy --schema=prisma/schema.postgres.prisma', {
+      execSync('npx prisma migrate deploy --schema=prisma/schema.prisma', {
         stdio: 'inherit',
         cwd: path.join(__dirname, '..'),
       });
@@ -99,7 +99,7 @@ try {
         fs.writeFileSync(tempSqlFile, migrationSql);
         
         // Use Prisma db execute to run the SQL
-        execSync(`npx prisma db execute --schema=prisma/schema.postgres.prisma --file=${tempSqlFile}`, {
+        execSync(`npx prisma db execute --schema=prisma/schema.prisma --file=${tempSqlFile}`, {
           stdio: 'inherit',
           cwd: path.join(__dirname, '..'),
         });

@@ -82,7 +82,7 @@ async function main() {
   try {
     // Step 1: Ensure Prisma Client is generated for PostgreSQL
     console.log('📦 Step 1: Generating Prisma Client for PostgreSQL...');
-    execSync('npx prisma generate --schema=prisma/schema.postgres.prisma', {
+    execSync('npx prisma generate --schema=prisma/schema.prisma', {
       stdio: 'inherit',
       cwd: path.join(__dirname, '..'),
     });
