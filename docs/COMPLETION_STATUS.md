@@ -91,7 +91,7 @@ docs/
 prisma/
 ├── seed.mjs                             ✅ (1,000+ lines - Fully operational)
 ├── seed.ts                              ✅ (Reference version)
-├── schema.sqlite.prisma                 ✅ (Active development schema)
+├── schema.prisma                        ✅ (Active development schema)
 └── dev.db                               ✅ (Seeded and verified)
 ```
 
@@ -292,7 +292,7 @@ POST /api/auth/login
 ### Code References
 - **Seed Script**: [prisma/seed.mjs](../prisma/seed.mjs)
 - **API Routes**: [src/app/api/](../src/app/api/)
-- **Database Schema**: [prisma/schema.sqlite.prisma](../prisma/schema.sqlite.prisma)
+- **Database Schema**: [prisma/schema.prisma](../prisma/schema.prisma)
 
 ### Quick Commands
 ```bash

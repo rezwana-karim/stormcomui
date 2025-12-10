@@ -47,7 +47,7 @@ CUSTOMER: [
 ---
 
 ### 2. Database Schema ✅
-**File**: `prisma/schema.sqlite.prisma`
+**File**: `prisma/schema.prisma`
 
 **Customer Model** (lines 484-513):
 ```prisma

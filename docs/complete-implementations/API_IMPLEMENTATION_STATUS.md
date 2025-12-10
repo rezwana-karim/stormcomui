@@ -170,7 +170,7 @@ All e-commerce models exist:
 - ✅ Customers: Customer, Review
 - ✅ Enums: ProductStatus, OrderStatus, PaymentStatus, PaymentMethod, etc.
 
-**Schema Location**: `prisma/schema.sqlite.prisma`  
+**Schema Location**: `prisma/schema.prisma`  
 **Total Models**: 15+  
 **Total Enums**: 8+
 

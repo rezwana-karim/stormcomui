@@ -551,7 +551,7 @@ stormcom/
     ├── src/lib/auth.ts                   # NextAuth config
     ├── src/lib/prisma.ts                 # Prisma client
     ├── src/components/                    # All UI components
-    ├── prisma/schema.sqlite.prisma       # Database schema
+    ├── prisma/schema.prisma               # Database schema
     └── middleware.ts                      # Auth middleware
 ```
 

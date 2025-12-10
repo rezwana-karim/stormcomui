@@ -79,8 +79,7 @@ stormcom/
 │
 ├── prisma/                                  [Database]
 │   ├── seed.mjs                            (Seed script - 1000+ lines)
-│   ├── dev.db                              (SQLite - 75+ records)
-│   └── schema.sqlite.prisma                (Database schema)
+│   └── schema.prisma                       (Database schema)
 │
 ├── src/app/api/                            [API Routes]
 │   └── [83 routes implemented]             (All working)
@@ -222,7 +221,7 @@ Reviews (2 requests)
 - **Seed Script** → `prisma/seed.mjs`
 - **Database File** → `prisma/dev.db`
 - **API Routes** → `src/app/api/`
-- **Database Schema** → `prisma/schema.sqlite.prisma`
+- **Database Schema** → `prisma/schema.prisma`
 
 ---
 
