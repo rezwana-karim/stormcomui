@@ -1,9 +1,10 @@
 "use client";
 
+import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ShoppingCart, Search, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   NavigationMenu,
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/navigation-menu";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useCart } from "@/lib/stores/cart-store";
 
 interface Category {
   id: string;
@@ -42,6 +44,47 @@ interface StoreHeaderProps {
 export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  
+  // Use proper Zustand selectors for reactive updates
+  // Subscribe to items array directly to trigger re-renders on cart changes
+  const items = useCart((state) => state.items);
+  const setStoreSlug = useCart((state) => state.setStoreSlug);
+  const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
+
+  // Initialize store slug - loads cart from localStorage for this store
+  useEffect(() => {
+    setStoreSlug(store.slug);
+  }, [store.slug, setStoreSlug]);
+  
+  // Close mobile menu on ESC key and handle outside click
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    
+    const handleClickOutside = (e: MouseEvent) => {
+      if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target as Node)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    
+    document.addEventListener('keydown', handleEscape);
+    document.addEventListener('mousedown', handleClickOutside);
+    
+    // Prevent body scroll when menu is open
+    document.body.classList.add('overflow-hidden');
+    
+    return () => {
+      document.removeEventListener('keydown', handleEscape);
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.body.classList.remove('overflow-hidden');
+    };
+  }, [mobileMenuOpen]);
 
   return (
     <header className="border-b bg-background sticky top-0 z-50">
@@ -153,11 +196,19 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
               <span className="sr-only">Search</span>
             </Button>
 
-            {/* Cart Button */}
-            <Button variant="ghost" size="icon" asChild>
-              <Link href="/checkout">
+            {/* Cart Button with Badge */}
+            <Button variant="ghost" size="icon" asChild className="relative">
+              <Link href={`/store/${store.slug}/cart`} aria-label={`Shopping cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}>
                 <ShoppingCart className="h-5 w-5" />
-                <span className="sr-only">Cart</span>
+                {cartCount > 0 && (
+                  <span 
+                    key={`cart-${cartCount}`}
+                    className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center font-medium animate-in zoom-in-50 duration-300"
+                  >
+                    {cartCount > 9 ? "9+" : cartCount}
+                  </span>
+                )}
+                <span className="sr-only">Cart ({cartCount} {cartCount === 1 ? 'item' : 'items'})</span>
               </Link>
             </Button>
 
@@ -200,7 +251,12 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <nav className="lg:hidden py-4 border-t">
+          <nav 
+            ref={mobileMenuRef}
+            className="lg:hidden py-4 border-t"
+            role="navigation"
+            aria-label="Mobile navigation"
+          >
             <ul className="space-y-2">
               <li>
                 <Link
