@@ -35,8 +35,7 @@ This document provides comprehensive testing instructions for the Order Processi
     {
       "productId": "clx12345",
       "variantId": "clx67890",
-      "quantity": 2,
-      "price": 29.99
+      "quantity": 2
     }
   ],
   "paymentMethod": "STRIPE",
@@ -112,8 +111,7 @@ curl -X POST http://localhost:3000/api/orders \
     "shippingAddress": "123 Test St",
     "items": [{
       "productId": "YOUR_PRODUCT_ID",
-      "quantity": 1,
-      "price": 29.99
+      "quantity": 1
     }],
     "paymentMethod": "CASH_ON_DELIVERY"
   }'

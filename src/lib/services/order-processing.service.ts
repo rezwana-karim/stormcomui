@@ -213,11 +213,15 @@ export class OrderProcessingService {
       });
 
       // 6. Decrement inventory atomically using InventoryService
-      // NOTE: InventoryService.deductStockForOrder uses its own transaction.
-      // This follows the specification pattern from the issue. While nested transactions
-      // are not ideal, this allows InventoryService to be used independently.
-      // If order creation fails, the outer transaction rolls back. If inventory deduction
-      // fails, it throws an error that rolls back the outer transaction.
+      // IMPORTANT: InventoryService.deductStockForOrder creates its own $transaction call.
+      // Prisma does NOT support true nested transactions - this creates a NEW independent
+      // transaction rather than being part of the outer one. This means:
+      // - If inventory deduction fails, it will throw an error that rolls back the outer transaction
+      // - If the outer transaction fails after inventory is deducted, inventory changes are NOT rolled back
+      // 
+      // For true atomicity, InventoryService would need to accept a transaction client parameter.
+      // Current implementation follows the original specification pattern.
+      // For refund/cancellation operations, we do manual inline inventory restoration to avoid this issue.
       const inventoryService = InventoryService.getInstance();
       const inventoryItems = input.items.map((item) => ({
         productId: item.productId,
@@ -258,9 +262,13 @@ export class OrderProcessingService {
 
     let sequence = 1;
     if (lastOrder) {
-      const lastSequence = parseInt(lastOrder.orderNumber.split('-')[2]);
-      if (!isNaN(lastSequence)) {
-        sequence = lastSequence + 1;
+      // Validate order number format before parsing
+      const parts = lastOrder.orderNumber.split('-');
+      if (parts.length === 3 && parts[0] === 'ORD') {
+        const lastSequence = parseInt(parts[2]);
+        if (!isNaN(lastSequence) && lastSequence > 0) {
+          sequence = lastSequence + 1;
+        }
       }
     }
 
@@ -369,31 +377,6 @@ export class OrderProcessingService {
   }
 
   /**
-   * Restore inventory when order is canceled
-   */
-  private async restoreInventory(orderId: string, storeId: string, userId: string) {
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-      include: { items: true },
-    });
-
-    if (!order) return;
-
-    const inventoryService = InventoryService.getInstance();
-    const items = order.items
-      .filter((item) => item.productId !== null)
-      .map((item) => ({
-        productId: item.productId!,
-        variantId: item.variantId || undefined,
-        quantity: item.quantity,
-      }));
-
-    if (items.length > 0) {
-      await inventoryService.restoreStockForCancellation(storeId, items, order.id, userId);
-    }
-  }
-
-  /**
    * Process refund (integrates with payment gateway)
    */
   async processRefund(
@@ -443,7 +426,11 @@ export class OrderProcessingService {
 
           await stripeClient.refunds.create({
             payment_intent: order.stripePaymentIntentId,
-            amount: Math.round(amount * 100), // Convert to cents
+            // IMPORTANT: This assumes USD/EUR-style decimal currencies (multiply by 100 for cents).
+            // For zero-decimal currencies (JPY, KRW), use amount directly without multiplication.
+            // For three-decimal currencies (KWD, BHD), multiply by 1000.
+            // TODO: Store currency with order and use currency-aware conversion
+            amount: Math.round(amount * 100),
             reason: 'requested_by_customer',
             metadata: { orderId, reason },
           });

@@ -28,7 +28,7 @@ const querySchema = z.object({
 const createOrderSchema = z.object({
   customerEmail: z.string().email(),
   customerName: z.string().min(1),
-  customerPhone: z.string().regex(/^\+?[1-9]\d{9,14}$/, 'Invalid phone number format'),
+  customerPhone: z.string().regex(/^\+?[0-9]{10,15}$/, 'Invalid phone number format'),
   shippingAddress: z.string().min(5),
   billingAddress: z.string().optional(),
   items: z
