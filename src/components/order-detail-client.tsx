@@ -146,7 +146,6 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
   const [trackingUrl, setTrackingUrl] = useState('');
   const [isEditingTracking, setIsEditingTracking] = useState(false);
   const [isRefundDialogOpen, setIsRefundDialogOpen] = useState(false);
-  const [adminNote, setAdminNote] = useState('');
 
   // Fetch order details
   const fetchOrder = async () => {

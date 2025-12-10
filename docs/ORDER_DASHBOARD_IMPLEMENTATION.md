@@ -264,15 +264,32 @@ useEffect(() => {
 **CSV Export:**
 - Exports current filtered/sorted view
 - Includes: Order #, Customer, Email, Status, Payment Status, Total, Items, Date
-- Filename format: `orders-export-YYYYMMDD-HHMMSS.csv`
+- Filename format: `orders-export-YYYYMMDD-HHmmss.csv`
 - Handles special characters in data
+- Sanitizes CSV cells to prevent formula injection
 
 **Example:**
 ```typescript
 const handleExportCSV = () => {
+  // Helper to sanitize cell values to prevent CSV injection
+  const sanitizeForCSV = (value: string): string => {
+    if (typeof value === 'string' && /^[=+\-@]/.test(value)) {
+      return "'" + value;
+    }
+    return value;
+  };
+
   const headers = ['Order Number', 'Customer', 'Email', ...];
-  const rows = orders.map(order => [...]);
-  const csvContent = [headers, ...rows].join('\n');
+  const rows = orders.map(order => [
+    sanitizeForCSV(order.orderNumber),
+    sanitizeForCSV(order.customerName),
+    sanitizeForCSV(order.customerEmail),
+    // ...other fields, sanitized as needed
+  ]);
+  const csvContent = [
+    headers.join(','),
+    ...rows.map(row => row.map(cell => `"${cell}"`).join(',')),
+  ].join('\n');
   const blob = new Blob([csvContent], { type: 'text/csv' });
   // Download logic...
 };

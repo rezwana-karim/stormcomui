@@ -289,13 +289,21 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
   // Handle export to CSV
   const handleExportCSV = () => {
     try {
+      // Helper to sanitize cell values to prevent CSV injection
+      const sanitizeForCSV = (value: string): string => {
+        if (typeof value === 'string' && /^[=+\-@]/.test(value)) {
+          return "'" + value;
+        }
+        return value;
+      };
+
       const headers = ['Order Number', 'Customer', 'Email', 'Status', 'Payment Status', 'Total', 'Items', 'Date'];
       const rows = orders.map(order => [
-        order.orderNumber,
-        order.customerName,
-        order.customerEmail,
-        order.status,
-        order.paymentStatus,
+        sanitizeForCSV(order.orderNumber),
+        sanitizeForCSV(order.customerName),
+        sanitizeForCSV(order.customerEmail),
+        sanitizeForCSV(order.status),
+        sanitizeForCSV(order.paymentStatus),
         order.totalAmount.toString(),
         order.items?.length.toString() || '0',
         format(new Date(order.createdAt), 'yyyy-MM-dd HH:mm:ss'),
@@ -310,7 +318,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `orders-${format(new Date(), 'yyyy-MM-dd')}.csv`;
+      link.download = `orders-export-${format(new Date(), 'yyyyMMdd-HHmmss')}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

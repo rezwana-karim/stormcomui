@@ -112,7 +112,7 @@ export function RefundDialog({
 
           {/* Refund Amount Input */}
           <div className="space-y-2">
-            <Label htmlFor="refundAmount">Refund Amount (USD)</Label>
+            <Label htmlFor="refundAmount">Refund Amount</Label>
             <Input
               id="refundAmount"
               type="number"
