@@ -56,7 +56,7 @@ export async function getUserContext(): Promise<UserContext | null> {
         include: {
           organization: {
             include: {
-              store: true,
+              stores: true,
             },
           },
         },
@@ -107,7 +107,7 @@ export async function getUserContext(): Promise<UserContext | null> {
   const organizationRole = membership?.role;
   const organizationId = membership?.organizationId;
   const storeRole = storeStaff?.role;
-  const storeId = storeStaff?.storeId || membership?.organization?.store?.id;
+  const storeId = storeStaff?.storeId || membership?.organization?.stores?.[0]?.id;
 
   // Determine effective role (highest level role takes precedence)
   let effectiveRole: Role | undefined;

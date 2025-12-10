@@ -38,13 +38,14 @@ export default async function RequestRolePage({ params }: PageProps) {
       userId: session.user.id,
       role: 'OWNER',
       organization: {
-        store: { id: storeId }
+        stores: { some: { id: storeId } }
       }
     },
     include: {
       organization: {
         include: {
-          store: {
+          stores: {
+            where: { id: storeId },
             select: { id: true, name: true },
           },
         },
@@ -52,11 +53,11 @@ export default async function RequestRolePage({ params }: PageProps) {
     },
   });
   
-  if (!ownerMembership?.organization?.store) {
+  if (!ownerMembership?.organization?.stores?.[0]) {
     notFound();
   }
   
-  const store = ownerMembership.organization.store;
+  const store = ownerMembership.organization.stores[0];
   
   // Check existing custom roles count
   const existingRolesCount = await prisma.customRole.count({

@@ -66,11 +66,12 @@ export async function POST(
     const ownerMembership = await prisma.membership.findFirst({
       where: {
         role: 'OWNER',
-        organization: { store: { id: storeId } },
+        organization: { stores: { some: { id: storeId } } },
       },
-      select: { 
-        userId: true,
-        user: { select: { name: true, email: true } },
+      include: {
+        user: {
+          select: { name: true, email: true },
+        },
       },
     });
     
@@ -169,7 +170,7 @@ export async function DELETE(
     const ownerMembership = await prisma.membership.findFirst({
       where: {
         role: 'OWNER',
-        organization: { store: { id: storeId } },
+        organization: { stores: { some: { id: storeId } } },
       },
       select: { userId: true },
     });

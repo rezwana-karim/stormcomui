@@ -31,7 +31,7 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasA
     where: {
       userId,
       role: 'OWNER',
-      organization: { store: { id: storeId } }
+      organization: { stores: { some: { id: storeId } } }
     },
   });
   
@@ -46,7 +46,7 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasA
   }
   
   const membership = await prisma.membership.findFirst({
-    where: { userId, organization: { store: { id: storeId } } },
+    where: { userId, organization: { stores: { some: { id: storeId } } } },
   });
   
   if (membership) {

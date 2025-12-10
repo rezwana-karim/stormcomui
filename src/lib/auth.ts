@@ -148,7 +148,7 @@ export const authOptions: NextAuthOptions = {
           session.user.organizationRole = membership?.role ?? undefined;
           session.user.organizationId = membership?.organizationId ?? undefined;
           session.user.storeRole = storeStaff?.role ?? undefined;
-          session.user.storeId = storeStaff?.storeId || membership?.organization?.store?.id;
+          session.user.storeId = storeStaff?.storeId || membership?.organization?.stores?.[0]?.id;
 
           // Compute permissions
           const { getPermissions } = await import('./permissions');

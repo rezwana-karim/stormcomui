@@ -66,12 +66,12 @@ export const UpdateStoreSchema = z.object({
   }).optional(),
 }).transform((data) => {
   // Create new object with only defined fields (not undefined)
-  const result: Record<string, any> = {};
+  const result: Record<string, unknown> = {};
   
   // Copy all fields except domain and settings, but only if they're not undefined
   Object.keys(data).forEach(key => {
     if (key !== 'domain' && key !== 'settings') {
-      const value = (data as any)[key];
+      const value = data[key as keyof typeof data];
       if (value !== undefined) {
         result[key] = value;
       }

@@ -45,7 +45,7 @@ export default async function StoreStaffPage({ params, searchParams }: PageProps
       userId: session.user.id,
       role: 'OWNER',
       organization: {
-        store: { id: storeId }
+        stores: { some: { id: storeId } }
       }
     },
   });

@@ -89,7 +89,7 @@ export async function StaffList({
     where: {
       role: 'OWNER',
       organization: {
-        store: { id: storeId }
+        stores: { some: { id: storeId } }
       }
     },
     include: {

@@ -320,7 +320,7 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<boolea
       },
       memberships: {
         where: {
-          organization: { store: { id: storeId } },
+          organization: { stores: { some: { id: storeId } } },
         },
         select: { id: true },
       },
@@ -345,7 +345,7 @@ async function checkStoreAdminAccess(userId: string, storeId: string): Promise<b
       },
       memberships: {
         where: {
-          organization: { store: { id: storeId } },
+          organization: { stores: { some: { id: storeId } } },
           role: { in: ['OWNER', 'ADMIN'] },
         },
         select: { id: true },

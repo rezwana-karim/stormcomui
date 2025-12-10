@@ -40,7 +40,7 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasA
       userId,
       role: 'OWNER',
       organization: {
-        store: { id: storeId }
+        stores: { some: { id: storeId } }
       }
     },
   });
@@ -68,7 +68,7 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasA
     where: {
       userId,
       organization: {
-        store: { id: storeId }
+        stores: { some: { id: storeId } }
       }
     },
   });

@@ -47,7 +47,7 @@ export async function getCurrentStoreId(): Promise<string | null> {
     include: {
       organization: {
         include: {
-          store: true,
+          stores: true,
         },
       },
     },
@@ -57,7 +57,7 @@ export async function getCurrentStoreId(): Promise<string | null> {
   });
 
   // Return store ID if organization has a store
-  return membership?.organization?.store?.id || null;
+  return membership?.organization?.stores?.[0]?.id || null;
 }
 
 /**
@@ -79,7 +79,7 @@ export async function getCurrentStore() {
     include: {
       organization: {
         include: {
-          store: true,
+          stores: true,
         },
       },
     },
@@ -88,7 +88,7 @@ export async function getCurrentStore() {
     },
   });
 
-  return membership?.organization?.store || null;
+  return membership?.organization?.stores?.[0] || null;
 }
 
 /**
@@ -165,8 +165,10 @@ export async function verifyStoreAccess(storeId: string): Promise<boolean> {
     where: {
       userId: session.user.id,
       organization: {
-        store: {
-          id: storeId,
+        stores: {
+          some: {
+            id: storeId,
+          },
         },
       },
     },

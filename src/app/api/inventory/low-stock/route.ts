@@ -34,8 +34,10 @@ export async function GET(request: NextRequest) {
         where: {
           userId: session.user.id,
           organization: {
-            store: {
-              id: storeId
+            stores: {
+              some: {
+                id: storeId
+              }
             }
           }
         }
