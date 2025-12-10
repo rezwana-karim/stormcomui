@@ -968,7 +968,7 @@ export const translations = {
 **Focus**: E-commerce schema + migrations
 
 **Tasks**:
-1. Add Store, Product, Order, Customer models to `prisma/schema.sqlite.prisma`
+1. Add Store, Product, Order, Customer models to `prisma/schema.prisma`
 2. Run migrations: `export $(cat .env.local | xargs) && npm run prisma:migrate:dev`
 3. Test queries in Prisma Studio
 4. Add Store relation to Organization model
@@ -1322,7 +1322,7 @@ src/components/checkout/checkout-form.tsx             (Create)
 
 ### Immediate Actions (This Week)
 - [ ] Review complete Prisma schema in this document
-- [ ] Add all e-commerce models to `prisma/schema.sqlite.prisma`
+- [ ] Add all e-commerce models to `prisma/schema.prisma`
 - [ ] Run migrations: `export $(cat .env.local | xargs) && npm run prisma:migrate:dev`
 - [ ] Set up Vercel Blob for image uploads
 - [ ] Create Stripe account + get API keys

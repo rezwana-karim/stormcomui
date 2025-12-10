@@ -12,14 +12,14 @@ fi
 
 # Determine which schema to use based on DATABASE_URL
 if [[ $DATABASE_URL == postgresql://* ]] || [[ $DATABASE_URL == postgres://* ]]; then
-  echo "🐘 Detected PostgreSQL database, using schema.postgres.prisma"
-  SCHEMA_PATH="prisma/schema.postgres.prisma"
+  echo "🐘 Detected PostgreSQL database, using schema.prisma"
+  SCHEMA_PATH="prisma/schema.prisma"
 elif [[ $DATABASE_URL == file:* ]]; then
   echo "🗄️  Detected SQLite database, using schema.prisma"
   SCHEMA_PATH="prisma/schema.prisma"
 else
   echo "⚠️  Unknown database type, defaulting to PostgreSQL schema"
-  SCHEMA_PATH="prisma/schema.postgres.prisma"
+  SCHEMA_PATH="prisma/schema.prisma"
 fi
 
 # Generate Prisma Client

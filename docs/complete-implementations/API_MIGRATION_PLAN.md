@@ -268,7 +268,7 @@ Comprehensive migration of **75+ API endpoints** across **20 categories** from s
 ### Prisma Schema Extensions Needed
 
 ```prisma
-// Add to existing schema.sqlite.prisma
+// Add to existing schema.prisma
 
 // E-commerce enums
 enum ProductStatus {
