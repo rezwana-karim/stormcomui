@@ -1,14 +1,11 @@
-// Prisma schema supporting both SQLite (dev) and PostgreSQL (production)
-// Switch provider based on your DATABASE_URL format:
-//   - file:./dev.db → SQLite
-//   - postgresql://... → PostgreSQL
+// Prisma schema supporting for both PostgreSQL (local andproduction)
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
