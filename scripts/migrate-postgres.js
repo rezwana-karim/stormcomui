@@ -78,9 +78,33 @@ try {
     }
   }
   
-  // Step 3: If Prisma migrate was skipped or failed, run our custom SQL migration
+  // Step 3: If Prisma migrate was skipped or failed, resolve migration state and sync schema
   if (skipPrismaMigrate) {
+    // Attempt to mark all known migrations as applied to unblock P3009 state
+    const migrationsDir = path.join(__dirname, '..', 'prisma', 'migrations');
+    if (fs.existsSync(migrationsDir)) {
+      const migrations = fs
+        .readdirSync(migrationsDir)
+        .filter((entry) => fs.statSync(path.join(migrationsDir, entry)).isDirectory());
+
+      if (migrations.length) {
+        console.log('\n🩹 Resolving migration history (marking as applied)...');
+        migrations.forEach((migration) => {
+          try {
+            execSync(`npx prisma migrate resolve --applied ${migration} --schema=prisma/schema.prisma`, {
+              stdio: 'inherit',
+              cwd: path.join(__dirname, '..'),
+            });
+          } catch (resolveError) {
+            console.warn(`⚠️  Failed to resolve migration ${migration}:`, resolveError.message);
+          }
+        });
+      }
+    }
+
+    // Prefer custom SQL migration if provided
     const migrationPath = path.join(__dirname, '..', 'prisma', 'migrations-postgres', 'init.sql');
+    let fallbackExecuted = false;
     
     if (fs.existsSync(migrationPath)) {
       console.log('\n📄 Step 3: Running custom SQL migration...');
@@ -105,18 +129,31 @@ try {
         });
         
         console.log('✅ Custom SQL migration completed successfully');
+        fallbackExecuted = true;
       } catch (sqlError) {
         console.error('❌ Error running SQL migration:', sqlError.message);
-        throw sqlError;
+        // fall through to db push fallback
       } finally {
         // Always clean up temp file
         if (fs.existsSync(tempSqlFile)) {
           fs.unlinkSync(tempSqlFile);
         }
       }
-    } else {
-      console.log('⚠️  No custom migration file found at:', migrationPath);
-      console.log('   Database schema may not be created. Please check manually.');
+    }
+
+    // Ultimate fallback: use prisma db push to synchronize schema directly
+    if (!fallbackExecuted) {
+      console.log('\n📄 Step 3: Running Prisma db push to synchronize schema...');
+      try {
+        execSync('npx prisma db push --schema=prisma/schema.prisma', {
+          stdio: 'inherit',
+          cwd: path.join(__dirname, '..'),
+        });
+        console.log('✅ Prisma db push completed successfully');
+      } catch (dbPushError) {
+        console.error('❌ Prisma db push failed:', dbPushError.message);
+        throw dbPushError;
+      }
     }
   }
 
