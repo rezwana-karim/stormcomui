@@ -17,7 +17,7 @@ import { format } from "date-fns";
 async function getOrganizations() {
   return prisma.organization.findMany({
     include: {
-      store: {
+      stores: {
         select: {
           id: true,
           name: true,
@@ -39,6 +39,7 @@ async function getOrganizations() {
       _count: {
         select: {
           memberships: true,
+          stores: true,
         },
       },
     },
@@ -83,6 +84,7 @@ async function OrganizationsContent() {
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       {organizations.map((org) => {
         const owner = org.memberships.find((m) => m.role === 'OWNER')?.user;
+        const store = org.stores?.[0]; // Get first store (multi-store support)
         
         return (
           <Card key={org.id} className="hover:shadow-md transition-shadow">
@@ -92,8 +94,8 @@ async function OrganizationsContent() {
                   <CardTitle className="text-lg truncate">{org.name}</CardTitle>
                   <CardDescription className="truncate">/{org.slug}</CardDescription>
                 </div>
-                <Badge variant={org.store ? 'default' : 'secondary'}>
-                  {org.store ? 'Has Store' : 'No Store'}
+                <Badge variant={store ? 'default' : 'secondary'}>
+                  {org._count.stores > 0 ? `${org._count.stores} Store${org._count.stores > 1 ? 's' : ''}` : 'No Store'}
                 </Badge>
               </div>
             </CardHeader>
@@ -109,9 +111,9 @@ async function OrganizationsContent() {
                 <div className="p-3 rounded-lg bg-muted/50">
                   <div className="flex items-center gap-2 mb-1">
                     <Store className="h-4 w-4 text-muted-foreground" />
-                    <p className="text-xs text-muted-foreground">Store</p>
+                    <p className="text-xs text-muted-foreground">Stores</p>
                   </div>
-                  <p className="text-2xl font-semibold">{org.store ? '1' : '0'}</p>
+                  <p className="text-2xl font-semibold">{org._count.stores}</p>
                 </div>
                 <div className="p-3 rounded-lg bg-muted/50">
                   <div className="flex items-center gap-2 mb-1">
@@ -122,14 +124,14 @@ async function OrganizationsContent() {
                 </div>
               </div>
 
-              {org.store && (
+              {store && (
                 <div>
-                  <p className="text-xs text-muted-foreground mb-2">Store:</p>
+                  <p className="text-xs text-muted-foreground mb-2">Primary Store:</p>
                   <Link 
-                    href={`/admin/stores/${org.store.id}`}
+                    href={`/admin/stores/${store.id}`}
                     className="block text-sm hover:underline truncate"
                   >
-                    {org.store.name}
+                    {store.name}
                   </Link>
                 </div>
               )}

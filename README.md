@@ -157,6 +157,8 @@ npm run prisma:seed      # Seed database
 npm run prisma:studio    # Open Prisma Studio
 npm run db:seed          # Alias for prisma:seed
 
+
+
 🔑 Super Admin Credentials:
    Email: superadmin@example.com
    Password: SuperAdmin123!@#

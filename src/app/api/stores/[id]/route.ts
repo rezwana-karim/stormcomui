@@ -41,8 +41,8 @@ export const GET = withRateLimit(async (
   }
 });
 
-// PUT /api/stores/[id] - Update store
-export const PUT = withRateLimit(async (
+// Handler for updating store
+const handleUpdate = async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) => {
@@ -77,7 +77,7 @@ export const PUT = withRateLimit(async (
       message: 'Store updated successfully',
     });
   } catch (error) {
-    console.error('PUT /api/stores/[id] error:', error);
+    console.error('Update store error:', error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -97,7 +97,13 @@ export const PUT = withRateLimit(async (
       { status: 500 }
     );
   }
-});
+};
+
+// PUT /api/stores/[id] - Update store
+export const PUT = withRateLimit(handleUpdate);
+
+// PATCH /api/stores/[id] - Update store (same as PUT)
+export const PATCH = withRateLimit(handleUpdate);
 
 // DELETE /api/stores/[id] - Delete store (soft delete)
 export const DELETE = withRateLimit(async (

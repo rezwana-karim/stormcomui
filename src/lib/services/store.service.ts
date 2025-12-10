@@ -35,8 +35,68 @@ export type CreateStoreInput = z.infer<typeof CreateStoreSchema>;
 /**
  * Store update input schema
  */
-export const UpdateStoreSchema = CreateStoreSchema.partial().omit({ organizationId: true });
-export type UpdateStoreInput = z.infer<typeof UpdateStoreSchema>;
+export const UpdateStoreSchema = z.object({
+  name: z.string().min(1).max(100).optional(),
+  slug: z.string().min(3).max(50).regex(/^[a-z0-9-]+$/).optional(),
+  description: z.string().optional().nullable(),
+  logo: z.string().url().optional().nullable(),
+  email: z.string().email().optional(),
+  phone: z.string().optional().nullable(),
+  website: z.string().url().optional().nullable(),
+  address: z.string().optional().nullable(),
+  city: z.string().optional().nullable(),
+  state: z.string().optional().nullable(),
+  postalCode: z.string().optional().nullable(),
+  country: z.string().optional(),
+  currency: z.string().optional(),
+  timezone: z.string().optional(),
+  locale: z.string().optional(),
+  subscriptionPlan: z.nativeEnum(SubscriptionPlan).optional(),
+  subscriptionStatus: z.nativeEnum(SubscriptionStatus).optional(),
+  subscriptionEndsAt: z.string().datetime().optional().nullable(),
+  isActive: z.boolean().optional(),
+  taxRate: z.number().min(0).max(100).optional(),
+  customDomain: z.string().optional().nullable(),
+  // Support legacy 'domain' field name
+  domain: z.string().optional().nullable(),
+  // Support settings object for backwards compatibility
+  settings: z.object({
+    currency: z.string().optional(),
+    taxRate: z.number().min(0).max(100).optional(),
+  }).optional(),
+}).transform((data) => {
+  // Create new object with only defined fields (not undefined)
+  const result: Record<string, any> = {};
+  
+  // Copy all fields except domain and settings, but only if they're not undefined
+  Object.keys(data).forEach(key => {
+    if (key !== 'domain' && key !== 'settings') {
+      const value = (data as any)[key];
+      if (value !== undefined) {
+        result[key] = value;
+      }
+    }
+  });
+  
+  // Flatten settings into result
+  if (data.settings) {
+    if (data.settings.currency !== undefined) {
+      result.currency = data.settings.currency;
+    }
+    if (data.settings.taxRate !== undefined) {
+      result.taxRate = data.settings.taxRate;
+    }
+  }
+  
+  // Map domain to customDomain
+  if (data.domain !== undefined) {
+    result.customDomain = data.domain;
+  }
+  
+  return result;
+});
+
+export type UpdateStoreInput = z.output<typeof UpdateStoreSchema>;
 
 /**
  * Store list query options

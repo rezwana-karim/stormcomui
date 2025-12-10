@@ -114,7 +114,7 @@ export const authOptions: NextAuthOptions = {
             memberships: {
               include: {
                 organization: {
-                  include: { store: true },
+                  include: { stores: true },
                 },
               },
             },

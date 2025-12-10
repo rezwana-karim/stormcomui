@@ -117,7 +117,7 @@ model Organization {
 
   memberships Membership[]
   projects    Project[]
-  store       Store?        // E-commerce store for this organization
+  stores      Store[]       // Multiple stores for this organization (multi-store support)
 
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
@@ -270,7 +270,7 @@ enum SubscriptionStatus {
 // Store model (E-commerce tenant - extends Organization)
 model Store {
   id             String   @id @default(cuid())
-  organizationId String   @unique
+  organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   
   name           String
