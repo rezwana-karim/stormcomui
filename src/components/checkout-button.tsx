@@ -52,6 +52,14 @@ export function CheckoutButton({ orderId, disabled = false, className }: Checkou
 
       // Redirect to Stripe Checkout
       window.location.href = sessionUrl;
+      
+      // Fallback timeout in case redirect fails (e.g., popup blocker)
+      setTimeout(() => {
+        if (document.hasFocus()) {
+          toast.error("Redirect failed. Please try again.");
+          setLoading(false);
+        }
+      }, 5000);
     } catch (error) {
       console.error("[CheckoutButton] Error:", error);
       

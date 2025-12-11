@@ -11,11 +11,19 @@ import { headers } from "next/headers";
 // STRIPE INITIALIZATION
 // ============================================================================
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error("STRIPE_SECRET_KEY is not defined in environment variables");
+}
+
+if (!process.env.STRIPE_WEBHOOK_SECRET) {
+  throw new Error("STRIPE_WEBHOOK_SECRET is not defined in environment variables");
+}
+
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2025-11-17.clover",
 });
 
-const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
+const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
 // ============================================================================
 // WEBHOOK HANDLER
@@ -115,15 +123,35 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   console.log(`[Stripe Webhook] Processing checkout.session.completed for order ${orderId}`);
 
   try {
-    // Update payment attempt to SUCCESS
-    await prisma.paymentAttempt.updateMany({
+    // Check current order status to prevent duplicate processing
+    const currentOrder = await prisma.order.findUnique({
+      where: { id: orderId },
+      select: { status: true, storeId: true },
+    });
+
+    if (!currentOrder) {
+      console.error(`[Stripe Webhook] Order not found: ${orderId}`);
+      return;
+    }
+
+    if (currentOrder.status === "PAID") {
+      console.log(`[Stripe Webhook] Order ${orderId} already marked as PAID, skipping duplicate webhook`);
+      return;
+    }
+
+    // Update payment attempt to SUCCESS (match by sessionId or payment_intent)
+    const updateResult = await prisma.paymentAttempt.updateMany({
       where: {
         orderId,
-        externalId: paymentIntentId,
+        OR: [
+          { externalId: paymentIntentId },
+          { externalId: session.id },
+        ],
       },
       data: {
         status: "SUCCESS",
         processedAt: new Date(),
+        externalId: paymentIntentId, // Update to payment_intent ID
         metadata: JSON.stringify({
           sessionId: session.id,
           paymentStatus: session.payment_status,
@@ -131,6 +159,11 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
         }),
       },
     });
+
+    if (updateResult.count === 0) {
+      console.error(`[Stripe Webhook] No payment attempt found for order ${orderId}`);
+      return;
+    }
 
     // Update order status to PAID
     await prisma.order.update({
@@ -143,9 +176,10 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       },
     });
 
-    // Create audit log entry
+    // Create audit log entry with storeId
     await prisma.auditLog.create({
       data: {
+        storeId: currentOrder.storeId,
         action: "PAYMENT_COMPLETED",
         entityType: "Order",
         entityId: orderId,
@@ -268,6 +302,15 @@ async function handleChargeRefunded(charge: Stripe.Charge) {
         },
         status: "PENDING",
       },
+      include: {
+        order: {
+          select: {
+            id: true,
+            storeId: true,
+            orderNumber: true,
+          },
+        },
+      },
       orderBy: {
         createdAt: "desc",
       },
@@ -282,7 +325,22 @@ async function handleChargeRefunded(charge: Stripe.Charge) {
         },
       });
 
-      console.log(`[Stripe Webhook] Refund completed: ${refund.id}`);
+      // Create audit log for refund completion
+      await prisma.auditLog.create({
+        data: {
+          storeId: refund.order.storeId,
+          action: "REFUND_COMPLETED",
+          entityType: "Order",
+          entityId: refund.order.id,
+          changes: JSON.stringify({
+            refundId: refund.id,
+            amount: refund.amount,
+            paymentIntentId,
+          }),
+        },
+      });
+
+      console.log(`[Stripe Webhook] Refund completed: ${refund.id} for order ${refund.order.orderNumber}`);
     } else {
       console.log(`[Stripe Webhook] No pending refund found for payment_intent ${paymentIntentId}`);
     }

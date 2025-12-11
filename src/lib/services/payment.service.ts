@@ -111,19 +111,19 @@ export class PaymentService {
     // Create checkout session with appropriate Stripe instance
     let session: Stripe.Checkout.Session;
     
-    if (order.store.stripeSecretKey && order.store.stripeAccountId) {
-      // Use store-specific Stripe instance for Stripe Connect
-      const storeStripe = new Stripe(order.store.stripeSecretKey, {
-        apiVersion: "2025-11-17.clover",
-        typescript: true,
+    if (order.store.stripeAccountId) {
+      // Use platform Stripe instance with stripeAccount for Stripe Connect
+      session = await stripe.checkout.sessions.create(sessionOptions, {
+        stripeAccount: order.store.stripeAccountId,
       });
-      session = await storeStripe.checkout.sessions.create(sessionOptions);
     } else {
       // Use platform Stripe instance
       session = await stripe.checkout.sessions.create(sessionOptions);
     }
 
     // Create pending payment attempt record
+    // Note: session.payment_intent may be null until checkout completes
+    // Store session.id and update with payment_intent in webhook
     await prisma.paymentAttempt.create({
       data: {
         orderId,
@@ -132,7 +132,7 @@ export class PaymentService {
         amount: order.totalAmount,
         currency: order.store.currency || "USD",
         status: "PENDING",
-        externalId: session.payment_intent as string,
+        externalId: session.id, // Store session ID initially
         metadata: JSON.stringify({
           sessionId: session.id,
           sessionUrl: session.url,
@@ -158,8 +158,8 @@ export class PaymentService {
   async processRefund(params: ProcessRefundParams) {
     const { orderId, amount, reason, idempotencyKey } = params;
 
-    // Fetch order with payment attempts, refunds, items, and store details
-    const order = await prisma.order.findUnique({
+    // Fetch order with payment attempts, refunds, items (with variants), and store details
+    const order = await prisma.order.findFirst({
       where: { id: orderId },
       include: {
         paymentAttempts: {
@@ -170,13 +170,25 @@ export class PaymentService {
         refunds: true,
         items: {
           include: {
-            product: { select: { id: true, inventoryQty: true } },
+            product: {
+              select: {
+                id: true,
+                inventoryQty: true,
+                lowStockThreshold: true,
+              },
+            },
+            variant: {
+              select: {
+                id: true,
+                inventoryQty: true,
+              },
+            },
           },
         },
         store: { 
           select: { 
             stripeAccountId: true,
-            stripeSecretKey: true 
+            id: true,
           } 
         },
       },
@@ -201,7 +213,7 @@ export class PaymentService {
 
     if (amount > refundableBalance) {
       throw new Error(
-        `Cannot refund ${amount}. Available balance: ${refundableBalance}`
+        `Refund amount exceeds available balance`
       );
     }
 
@@ -215,14 +227,30 @@ export class PaymentService {
       stripeReason = "fraudulent";
     }
 
+    // Create refund record with PENDING status BEFORE Stripe API call
+    const refundRecord = await prisma.refund.create({
+      data: {
+        orderId,
+        storeId: order.storeId,
+        paymentAttemptId: paymentAttempt.id,
+        amount,
+        status: "PENDING",
+        externalId: null,
+        reason,
+        processedAt: null,
+      },
+    });
+
     // Prepare refund options
     const refundOptions: Stripe.RefundCreateParams = {
       payment_intent: paymentAttempt.externalId!,
-      amount: Math.round(amount * 100), // Convert to smallest currency unit
+      amount: Math.round(amount * 100), // Convert to smallest currency unit (cents)
+      // TODO: Add currency-aware conversion for zero-decimal (JPY, KRW) and three-decimal (KWD, BHD) currencies
       reason: stripeReason,
       metadata: {
         orderId,
         orderNumber: order.orderNumber,
+        refundRecordId: refundRecord.id,
       },
     };
 
@@ -234,53 +262,92 @@ export class PaymentService {
       requestOptions.stripeAccount = order.store.stripeAccountId;
     }
 
-    // Process refund with Stripe
-    let refund: Stripe.Refund;
-    
-    if (order.store.stripeSecretKey && order.store.stripeAccountId) {
-      // Use store-specific Stripe instance
-      const storeStripe = new Stripe(order.store.stripeSecretKey, {
-        apiVersion: "2025-11-17.clover",
-        typescript: true,
-      });
-      refund = await storeStripe.refunds.create(refundOptions, requestOptions);
-    } else {
-      // Use platform Stripe instance
-      refund = await stripe.refunds.create(refundOptions, requestOptions);
-    }
+    // Process refund with Stripe (using platform instance with stripeAccount)
+    const refund = await stripe.refunds.create(refundOptions, requestOptions);
 
-    // Create refund record in database
-    const refundRecord = await prisma.refund.create({
+    // Update refund record with Stripe refund ID
+    await prisma.refund.update({
+      where: { id: refundRecord.id },
       data: {
-        orderId,
-        storeId: order.storeId,
-        paymentAttemptId: paymentAttempt.id,
-        amount,
-        status: refund.status === "succeeded" ? "COMPLETED" : "PENDING",
         externalId: refund.id,
-        reason,
+        status: refund.status === "succeeded" ? "COMPLETED" : "PENDING",
         processedAt: refund.status === "succeeded" ? new Date() : null,
       },
     });
 
     // Update order status and restore inventory if fully refunded
-    if (amount === refundableBalance) {
+    // Only if refund succeeded immediately (not pending)
+    if (refund.status === "succeeded" && amount === refundableBalance) {
       await prisma.$transaction(async (tx) => {
-        // Update order status to REFUNDED
+        // Update order status to REFUNDED and increment refundedAmount
         await tx.order.update({
           where: { id: orderId },
           data: { 
             status: "REFUNDED",
-            refundedAmount: order.totalAmount,
+            refundedAmount: { increment: amount },
           },
         });
 
-        // Restore inventory for each order item
+        // Restore inventory for each order item with proper variant handling
         for (const item of order.items) {
-          if (item.product) {
+          if (item.variantId && item.variant) {
+            // Restore variant inventory
+            const newVariantQty = item.variant.inventoryQty + item.quantity;
+            
+            await tx.productVariant.update({
+              where: { id: item.variantId },
+              data: { inventoryQty: newVariantQty },
+            });
+
+            // Create inventory log for variant
+            await tx.inventoryLog.create({
+              data: {
+                storeId: order.storeId,
+                productId: item.productId!,
+                variantId: item.variantId,
+                orderId,
+                previousQty: item.variant.inventoryQty,
+                newQty: newVariantQty,
+                changeQty: item.quantity,
+                reason: 'return_processed',
+                note: `Refund: ${reason || 'Full refund'}`,
+              },
+            });
+          } else if (item.product) {
+            // Restore product inventory
+            const newProductQty = item.product.inventoryQty + item.quantity;
+            const lowStockThreshold = item.product.lowStockThreshold || 0;
+
+            // Determine inventory status
+            let inventoryStatus: "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK";
+            if (newProductQty === 0) {
+              inventoryStatus = "OUT_OF_STOCK";
+            } else if (newProductQty <= lowStockThreshold) {
+              inventoryStatus = "LOW_STOCK";
+            } else {
+              inventoryStatus = "IN_STOCK";
+            }
+
             await tx.product.update({
               where: { id: item.product.id },
-              data: { inventoryQty: { increment: item.quantity } },
+              data: { 
+                inventoryQty: newProductQty,
+                inventoryStatus,
+              },
+            });
+
+            // Create inventory log for product
+            await tx.inventoryLog.create({
+              data: {
+                storeId: order.storeId,
+                productId: item.product.id,
+                orderId,
+                previousQty: item.product.inventoryQty,
+                newQty: newProductQty,
+                changeQty: item.quantity,
+                reason: 'return_processed',
+                note: `Refund: ${reason || 'Full refund'}`,
+              },
             });
           }
         }

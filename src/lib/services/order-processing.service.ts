@@ -387,8 +387,9 @@ export class OrderProcessingService {
     reason: string,
     userId: string
   ) {
-    // Generate idempotency key for safe retries
-    const idempotencyKey = `refund_${orderId}_${Date.now()}`;
+    // Generate idempotency key with randomness to prevent duplicates
+    const randomSuffix = Math.random().toString(36).substring(2, 15);
+    const idempotencyKey = `refund_${orderId}_${userId}_${randomSuffix}`;
 
     // Use our payment service which handles:
     // - PaymentAttempt lookup
@@ -408,7 +409,8 @@ export class OrderProcessingService {
       return { success: true, refund };
     } catch (error) {
       console.error('Refund processing error:', error);
-      throw error;
+      // Re-throw with generic message to avoid exposing internal details
+      throw new Error('Refund processing failed');
     }
   }
 
