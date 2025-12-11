@@ -9,14 +9,23 @@ import { prisma } from "@/lib/prisma";
 // STRIPE INITIALIZATION
 // ============================================================================
 
-if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error("STRIPE_SECRET_KEY is not defined in environment variables");
-}
+// Validate Stripe environment variables
+// Note: For build environments where Stripe keys aren't needed, these can be dummy values
+const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2025-11-17.clover",
-  typescript: true,
-});
+// Create Stripe instance (will be null if key is missing or is a placeholder)
+let stripe: Stripe | null = null;
+
+if (stripeSecretKey && stripeSecretKey !== 'sk_test_...') {
+  try {
+    stripe = new Stripe(stripeSecretKey, {
+      apiVersion: "2025-11-17.clover",
+      typescript: true,
+    });
+  } catch (error) {
+    console.error("Failed to initialize Stripe:", error);
+  }
+}
 
 // ============================================================================
 // TYPES AND INTERFACES
@@ -51,6 +60,11 @@ export class PaymentService {
    */
   async createCheckoutSession(params: CreateCheckoutSessionParams) {
     const { orderId, storeId, successUrl, cancelUrl } = params;
+
+    // Runtime validation - fail if Stripe is not configured
+    if (!stripe) {
+      throw new Error("Stripe not initialized - STRIPE_SECRET_KEY is missing or invalid");
+    }
 
     // Fetch order with items, store, and customer details
     const order = await prisma.order.findFirst({
@@ -157,6 +171,11 @@ export class PaymentService {
    */
   async processRefund(params: ProcessRefundParams) {
     const { orderId, amount, reason, idempotencyKey } = params;
+
+    // Runtime validation - fail if Stripe is not configured
+    if (!stripe) {
+      throw new Error("Stripe not initialized - STRIPE_SECRET_KEY is missing or invalid");
+    }
 
     // Fetch order with payment attempts, refunds, items (with variants), and store details
     const order = await prisma.order.findFirst({
@@ -363,6 +382,11 @@ export class PaymentService {
    * - Supports Stripe Connect with account ID
    */
   async getPaymentIntent(paymentIntentId: string, stripeAccountId?: string) {
+    // Runtime validation - fail if Stripe is not configured
+    if (!stripe) {
+      throw new Error("Stripe not initialized - STRIPE_SECRET_KEY is missing or invalid");
+    }
+
     const options = stripeAccountId 
       ? { stripeAccount: stripeAccountId } 
       : undefined;

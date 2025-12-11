@@ -52,9 +52,9 @@ const schemaPath = 'prisma/schema.prisma';
 console.log(`📋 Using unified schema: ${schemaPath}`);
 
 try {
-  // Generate Prisma Client
+  // Generate Prisma Client using local installation
   console.log('📦 Generating Prisma Client...');
-  execSync(`npx prisma generate`, {
+  execSync(`node node_modules/.bin/prisma generate`, {
     stdio: 'inherit',
     cwd: path.join(__dirname, '..'),
   });

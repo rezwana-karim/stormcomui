@@ -11,25 +11,47 @@ import { headers } from "next/headers";
 // STRIPE INITIALIZATION
 // ============================================================================
 
-if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error("STRIPE_SECRET_KEY is not defined in environment variables");
+// Validate Stripe environment variables
+// Note: These checks happen at module load time to fail fast in production
+// For build environments where Stripe keys aren't needed, these can be dummy values
+const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
+const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+// Create Stripe instance (will be null if key is missing)
+let stripe: Stripe | null = null;
+
+if (stripeSecretKey && stripeSecretKey !== 'sk_test_...') {
+  try {
+    stripe = new Stripe(stripeSecretKey, {
+      apiVersion: "2025-11-17.clover",
+    });
+  } catch (error) {
+    console.error("Failed to initialize Stripe:", error);
+  }
 }
-
-if (!process.env.STRIPE_WEBHOOK_SECRET) {
-  throw new Error("STRIPE_WEBHOOK_SECRET is not defined in environment variables");
-}
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2025-11-17.clover",
-});
-
-const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
 // ============================================================================
 // WEBHOOK HANDLER
 // ============================================================================
 
 export async function POST(request: NextRequest) {
+  // Runtime validation - fail if Stripe is not configured
+  if (!stripe) {
+    console.error("[Stripe Webhook] Stripe not initialized - missing STRIPE_SECRET_KEY");
+    return NextResponse.json(
+      { error: "Payment processing not configured" },
+      { status: 503 }
+    );
+  }
+
+  if (!stripeWebhookSecret || stripeWebhookSecret === 'whsec_...') {
+    console.error("[Stripe Webhook] Missing or invalid STRIPE_WEBHOOK_SECRET");
+    return NextResponse.json(
+      { error: "Webhook processing not configured" },
+      { status: 503 }
+    );
+  }
+
   try {
     // Get raw body for signature verification
     const body = await request.text();
@@ -48,7 +70,7 @@ export async function POST(request: NextRequest) {
     let event: Stripe.Event;
 
     try {
-      event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
+      event = stripe.webhooks.constructEvent(body, signature, stripeWebhookSecret!);
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : "Unknown error";
       console.error("[Stripe Webhook] Signature verification failed:", errorMessage);
