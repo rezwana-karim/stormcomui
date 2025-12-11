@@ -72,8 +72,8 @@ export function formatCurrencyForStore(
 ): string {
   return formatCurrency(
     amount,
-    store.currency || undefined,
-    store.locale || undefined
+    store.currency ?? undefined,
+    store.locale ?? undefined
   );
 }
 
@@ -81,6 +81,7 @@ export function formatCurrencyForStore(
  * Parse a currency string back to a number.
  * 
  * Removes currency symbols, commas, and other formatting.
+ * Validates the format to prevent invalid numbers like '1.23.45' or '1-2-3'.
  * 
  * @param value - The currency string to parse
  * @returns Numeric value, or 0 if invalid
@@ -90,11 +91,20 @@ export function formatCurrencyForStore(
  * parseCurrency("৳১,৫০০.০০") // 1500
  * parseCurrency("$1,500.00") // 1500
  * parseCurrency("invalid") // 0
+ * parseCurrency("1.23.45") // 0 (invalid: multiple decimals)
  * ```
  */
 export function parseCurrency(value: string): number {
   // Remove all non-numeric characters except decimal point and minus
   const cleaned = value.replace(/[^0-9.-]/g, '');
+  
+  // Validate format: optional minus at start, digits, optional single decimal point with digits
+  const validNumberPattern = /^-?\d+(\.\d+)?$/;
+  
+  if (!validNumberPattern.test(cleaned)) {
+    return 0; // Invalid format (multiple decimals, misplaced minus, etc.)
+  }
+  
   const parsed = parseFloat(cleaned);
   return isNaN(parsed) ? 0 : parsed;
 }

@@ -58,9 +58,9 @@ export const ORDER_STATUS_STYLES = {
   },
   DELIVERED: {
     bg: 'bg-green-100',
-    text: 'text-green-950',
-    border: 'border-green-400',
-    icon: 'text-green-800',
+    text: 'text-green-900',
+    border: 'border-green-300',
+    icon: 'text-green-700',
     label: 'Delivered',
     description: 'Order delivered to customer',
   },
