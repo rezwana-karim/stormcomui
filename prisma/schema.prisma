@@ -505,6 +505,7 @@ model Product {
   attributes  ProductAttributeValue[]
   reviews     Review[]
   inventoryLogs InventoryLog[] @relation("InventoryLogs")
+  translations ProductTranslation[]
   
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
@@ -573,6 +574,7 @@ model Category {
   sortOrder   Int     @default(0)
   
   products    Product[]
+  translations CategoryTranslation[]
   
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -609,6 +611,47 @@ model Brand {
   
   @@unique([storeId, slug])
   @@index([storeId, isPublished])
+}
+
+// ============================================================================
+// TRANSLATION MODELS (Bengali Localization)
+// ============================================================================
+
+model ProductTranslation {
+  id          String   @id @default(cuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  locale      String   // 'en' or 'bn'
+  name        String
+  description String?
+  shortDescription String?
+  metaTitle   String?
+  metaDescription String?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([productId, locale])
+  @@index([productId])
+  @@index([locale])
+}
+
+model CategoryTranslation {
+  id          String   @id @default(cuid())
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  locale      String   // 'en' or 'bn'
+  name        String
+  description String?
+  metaTitle   String?
+  metaDescription String?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([categoryId, locale])
+  @@index([categoryId])
+  @@index([locale])
 }
 
 model ProductAttribute {
