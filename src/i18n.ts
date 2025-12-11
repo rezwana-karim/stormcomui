@@ -1,17 +1,15 @@
 import { getRequestConfig } from 'next-intl/server';
-import { notFound } from 'next/navigation';
 
 // Supported locales
 export const locales = ['en', 'bn'] as const;
 export type Locale = (typeof locales)[number];
 
 export default getRequestConfig(async ({ locale }) => {
-  // Validate locale
-  if (!locales.includes(locale as Locale)) notFound();
-
+  // Ensure locale is defined and valid
+  const validLocale = locale || 'bn';
+  
   return {
-    messages: (await import(`./messages/${locale}.json`)).default,
-    timeZone: 'Asia/Dhaka',
-    now: new Date(),
+    locale: validLocale,
+    messages: (await import(`./messages/${validLocale}.json`)).default,
   };
 });
