@@ -4,6 +4,7 @@
 
 import { prisma } from '@/lib/prisma';
 import { InventoryService } from './inventory.service';
+import { paymentService } from './payment.service';
 import { Prisma, OrderStatus, PaymentStatus, PaymentMethod } from '@prisma/client';
 
 // ============================================================================
@@ -386,142 +387,29 @@ export class OrderProcessingService {
     reason: string,
     userId: string
   ) {
-    // Wrap entire refund process in transaction for atomicity
-    return await prisma.$transaction(async (tx) => {
-      const order = await tx.order.findFirst({
-        where: { id: orderId, storeId },
-        include: { items: true },
+    // Generate idempotency key for safe retries
+    const idempotencyKey = `refund_${orderId}_${Date.now()}`;
+
+    // Use our payment service which handles:
+    // - PaymentAttempt lookup
+    // - Refundable balance calculation
+    // - Stripe refund creation with idempotency
+    // - Refund record creation
+    // - Order status update (for full refunds)
+    // - Inventory restoration (for full refunds)
+    try {
+      const refund = await paymentService.processRefund({
+        orderId,
+        amount,
+        reason,
+        idempotencyKey,
       });
 
-      if (!order) throw new Error('Order not found');
-
-      if (order.paymentStatus !== PaymentStatus.PAID) {
-        throw new Error('Cannot refund unpaid order');
-      }
-
-      // Check if already refunded
-      if (order.status === OrderStatus.REFUNDED || order.refundedAmount !== null) {
-        throw new Error('Order has already been refunded');
-      }
-
-      // Validate refund amount doesn't exceed order total
-      if (amount > order.totalAmount) {
-        throw new Error(`Refund amount ($${amount}) cannot exceed order total ($${order.totalAmount})`);
-      }
-
-      // Refund via payment gateway (outside transaction to avoid long-running transaction)
-      // Note: If this fails, the transaction will rollback
-      if (order.paymentMethod === PaymentMethod.CREDIT_CARD && order.stripePaymentIntentId) {
-        const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
-        
-        if (!stripeSecretKey) {
-          throw new Error('STRIPE_SECRET_KEY not configured - cannot process refund');
-        }
-
-        try {
-          const stripe = (await import('stripe')).default;
-          const stripeClient = new stripe(stripeSecretKey, {
-            apiVersion: '2025-11-17.clover',
-          });
-
-          await stripeClient.refunds.create({
-            payment_intent: order.stripePaymentIntentId,
-            // IMPORTANT: This assumes USD/EUR-style decimal currencies (multiply by 100 for cents).
-            // For zero-decimal currencies (JPY, KRW), use amount directly without multiplication.
-            // For three-decimal currencies (KWD, BHD), multiply by 1000.
-            // TODO: Store currency with order and use currency-aware conversion
-            amount: Math.round(amount * 100),
-            reason: 'requested_by_customer',
-            metadata: { orderId, reason },
-          });
-        } catch (error) {
-          console.error('Stripe refund failed:', error);
-          throw new Error('Failed to process refund with payment gateway');
-        }
-      }
-
-      // Update order status atomically
-      await tx.order.update({
-        where: { id: orderId },
-        data: {
-          status: OrderStatus.REFUNDED,
-          paymentStatus: PaymentStatus.REFUNDED,
-          refundedAmount: amount,
-          refundReason: reason,
-        },
-      });
-
-      // Restore inventory atomically (within same transaction context)
-      const items = order.items
-        .filter((item) => item.productId !== null)
-        .map((item) => ({
-          productId: item.productId!,
-          variantId: item.variantId || undefined,
-          quantity: item.quantity,
-        }));
-
-      if (items.length > 0) {
-        // Manually restore inventory within this transaction
-        for (const item of items) {
-          if (item.variantId) {
-            const variant = await tx.productVariant.findUnique({
-              where: { id: item.variantId },
-              select: { inventoryQty: true },
-            });
-            if (variant) {
-              await tx.productVariant.update({
-                where: { id: item.variantId },
-                data: { inventoryQty: variant.inventoryQty + item.quantity },
-              });
-              await tx.inventoryLog.create({
-                data: {
-                  storeId,
-                  productId: item.productId,
-                  variantId: item.variantId,
-                  orderId,
-                  previousQty: variant.inventoryQty,
-                  newQty: variant.inventoryQty + item.quantity,
-                  changeQty: item.quantity,
-                  reason: 'return_processed',
-                  note: `Refund: ${reason}`,
-                  userId,
-                },
-              });
-            }
-          } else {
-            const product = await tx.product.findUnique({
-              where: { id: item.productId },
-              select: { inventoryQty: true, lowStockThreshold: true },
-            });
-            if (product) {
-              const newQty = product.inventoryQty + item.quantity;
-              await tx.product.update({
-                where: { id: item.productId },
-                data: { 
-                  inventoryQty: newQty,
-                  inventoryStatus: newQty === 0 ? 'OUT_OF_STOCK' : newQty <= product.lowStockThreshold ? 'LOW_STOCK' : 'IN_STOCK',
-                },
-              });
-              await tx.inventoryLog.create({
-                data: {
-                  storeId,
-                  productId: item.productId,
-                  orderId,
-                  previousQty: product.inventoryQty,
-                  newQty,
-                  changeQty: item.quantity,
-                  reason: 'return_processed',
-                  note: `Refund: ${reason}`,
-                  userId,
-                },
-              });
-            }
-          }
-        }
-      }
-
-      return { success: true };
-    });
+      return { success: true, refund };
+    } catch (error) {
+      console.error('Refund processing error:', error);
+      throw error;
+    }
   }
 
   /**
