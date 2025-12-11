@@ -731,17 +731,15 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
       </div>
 
       {/* Refund Dialog */}
-      {order && (
-        <RefundDialog
-          open={isRefundDialogOpen}
-          onOpenChange={setIsRefundDialogOpen}
-          onRefund={handleRefund}
-          totalAmount={order.totalAmount}
-          refundedAmount={order.refundedAmount || 0}
-          orderNumber={order.orderNumber}
-          loading={updating}
-        />
-      )}
+      <RefundDialog
+        open={isRefundDialogOpen}
+        onOpenChange={setIsRefundDialogOpen}
+        onRefund={handleRefund}
+        totalAmount={order.totalAmount}
+        refundedAmount={order.refundedAmount || 0}
+        orderNumber={order.orderNumber}
+        loading={updating}
+      />
     </div>
   );
 }
