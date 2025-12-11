@@ -22,7 +22,7 @@ const updateCODStatusSchema = z.object({
 
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     // Get session - must be authenticated
@@ -34,6 +34,7 @@ export async function PUT(
       );
     }
 
+    const params = await context.params;
     const orderId = params.id;
 
     // Parse and validate request body
