@@ -295,6 +295,11 @@ model Store {
   timezone       String   @default("UTC")
   locale         String   @default("en")
   
+  // Stripe Connect (for multi-tenant payments)
+  stripeAccountId       String? // Stripe Connect account ID
+  stripeSecretKey       String? // Encrypted Stripe secret key
+  stripePublishableKey  String? // Stripe publishable key
+  
   // Subscription
   subscriptionPlan   SubscriptionPlan   @default(FREE)
   subscriptionStatus SubscriptionStatus @default(TRIAL)
@@ -761,12 +766,17 @@ model Order {
   
   fulfilledAt DateTime?
   deliveredAt DateTime? // Delivered timestamp
+  paidAt      DateTime? // Payment confirmation timestamp
   canceledAt  DateTime?
   cancelReason String?
   
   // Refund tracking
   refundedAmount Float?
   refundReason   String?
+  
+  // Payment relations
+  paymentAttempts PaymentAttempt[]
+  refunds         Refund[]
   
   customerNote String?
   adminNote    String? // Internal notes for staff
@@ -818,6 +828,72 @@ model OrderItem {
   
   @@index([orderId])
   @@index([productId])
+}
+
+// Payment attempt tracking (for idempotency and audit trail)
+model PaymentAttempt {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  storeId   String
+  
+  provider  String   // "STRIPE", "SSLCOMMERZ", etc.
+  amount    Float
+  currency  String   @default("USD")
+  
+  status    PaymentAttemptStatus @default(PENDING)
+  
+  externalId     String? // Stripe payment_intent ID, etc.
+  errorCode      String?
+  errorMessage   String?
+  
+  metadata       String? // JSON object for additional data
+  
+  processedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  refunds Refund[]
+  
+  @@index([orderId])
+  @@index([storeId, status])
+  @@index([externalId])
+}
+
+enum PaymentAttemptStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+// Refund tracking model
+model Refund {
+  id               String   @id @default(cuid())
+  orderId          String
+  order            Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  storeId          String
+  paymentAttemptId String
+  paymentAttempt   PaymentAttempt @relation(fields: [paymentAttemptId], references: [id], onDelete: Cascade)
+  
+  amount      Float
+  status      RefundStatus @default(PENDING)
+  
+  externalId  String? // Stripe refund ID
+  reason      String?
+  
+  processedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([orderId])
+  @@index([storeId, status])
+  @@index([paymentAttemptId])
+}
+
+enum RefundStatus {
+  PENDING
+  COMPLETED
+  FAILED
 }
 
 // Webhook configuration for external integrations
