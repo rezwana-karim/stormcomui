@@ -239,6 +239,18 @@ enum PaymentGateway {
   MANUAL
 }
 
+enum ShippingStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  RETURNED
+  CANCELLED
+}
+
 enum InventoryStatus {
   IN_STOCK
   LOW_STOCK
@@ -294,6 +306,13 @@ model Store {
   currency       String   @default("USD")
   timezone       String   @default("UTC")
   locale         String   @default("en")
+  
+  // Pathao Courier Integration
+  pathaoClientId     String?
+  pathaoClientSecret String?
+  pathaoRefreshToken String?
+  pathaoStoreId      Int?    // Pathao pickup store ID
+  pathaoMode         String? @default("sandbox") // "sandbox" or "production"
   
   // Subscription
   subscriptionPlan   SubscriptionPlan   @default(FREE)
@@ -752,9 +771,11 @@ model Order {
   stripePaymentIntentId String? // For Stripe refunds
   
   shippingMethod String? // Pathao, manual, pickup, etc.
+  shippingStatus ShippingStatus @default(PENDING) // Shipping tracking status
   trackingNumber String?
   trackingUrl    String?
   estimatedDelivery DateTime? // Estimated delivery date
+  shippedAt      DateTime? // When order was shipped
   
   shippingAddress String? // JSON object
   billingAddress  String? // JSON object

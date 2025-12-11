@@ -1,0 +1,180 @@
+// src/app/api/shipping/pathao/create/route.ts
+// Create Pathao consignment for an order
+
+import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+import { getPathaoService } from '@/lib/services/pathao.service';
+import { ShippingStatus } from '@prisma/client';
+
+export async function POST(req: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const { orderId } = body;
+
+    if (!orderId) {
+      return NextResponse.json({ error: 'Order ID required' }, { status: 400 });
+    }
+
+    // Fetch order with full details
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: {
+          include: {
+            product: true,
+            variant: true,
+          },
+        },
+        store: {
+          select: {
+            id: true,
+            organizationId: true,
+            pathaoStoreId: true,
+          },
+        },
+      },
+    });
+
+    if (!order) {
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    }
+
+    // Verify user has access to this store's organization
+    const membership = await prisma.membership.findUnique({
+      where: {
+        userId_organizationId: {
+          userId: session.user.id,
+          organizationId: order.store.organizationId,
+        },
+      },
+    });
+
+    // Also check if user is store staff
+    const isStoreStaff = await prisma.storeStaff.findUnique({
+      where: {
+        userId_storeId: {
+          userId: session.user.id,
+          storeId: order.storeId,
+        },
+        isActive: true,
+      },
+    });
+
+    if (!membership && !isStoreStaff) {
+      return NextResponse.json({ error: 'Access denied to this order' }, { status: 403 });
+    }
+
+    // Check if order already has a tracking number
+    if (order.trackingNumber) {
+      return NextResponse.json(
+        { error: 'Order already has a tracking number' },
+        { status: 400 }
+      );
+    }
+
+    // Check if order has shipping address
+    if (!order.shippingAddress) {
+      return NextResponse.json(
+        { error: 'Order does not have a shipping address' },
+        { status: 400 }
+      );
+    }
+
+    // Parse shipping address
+    let address: any;
+    try {
+      address = typeof order.shippingAddress === 'string' 
+        ? JSON.parse(order.shippingAddress) 
+        : order.shippingAddress;
+    } catch (error) {
+      return NextResponse.json(
+        { error: 'Invalid shipping address format' },
+        { status: 400 }
+      );
+    }
+
+    // Validate required Pathao address fields
+    if (!address.pathao_city_id || !address.pathao_zone_id || !address.pathao_area_id) {
+      return NextResponse.json(
+        { error: 'Shipping address missing Pathao zone information. Please update the address with city, zone, and area IDs.' },
+        { status: 400 }
+      );
+    }
+
+    if (!order.store.pathaoStoreId) {
+      return NextResponse.json(
+        { error: 'Pathao pickup store not configured' },
+        { status: 400 }
+      );
+    }
+
+    // Calculate total weight (assume 0.5kg per item if not specified)
+    const totalWeight = order.items.reduce((total, item) => {
+      const weight = item.product?.weight || item.variant?.weight || 0.5;
+      return total + (weight * item.quantity);
+    }, 0);
+
+    // Create consignment
+    const pathaoService = await getPathaoService(order.store.organizationId);
+    const consignment = await pathaoService.createConsignment({
+      merchant_order_id: order.orderNumber,
+      recipient: {
+        name: address.name || address.firstName + ' ' + address.lastName || order.customerName || 'Customer',
+        phone: address.phone || order.customerPhone || '',
+        address: `${address.address || address.line1 || ''}, ${address.line2 || ''}, ${address.city || ''}`.trim(),
+        city_id: address.pathao_city_id,
+        zone_id: address.pathao_zone_id,
+        area_id: address.pathao_area_id,
+      },
+      item: {
+        item_type: 2, // Parcel (default)
+        item_quantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
+        item_weight: Math.max(totalWeight, 0.1), // Minimum 0.1 kg
+        amount_to_collect: order.paymentMethod === 'CASH_ON_DELIVERY' ? order.totalAmount : 0,
+        item_description: order.items
+          .map((item) => `${item.productName}${item.variantName ? ` (${item.variantName})` : ''}`)
+          .join(', ')
+          .substring(0, 200), // Limit description length
+      },
+      pickup_store_id: order.store.pathaoStoreId,
+    });
+
+    // Update order with tracking information
+    const updatedOrder = await prisma.order.update({
+      where: { id: orderId },
+      data: {
+        trackingNumber: consignment.consignment_id,
+        trackingUrl: consignment.tracking_url,
+        shippingMethod: 'Pathao',
+        shippingStatus: ShippingStatus.PROCESSING,
+        shippedAt: new Date(),
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      consignment_id: consignment.consignment_id,
+      tracking_url: consignment.tracking_url,
+      order_status: consignment.order_status,
+      order: {
+        id: updatedOrder.id,
+        orderNumber: updatedOrder.orderNumber,
+        trackingNumber: updatedOrder.trackingNumber,
+        trackingUrl: updatedOrder.trackingUrl,
+      },
+    });
+  } catch (error: any) {
+    console.error('Pathao consignment creation error:', error);
+    return NextResponse.json(
+      { error: error.message || 'Failed to create consignment' },
+      { status: 500 }
+    );
+  }
+}
