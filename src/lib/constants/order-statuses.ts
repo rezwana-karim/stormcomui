@@ -138,6 +138,13 @@ export const PAYMENT_STATUS_STYLES = {
  */
 export function getOrderStatusBadgeClasses(status: OrderStatus): string {
   const styles = ORDER_STATUS_STYLES[status];
+  
+  // Safety check: fallback to neutral colors if status not found
+  if (!styles) {
+    console.warn(`Unknown order status: ${status}, using fallback styling`);
+    return 'bg-gray-100 text-gray-900 border border-gray-300';
+  }
+  
   return `${styles.bg} ${styles.text} border ${styles.border}`;
 }
 
@@ -146,6 +153,13 @@ export function getOrderStatusBadgeClasses(status: OrderStatus): string {
  */
 export function getPaymentStatusBadgeClasses(status: PaymentStatus): string {
   const styles = PAYMENT_STATUS_STYLES[status];
+  
+  // Safety check: fallback to neutral colors if status not found
+  if (!styles) {
+    console.warn(`Unknown payment status: ${status}, using fallback styling`);
+    return 'bg-gray-100 text-gray-900 border border-gray-300';
+  }
+  
   return `${styles.bg} ${styles.text} border ${styles.border}`;
 }
 
