@@ -774,6 +774,13 @@ model Order {
   
   ipAddress   String?
   
+  // COD-specific fields
+  codFee              Float? // Cash on Delivery fee
+  phoneVerified       Boolean @default(false) // Phone verification status
+  deliveryAttempts    Int @default(0) // Number of delivery attempts
+  codCollectionStatus String? // PENDING, COLLECTED, FAILED, PARTIAL
+  codCollectedAt      DateTime? // When cash was collected
+  
   items    OrderItem[]
   
   createdAt DateTime @default(now())

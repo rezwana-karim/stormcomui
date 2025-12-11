@@ -20,6 +20,7 @@ import {
   roleRejectedEmail,
   roleModificationRequestedEmail,
   orderConfirmationEmail,
+  codConfirmationEmail,
 } from './email-templates';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -412,6 +413,48 @@ export async function sendOrderConfirmationEmail(
 
     if (error) {
       console.error('Failed to send order confirmation email:', error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, id: data?.id };
+  } catch (error) {
+    console.error('Email service error:', error);
+    return { success: false, error: 'Failed to send email' };
+  }
+}
+
+/**
+ * Send COD order confirmation email
+ */
+export async function sendCODConfirmationEmail(
+  to: string,
+  orderData: {
+    customerName: string;
+    orderNumber: string;
+    orderTotal: string;
+    codFee: string;
+    orderItems: Array<{ name: string; quantity: number; price: string }>;
+    shippingAddress: { address: string; city: string; state?: string; postalCode: string; country: string };
+    estimatedDelivery: string;
+    storeName: string;
+    locale?: 'en' | 'bn';
+  }
+): Promise<SendEmailResult> {
+  try {
+    const locale = orderData.locale || 'en';
+    const subject = locale === 'bn' 
+      ? `অর্ডার কনফার্মেশন #${orderData.orderNumber}` 
+      : `Order Confirmation #${orderData.orderNumber}`;
+
+    const { data, error } = await resend.emails.send({
+      from: FROM_EMAIL,
+      to,
+      subject,
+      html: codConfirmationEmail({ ...orderData, appUrl: APP_URL, locale }),
+    });
+
+    if (error) {
+      console.error('Failed to send COD confirmation email:', error);
       return { success: false, error: error.message };
     }
 

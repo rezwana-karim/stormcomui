@@ -787,3 +787,213 @@ export function orderConfirmationEmail({
 </html>
   `.trim();
 }
+
+/**
+ * COD (Cash on Delivery) Order Confirmation Email Template
+ * Supports both Bengali and English languages
+ */
+export function codConfirmationEmail({
+  customerName,
+  orderNumber,
+  orderTotal,
+  codFee,
+  orderItems,
+  shippingAddress,
+  estimatedDelivery,
+  storeName,
+  locale = 'en',
+  appUrl = 'https://stormcom.app',
+}: {
+  customerName: string;
+  orderNumber: string;
+  orderTotal: string;
+  codFee: string;
+  orderItems: Array<{ name: string; quantity: number; price: string }>;
+  shippingAddress: { address: string; city: string; state?: string; postalCode: string; country: string };
+  estimatedDelivery: string;
+  storeName: string;
+  locale?: 'en' | 'bn';
+  appUrl?: string;
+}): string {
+  // Escape user-provided content to prevent XSS attacks
+  const safeCustomerName = escapeHtml(customerName);
+  const safeOrderNumber = escapeHtml(orderNumber);
+  const safeStoreName = escapeHtml(storeName);
+  const safeAddress = {
+    address: escapeHtml(shippingAddress.address),
+    city: escapeHtml(shippingAddress.city),
+    state: shippingAddress.state ? escapeHtml(shippingAddress.state) : undefined,
+    postalCode: escapeHtml(shippingAddress.postalCode),
+    country: escapeHtml(shippingAddress.country),
+  };
+
+  const itemsHtml = orderItems
+    .map(
+      (item) => `
+    <tr>
+      <td style="padding: 8px; border-bottom: 1px solid #eee;">${escapeHtml(item.name)}</td>
+      <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: center;">${item.quantity}</td>
+      <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">${escapeHtml(item.price)}</td>
+    </tr>
+  `
+    )
+    .join('');
+
+  // Bengali version
+  if (locale === 'bn') {
+    return `
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>অর্ডার কনফার্মেশন - ${safeStoreName}</title>
+  <style>${baseStyles}</style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">${safeStoreName}</div>
+    </div>
+    <div class="content">
+      <h1>আপনার অর্ডার সফলভাবে সম্পন্ন হয়েছে! 🎉</h1>
+      <p>প্রিয় ${safeCustomerName},</p>
+      <p>আমরা আপনার অর্ডার পেয়েছি এবং এটি প্রসেস করা হচ্ছে। বিস্তারিত তথ্য নিচে দেওয়া হলো:</p>
+      
+      <div class="info-box">
+        <h3 style="margin-top: 0;">অর্ডার বিবরণ</h3>
+        <p><strong>অর্ডার নম্বর:</strong> ${safeOrderNumber}</p>
+        <p><strong>পেমেন্ট পদ্ধতি:</strong> <span style="color: #d97706;">ক্যাশ অন ডেলিভারি (হোম ডেলিভারি পেমেন্ট)</span></p>
+        <p><strong>মোট টাকা:</strong> ${orderTotal}</p>
+        <p style="margin-bottom: 0;"><strong>ডেলিভারি চার্জ:</strong> ${codFee}</p>
+      </div>
+
+      <h3>গুরুত্বপূর্ণ নির্দেশনা</h3>
+      <div class="info-box" style="background-color: #fef3c7; border-color: #fbbf24;">
+        <ul style="margin: 0; padding-left: 20px;">
+          <li><strong>আপনার পণ্য ডেলিভারি নেওয়ার সময় নগদ টাকা পরিশোধ করুন</strong></li>
+          <li>পণ্য ভালোভাবে চেক করার পর টাকা দিন</li>
+          <li>ডেলিভারি ম্যান থেকে অবশ্যই রসিদ নিন</li>
+          <li>সঠিক টাকা রাখার চেষ্টা করুন</li>
+        </ul>
+      </div>
+
+      <p><strong>আনুমানিক ডেলিভারি:</strong> ${escapeHtml(estimatedDelivery)}</p>
+
+      <h3>অর্ডার আইটেম</h3>
+      <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+        <thead>
+          <tr style="background-color: #f8fafc;">
+            <th style="padding: 8px; text-align: left; border-bottom: 2px solid #e2e8f0;">পণ্য</th>
+            <th style="padding: 8px; text-align: center; border-bottom: 2px solid #e2e8f0;">পরিমাণ</th>
+            <th style="padding: 8px; text-align: right; border-bottom: 2px solid #e2e8f0;">মূল্য</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${itemsHtml}
+        </tbody>
+      </table>
+
+      <h3>ডেলিভারি ঠিকানা</h3>
+      <div class="info-box">
+        <p style="margin: 0;">
+          ${safeAddress.address}<br>
+          ${safeAddress.city}${safeAddress.state ? `, ${safeAddress.state}` : ''} ${safeAddress.postalCode}<br>
+          ${safeAddress.country}
+        </p>
+      </div>
+      
+      <p>পণ্য পাঠানোর পর আমরা আপনাকে আরেকটি ইমেইল পাঠাবো। কোন সমস্যা হলে আমাদের সাপোর্ট টিমের সাথে যোগাযোগ করুন।</p>
+      
+      <p style="text-align: center; margin-top: 30px;">
+        <a href="${appUrl}" class="button">দোকান ভিজিট করুন</a>
+      </p>
+    </div>
+    <div class="footer">
+      <p>© ${new Date().getFullYear()} ${safeStoreName}। সর্বস্বত্ব সংরক্ষিত।</p>
+      <p>কোন সমস্যা হলে যোগাযোগ করুন: <strong>01XXX-XXXXXX</strong> (হোয়াটসঅ্যাপ সাপোর্ট উপলব্ধ)</p>
+    </div>
+  </div>
+</body>
+</html>
+    `.trim();
+  }
+
+  // English version
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Confirmation - ${safeStoreName}</title>
+  <style>${baseStyles}</style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">${safeStoreName}</div>
+    </div>
+    <div class="content">
+      <h1>Your Order Has Been Confirmed! 🎉</h1>
+      <p>Dear ${safeCustomerName},</p>
+      <p>We've received your order and it's being processed. Here are the details:</p>
+      
+      <div class="info-box">
+        <h3 style="margin-top: 0;">Order Details</h3>
+        <p><strong>Order Number:</strong> ${safeOrderNumber}</p>
+        <p><strong>Payment Method:</strong> <span style="color: #d97706;">Cash on Delivery</span></p>
+        <p><strong>Total Amount:</strong> ${orderTotal}</p>
+        <p style="margin-bottom: 0;"><strong>COD Fee:</strong> ${codFee}</p>
+      </div>
+
+      <h3>Important Instructions</h3>
+      <div class="info-box" style="background-color: #fef3c7; border-color: #fbbf24;">
+        <ul style="margin: 0; padding-left: 20px;">
+          <li><strong>Pay cash when you receive your products</strong></li>
+          <li>Inspect products carefully before payment</li>
+          <li>Get a receipt from the delivery person</li>
+          <li>Please keep exact cash ready</li>
+        </ul>
+      </div>
+
+      <p><strong>Estimated Delivery:</strong> ${escapeHtml(estimatedDelivery)}</p>
+
+      <h3>Order Items</h3>
+      <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+        <thead>
+          <tr style="background-color: #f8fafc;">
+            <th style="padding: 8px; text-align: left; border-bottom: 2px solid #e2e8f0;">Product</th>
+            <th style="padding: 8px; text-align: center; border-bottom: 2px solid #e2e8f0;">Quantity</th>
+            <th style="padding: 8px; text-align: right; border-bottom: 2px solid #e2e8f0;">Price</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${itemsHtml}
+        </tbody>
+      </table>
+
+      <h3>Shipping Address</h3>
+      <div class="info-box">
+        <p style="margin: 0;">
+          ${safeAddress.address}<br>
+          ${safeAddress.city}${safeAddress.state ? `, ${safeAddress.state}` : ''} ${safeAddress.postalCode}<br>
+          ${safeAddress.country}
+        </p>
+      </div>
+      
+      <p>We'll send you another email when your order ships. If you have any questions, please contact our support team.</p>
+      
+      <p style="text-align: center; margin-top: 30px;">
+        <a href="${appUrl}" class="button">Visit Store</a>
+      </p>
+    </div>
+    <div class="footer">
+      <p>© ${new Date().getFullYear()} ${safeStoreName}. All rights reserved.</p>
+      <p>For support, contact: <strong>01XXX-XXXXXX</strong> (WhatsApp available)</p>
+    </div>
+  </div>
+</body>
+</html>
+  `.trim();
+}
