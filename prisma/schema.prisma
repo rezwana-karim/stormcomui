@@ -236,6 +236,7 @@ enum PaymentMethod {
 enum PaymentGateway {
   STRIPE
   SSLCOMMERZ
+  BKASH
   MANUAL
 }
 
