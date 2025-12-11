@@ -70,18 +70,18 @@ export async function GET(
     const pathaoService = await getPathaoService(order.store.organizationId);
     const labelBuffer = await pathaoService.getShippingLabel(consignmentId);
 
-    // Return PDF
-    return new NextResponse(labelBuffer, {
+    // Return PDF - convert Buffer to Uint8Array for NextResponse
+    return new NextResponse(new Uint8Array(labelBuffer), {
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',
         'Content-Disposition': `attachment; filename="pathao-label-${consignmentId}.pdf"`,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Get shipping label error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to get shipping label' },
+      { error: error instanceof Error ? error.message : 'Failed to get shipping label' },
       { status: 500 }
     );
   }

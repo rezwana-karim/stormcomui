@@ -49,10 +49,10 @@ export async function GET(
     const areas = await pathaoService.getAreas(zoneId);
 
     return NextResponse.json({ success: true, areas });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Get areas error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch areas' },
+      { error: error instanceof Error ? error.message : 'Failed to fetch areas' },
       { status: 500 }
     );
   }

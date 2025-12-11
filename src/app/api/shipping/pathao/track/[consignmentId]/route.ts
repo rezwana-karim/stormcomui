@@ -56,10 +56,10 @@ export async function GET(
         deliveryPerson: tracking.deliveryPerson,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Track consignment error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to track consignment' },
+      { error: error instanceof Error ? error.message : 'Failed to track consignment' },
       { status: 500 }
     );
   }

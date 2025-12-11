@@ -68,10 +68,10 @@ export async function POST(req: NextRequest) {
       estimatedDays: priceInfo.estimatedDays,
       currency: 'BDT',
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Calculate price error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to calculate price' },
+      { error: error instanceof Error ? error.message : 'Failed to calculate price' },
       { status: 500 }
     );
   }

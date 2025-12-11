@@ -39,10 +39,10 @@ export async function GET(req: NextRequest) {
     const cities = await pathaoService.getCities();
 
     return NextResponse.json({ success: true, cities });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Get cities error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch cities' },
+      { error: error instanceof Error ? error.message : 'Failed to fetch cities' },
       { status: 500 }
     );
   }

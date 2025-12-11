@@ -49,10 +49,10 @@ export async function GET(
     const zones = await pathaoService.getZones(cityId);
 
     return NextResponse.json({ success: true, zones });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Get zones error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to fetch zones' },
+      { error: error instanceof Error ? error.message : 'Failed to fetch zones' },
       { status: 500 }
     );
   }

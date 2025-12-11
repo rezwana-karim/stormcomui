@@ -137,12 +137,12 @@ export async function POST(req: NextRequest) {
         shippingStatus: updatedOrder.shippingStatus,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Pathao webhook processing error:', error);
     return NextResponse.json(
       {
         error: 'Webhook processing failed',
-        details: error.message,
+        details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 }
     );

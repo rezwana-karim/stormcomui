@@ -117,6 +117,10 @@ export class PathaoService {
       // Cache token for 55 minutes (5 minutes before 1-hour expiry)
       this.tokenExpiry = new Date(Date.now() + 55 * 60 * 1000);
 
+      if (!this.accessToken) {
+        throw new Error('No access token returned from Pathao');
+      }
+
       return this.accessToken;
     } catch (error) {
       console.error('Pathao authentication error:', error);

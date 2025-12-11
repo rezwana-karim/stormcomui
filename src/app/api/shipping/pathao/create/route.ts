@@ -88,20 +88,22 @@ export async function POST(req: NextRequest) {
     }
 
     // Parse shipping address
-    let address: any;
+    let address: Record<string, unknown>;
     try {
       address = typeof order.shippingAddress === 'string' 
         ? JSON.parse(order.shippingAddress) 
-        : order.shippingAddress;
-    } catch (error) {
+        : order.shippingAddress as Record<string, unknown>;
+    } catch {
       return NextResponse.json(
         { error: 'Invalid shipping address format' },
         { status: 400 }
       );
     }
 
-    // Validate required Pathao address fields
-    if (!address.pathao_city_id || !address.pathao_zone_id || !address.pathao_area_id) {
+    // Validate required Pathao address fields with type guards
+    const getAddressField = (field: string): unknown => address[field];
+    
+    if (!getAddressField('pathao_city_id') || !getAddressField('pathao_zone_id') || !getAddressField('pathao_area_id')) {
       return NextResponse.json(
         { error: 'Shipping address missing Pathao zone information. Please update the address with city, zone, and area IDs.' },
         { status: 400 }
@@ -121,17 +123,28 @@ export async function POST(req: NextRequest) {
       return total + (weight * item.quantity);
     }, 0);
 
+    // Helper to safely get address string fields
+    const getString = (field: string): string => String(getAddressField(field) || '');
+    const getName = (): string => {
+      const name = getString('name');
+      if (name) return name;
+      const firstName = getString('firstName');
+      const lastName = getString('lastName');
+      if (firstName || lastName) return `${firstName} ${lastName}`.trim();
+      return order.customerName || 'Customer';
+    };
+    
     // Create consignment
     const pathaoService = await getPathaoService(order.store.organizationId);
     const consignment = await pathaoService.createConsignment({
       merchant_order_id: order.orderNumber,
       recipient: {
-        name: address.name || address.firstName + ' ' + address.lastName || order.customerName || 'Customer',
-        phone: address.phone || order.customerPhone || '',
-        address: `${address.address || address.line1 || ''}, ${address.line2 || ''}, ${address.city || ''}`.trim(),
-        city_id: address.pathao_city_id,
-        zone_id: address.pathao_zone_id,
-        area_id: address.pathao_area_id,
+        name: getName(),
+        phone: getString('phone') || order.customerPhone || '',
+        address: `${getString('address') || getString('line1')}, ${getString('line2')}, ${getString('city')}`.replace(/,\s*,/g, ',').trim(),
+        city_id: Number(getAddressField('pathao_city_id')),
+        zone_id: Number(getAddressField('pathao_zone_id')),
+        area_id: Number(getAddressField('pathao_area_id')),
       },
       item: {
         item_type: 2, // Parcel (default)
@@ -170,10 +183,10 @@ export async function POST(req: NextRequest) {
         trackingUrl: updatedOrder.trackingUrl,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Pathao consignment creation error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to create consignment' },
+      { error: error instanceof Error ? error.message : 'Failed to create consignment' },
       { status: 500 }
     );
   }

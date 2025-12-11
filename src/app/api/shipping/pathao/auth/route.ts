@@ -45,12 +45,13 @@ export async function GET(req: NextRequest) {
       message: 'Pathao authentication successful',
       tokenLength: token.length,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Pathao auth test error:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Authentication failed';
     return NextResponse.json(
       { 
-        error: error.message || 'Authentication failed',
-        details: error.toString(),
+        error: errorMessage,
+        details: String(error),
       },
       { status: 500 }
     );
