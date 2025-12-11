@@ -6,13 +6,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, CreditCard, Building2 } from 'lucide-react';
+import { Loader2, CreditCard, Building2, Banknote } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import type { ShippingAddress } from '@/app/checkout/page';
+import { CodPayment } from './cod-payment';
 
 interface PaymentMethodStepProps {
   shippingAddress: ShippingAddress;
@@ -29,8 +30,9 @@ export function PaymentMethodStep({
 }: PaymentMethodStepProps) {
   const [paymentMethod, setPaymentMethod] = useState<string>('card');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [codPhoneNumber, setCodPhoneNumber] = useState<string>('');
 
-  const handlePlaceOrder = async () => {
+  const handlePlaceOrder = async (phoneNumber?: string) => {
     setIsSubmitting(true);
 
     try {
@@ -84,6 +86,8 @@ export function PaymentMethodStep({
       //   body: JSON.stringify({
       //     paymentIntentId: paymentIntent.id,
       //     shippingAddress,
+      //     paymentMethod,
+      //     ...(paymentMethod === 'cod' && phoneNumber ? { codPhoneNumber: phoneNumber } : {}),
       //   }),
       // });
       
@@ -175,6 +179,26 @@ export function PaymentMethodStep({
               </div>
             </CardContent>
           </Card>
+
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center space-x-4">
+                <RadioGroupItem value="cod" id="cod" />
+                <Label
+                  htmlFor="cod"
+                  className="flex items-center gap-3 flex-1 cursor-pointer"
+                >
+                  <Banknote className="h-5 w-5 text-muted-foreground" />
+                  <div>
+                    <p className="font-medium">ক্যাশ অন ডেলিভারি</p>
+                    <p className="text-xs text-muted-foreground">
+                      Cash on Delivery - Pay when you receive
+                    </p>
+                  </div>
+                </Label>
+              </div>
+            </CardContent>
+          </Card>
         </RadioGroup>
       </div>
 
@@ -215,62 +239,81 @@ export function PaymentMethodStep({
         </Card>
       )}
 
+      {paymentMethod === 'cod' && (
+        <CodPayment
+          subtotal={99.98}
+          shipping={10.00}
+          tax={8.80}
+          onPlaceOrder={(phoneNumber) => {
+            setCodPhoneNumber(phoneNumber);
+            handlePlaceOrder(phoneNumber);
+          }}
+          isSubmitting={isSubmitting}
+        />
+      )}
+
       {/* Order Total */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span>Subtotal</span>
-              <span>$99.98</span>
+      {paymentMethod !== 'cod' && (
+        <Card>
+          <CardContent className="pt-6">
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span>Subtotal</span>
+                <span>$99.98</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span>Shipping</span>
+                <span>$10.00</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span>Tax</span>
+                <span>$8.80</span>
+              </div>
+              <Separator />
+              <div className="flex justify-between text-lg font-bold">
+                <span>Total</span>
+                <span>$118.78</span>
+              </div>
             </div>
-            <div className="flex justify-between text-sm">
-              <span>Shipping</span>
-              <span>$10.00</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span>Tax</span>
-              <span>$8.80</span>
-            </div>
-            <Separator />
-            <div className="flex justify-between text-lg font-bold">
-              <span>Total</span>
-              <span>$118.78</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Actions */}
-      <div className="flex gap-3">
-        <Button
-          variant="outline"
-          className="flex-1"
-          onClick={onBack}
-          disabled={isSubmitting || isProcessing}
-        >
-          Back to Shipping
-        </Button>
-        <Button
-          className="flex-1"
-          onClick={handlePlaceOrder}
-          disabled={isSubmitting || isProcessing}
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Processing Payment...
-            </>
-          ) : (
-            'Place Order'
-          )}
-        </Button>
-      </div>
+      {paymentMethod !== 'cod' && (
+        <div className="flex gap-3">
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={onBack}
+            disabled={isSubmitting || isProcessing}
+          >
+            Back to Shipping
+          </Button>
+          <Button
+            className="flex-1"
+            onClick={() => handlePlaceOrder()}
+            disabled={isSubmitting || isProcessing}
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Processing Payment...
+              </>
+            ) : (
+              'Place Order'
+            )}
+          </Button>
+        </div>
+      )}
 
       {/* Security Notice */}
-      <p className="text-xs text-center text-muted-foreground">
-        By placing your order, you agree to our Terms of Service and Privacy Policy.
-        Your payment information is encrypted and secure.
-      </p>
+      {paymentMethod !== 'cod' && (
+        <p className="text-xs text-center text-muted-foreground">
+          By placing your order, you agree to our Terms of Service and Privacy Policy.
+          Your payment information is encrypted and secure.
+        </p>
+      )}
     </div>
   );
 }
