@@ -32,6 +32,65 @@ if (!databaseUrl.startsWith('postgresql://') && !databaseUrl.startsWith('postgre
 console.log('✅ PostgreSQL DATABASE_URL detected');
 
 try {
+  // Proactively check migration status and only attempt a --rolled-back resolve
+  // when the migration is actually in a failed state. This avoids Prisma P3012
+  // when the migration is not failed and prevents noisy errors in the build log.
+  const knownMigrations = [
+    '20251205014330_add_discount_codes_and_webhooks',
+  ];
+
+  console.log('\n🧹 Checking known migration statuses before attempting resolves...');
+
+  const checkMigrationStatus = (migrationName) => {
+    try {
+      const out = execSync(`npx prisma migrate status --schema=prisma/schema.prisma --json`, {
+        cwd: path.join(__dirname, '..'),
+        encoding: 'utf8',
+      });
+      try {
+        const data = JSON.parse(out);
+        // Prisma's JSON shape can vary between versions; look in a few likely places
+        const candidates = data.migrations || data.appliedMigrations || data.history || [];
+        for (const m of candidates) {
+          if (!m) continue;
+          const name = m.migrationName || m.migrationId || m.name || m.id;
+          if (!name) continue;
+          if (name === migrationName) return m;
+        }
+      } catch (parseErr) {
+        // If JSON parse fails, fallthrough and return null
+        return null;
+      }
+    } catch (err) {
+      // If migrate status fails (e.g., older Prisma without --json), return null
+      return null;
+    }
+    return null;
+  };
+
+  knownMigrations.forEach((migrationName) => {
+    const statusEntry = checkMigrationStatus(migrationName);
+    if (statusEntry) {
+      const statusText = (statusEntry.status || '').toString().toLowerCase();
+      const failed = statusText.includes('failed') || statusEntry.failed === true || statusEntry.rolledBack === false && statusEntry.applied === false;
+      if (failed) {
+        console.log(`\n🧩 Migration ${migrationName} appears failed — attempting --rolled-back resolve`);
+        try {
+          execSync(`npx prisma migrate resolve --rolled-back ${migrationName} --schema=prisma/schema.prisma`, {
+            stdio: 'inherit',
+            cwd: path.join(__dirname, '..'),
+          });
+        } catch (resolveError) {
+          console.warn(`⚠️  Unable to resolve migration ${migrationName}: ${resolveError.message}`);
+        }
+      } else {
+        console.log(`ℹ️  Migration ${migrationName} is not in a failed state (status: ${statusEntry.status || 'unknown'}) — skipping rolled-back resolve`);
+      }
+    } else {
+      console.log(`⚠️  Could not determine status for ${migrationName}; skipping pre-resolve to avoid P3012`);
+    }
+  });
+
   // Step 1: Generate Prisma Client from PostgreSQL schema
   console.log('\n📦 Step 1: Generating Prisma Client...');
   try {
@@ -78,9 +137,33 @@ try {
     }
   }
   
-  // Step 3: If Prisma migrate was skipped or failed, run our custom SQL migration
+  // Step 3: If Prisma migrate was skipped or failed, resolve migration state and sync schema
   if (skipPrismaMigrate) {
+    // Attempt to mark all known migrations as applied to unblock P3009 state
+    const migrationsDir = path.join(__dirname, '..', 'prisma', 'migrations');
+    if (fs.existsSync(migrationsDir)) {
+      const migrations = fs
+        .readdirSync(migrationsDir)
+        .filter((entry) => fs.statSync(path.join(migrationsDir, entry)).isDirectory());
+
+      if (migrations.length) {
+        console.log('\n🩹 Resolving migration history (marking as applied)...');
+        migrations.forEach((migration) => {
+          try {
+            execSync(`npx prisma migrate resolve --applied ${migration} --schema=prisma/schema.prisma`, {
+              stdio: 'inherit',
+              cwd: path.join(__dirname, '..'),
+            });
+          } catch (resolveError) {
+            console.warn(`⚠️  Failed to resolve migration ${migration}:`, resolveError.message);
+          }
+        });
+      }
+    }
+
+    // Prefer custom SQL migration if provided
     const migrationPath = path.join(__dirname, '..', 'prisma', 'migrations-postgres', 'init.sql');
+    let fallbackExecuted = false;
     
     if (fs.existsSync(migrationPath)) {
       console.log('\n📄 Step 3: Running custom SQL migration...');
@@ -105,18 +188,31 @@ try {
         });
         
         console.log('✅ Custom SQL migration completed successfully');
+        fallbackExecuted = true;
       } catch (sqlError) {
         console.error('❌ Error running SQL migration:', sqlError.message);
-        throw sqlError;
+        // fall through to db push fallback
       } finally {
         // Always clean up temp file
         if (fs.existsSync(tempSqlFile)) {
           fs.unlinkSync(tempSqlFile);
         }
       }
-    } else {
-      console.log('⚠️  No custom migration file found at:', migrationPath);
-      console.log('   Database schema may not be created. Please check manually.');
+    }
+
+    // Ultimate fallback: use prisma db push to synchronize schema directly
+    if (!fallbackExecuted) {
+      console.log('\n📄 Step 3: Running Prisma db push to synchronize schema...');
+      try {
+        execSync('npx prisma db push --schema=prisma/schema.prisma', {
+          stdio: 'inherit',
+          cwd: path.join(__dirname, '..'),
+        });
+        console.log('✅ Prisma db push completed successfully');
+      } catch (dbPushError) {
+        console.error('❌ Prisma db push failed:', dbPushError.message);
+        throw dbPushError;
+      }
     }
   }
 

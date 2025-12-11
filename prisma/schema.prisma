@@ -727,8 +727,16 @@ model Order {
   customerId String?
   customer   Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
   
+  // Guest checkout fields (optional if customerId is null)
+  customerEmail String?
+  customerName  String?
+  customerPhone String?
+  
   orderNumber String
   status      OrderStatus @default(PENDING)
+  
+  // Idempotency support for duplicate prevention
+  idempotencyKey String?
   
   subtotal        Float
   taxAmount       Float @default(0)
@@ -741,6 +749,7 @@ model Order {
   paymentMethod  PaymentMethod?
   paymentGateway PaymentGateway?
   paymentStatus  PaymentStatus @default(PENDING)
+  stripePaymentIntentId String? // For Stripe refunds
   
   shippingMethod String? // Pathao, manual, pickup, etc.
   trackingNumber String?
@@ -751,8 +760,13 @@ model Order {
   billingAddress  String? // JSON object
   
   fulfilledAt DateTime?
+  deliveredAt DateTime? // Delivered timestamp
   canceledAt  DateTime?
   cancelReason String?
+  
+  // Refund tracking
+  refundedAmount Float?
+  refundReason   String?
   
   customerNote String?
   adminNote    String? // Internal notes for staff
@@ -767,6 +781,7 @@ model Order {
   deletedAt DateTime?
   
   @@unique([storeId, orderNumber])
+  @@unique([storeId, idempotencyKey])
   @@index([storeId, customerId])
   @@index([storeId, status])
   @@index([storeId, createdAt])
