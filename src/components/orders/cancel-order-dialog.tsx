@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { XCircle } from 'lucide-react';
 import {
   AlertDialog,
@@ -32,6 +32,14 @@ export function CancelOrderDialog({
 }: CancelOrderDialogProps) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
+
+  // Reset state when dialog closes
+  useEffect(() => {
+    if (!open) {
+      setReason('');
+      setError('');
+    }
+  }, [open]);
 
   const handleCancel = async () => {
     setError('');

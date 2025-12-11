@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { DollarSign, AlertTriangle } from 'lucide-react';
 import {
   Dialog,
@@ -38,6 +38,15 @@ export function RefundDialog({
   const [refundAmount, setRefundAmount] = useState('');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
+
+  // Reset state when dialog closes
+  useEffect(() => {
+    if (!open) {
+      setRefundAmount('');
+      setReason('');
+      setError('');
+    }
+  }, [open]);
 
   const refundableBalance = totalAmount - refundedAmount;
   const formatCurrency = (amount: number) =>
