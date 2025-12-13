@@ -3,7 +3,7 @@
 // src/components/orders-table.tsx
 // Comprehensive production-ready orders table with TanStack Table, filtering, sorting, and pagination
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { format } from 'date-fns';
@@ -190,21 +190,28 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
       if (!silent) setLoading(false);
       setIsInitialLoad(false);
     }
-  }, [storeId, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
+  }, [storeId, searchParams, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
   
   // Get current page from URL
   const currentPage = searchParams.get('page') || '1';
 
-  // Polling for real-time updates
+  // Use ref to store the latest fetchOrders function without causing re-renders
+  const fetchOrdersRef = useRef(fetchOrders);
+  
+  useEffect(() => {
+    fetchOrdersRef.current = fetchOrders;
+  }, [fetchOrders]);
+
+  // Polling for real-time updates (only restart interval when storeId changes)
   useEffect(() => {
     if (!storeId) return;
 
     const intervalId = setInterval(() => {
-      fetchOrders(true); // Silent refresh
+      fetchOrdersRef.current(true); // Silent refresh using ref
     }, 30000); // 30 seconds
 
     return () => clearInterval(intervalId);
-  }, [storeId, fetchOrders]);
+  }, [storeId]); // Only depend on storeId, not fetchOrders
 
   // Fetch on mount and when dependencies change
   useEffect(() => {
