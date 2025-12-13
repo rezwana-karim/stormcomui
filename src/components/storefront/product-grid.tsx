@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { Heart, Eye, Star } from "lucide-react";
+import { Heart, Eye, Star, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -249,7 +249,9 @@ export function ProductGrid({
     return (
       <div className="text-center py-16 px-4">
         <div className="max-w-md mx-auto space-y-4">
-          <div className="text-7xl mb-4 animate-bounce">🛍️</div>
+          <div className="flex justify-center mb-4">
+            <ShoppingBag className="h-20 w-20 text-muted-foreground motion-safe:animate-bounce" />
+          </div>
           <h3 className="text-2xl font-bold">No Products Found</h3>
           <p className="text-muted-foreground">
             Try adjusting your filters or check back later for new arrivals.
@@ -262,7 +264,7 @@ export function ProductGrid({
   return (
     <div 
       className={cn(
-        "grid gap-6 lg:gap-8 animate-in fade-in duration-500",
+        "grid gap-6 lg:gap-8 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500",
         `grid-cols-${columns.mobile}`,
         `sm:grid-cols-${columns.tablet}`,
         `lg:grid-cols-${Math.min(columns.desktop, 4)}`
@@ -277,7 +279,7 @@ export function ProductGrid({
           style={{
             animationDelay: `${index * 50}ms`,
           }}
-          className="animate-in fade-in slide-in-from-bottom-4 duration-500"
+          className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-500"
         >
           <ProductCard
             product={product}

@@ -66,7 +66,10 @@ export function ThemeSelector({ theme, onThemeChange }: ThemeSelectorProps) {
             <Label className="text-base font-semibold">Theme Template</Label>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button className="text-muted-foreground hover:text-foreground">
+                <button 
+                  className="text-muted-foreground hover:text-foreground"
+                  aria-label="Theme template information"
+                >
                   <Info className="h-4 w-4" />
                 </button>
               </TooltipTrigger>
@@ -153,7 +156,10 @@ export function ThemeSelector({ theme, onThemeChange }: ThemeSelectorProps) {
             <Label className="text-base font-semibold">Custom Colors</Label>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button className="text-muted-foreground hover:text-foreground">
+                <button 
+                  className="text-muted-foreground hover:text-foreground"
+                  aria-label="Custom colors information"
+                >
                   <Info className="h-4 w-4" />
                 </button>
               </TooltipTrigger>
@@ -225,7 +231,10 @@ export function ThemeSelector({ theme, onThemeChange }: ThemeSelectorProps) {
             <Label className="text-base font-semibold">Typography & Layout</Label>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button className="text-muted-foreground hover:text-foreground">
+                <button 
+                  className="text-muted-foreground hover:text-foreground"
+                  aria-label="Typography and layout information"
+                >
                   <Info className="h-4 w-4" />
                 </button>
               </TooltipTrigger>

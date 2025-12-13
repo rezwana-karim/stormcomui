@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ShoppingCart, Search, Menu, X } from "lucide-react";
+import { ShoppingCart, Search, Menu, X, Home, ShoppingBag } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -258,27 +258,29 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
             aria-label="Mobile navigation"
           >
             <ul className="space-y-1">
-              <li className="animate-in slide-in-from-left-2 fade-in duration-300" style={{ animationDelay: '50ms' }}>
+              <li className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300" style={{ animationDelay: '50ms' }}>
                 <Link
                   href={`/store/${store.slug}`}
-                  className="block py-3 px-3 text-base font-medium hover:text-primary hover:bg-muted/50 rounded-lg transition-all"
+                  className="flex items-center gap-2 py-3 px-3 text-base font-medium hover:text-primary hover:bg-muted/50 rounded-lg transition-all"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  🏠 Home
+                  <Home className="h-4 w-4" />
+                  Home
                 </Link>
               </li>
-              <li className="animate-in slide-in-from-left-2 fade-in duration-300" style={{ animationDelay: '100ms' }}>
+              <li className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300" style={{ animationDelay: '100ms' }}>
                 <Link
                   href={`/store/${store.slug}/products`}
-                  className="block py-3 px-3 text-base font-medium hover:text-primary hover:bg-muted/50 rounded-lg transition-all"
+                  className="flex items-center gap-2 py-3 px-3 text-base font-medium hover:text-primary hover:bg-muted/50 rounded-lg transition-all"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  🛍️ All Products
+                  <ShoppingBag className="h-4 w-4" />
+                  All Products
                 </Link>
               </li>
               {categories.length > 0 && (
                 <>
-                  <li className="pt-4 pb-2 px-3 animate-in fade-in duration-300" style={{ animationDelay: '150ms' }}>
+                  <li className="pt-4 pb-2 px-3 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300" style={{ animationDelay: '150ms' }}>
                     <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                       Categories
                     </span>
@@ -286,7 +288,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
                   {categories.map((category, index) => (
                     <li 
                       key={category.id}
-                      className="animate-in slide-in-from-left-2 fade-in duration-300"
+                      className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300"
                       style={{ animationDelay: `${200 + index * 30}ms` }}
                     >
                       <Link
@@ -300,19 +302,22 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
                   ))}
                 </>
               )}
-              <li className="pt-4 mt-2 border-t animate-in fade-in duration-300" style={{ animationDelay: '300ms' }}>
+              <li className="pt-4 mt-2 border-t motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300" style={{ animationDelay: '300ms' }}>
                 <form
                   action={`/store/${store.slug}/products`}
                   method="get"
                   className="flex gap-2 px-3"
                   onSubmit={() => setMobileMenuOpen(false)}
                 >
-                  <Input
-                    type="text"
-                    name="q"
-                    placeholder="🔍 Search products..."
-                    className="flex-1"
-                  />
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                    <Input
+                      type="text"
+                      name="q"
+                      placeholder="Search products..."
+                      className="pl-9"
+                    />
+                  </div>
                   <Button type="submit" size="sm">
                     Search
                   </Button>

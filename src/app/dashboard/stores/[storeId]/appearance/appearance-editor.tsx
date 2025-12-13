@@ -25,6 +25,7 @@ import {
   Mail, 
   Image as ImageIcon
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { parseStorefrontConfig, getDefaultNewsletterSection, getDefaultTestimonialsSection, getDefaultBrandsSection } from "@/lib/storefront/defaults";
 import type { StorefrontConfig } from "@/lib/storefront/types";
 import { ThemeSelector } from "@/components/dashboard/storefront/theme-selector";
@@ -118,11 +119,12 @@ export function AppearanceEditor({
   return (
     <div className="space-y-6">
       {/* Save Bar - Enhanced with better visual feedback */}
-      <div className={`flex items-center justify-between p-4 rounded-lg border transition-all ${
+      <div className={cn(
+        "flex items-center justify-between p-4 rounded-lg border transition-all",
         hasChanges 
-          ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900' 
-          : 'bg-muted/50 border-muted'
-      }`}>
+          ? "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900" 
+          : "bg-muted/50 border-muted"
+      )}>
         <div className="flex items-center gap-3">
           {hasChanges && (
             <>
