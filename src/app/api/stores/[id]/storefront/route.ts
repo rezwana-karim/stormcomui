@@ -30,7 +30,8 @@ const ctaButtonSchema = z.object({
 
 const heroSectionSchema = z.object({
   enabled: z.boolean(),
-  style: z.enum(['gradient', 'image', 'minimal']),
+  style: z.enum(['gradient', 'image', 'minimal', 'split', 'video']),
+  layout: z.enum(['default', 'split-left', 'split-right']).optional(),
   title: z.string().max(200),
   subtitle: z.string().max(500).optional(),
   backgroundImage: z.string().url().optional(),
@@ -40,6 +41,12 @@ const heroSectionSchema = z.object({
   secondaryCTA: ctaButtonSchema,
   alignment: z.enum(['left', 'center', 'right']),
   minHeight: z.enum(['sm', 'md', 'lg', 'xl']),
+  // Enhanced hero options
+  videoUrl: z.string().url().optional(),
+  enableParallax: z.boolean().optional(),
+  enableTypingEffect: z.boolean().optional(),
+  typingTexts: z.array(z.string().max(200)).max(5).optional(),
+  splitImage: z.string().url().optional(),
 });
 
 const trustBadgeSchema = z.object({
@@ -65,7 +72,7 @@ const discountBannerSchema = z.object({
 const storefrontConfigSchema = z.object({
   version: z.number().optional(),
   theme: z.object({
-    templateId: z.enum(['modern', 'classic', 'bold', 'elegant']),
+    templateId: z.enum(['modern', 'classic', 'bold', 'elegant', 'minimal', 'boutique']),
     colors: z.object({
       primary: hexColorSchema,
       secondary: hexColorSchema,
@@ -133,6 +140,46 @@ const storefrontConfigSchema = z.object({
     })).max(4).optional(),
     copyrightText: z.string().max(200).optional(),
     showPoweredBy: z.boolean(),
+  }).optional(),
+  // New sections
+  newsletter: z.object({
+    enabled: z.boolean(),
+    title: z.string().max(100),
+    subtitle: z.string().max(200).optional(),
+    placeholder: z.string().max(50),
+    buttonText: z.string().max(30),
+    successMessage: z.string().max(100),
+    backgroundColor: z.string().optional(),
+    showIcon: z.boolean().optional(),
+  }).optional(),
+  testimonials: z.object({
+    enabled: z.boolean(),
+    title: z.string().max(100),
+    subtitle: z.string().max(200).optional(),
+    testimonials: z.array(z.object({
+      id: z.string(),
+      name: z.string().max(100),
+      role: z.string().max(100).optional(),
+      company: z.string().max(100).optional(),
+      avatar: z.string().url().optional(),
+      content: z.string().max(500),
+      rating: z.number().min(1).max(5),
+    })).max(10),
+    displayStyle: z.enum(['carousel', 'grid']),
+    autoplay: z.boolean().optional(),
+  }).optional(),
+  brands: z.object({
+    enabled: z.boolean(),
+    title: z.string().max(100).optional(),
+    subtitle: z.string().max(200).optional(),
+    brands: z.array(z.object({
+      id: z.string(),
+      name: z.string().max(100),
+      logoUrl: z.string().url(),
+      websiteUrl: z.string().url().optional(),
+    })).max(20),
+    grayscale: z.boolean().optional(),
+    autoplay: z.boolean().optional(),
   }).optional(),
 });
 
@@ -328,6 +375,21 @@ export async function PATCH(
           ...validation.data.footer.socialLinks,
         },
       } : currentConfig.footer,
+      // New sections
+      newsletter: validation.data.newsletter ? {
+        ...currentConfig.newsletter,
+        ...validation.data.newsletter,
+      } : currentConfig.newsletter,
+      testimonials: validation.data.testimonials ? {
+        ...currentConfig.testimonials,
+        ...validation.data.testimonials,
+        testimonials: validation.data.testimonials.testimonials ?? currentConfig.testimonials?.testimonials ?? [],
+      } : currentConfig.testimonials,
+      brands: validation.data.brands ? {
+        ...currentConfig.brands,
+        ...validation.data.brands,
+        brands: validation.data.brands.brands ?? currentConfig.brands?.brands ?? [],
+      } : currentConfig.brands,
     };
 
     // Save to database
@@ -468,6 +530,21 @@ export async function PUT(
         },
         customLinkGroups: validation.data.footer?.customLinkGroups ?? defaultConfig.footer.customLinkGroups,
       },
+      // New sections
+      newsletter: validation.data.newsletter ? {
+        ...defaultConfig.newsletter,
+        ...validation.data.newsletter,
+      } : defaultConfig.newsletter,
+      testimonials: validation.data.testimonials ? {
+        ...defaultConfig.testimonials,
+        ...validation.data.testimonials,
+        testimonials: validation.data.testimonials.testimonials ?? defaultConfig.testimonials?.testimonials ?? [],
+      } : defaultConfig.testimonials,
+      brands: validation.data.brands ? {
+        ...defaultConfig.brands,
+        ...validation.data.brands,
+        brands: validation.data.brands.brands ?? defaultConfig.brands?.brands ?? [],
+      } : defaultConfig.brands,
     };
 
     // Save to database

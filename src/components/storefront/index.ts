@@ -8,3 +8,6 @@ export { StoreFooter } from "./store-footer";
 export { HeroSection } from "./hero-section";
 export { DiscountBanner, DiscountBanners } from "./discount-banner";
 export { TrustBadges, trustBadgeIconOptions } from "./trust-badges";
+export { NewsletterSection } from "./newsletter-section";
+export { TestimonialsSection } from "./testimonials-section";
+export { BrandsCarousel } from "./brands-carousel";

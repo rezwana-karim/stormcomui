@@ -8,8 +8,11 @@ import { ProductGrid } from "./components/product-grid";
 import { HeroSection } from "@/components/storefront/hero-section";
 import { TrustBadges } from "@/components/storefront/trust-badges";
 import { DiscountBanners } from "@/components/storefront/discount-banner";
+import { NewsletterSection } from "@/components/storefront/newsletter-section";
+import { TestimonialsSection } from "@/components/storefront/testimonials-section";
+import { BrandsCarousel } from "@/components/storefront/brands-carousel";
 import { parseStorefrontConfig } from "@/lib/storefront/defaults";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Sparkles, TrendingUp } from "lucide-react";
 
 interface StoreHomePageProps {
   params: Promise<{ slug: string }>;
@@ -58,6 +61,63 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
     },
     take: config.featuredProducts.productsCount,
     orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      price: true,
+      compareAtPrice: true,
+      thumbnailUrl: true,
+      images: true,
+      isFeatured: true,
+      category: {
+        select: {
+          name: true,
+          slug: true,
+        },
+      },
+    },
+  });
+
+  // Fetch new arrivals (latest products)
+  const newArrivals = await prisma.product.findMany({
+    where: {
+      storeId: store.id,
+      status: "ACTIVE",
+      deletedAt: null,
+    },
+    take: 8,
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      price: true,
+      compareAtPrice: true,
+      thumbnailUrl: true,
+      images: true,
+      isFeatured: true,
+      category: {
+        select: {
+          name: true,
+          slug: true,
+        },
+      },
+    },
+  });
+
+  // Fetch best sellers (products ordered by sales/views - using featured as proxy)
+  const bestSellers = await prisma.product.findMany({
+    where: {
+      storeId: store.id,
+      status: "ACTIVE",
+      deletedAt: null,
+    },
+    take: 8,
+    orderBy: [
+      { isFeatured: "desc" },
+      { createdAt: "desc" },
+    ],
     select: {
       id: true,
       name: true,
@@ -251,6 +311,91 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
             />
           )}
         </section>
+      )}
+
+      {/* New Arrivals Section */}
+      {newArrivals.length > 0 && (
+        <section className="container mx-auto px-4 py-16 lg:py-24">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-10 lg:mb-12 gap-4">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-6 w-6 text-primary" />
+                <h2 className="text-3xl lg:text-4xl font-bold tracking-tight">
+                  New Arrivals
+                </h2>
+              </div>
+              <p className="text-muted-foreground text-lg">
+                Fresh additions to our collection
+              </p>
+            </div>
+            <Button 
+              asChild 
+              variant="outline" 
+              size="lg"
+              className="group hover:border-primary transition-all"
+            >
+              <Link href={`/store/${store.slug}/products?sort=newest`}>
+                View All New
+                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </Button>
+          </div>
+          <ProductGrid
+            products={newArrivals}
+            storeSlug={store.slug}
+            columns={config.featuredProducts.columns}
+          />
+        </section>
+      )}
+
+      {/* Best Sellers Section */}
+      {bestSellers.length > 0 && (
+        <section className="container mx-auto px-4 py-16 lg:py-24 bg-muted/30">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-10 lg:mb-12 gap-4">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-6 w-6 text-primary" />
+                <h2 className="text-3xl lg:text-4xl font-bold tracking-tight">
+                  Best Sellers
+                </h2>
+              </div>
+              <p className="text-muted-foreground text-lg">
+                Our most popular products
+              </p>
+            </div>
+            <Button 
+              asChild 
+              variant="outline" 
+              size="lg"
+              className="group hover:border-primary transition-all"
+            >
+              <Link href={`/store/${store.slug}/products?sort=popular`}>
+                View All Popular
+                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </Button>
+          </div>
+          <ProductGrid
+            products={bestSellers}
+            storeSlug={store.slug}
+            columns={config.featuredProducts.columns}
+          />
+        </section>
+      )}
+
+      {/* Testimonials Section */}
+      {config.testimonials && (
+        <TestimonialsSection config={config.testimonials} />
+      )}
+
+      {/* Brands/Partners Section */}
+      {config.brands && (
+        <BrandsCarousel config={config.brands} />
+      )}
+
+      {/* Newsletter Section */}
+      {config.newsletter && (
+        <NewsletterSection config={config.newsletter} storeSlug={store.slug} />
       )}
 
       {/* Bottom Discount Banners */}

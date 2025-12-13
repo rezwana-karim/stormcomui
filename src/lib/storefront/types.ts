@@ -6,13 +6,16 @@
  */
 
 // Theme template identifiers
-export type ThemeTemplateId = 'modern' | 'classic' | 'bold' | 'elegant';
+export type ThemeTemplateId = 'modern' | 'classic' | 'bold' | 'elegant' | 'minimal' | 'boutique';
 
 // Layout variants
 export type LayoutVariant = 'full-width' | 'boxed' | 'centered';
 
 // Hero styles
-export type HeroStyle = 'gradient' | 'image' | 'minimal';
+export type HeroStyle = 'gradient' | 'image' | 'minimal' | 'split' | 'video';
+
+// Hero layout variants for split hero
+export type HeroLayout = 'default' | 'split-left' | 'split-right';
 
 // Product card styles
 export type ProductCardStyle = 'standard' | 'overlay' | 'minimal' | 'detailed';
@@ -86,6 +89,7 @@ export interface CTAButton {
 export interface HeroSection {
   enabled: boolean;
   style: HeroStyle;
+  layout?: HeroLayout;
   title: string;
   subtitle?: string;
   backgroundImage?: string;
@@ -95,6 +99,12 @@ export interface HeroSection {
   secondaryCTA?: CTAButton;
   alignment: 'left' | 'center' | 'right';
   minHeight: 'sm' | 'md' | 'lg' | 'xl';  // sm=300px, md=400px, lg=500px, xl=600px
+  // Enhanced hero options
+  videoUrl?: string;  // YouTube/Vimeo URL for video background
+  enableParallax?: boolean;  // Enable parallax scrolling effect
+  enableTypingEffect?: boolean;  // Enable animated text typing effect
+  typingTexts?: string[];  // Array of texts for typing animation
+  splitImage?: string;  // Image for split hero layout
 }
 
 /**
@@ -198,6 +208,67 @@ export interface CategoriesSection {
 }
 
 /**
+ * Newsletter section configuration
+ */
+export interface NewsletterSection {
+  enabled: boolean;
+  title: string;
+  subtitle?: string;
+  placeholder: string;
+  buttonText: string;
+  successMessage: string;
+  backgroundColor?: string;
+  showIcon?: boolean;
+}
+
+/**
+ * Single testimonial
+ */
+export interface Testimonial {
+  id: string;
+  name: string;
+  role?: string;
+  company?: string;
+  avatar?: string;
+  content: string;
+  rating: number;  // 1-5
+}
+
+/**
+ * Testimonials section configuration
+ */
+export interface TestimonialsSection {
+  enabled: boolean;
+  title: string;
+  subtitle?: string;
+  testimonials: Testimonial[];
+  displayStyle: 'carousel' | 'grid';
+  autoplay?: boolean;
+}
+
+/**
+ * Brand/Partner logo
+ */
+export interface BrandLogo {
+  id: string;
+  name: string;
+  logoUrl: string;
+  websiteUrl?: string;
+}
+
+/**
+ * Brands carousel section configuration
+ */
+export interface BrandsSection {
+  enabled: boolean;
+  title?: string;
+  subtitle?: string;
+  brands: BrandLogo[];
+  grayscale?: boolean;
+  autoplay?: boolean;
+}
+
+/**
  * Complete storefront configuration
  */
 export interface StorefrontConfig {
@@ -209,6 +280,10 @@ export interface StorefrontConfig {
   discountBanners: DiscountBanner[];
   trustBadges: TrustBadgesSection;
   footer: FooterConfig;
+  // New sections
+  newsletter?: NewsletterSection;
+  testimonials?: TestimonialsSection;
+  brands?: BrandsSection;
 }
 
 /**

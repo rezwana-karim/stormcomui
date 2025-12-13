@@ -147,6 +147,75 @@ const elegantTheme: ThemeTemplate = {
 };
 
 /**
+ * Minimal Theme - Ultra-clean, whitespace-focused design (Apple store inspired)
+ */
+const minimalTheme: ThemeTemplate = {
+  id: 'minimal',
+  name: 'Minimal',
+  description: 'Ultra-clean, whitespace-focused design with subtle elegance',
+  theme: {
+    templateId: 'minimal',
+    colors: {
+      primary: '#000000',      // Pure black
+      secondary: '#6B7280',    // Gray
+      accent: '#3B82F6',       // Blue
+      background: '#FFFFFF',   // Pure white
+      foreground: '#000000',
+      muted: '#F9FAFB',
+    },
+    typography: {
+      fontFamily: 'geist',
+      baseFontSize: 16,
+      headingScale: 1.125,
+    },
+    layout: 'centered',
+    borderRadius: 'sm',
+  },
+  defaultHero: {
+    style: 'minimal',
+    alignment: 'center',
+    minHeight: 'md',
+    backgroundGradient: 'from-white to-gray-50',
+  },
+  defaultProductCard: 'minimal',
+};
+
+/**
+ * Boutique Theme - Small business friendly with playful elements
+ */
+const boutiqueTheme: ThemeTemplate = {
+  id: 'boutique',
+  name: 'Boutique',
+  description: 'Warm and inviting design perfect for small businesses',
+  theme: {
+    templateId: 'boutique',
+    colors: {
+      primary: '#EC4899',      // Pink
+      secondary: '#8B5CF6',    // Purple
+      accent: '#F59E0B',       // Amber
+      background: '#FFFBF5',   // Warm cream
+      foreground: '#1F2937',
+      muted: '#FEF3E2',
+    },
+    typography: {
+      fontFamily: 'poppins',
+      headingFontFamily: 'poppins',
+      baseFontSize: 16,
+      headingScale: 1.333,
+    },
+    layout: 'full-width',
+    borderRadius: 'xl',
+  },
+  defaultHero: {
+    style: 'gradient',
+    backgroundGradient: 'from-pink-50 via-purple-50 to-amber-50',
+    alignment: 'center',
+    minHeight: 'lg',
+  },
+  defaultProductCard: 'standard',
+};
+
+/**
  * All available theme templates
  */
 export const themeTemplates: Record<ThemeTemplateId, ThemeTemplate> = {
@@ -154,6 +223,8 @@ export const themeTemplates: Record<ThemeTemplateId, ThemeTemplate> = {
   classic: classicTheme,
   bold: boldTheme,
   elegant: elegantTheme,
+  minimal: minimalTheme,
+  boutique: boutiqueTheme,
 };
 
 /**

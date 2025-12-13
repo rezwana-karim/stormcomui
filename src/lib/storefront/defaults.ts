@@ -5,7 +5,7 @@
  * Used when creating a new store or resetting settings.
  */
 
-import type { StorefrontConfig, TrustBadge, DiscountBanner } from './types';
+import type { StorefrontConfig, TrustBadge, DiscountBanner, NewsletterSection, TestimonialsSection, BrandsSection, Testimonial } from './types';
 import { getThemeTemplate } from './theme-templates';
 import { createId } from '@paralleldrive/cuid2';
 
@@ -74,6 +74,61 @@ export function createDiscountBanner(overrides?: Partial<DiscountBanner>): Disco
 }
 
 /**
+ * Get the default newsletter section configuration
+ */
+export function getDefaultNewsletterSection(): NewsletterSection {
+  return {
+    enabled: false,
+    title: 'Stay Updated',
+    subtitle: 'Subscribe to our newsletter for exclusive deals and updates',
+    placeholder: 'Enter your email',
+    buttonText: 'Subscribe',
+    successMessage: 'Thanks for subscribing!',
+    showIcon: true,
+  };
+}
+
+/**
+ * Get the default testimonials section configuration
+ */
+export function getDefaultTestimonialsSection(): TestimonialsSection {
+  return {
+    enabled: false,
+    title: 'What Our Customers Say',
+    subtitle: 'Real reviews from real customers',
+    testimonials: [],
+    displayStyle: 'carousel',
+    autoplay: true,
+  };
+}
+
+/**
+ * Create a sample testimonial
+ */
+export function createTestimonial(overrides?: Partial<Testimonial>): Testimonial {
+  return {
+    id: createId(),
+    name: 'Happy Customer',
+    content: 'This is a great product! Highly recommended.',
+    rating: 5,
+    ...overrides,
+  };
+}
+
+/**
+ * Get the default brands section configuration
+ */
+export function getDefaultBrandsSection(): BrandsSection {
+  return {
+    enabled: false,
+    title: 'Trusted By',
+    brands: [],
+    grayscale: true,
+    autoplay: true,
+  };
+}
+
+/**
  * Get the default storefront configuration
  */
 export function getDefaultStorefrontConfig(storeName: string = 'Store'): StorefrontConfig {
@@ -136,6 +191,10 @@ export function getDefaultStorefrontConfig(storeName: string = 'Store'): Storefr
       customLinkGroups: [],
       showPoweredBy: true,
     },
+    // New sections
+    newsletter: getDefaultNewsletterSection(),
+    testimonials: getDefaultTestimonialsSection(),
+    brands: getDefaultBrandsSection(),
   };
 }
 
@@ -199,6 +258,21 @@ export function mergeWithDefaults(
       },
       customLinkGroups: partial.footer?.customLinkGroups ?? defaults.footer.customLinkGroups,
     },
+    // New sections
+    newsletter: partial.newsletter ? {
+      ...defaults.newsletter!,
+      ...partial.newsletter,
+    } : defaults.newsletter,
+    testimonials: partial.testimonials ? {
+      ...defaults.testimonials!,
+      ...partial.testimonials,
+      testimonials: partial.testimonials.testimonials ?? defaults.testimonials!.testimonials,
+    } : defaults.testimonials,
+    brands: partial.brands ? {
+      ...defaults.brands!,
+      ...partial.brands,
+      brands: partial.brands.brands ?? defaults.brands!.brands,
+    } : defaults.brands,
   };
 }
 

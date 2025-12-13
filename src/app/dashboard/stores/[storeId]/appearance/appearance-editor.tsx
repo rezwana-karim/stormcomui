@@ -13,13 +13,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Loader2, RotateCcw } from "lucide-react";
-import { parseStorefrontConfig } from "@/lib/storefront/defaults";
+import { parseStorefrontConfig, getDefaultNewsletterSection, getDefaultTestimonialsSection, getDefaultBrandsSection } from "@/lib/storefront/defaults";
 import type { StorefrontConfig } from "@/lib/storefront/types";
 import { ThemeSelector } from "@/components/dashboard/storefront/theme-selector";
 import { HeroEditor } from "@/components/dashboard/storefront/hero-editor";
 import { TrustBadgesEditor } from "@/components/dashboard/storefront/trust-badges-editor";
 import { DiscountBannersEditor } from "@/components/dashboard/storefront/discount-banners-editor";
 import { SectionsEditor } from "@/components/dashboard/storefront/sections-editor";
+import { NewsletterEditor } from "@/components/dashboard/storefront/newsletter-editor";
+import { TestimonialsEditor } from "@/components/dashboard/storefront/testimonials-editor";
+import { SocialProofEditor } from "@/components/dashboard/storefront/social-proof-editor";
+import { FooterEditor } from "@/components/dashboard/storefront/footer-editor";
 
 interface AppearanceEditorProps {
   storeId: string;
@@ -137,12 +141,15 @@ export function AppearanceEditor({
 
       {/* Editor Tabs */}
       <Tabs defaultValue="theme" className="w-full">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="flex flex-wrap h-auto gap-1 p-1">
           <TabsTrigger value="theme">Theme</TabsTrigger>
           <TabsTrigger value="hero">Hero</TabsTrigger>
           <TabsTrigger value="sections">Sections</TabsTrigger>
           <TabsTrigger value="banners">Banners</TabsTrigger>
           <TabsTrigger value="badges">Trust Badges</TabsTrigger>
+          <TabsTrigger value="social">Social Proof</TabsTrigger>
+          <TabsTrigger value="newsletter">Newsletter</TabsTrigger>
+          <TabsTrigger value="footer">Footer</TabsTrigger>
         </TabsList>
 
         <TabsContent value="theme" className="mt-6">
@@ -234,6 +241,78 @@ export function AppearanceEditor({
                 onTrustBadgesChange={(trustBadges) =>
                   updateConfig({ trustBadges })
                 }
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="social" className="mt-6">
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Testimonials</CardTitle>
+                <CardDescription>
+                  Showcase customer reviews and testimonials
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <TestimonialsEditor
+                  testimonials={config.testimonials || getDefaultTestimonialsSection()}
+                  onTestimonialsChange={(testimonials) =>
+                    updateConfig({ testimonials })
+                  }
+                />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Brands & Partners</CardTitle>
+                <CardDescription>
+                  Display partner or brand logos to build trust
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <SocialProofEditor
+                  brands={config.brands || getDefaultBrandsSection()}
+                  onBrandsChange={(brands) => updateConfig({ brands })}
+                />
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="newsletter" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Newsletter Signup</CardTitle>
+              <CardDescription>
+                Configure the email newsletter signup section
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <NewsletterEditor
+                newsletter={config.newsletter || getDefaultNewsletterSection()}
+                onNewsletterChange={(newsletter) =>
+                  updateConfig({ newsletter })
+                }
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="footer" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Footer Settings</CardTitle>
+              <CardDescription>
+                Customize your store footer with social links and custom navigation
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FooterEditor
+                footer={config.footer}
+                onFooterChange={(footer) => updateConfig({ footer })}
               />
             </CardContent>
           </Card>
