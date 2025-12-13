@@ -8,6 +8,7 @@
 
 import { createId } from "@paralleldrive/cuid2";
 import type { DiscountBanner } from "@/lib/storefront/types";
+import { isValidHexColor } from "@/lib/storefront/defaults";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -168,7 +169,7 @@ export function DiscountBannersEditor({
                       type="text"
                       value={banner.backgroundColor}
                       onChange={(e) => {
-                        if (/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) {
+                        if (isValidHexColor(e.target.value)) {
                           updateBanner(banner.id, { backgroundColor: e.target.value });
                         }
                       }}
@@ -193,7 +194,7 @@ export function DiscountBannersEditor({
                       type="text"
                       value={banner.textColor}
                       onChange={(e) => {
-                        if (/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) {
+                        if (isValidHexColor(e.target.value)) {
                           updateBanner(banner.id, { textColor: e.target.value });
                         }
                       }}

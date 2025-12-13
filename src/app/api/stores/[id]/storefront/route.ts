@@ -14,8 +14,12 @@ import {
   parseStorefrontConfig, 
   stringifyStorefrontConfig,
   getDefaultStorefrontConfig,
+  HEX_COLOR_REGEX,
 } from '@/lib/storefront/defaults';
 import type { StorefrontConfig } from '@/lib/storefront/types';
+
+// Shared hex color validation
+const hexColorSchema = z.string().regex(HEX_COLOR_REGEX, 'Invalid hex color format');
 
 // Validation schema for storefront config updates
 const ctaButtonSchema = z.object({
@@ -26,7 +30,7 @@ const ctaButtonSchema = z.object({
 
 const heroSectionSchema = z.object({
   enabled: z.boolean(),
-  style: z.enum(['gradient', 'image', 'video', 'minimal']),
+  style: z.enum(['gradient', 'image', 'minimal']),
   title: z.string().max(200),
   subtitle: z.string().max(500).optional(),
   backgroundImage: z.string().url().optional(),
@@ -51,8 +55,8 @@ const discountBannerSchema = z.object({
   enabled: z.boolean(),
   text: z.string().max(200),
   link: z.string().max(500).optional(),
-  backgroundColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-  textColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  backgroundColor: hexColorSchema,
+  textColor: hexColorSchema,
   position: z.enum(['top', 'bottom']),
   dismissible: z.boolean(),
   expiresAt: z.string().optional(),
@@ -63,12 +67,12 @@ const storefrontConfigSchema = z.object({
   theme: z.object({
     templateId: z.enum(['modern', 'classic', 'bold', 'elegant']),
     colors: z.object({
-      primary: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-      secondary: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-      accent: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-      background: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-      foreground: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-      muted: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+      primary: hexColorSchema,
+      secondary: hexColorSchema,
+      accent: hexColorSchema,
+      background: hexColorSchema,
+      foreground: hexColorSchema,
+      muted: hexColorSchema,
     }),
     typography: z.object({
       fontFamily: z.enum(['inter', 'roboto', 'poppins', 'playfair', 'montserrat', 'geist']),

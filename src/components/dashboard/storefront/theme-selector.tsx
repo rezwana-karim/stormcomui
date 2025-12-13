@@ -8,6 +8,7 @@
 
 import { getAllThemeTemplates, getThemeTemplate } from "@/lib/storefront/theme-templates";
 import type { ThemeSettings, ThemeTemplateId } from "@/lib/storefront/types";
+import { isValidHexColor } from "@/lib/storefront/defaults";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -38,7 +39,7 @@ export function ThemeSelector({ theme, onThemeChange }: ThemeSelectorProps) {
 
   const handleColorChange = (key: keyof ThemeSettings["colors"], value: string) => {
     // Validate hex color
-    if (!/^#[0-9A-Fa-f]{6}$/.test(value)) return;
+    if (!isValidHexColor(value)) return;
     
     onThemeChange({
       ...theme,

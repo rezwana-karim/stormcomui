@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { HeroSection as HeroSectionConfig } from "@/lib/storefront/types";
+import { GRID_PATTERN_SVG } from "@/lib/storefront/defaults";
 import { ShoppingBag, ArrowRight } from "lucide-react";
 
 interface HeroSectionProps {
@@ -115,7 +116,10 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
 
       {/* Grid pattern overlay for gradient style */}
       {!isImageStyle && (
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTTAgMTBMMTAgMEwwIDBMMCAxMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJyZ2JhKDE1LDIzLDQyLDAuMDQpIiBzdHJva2Utd2lkdGg9IjEiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9InVybCgjZ3JpZCkiLz48L3N2Zz4=')] opacity-50" />
+        <div 
+          className="absolute inset-0 opacity-50" 
+          style={{ backgroundImage: `url('${GRID_PATTERN_SVG}')` }}
+        />
       )}
 
       {/* Content */}

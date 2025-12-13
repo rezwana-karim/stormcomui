@@ -10,6 +10,25 @@ import { getThemeTemplate } from './theme-templates';
 import { createId } from '@paralleldrive/cuid2';
 
 /**
+ * Hex color validation regex pattern
+ * Matches 6-character hex color codes (e.g., #FFFFFF, #4f46e5)
+ */
+export const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
+
+/**
+ * Validates if a string is a valid hex color
+ */
+export function isValidHexColor(color: string): boolean {
+  return HEX_COLOR_REGEX.test(color);
+}
+
+/**
+ * Grid pattern SVG for hero backgrounds
+ * Base64 encoded to avoid inline SVG in JSX
+ */
+export const GRID_PATTERN_SVG = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTTAgMTBMMTAgMEwwIDBMMCAxMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJyZ2JhKDE1LDIzLDQyLDAuMDQpIiBzdHJva2Utd2lkdGg9IjEiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9InVybCgjZ3JpZCkiLz48L3N2Zz4=";
+
+/**
  * Generate default trust badges
  */
 export function getDefaultTrustBadges(): TrustBadge[] {

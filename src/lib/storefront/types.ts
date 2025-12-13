@@ -12,7 +12,7 @@ export type ThemeTemplateId = 'modern' | 'classic' | 'bold' | 'elegant';
 export type LayoutVariant = 'full-width' | 'boxed' | 'centered';
 
 // Hero styles
-export type HeroStyle = 'gradient' | 'image' | 'video' | 'minimal';
+export type HeroStyle = 'gradient' | 'image' | 'minimal';
 
 // Product card styles
 export type ProductCardStyle = 'standard' | 'overlay' | 'minimal' | 'detailed';
