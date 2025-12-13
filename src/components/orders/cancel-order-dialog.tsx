@@ -33,12 +33,16 @@ export function CancelOrderDialog({
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
 
-  // Reset state when dialog closes
+  // Reset state when dialog closes. Defer state updates to avoid synchronous setState in effect bodies.
   useEffect(() => {
     if (!open) {
-      setReason('');
-      setError('');
+      const id = setTimeout(() => {
+        setReason('');
+        setError('');
+      }, 0);
+      return () => clearTimeout(id);
     }
+    return undefined;
   }, [open]);
 
   const handleCancel = async () => {

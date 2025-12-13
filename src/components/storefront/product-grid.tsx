@@ -5,8 +5,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { Heart, Eye, ShoppingCart, Star } from "lucide-react";
+import { Heart, Eye, Star, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -186,6 +187,56 @@ function ProductCard({ product, storeSlug, showCategory }: {
 }
 
 /**
+ * Product Card Skeleton for loading states
+ */
+export function ProductCardSkeleton() {
+  return (
+    <div className="group relative bg-card rounded-2xl overflow-hidden shadow-sm border">
+      {/* Image Skeleton */}
+      <Skeleton className="aspect-4/5 w-full" />
+      
+      {/* Product Info Skeleton */}
+      <div className="p-5 space-y-3">
+        <Skeleton className="h-5 w-20" />
+        <Skeleton className="h-5 w-full" />
+        <Skeleton className="h-5 w-3/4" />
+        <div className="flex items-center gap-2 pt-1">
+          <Skeleton className="h-8 w-24" />
+          <Skeleton className="h-5 w-20" />
+        </div>
+        <div className="flex items-center gap-2 pt-1">
+          <Skeleton className="h-4 w-24" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Product Grid Loading State
+ */
+export function ProductGridSkeleton({ 
+  count = 8,
+  columns = { mobile: 1, tablet: 2, desktop: 4 } 
+}: { 
+  count?: number; 
+  columns?: { mobile: number; tablet: number; desktop: number } 
+}) {
+  return (
+    <div 
+      className="grid gap-6 lg:gap-8"
+      style={{
+        gridTemplateColumns: `repeat(${columns.mobile}, minmax(0, 1fr))`,
+      }}
+    >
+      {Array.from({ length: count }).map((_, i) => (
+        <ProductCardSkeleton key={i} />
+      ))}
+    </div>
+  );
+}
+
+/**
  * Enhanced product grid with responsive columns
  */
 export function ProductGrid({
@@ -198,7 +249,9 @@ export function ProductGrid({
     return (
       <div className="text-center py-16 px-4">
         <div className="max-w-md mx-auto space-y-4">
-          <div className="text-7xl mb-4">🛍️</div>
+          <div className="flex justify-center mb-4">
+            <ShoppingBag className="h-20 w-20 text-muted-foreground motion-safe:animate-bounce" />
+          </div>
           <h3 className="text-2xl font-bold">No Products Found</h3>
           <p className="text-muted-foreground">
             Try adjusting your filters or check back later for new arrivals.
@@ -211,7 +264,7 @@ export function ProductGrid({
   return (
     <div 
       className={cn(
-        "grid gap-6 lg:gap-8",
+        "grid gap-6 lg:gap-8 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500",
         `grid-cols-${columns.mobile}`,
         `sm:grid-cols-${columns.tablet}`,
         `lg:grid-cols-${Math.min(columns.desktop, 4)}`
@@ -220,13 +273,20 @@ export function ProductGrid({
         gridTemplateColumns: `repeat(${columns.mobile}, minmax(0, 1fr))`,
       }}
     >
-      {products.map((product) => (
-        <ProductCard
+      {products.map((product, index) => (
+        <div
           key={product.id}
-          product={product}
-          storeSlug={storeSlug}
-          showCategory={showCategory}
-        />
+          style={{
+            '--animation-delay': `${index * 50}ms`,
+          } as React.CSSProperties}
+          className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-500 motion-safe:[animation-delay:var(--animation-delay)]"
+        >
+          <ProductCard
+            product={product}
+            storeSlug={storeSlug}
+            showCategory={showCategory}
+          />
+        </div>
       ))}
     </div>
   );

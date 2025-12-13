@@ -39,13 +39,17 @@ export function RefundDialog({
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
 
-  // Reset state when dialog closes
+  // Reset state when dialog closes. Defer updates to avoid synchronous setState in effect bodies.
   useEffect(() => {
     if (!open) {
-      setRefundAmount('');
-      setReason('');
-      setError('');
+      const id = setTimeout(() => {
+        setRefundAmount('');
+        setReason('');
+        setError('');
+      }, 0);
+      return () => clearTimeout(id);
     }
+    return undefined;
   }, [open]);
 
   const refundableBalance = totalAmount - refundedAmount;
