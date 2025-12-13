@@ -124,60 +124,84 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       {/* Trust Badges */}
       <TrustBadges config={config.trustBadges} />
 
-      {/* Categories Section */}
+      {/* Categories Section - Enhanced */}
       {config.categories.enabled && categories.length > 0 && (
-        <section className="container mx-auto px-4 py-16">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h2 className="text-3xl font-bold mb-2">{config.categories.title}</h2>
+        <section className="container mx-auto px-4 py-16 lg:py-24">
+          {/* Section Header */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-10 lg:mb-12 gap-4">
+            <div className="space-y-2">
+              <h2 className="text-3xl lg:text-4xl font-bold tracking-tight">
+                {config.categories.title}
+              </h2>
               {config.categories.subtitle && (
-                <p className="text-muted-foreground">
+                <p className="text-muted-foreground text-lg">
                   {config.categories.subtitle}
                 </p>
               )}
             </div>
             {config.categories.showViewAll && (
-              <Button asChild variant="outline">
+              <Button 
+                asChild 
+                variant="outline" 
+                size="lg"
+                className="group hover:border-primary transition-all"
+              >
                 <Link href={`/store/${store.slug}/categories`}>
-                  View All
-                  <ArrowRight className="ml-2 h-4 w-4" />
+                  View All Categories
+                  <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                 </Link>
               </Button>
             )}
           </div>
           
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6">
+          {/* Categories Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 lg:gap-6">
             {categories.map((category) => (
               <Link
                 key={category.id}
                 href={`/store/${store.slug}/categories/${category.slug}`}
-                className="group relative rounded-xl overflow-hidden border-2 border-transparent hover:border-primary transition-all duration-300 hover:shadow-xl"
+                className="group relative rounded-2xl overflow-hidden border-2 border-transparent hover:border-primary/30 transition-all duration-500 hover:shadow-2xl shadow-sm"
               >
-                {category.image ? (
-                  <div className="aspect-square bg-muted relative">
+                {/* Image Container */}
+                <div className="aspect-square bg-muted relative overflow-hidden">
+                  {category.image ? (
                     <Image
                       src={category.image}
                       alt={category.name}
                       fill
-                      className="object-cover group-hover:scale-110 transition-transform duration-500"
+                      className="object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
                       unoptimized
                       sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
                     />
-                  </div>
-                ) : (
-                  <div className="aspect-square bg-gradient-to-br from-muted to-muted/50 flex items-center justify-center">
-                    <span className="text-5xl opacity-30">📦</span>
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                <div className="absolute bottom-0 left-0 right-0 p-4">
-                  <h3 className="text-white font-bold text-lg mb-1">
+                  ) : (
+                    <div className="w-full h-full bg-linear-to-br from-primary/10 via-secondary/10 to-accent/10 flex items-center justify-center">
+                      <span className="text-5xl lg:text-6xl opacity-40">📦</span>
+                    </div>
+                  )}
+                  
+                  {/* Gradient Overlay */}
+                  <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/40 to-transparent group-hover:from-black/90 transition-all duration-300" />
+                  
+                  {/* Hover Shine Effect */}
+                  <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+                </div>
+                
+                {/* Category Info */}
+                <div className="absolute bottom-0 left-0 right-0 p-4 lg:p-5 space-y-1">
+                  <h3 className="text-white font-bold text-base lg:text-lg leading-tight group-hover:translate-y-0 translate-y-1 transition-transform duration-300">
                     {category.name}
                   </h3>
-                  <p className="text-white/80 text-sm">
-                    {category._count.products} {category._count.products === 1 ? 'product' : 'products'}
+                  <p className="text-white/80 text-xs lg:text-sm font-medium">
+                    {category._count.products} {category._count.products === 1 ? 'Item' : 'Items'}
                   </p>
                 </div>
+                
+                {/* Product Count Badge */}
+                {category._count.products > 0 && (
+                  <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm text-foreground px-3 py-1.5 rounded-full text-xs font-bold shadow-lg">
+                    {category._count.products}
+                  </div>
+                )}
               </Link>
             ))}
           </div>

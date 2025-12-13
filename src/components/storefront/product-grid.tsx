@@ -1,6 +1,14 @@
+"use client";
+
 import { getProductImageUrl } from "@/lib/utils";
 import Link from "next/link";
 import Image from "next/image";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { Heart, Eye, ShoppingCart, Star } from "lucide-react";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface Product {
   id: string;
@@ -20,114 +28,206 @@ interface ProductGridProps {
   products: Product[];
   storeSlug: string;
   showCategory?: boolean;
-  columns?: 2 | 3 | 4;
+  columns?: {
+    mobile: number;
+    tablet: number;
+    desktop: number;
+  };
 }
 
 /**
- * Reusable product grid component for storefront
- * Displays products in a responsive grid layout
+ * Modern Product Card Component with enhanced UX
+ */
+function ProductCard({ product, storeSlug, showCategory }: { 
+  product: Product; 
+  storeSlug: string; 
+  showCategory: boolean 
+}) {
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  
+  const imageUrl = getProductImageUrl(product.thumbnailUrl, product.images);
+  const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
+  const discountPercent = hasDiscount
+    ? Math.round(((product.compareAtPrice! - product.price) / product.compareAtPrice!) * 100)
+    : 0;
+
+  return (
+    <article className="group relative bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 border border-transparent hover:border-primary/20">
+      {/* Image Container with 4:5 aspect ratio */}
+      <div className="relative aspect-4/5 bg-muted overflow-hidden">
+        {imageUrl ? (
+          <Image
+            src={imageUrl}
+            alt={product.name}
+            fill
+            className="object-cover transition-transform duration-700 group-hover:scale-110"
+            sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            unoptimized
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-muted via-muted/80 to-muted">
+            <span className="text-6xl opacity-40">🛍️</span>
+          </div>
+        )}
+        
+        {/* Gradient Overlay on Hover */}
+        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 p-4">
+          <div className="flex gap-2">
+            <HoverCard openDelay={200}>
+              <HoverCardTrigger asChild>
+                <Link
+                  href={`/store/${storeSlug}/products/${product.slug}`}
+                  className="flex-1"
+                >
+                  <Button 
+                    size="sm"
+                    className="w-full bg-white/95 backdrop-blur-sm text-neutral-900 hover:bg-white transition-colors font-semibold shadow-lg"
+                  >
+                    <Eye size={16} className="mr-2" />
+                    Quick View
+                  </Button>
+                </Link>
+              </HoverCardTrigger>
+              <HoverCardContent className="w-80" side="top">
+                <div className="space-y-2">
+                  <h4 className="font-semibold">{product.name}</h4>
+                  {showCategory && product.category && (
+                    <p className="text-sm text-muted-foreground">
+                      Category: {product.category.name}
+                    </p>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg font-bold">${product.price.toFixed(2)}</span>
+                    {hasDiscount && (
+                      <Badge variant="destructive" className="text-xs">
+                        {discountPercent}% OFF
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              </HoverCardContent>
+            </HoverCard>
+          </div>
+        </div>
+        
+        {/* Top Badges */}
+        <div className="absolute top-3 left-3 flex flex-col gap-2">
+          {hasDiscount && (
+            <Badge className="bg-linear-to-r from-red-600 to-rose-600 text-white shadow-lg border-none font-bold">
+              {discountPercent}% OFF
+            </Badge>
+          )}
+          {/* Could add NEW badge or other indicators here */}
+        </div>
+        
+        {/* Wishlist Button */}
+        <button
+          onClick={(e) => {
+            e.preventDefault();
+            setIsWishlisted(!isWishlisted);
+          }}
+          className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm hover:bg-white p-2.5 rounded-full transition-all duration-300 hover:scale-110 shadow-lg"
+          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+        >
+          <Heart
+            size={18}
+            className={cn(
+              "transition-all duration-300",
+              isWishlisted ? "fill-red-500 stroke-red-500" : "stroke-neutral-900"
+            )}
+          />
+        </button>
+      </div>
+      
+      {/* Product Info */}
+      <Link href={`/store/${storeSlug}/products/${product.slug}`}>
+        <div className="p-5 space-y-3">
+          {/* Category Tag */}
+          {showCategory && product.category && (
+            <Badge variant="secondary" className="text-xs font-medium uppercase tracking-wide">
+              {product.category.name}
+            </Badge>
+          )}
+          
+          {/* Product Name */}
+          <h3 className="font-semibold text-base leading-tight line-clamp-2 group-hover:text-primary transition-colors min-h-10">
+            {product.name}
+          </h3>
+          
+          {/* Price Section */}
+          <div className="flex items-center gap-2 pt-1">
+            <span className="text-2xl font-bold text-foreground">
+              ${product.price.toFixed(2)}
+            </span>
+            {hasDiscount && (
+              <span className="text-sm text-muted-foreground line-through">
+                ${product.compareAtPrice!.toFixed(2)}
+              </span>
+            )}
+          </div>
+          
+          {/* Mock Rating */}
+          <div className="flex items-center gap-2 pt-1">
+            <div className="flex items-center gap-0.5">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Star
+                  key={star}
+                  size={14}
+                  className={star <= 4 ? "fill-yellow-400 stroke-yellow-400" : "stroke-muted-foreground"}
+                />
+              ))}
+            </div>
+            <span className="text-xs text-muted-foreground">(4.0)</span>
+          </div>
+        </div>
+      </Link>
+    </article>
+  );
+}
+
+/**
+ * Enhanced product grid with responsive columns
  */
 export function ProductGrid({
   products,
   storeSlug,
   showCategory = false,
-  columns = 4,
+  columns = { mobile: 1, tablet: 2, desktop: 4 },
 }: ProductGridProps) {
   if (products.length === 0) {
     return (
-      <div className="text-center py-12 text-muted-foreground">
-        <p>No products found.</p>
+      <div className="text-center py-16 px-4">
+        <div className="max-w-md mx-auto space-y-4">
+          <div className="text-7xl mb-4">🛍️</div>
+          <h3 className="text-2xl font-bold">No Products Found</h3>
+          <p className="text-muted-foreground">
+            Try adjusting your filters or check back later for new arrivals.
+          </p>
+        </div>
       </div>
     );
   }
 
-  const gridCols = {
-    2: "grid-cols-1 sm:grid-cols-2",
-    3: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
-    4: "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4",
-  };
-
   return (
-    <div className={`grid ${gridCols[columns]} gap-6`}>
-      {products.map((product) => {
-        const imageUrl = getProductImageUrl(product.thumbnailUrl, product.images);
-        const hasDiscount =
-          product.compareAtPrice && product.compareAtPrice > product.price;
-        const discountPercent = hasDiscount
-          ? Math.round(
-              ((product.compareAtPrice! - product.price) /
-                product.compareAtPrice!) *
-                100
-            )
-          : 0;
-
-        return (
-          <Link
-            key={product.id}
-            href={`/store/${storeSlug}/products/${product.slug}`}
-            className="group rounded-lg border overflow-hidden hover:border-primary transition-colors bg-card"
-          >
-            {/* Product Image */}
-            <div className="aspect-square bg-muted relative overflow-hidden">
-              {imageUrl ? (
-                <Image
-                  src={imageUrl}
-                  alt={product.name}
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-300"
-                  sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                  unoptimized
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <span className="text-6xl">🛍️</span>
-                </div>
-              )}
-
-              {/* Sale Badge */}
-              {hasDiscount && (
-                <span className="absolute top-2 left-2 bg-red-500 text-white text-xs px-2 py-1 rounded font-medium">
-                  {discountPercent}% OFF
-                </span>
-              )}
-
-              {/* Quick View Overlay */}
-              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                <span className="bg-white text-black px-4 py-2 rounded-full text-sm font-medium">
-                  View Details
-                </span>
-              </div>
-            </div>
-
-            {/* Product Info */}
-            <div className="p-4">
-              {/* Category */}
-              {showCategory && product.category && (
-                <p className="text-xs text-muted-foreground mb-1">
-                  {product.category.name}
-                </p>
-              )}
-
-              {/* Name */}
-              <h3 className="font-medium line-clamp-2 group-hover:text-primary transition-colors min-h-10">
-                {product.name}
-              </h3>
-
-              {/* Price */}
-              <div className="mt-2 flex items-center gap-2">
-                <span className="font-bold text-lg">
-                  ${product.price.toFixed(2)}
-                </span>
-                {hasDiscount && (
-                  <span className="text-sm text-muted-foreground line-through">
-                    ${product.compareAtPrice!.toFixed(2)}
-                  </span>
-                )}
-              </div>
-            </div>
-          </Link>
-        );
-      })}
+    <div 
+      className={cn(
+        "grid gap-6 lg:gap-8",
+        `grid-cols-${columns.mobile}`,
+        `sm:grid-cols-${columns.tablet}`,
+        `lg:grid-cols-${Math.min(columns.desktop, 4)}`
+      )}
+      style={{
+        gridTemplateColumns: `repeat(${columns.mobile}, minmax(0, 1fr))`,
+      }}
+    >
+      {products.map((product) => (
+        <ProductCard
+          key={product.id}
+          product={product}
+          storeSlug={storeSlug}
+          showCategory={showCategory}
+        />
+      ))}
     </div>
   );
 }
