@@ -279,7 +279,7 @@ export function ProductGrid({
           style={{
             '--animation-delay': `${index * 50}ms`,
           } as React.CSSProperties}
-          className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-500 [animation-delay:var(--animation-delay)]"
+          className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-500 motion-safe:[animation-delay:var(--animation-delay)]"
         >
           <ProductCard
             product={product}

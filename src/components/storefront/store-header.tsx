@@ -288,7 +288,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
                   {categories.map((category, index) => (
                     <li 
                       key={category.id}
-                      className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300"
+                      className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300 motion-safe:[animation-delay:var(--animation-delay)]"
                       style={{ '--animation-delay': `${200 + index * 30}ms` } as React.CSSProperties}
                     >
                       <Link
