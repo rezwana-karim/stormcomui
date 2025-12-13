@@ -258,7 +258,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
             aria-label="Mobile navigation"
           >
             <ul className="space-y-1">
-              <li className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300" style={{ animationDelay: '50ms' }}>
+              <li className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300 motion-safe:[animation-delay:50ms]">
                 <Link
                   href={`/store/${store.slug}`}
                   className="flex items-center gap-2 py-3 px-3 text-base font-medium hover:text-primary hover:bg-muted/50 rounded-lg transition-all"
@@ -268,7 +268,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
                   Home
                 </Link>
               </li>
-              <li className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300" style={{ animationDelay: '100ms' }}>
+              <li className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300 motion-safe:[animation-delay:100ms]">
                 <Link
                   href={`/store/${store.slug}/products`}
                   className="flex items-center gap-2 py-3 px-3 text-base font-medium hover:text-primary hover:bg-muted/50 rounded-lg transition-all"
@@ -280,7 +280,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
               </li>
               {categories.length > 0 && (
                 <>
-                  <li className="pt-4 pb-2 px-3 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300" style={{ animationDelay: '150ms' }}>
+                  <li className="pt-4 pb-2 px-3 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 motion-safe:[animation-delay:150ms]">
                     <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                       Categories
                     </span>
@@ -289,7 +289,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
                     <li 
                       key={category.id}
                       className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300"
-                      style={{ animationDelay: `${200 + index * 30}ms` }}
+                      style={{ '--animation-delay': `${200 + index * 30}ms` } as React.CSSProperties}
                     >
                       <Link
                         href={`/store/${store.slug}/categories/${category.slug}`}
@@ -302,7 +302,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
                   ))}
                 </>
               )}
-              <li className="pt-4 mt-2 border-t motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300" style={{ animationDelay: '300ms' }}>
+              <li className="pt-4 mt-2 border-t motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 motion-safe:[animation-delay:300ms]">
                 <form
                   action={`/store/${store.slug}/products`}
                   method="get"

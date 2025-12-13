@@ -142,13 +142,16 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
   const [canceling, setCanceling] = useState(false);
 
   // Fetch orders
+  // Extract page from searchParams to avoid dependency on the entire object
+  const currentPageParam = searchParams.get('page') || '1';
+  
   const fetchOrders = useCallback(async (silent = false) => {
     try {
       if (!silent) setLoading(true);
       
       const params = new URLSearchParams({
         storeId,
-        page: searchParams.get('page') || '1',
+        page: currentPageParam,
         perPage: '20',
       });
 
@@ -190,10 +193,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
       if (!silent) setLoading(false);
       setIsInitialLoad(false);
     }
-  }, [storeId, searchParams, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
-  
-  // Get current page from URL
-  const currentPage = searchParams.get('page') || '1';
+  }, [storeId, currentPageParam, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
 
   // Polling for real-time updates
   useEffect(() => {
@@ -212,7 +212,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
       fetchOrders();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeId, currentPage, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
+  }, [storeId, currentPageParam, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
 
   // Update URL with filters
   const updateFilters = useCallback((filters: Record<string, string>) => {

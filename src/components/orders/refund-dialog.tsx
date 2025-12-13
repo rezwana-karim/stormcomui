@@ -42,13 +42,9 @@ export function RefundDialog({
   // Reset state when dialog closes
   useEffect(() => {
     if (!open) {
-      // Avoid calling setState synchronously inside effect; defer to microtask to prevent cascading renders
-      const id = setTimeout(() => {
-        setRefundAmount('');
-        setReason('');
-        setError('');
-      }, 0);
-      return () => clearTimeout(id);
+      setRefundAmount('');
+      setReason('');
+      setError('');
     }
   }, [open]);
 

@@ -32,6 +32,12 @@ const BUSINESS_CATEGORIES = [
   { value: "other", label: "Other" },
 ];
 
+// Local form state type for signup errors/success
+type SignupState = {
+  success?: boolean;
+  errors?: Record<string, string[]>;
+};
+
 export default function SignupPage() {
   const router = useRouter();
   const [method, setMethod] = useState<'password' | 'email'>('password');
@@ -47,12 +53,6 @@ export default function SignupPage() {
     password: '',
   });
   
-  // Local form state for errors/success when submitting via API
-  type SignupState = {
-    success?: boolean;
-    errors?: Record<string, string[]>;
-  };
-
   const [state, setState] = useState<SignupState | undefined>(undefined);
   const [isPending, setIsPending] = useState(false);
 

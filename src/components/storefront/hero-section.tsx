@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import type { HeroSection as HeroSectionConfig } from "@/lib/storefront/types";
 import { GRID_PATTERN_SVG } from "@/lib/storefront/defaults";
 import { ShoppingBag, ArrowRight, Sparkles, Play } from "lucide-react";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useLayoutEffect } from "react";
 
 interface HeroSectionProps {
   config: HeroSectionConfig;
@@ -155,11 +155,9 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
   const typingTexts = config.typingTexts?.length ? config.typingTexts : [config.title || "Discover Amazing Products"];
   const typedText = useTypingEffect(typingTexts, config.enableTypingEffect ?? false);
   
-  // Mount effect for animations
-  useEffect(() => {
-    // Defer mounting state update to avoid synchronous setState in effect which can trigger cascading renders
-    const id = setTimeout(() => setMounted(true), 0);
-    return () => clearTimeout(id);
+  // Mount effect for animations - useLayoutEffect ensures DOM is ready before animation starts
+  useLayoutEffect(() => {
+    setMounted(true);
   }, []);
 
   // Parallax scroll effect
@@ -307,7 +305,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
             
             {/* Image Side */}
             <div className={cn(
-              "relative aspect-square lg:aspect-4/3 rounded-2xl overflow-hidden shadow-2xl",
+              "relative aspect-square lg:aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl",
               layout === 'split-right' && "lg:order-1",
               "transition-all duration-700 delay-300",
               mounted ? "opacity-100 scale-100" : "opacity-0 scale-95"
@@ -331,7 +329,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
                   unoptimized
                 />
               ) : (
-                <div className="w-full h-full bg-linear-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
+                <div className="w-full h-full bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
                   <ShoppingBag className="w-24 h-24 text-primary/30" />
                 </div>
               )}
