@@ -11,8 +11,20 @@ import { useState, useCallback } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Loader2, RotateCcw } from "lucide-react";
+import { 
+  Loader2, 
+  RotateCcw, 
+  Palette, 
+  Sparkles, 
+  LayoutGrid, 
+  Megaphone, 
+  Shield, 
+  TrendingUp, 
+  Mail, 
+  Image as ImageIcon
+} from "lucide-react";
 import { parseStorefrontConfig, getDefaultNewsletterSection, getDefaultTestimonialsSection, getDefaultBrandsSection } from "@/lib/storefront/defaults";
 import type { StorefrontConfig } from "@/lib/storefront/types";
 import { ThemeSelector } from "@/components/dashboard/storefront/theme-selector";
@@ -105,12 +117,27 @@ export function AppearanceEditor({
 
   return (
     <div className="space-y-6">
-      {/* Save Bar */}
-      <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg border">
-        <div className="flex items-center gap-2">
+      {/* Save Bar - Enhanced with better visual feedback */}
+      <div className={`flex items-center justify-between p-4 rounded-lg border transition-all ${
+        hasChanges 
+          ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900' 
+          : 'bg-muted/50 border-muted'
+      }`}>
+        <div className="flex items-center gap-3">
           {hasChanges && (
+            <>
+              <Badge variant="secondary" className="gap-1">
+                <div className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+                Unsaved changes
+              </Badge>
+              <span className="text-sm text-muted-foreground hidden sm:inline">
+                Don&apos;t forget to save your customizations
+              </span>
+            </>
+          )}
+          {!hasChanges && (
             <span className="text-sm text-muted-foreground">
-              You have unsaved changes
+              All changes saved
             </span>
           )}
         </div>
@@ -132,6 +159,7 @@ export function AppearanceEditor({
             size="sm"
             onClick={saveChanges}
             disabled={isSaving || !hasChanges}
+            className="min-w-[120px]"
           >
             {isSaving && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
             Save Changes
@@ -139,17 +167,41 @@ export function AppearanceEditor({
         </div>
       </div>
 
-      {/* Editor Tabs */}
+      {/* Editor Tabs - Enhanced with icons and better layout */}
       <Tabs defaultValue="theme" className="w-full">
-        <TabsList className="flex flex-wrap h-auto gap-1 p-1">
-          <TabsTrigger value="theme">Theme</TabsTrigger>
-          <TabsTrigger value="hero">Hero</TabsTrigger>
-          <TabsTrigger value="sections">Sections</TabsTrigger>
-          <TabsTrigger value="banners">Banners</TabsTrigger>
-          <TabsTrigger value="badges">Trust Badges</TabsTrigger>
-          <TabsTrigger value="social">Social Proof</TabsTrigger>
-          <TabsTrigger value="newsletter">Newsletter</TabsTrigger>
-          <TabsTrigger value="footer">Footer</TabsTrigger>
+        <TabsList className="inline-flex h-auto flex-wrap items-center justify-start gap-1 bg-muted p-1 rounded-lg w-full">
+          <TabsTrigger value="theme" className="gap-2">
+            <Palette className="h-4 w-4" />
+            <span>Theme</span>
+          </TabsTrigger>
+          <TabsTrigger value="hero" className="gap-2">
+            <Sparkles className="h-4 w-4" />
+            <span>Hero</span>
+          </TabsTrigger>
+          <TabsTrigger value="sections" className="gap-2">
+            <LayoutGrid className="h-4 w-4" />
+            <span>Sections</span>
+          </TabsTrigger>
+          <TabsTrigger value="banners" className="gap-2">
+            <Megaphone className="h-4 w-4" />
+            <span>Banners</span>
+          </TabsTrigger>
+          <TabsTrigger value="badges" className="gap-2">
+            <Shield className="h-4 w-4" />
+            <span>Trust</span>
+          </TabsTrigger>
+          <TabsTrigger value="social" className="gap-2">
+            <TrendingUp className="h-4 w-4" />
+            <span>Social</span>
+          </TabsTrigger>
+          <TabsTrigger value="newsletter" className="gap-2">
+            <Mail className="h-4 w-4" />
+            <span>Newsletter</span>
+          </TabsTrigger>
+          <TabsTrigger value="footer" className="gap-2">
+            <ImageIcon className="h-4 w-4" />
+            <span>Footer</span>
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="theme" className="mt-6">

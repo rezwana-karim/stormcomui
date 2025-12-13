@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Select,
   SelectContent,
@@ -21,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, Lightbulb } from "lucide-react";
 
 interface HeroEditorProps {
   hero: HeroSection;
@@ -52,12 +53,12 @@ export function HeroEditor({ hero, storeSlug: _storeSlug, onHeroChange }: HeroEd
 
   return (
     <div className="space-y-6">
-      {/* Enable Toggle */}
-      <div className="flex items-center justify-between">
+      {/* Enable Toggle - Enhanced */}
+      <div className="flex items-center justify-between p-4 rounded-lg border bg-muted/30">
         <div className="space-y-0.5">
-          <Label>Enable Hero Section</Label>
+          <Label className="text-base">Enable Hero Section</Label>
           <p className="text-sm text-muted-foreground">
-            Show or hide the hero section on your storefront
+            Show or hide the hero banner on your storefront homepage
           </p>
         </div>
         <Switch
@@ -65,6 +66,15 @@ export function HeroEditor({ hero, storeSlug: _storeSlug, onHeroChange }: HeroEd
           onCheckedChange={(enabled) => updateHero({ enabled })}
         />
       </div>
+      
+      {!hero.enabled && (
+        <Alert>
+          <Lightbulb className="h-4 w-4" />
+          <AlertDescription>
+            Enable the hero section to showcase your brand with eye-catching visuals and compelling calls-to-action.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {hero.enabled && (
         <>
