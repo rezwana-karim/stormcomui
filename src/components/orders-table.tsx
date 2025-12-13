@@ -190,7 +190,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
       if (!silent) setLoading(false);
       setIsInitialLoad(false);
     }
-  }, [storeId, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
+  }, [storeId, searchParams, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
   
   // Get current page from URL
   const currentPage = searchParams.get('page') || '1';

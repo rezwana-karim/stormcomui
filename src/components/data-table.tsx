@@ -365,6 +365,10 @@ export function DataTable({
     [data]
   )
 
+  // The react compiler warns about memoizing functions returned from TanStack's useReactTable API.
+  // This is intentional: disable the incompatible-library check for this call so the compiler
+  // doesn't try to memoize the returned functions and trigger stale UI errors.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data,
     columns,

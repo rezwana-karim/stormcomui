@@ -36,8 +36,12 @@ export function CancelOrderDialog({
   // Reset state when dialog closes
   useEffect(() => {
     if (!open) {
-      setReason('');
-      setError('');
+      // Avoid synchronous setState inside effect body to prevent cascading renders.
+      const id = setTimeout(() => {
+        setReason('');
+        setError('');
+      }, 0);
+      return () => clearTimeout(id);
     }
   }, [open]);
 

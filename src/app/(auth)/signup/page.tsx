@@ -48,7 +48,12 @@ export default function SignupPage() {
   });
   
   // Local form state for errors/success when submitting via API
-  const [state, setState] = useState<any>(undefined);
+  type SignupState = {
+    success?: boolean;
+    errors?: Record<string, string[]>;
+  };
+
+  const [state, setState] = useState<SignupState | undefined>(undefined);
   const [isPending, setIsPending] = useState(false);
 
   // Handle successful signup - show pending message
@@ -175,7 +180,7 @@ export default function SignupPage() {
                         <div className="space-y-1">
                           <p className="text-sm text-destructive">Password must:</p>
                           <ul className="text-sm text-destructive list-disc list-inside">
-                            {state.errors.password.map((err: string, i: number) => (
+                            {state?.errors?.password?.map((err: string, i: number) => (
                               <li key={i}>{err}</li>
                             ))}
                           </ul>
@@ -290,7 +295,7 @@ export default function SignupPage() {
                       >
                         Back
                       </Button>
-                      <Button type="button" disabled={isPending} className="flex-1" onClick={async (e) => {
+                      <Button type="button" disabled={isPending} className="flex-1" onClick={async () => {
                         // Collect form values from the DOM (hidden inputs + business fields)
                         setIsPending(true);
                         const payload = {
