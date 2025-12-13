@@ -325,6 +325,9 @@ model Store {
   platformActivities PlatformActivity[]
   createdFromRequest StoreRequest? @relation("CreatedFromRequest")
   
+  // Storefront customization settings (JSON)
+  storefrontConfig   String?  // JSON field for all storefront settings
+  
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   deletedAt      DateTime?

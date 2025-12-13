@@ -1,0 +1,211 @@
+/**
+ * Storefront Configuration Defaults
+ * 
+ * Default values for storefront configuration.
+ * Used when creating a new store or resetting settings.
+ */
+
+import type { StorefrontConfig, TrustBadge, DiscountBanner } from './types';
+import { getThemeTemplate } from './theme-templates';
+import { createId } from '@paralleldrive/cuid2';
+
+/**
+ * Generate default trust badges
+ */
+export function getDefaultTrustBadges(): TrustBadge[] {
+  return [
+    {
+      id: createId(),
+      enabled: true,
+      icon: 'truck',
+      title: 'Free Shipping',
+      description: 'On orders over $50',
+    },
+    {
+      id: createId(),
+      enabled: true,
+      icon: 'shield',
+      title: 'Secure Payment',
+      description: '100% secure transactions',
+    },
+    {
+      id: createId(),
+      enabled: true,
+      icon: 'star',
+      title: 'Quality Guarantee',
+      description: 'Verified products only',
+    },
+  ];
+}
+
+/**
+ * Generate an empty discount banner template
+ */
+export function createDiscountBanner(overrides?: Partial<DiscountBanner>): DiscountBanner {
+  return {
+    id: createId(),
+    enabled: false,
+    text: 'Use code SAVE10 for 10% off your first order!',
+    backgroundColor: '#4F46E5',
+    textColor: '#FFFFFF',
+    position: 'top',
+    dismissible: true,
+    ...overrides,
+  };
+}
+
+/**
+ * Get the default storefront configuration
+ */
+export function getDefaultStorefrontConfig(storeName: string = 'Store'): StorefrontConfig {
+  const template = getThemeTemplate('modern');
+  
+  return {
+    version: 1,
+    theme: template.theme,
+    hero: {
+      enabled: true,
+      style: 'gradient',
+      title: `Welcome to ${storeName}`,
+      subtitle: 'Discover amazing products curated just for you',
+      backgroundGradient: 'from-blue-50 via-indigo-50 to-purple-50',
+      overlayOpacity: 0,
+      alignment: 'center',
+      minHeight: 'lg',
+      primaryCTA: {
+        text: 'Shop All Products',
+        link: '/products',
+        variant: 'primary',
+      },
+      secondaryCTA: {
+        text: 'Browse Categories',
+        link: '/categories',
+        variant: 'outline',
+      },
+    },
+    featuredProducts: {
+      enabled: true,
+      title: 'Featured Products',
+      subtitle: 'Hand-picked favorites just for you',
+      showViewAll: true,
+      productsCount: 8,
+      cardStyle: 'standard',
+      columns: {
+        mobile: 1,
+        tablet: 2,
+        desktop: 4,
+      },
+    },
+    categories: {
+      enabled: true,
+      title: 'Shop by Category',
+      subtitle: 'Explore our curated collections',
+      showViewAll: true,
+      maxCategories: 8,
+      displayStyle: 'grid',
+    },
+    discountBanners: [],
+    trustBadges: {
+      enabled: true,
+      badges: getDefaultTrustBadges(),
+    },
+    footer: {
+      showDescription: true,
+      showContact: true,
+      showSocialLinks: false,
+      socialLinks: {},
+      customLinkGroups: [],
+      showPoweredBy: true,
+    },
+  };
+}
+
+/**
+ * Merge partial config with defaults (deep merge)
+ */
+export function mergeWithDefaults(
+  partial: Partial<StorefrontConfig> | null | undefined,
+  storeName: string = 'Store'
+): StorefrontConfig {
+  const defaults = getDefaultStorefrontConfig(storeName);
+  
+  if (!partial) {
+    return defaults;
+  }
+  
+  return {
+    version: partial.version ?? defaults.version,
+    theme: {
+      ...defaults.theme,
+      ...partial.theme,
+      colors: {
+        ...defaults.theme.colors,
+        ...partial.theme?.colors,
+      },
+      typography: {
+        ...defaults.theme.typography,
+        ...partial.theme?.typography,
+      },
+    },
+    hero: {
+      ...defaults.hero,
+      ...partial.hero,
+      primaryCTA: partial.hero?.primaryCTA ?? defaults.hero.primaryCTA,
+      secondaryCTA: partial.hero?.secondaryCTA ?? defaults.hero.secondaryCTA,
+    },
+    featuredProducts: {
+      ...defaults.featuredProducts,
+      ...partial.featuredProducts,
+      columns: {
+        ...defaults.featuredProducts.columns,
+        ...partial.featuredProducts?.columns,
+      },
+    },
+    categories: {
+      ...defaults.categories,
+      ...partial.categories,
+    },
+    discountBanners: partial.discountBanners ?? defaults.discountBanners,
+    trustBadges: {
+      ...defaults.trustBadges,
+      ...partial.trustBadges,
+      badges: partial.trustBadges?.badges ?? defaults.trustBadges.badges,
+    },
+    footer: {
+      ...defaults.footer,
+      ...partial.footer,
+      socialLinks: {
+        ...defaults.footer.socialLinks,
+        ...partial.footer?.socialLinks,
+      },
+      customLinkGroups: partial.footer?.customLinkGroups ?? defaults.footer.customLinkGroups,
+    },
+  };
+}
+
+/**
+ * Parse storefront config from JSON string
+ */
+export function parseStorefrontConfig(
+  jsonString: string | null | undefined,
+  storeName: string = 'Store'
+): StorefrontConfig {
+  if (!jsonString) {
+    return getDefaultStorefrontConfig(storeName);
+  }
+  
+  try {
+    const parsed = JSON.parse(jsonString) as Partial<StorefrontConfig>;
+    return mergeWithDefaults(parsed, storeName);
+  } catch {
+    console.error('Failed to parse storefront config, using defaults');
+    return getDefaultStorefrontConfig(storeName);
+  }
+}
+
+/**
+ * Stringify storefront config for database storage
+ */
+export function stringifyStorefrontConfig(config: StorefrontConfig): string {
+  return JSON.stringify(config);
+}
