@@ -1,0 +1,144 @@
+/**
+ * Store Appearance Settings Page
+ * 
+ * Dashboard page for customizing storefront appearance.
+ * Includes theme templates, hero section, discount banners, and trust badges.
+ */
+
+import { Suspense } from 'react';
+import { notFound } from 'next/navigation';
+import Link from 'next/link';
+import { Metadata } from 'next';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import prisma from '@/lib/prisma';
+import { 
+  IconPalette, 
+  IconArrowLeft,
+  IconExternalLink,
+} from '@tabler/icons-react';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { AppearanceEditor } from './appearance-editor';
+
+interface PageProps {
+  params: Promise<{ storeId: string }>;
+}
+
+export const metadata: Metadata = {
+  title: 'Storefront Appearance | Store',
+  description: 'Customize the appearance of your storefront',
+};
+
+export default async function StoreAppearancePage({ params }: PageProps) {
+  const session = await getServerSession(authOptions);
+  
+  if (!session?.user?.id) {
+    notFound();
+  }
+  
+  const { storeId } = await params;
+  
+  // Check if user is owner via organization membership
+  const ownerMembership = await prisma.membership.findFirst({
+    where: {
+      userId: session.user.id,
+      role: 'OWNER',
+      organization: {
+        store: { id: storeId }
+      }
+    },
+  });
+  
+  const isOwner = !!ownerMembership;
+  
+  // Check store staff access if not owner
+  let hasAccess = isOwner;
+  if (!isOwner) {
+    const staffAccess = await prisma.storeStaff.findFirst({
+      where: {
+        userId: session.user.id,
+        storeId,
+        isActive: true,
+        role: { in: ['STORE_ADMIN', 'CONTENT_MANAGER'] },
+      },
+    });
+    hasAccess = !!staffAccess;
+  }
+  
+  if (!hasAccess) {
+    notFound();
+  }
+  
+  // Get store details with storefront config
+  const store = await prisma.store.findUnique({
+    where: { id: storeId },
+    select: { 
+      id: true, 
+      name: true, 
+      slug: true,
+      storefrontConfig: true,
+    },
+  });
+  
+  if (!store) {
+    notFound();
+  }
+  
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <Link 
+            href="/dashboard/stores" 
+            className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-2"
+          >
+            <IconArrowLeft className="h-4 w-4 mr-1" />
+            Back to stores
+          </Link>
+          <div className="flex items-center gap-2">
+            <IconPalette className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold tracking-tight">Storefront Appearance</h1>
+          </div>
+          <p className="text-muted-foreground mt-1">
+            Customize the look and feel of {store.name}
+          </p>
+        </div>
+        
+        <Button asChild variant="outline">
+          <Link href={`/store/${store.slug}`} target="_blank">
+            <IconExternalLink className="h-4 w-4 mr-2" />
+            Preview Store
+          </Link>
+        </Button>
+      </div>
+      
+      {/* Appearance Editor */}
+      <Suspense fallback={<EditorSkeleton />}>
+        <AppearanceEditor 
+          storeId={store.id} 
+          storeName={store.name}
+          storeSlug={store.slug}
+          initialConfig={store.storefrontConfig}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
+function EditorSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="flex gap-2">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Skeleton key={i} className="h-10 w-32" />
+        ))}
+      </div>
+      <div className="grid gap-6 md:grid-cols-2">
+        <Skeleton className="h-64" />
+        <Skeleton className="h-64" />
+      </div>
+    </div>
+  );
+}
