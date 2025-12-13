@@ -167,3 +167,10 @@ npm run db:seed          # Alias for prisma:seed
    Member: member@example.com
    Primary Store ID: cmiz4k6ad000dfmrcpwawd3by       
    Secondary Store ID: cmiz4k6ae000ffmrco99lczvs   
+
+   "buildCommand": "node scripts/migrate-postgres.js && node scripts/conditional-seed.js && npm run build",
+  "outputDirectory": ".next",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "npm install"
+  "buildCommand": "npm run vercel-build",
