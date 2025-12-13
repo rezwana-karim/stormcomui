@@ -4,7 +4,8 @@
 
 import { prisma } from '@/lib/prisma';
 import { InventoryService } from './inventory.service';
-import { Prisma, OrderStatus, PaymentStatus, PaymentMethod } from '@prisma/client';
+import { Prisma, OrderStatus, PaymentStatus, PaymentMethod, PaymentGateway, PaymentAttemptStatus } from '@prisma/client';
+import { randomUUID } from 'crypto';
 
 // ============================================================================
 // TYPES AND INTERFACES
@@ -164,8 +165,12 @@ export class OrderProcessingService {
 
       // 4. Map payment method to enum
       const paymentMethodEnum = this.mapPaymentMethod(input.paymentMethod);
+      const paymentGateway = this.mapPaymentGateway(input.paymentMethod);
 
-      // 5. Create order
+      // 5. Generate correlation ID for observability
+      const correlationId = randomUUID();
+
+      // 6. Create order with payment attempt atomically
       const order = await tx.order.create({
         data: {
           storeId,
@@ -180,7 +185,10 @@ export class OrderProcessingService {
           shippingAmount: shippingCost,
           taxAmount: tax,
           totalAmount,
+          refundableBalance: totalAmount, // Initialize refundable balance
+          correlationId,
           paymentMethod: paymentMethodEnum,
+          paymentGateway,
           paymentStatus: PaymentStatus.PENDING,
           status: OrderStatus.PENDING,
           shippingMethod: input.shippingMethod,
@@ -201,6 +209,19 @@ export class OrderProcessingService {
               totalAmount: item.subtotal,
             })),
           },
+          paymentAttempts: {
+            create: {
+              provider: paymentGateway,
+              status: PaymentAttemptStatus.PENDING,
+              amount: totalAmount,
+              currency: 'BDT',
+              metadata: JSON.stringify({
+                createdBy: userId,
+                correlationId,
+                paymentMethod: input.paymentMethod,
+              }),
+            },
+          },
         },
         include: {
           items: {
@@ -209,10 +230,11 @@ export class OrderProcessingService {
               variant: { select: { name: true, sku: true } },
             },
           },
+          paymentAttempts: true,
         },
       });
 
-      // 6. Decrement inventory atomically using InventoryService
+      // 7. Decrement inventory atomically using InventoryService
       // IMPORTANT: InventoryService.deductStockForOrder creates its own $transaction call.
       // Prisma does NOT support true nested transactions - this creates a NEW independent
       // transaction rather than being part of the outer one. This means:
@@ -231,7 +253,7 @@ export class OrderProcessingService {
 
       await inventoryService.deductStockForOrder(storeId, inventoryItems, order.id, userId);
 
-      // 7. Send order notification (async, don't block)
+      // 8. Send order notification (async, don't block)
       this.sendOrderNotification(order, storeId).catch((err) =>
         console.error('Failed to send order notification:', err)
       );
@@ -399,14 +421,19 @@ export class OrderProcessingService {
         throw new Error('Cannot refund unpaid order');
       }
 
-      // Check if already refunded
-      if (order.status === OrderStatus.REFUNDED || order.refundedAmount !== null) {
-        throw new Error('Order has already been refunded');
+      // Check refundable balance (supports partial refunds)
+      const currentRefundableBalance = order.refundableBalance ?? order.totalAmount;
+      const alreadyRefunded = order.totalAmount - currentRefundableBalance;
+      
+      if (currentRefundableBalance <= 0) {
+        throw new Error('Order has already been fully refunded');
       }
 
-      // Validate refund amount doesn't exceed order total
-      if (amount > order.totalAmount) {
-        throw new Error(`Refund amount ($${amount}) cannot exceed order total ($${order.totalAmount})`);
+      // Validate refund amount doesn't exceed refundable balance
+      if (amount > currentRefundableBalance) {
+        throw new Error(
+          `Refund amount ($${amount}) cannot exceed refundable balance ($${currentRefundableBalance}). Already refunded: $${alreadyRefunded}`
+        );
       }
 
       // Refund via payment gateway (outside transaction to avoid long-running transaction)
@@ -440,14 +467,38 @@ export class OrderProcessingService {
         }
       }
 
-      // Update order status atomically
+      // Calculate new refundable balance
+      const newRefundableBalance = currentRefundableBalance - amount;
+      const totalRefundedAmount = (order.refundedAmount || 0) + amount;
+      const isFullyRefunded = newRefundableBalance <= 0;
+
+      // Update order status and refundable balance atomically
       await tx.order.update({
         where: { id: orderId },
         data: {
-          status: OrderStatus.REFUNDED,
-          paymentStatus: PaymentStatus.REFUNDED,
-          refundedAmount: amount,
+          status: isFullyRefunded ? OrderStatus.REFUNDED : order.status,
+          paymentStatus: isFullyRefunded ? PaymentStatus.REFUNDED : PaymentStatus.PAID,
+          refundedAmount: totalRefundedAmount,
+          refundableBalance: newRefundableBalance,
           refundReason: reason,
+        },
+      });
+
+      // Create PaymentAttempt record for refund tracking
+      await tx.paymentAttempt.create({
+        data: {
+          orderId,
+          provider: order.paymentGateway || PaymentGateway.MANUAL,
+          status: PaymentAttemptStatus.REFUNDED,
+          amount: -amount, // Negative amount for refunds
+          currency: 'BDT',
+          metadata: JSON.stringify({
+            refundReason: reason,
+            refundedBy: userId,
+            originalAmount: order.totalAmount,
+            refundableBalance: newRefundableBalance,
+            isPartialRefund: !isFullyRefunded,
+          }),
         },
       });
 
@@ -575,5 +626,17 @@ export class OrderProcessingService {
       CASH_ON_DELIVERY: PaymentMethod.CASH_ON_DELIVERY,
     };
     return mapping[method] || PaymentMethod.CASH_ON_DELIVERY;
+  }
+
+  /**
+   * Map payment method string to PaymentGateway enum
+   */
+  private mapPaymentGateway(method: string): PaymentGateway {
+    const mapping: Record<string, PaymentGateway> = {
+      STRIPE: PaymentGateway.STRIPE,
+      BKASH: PaymentGateway.BKASH,
+      CASH_ON_DELIVERY: PaymentGateway.MANUAL,
+    };
+    return mapping[method] || PaymentGateway.MANUAL;
   }
 }
