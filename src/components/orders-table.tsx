@@ -141,6 +141,9 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
   const [orderToCancel, setOrderToCancel] = useState<Order | null>(null);
   const [canceling, setCanceling] = useState(false);
 
+  // Smart polling state - tracks when we last checked for updates
+  const [lastCheckedAt, setLastCheckedAt] = useState<string>(new Date().toISOString());
+
   // Fetch orders
   const fetchOrders = useCallback(async (silent = false) => {
     try {
@@ -181,6 +184,9 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
       const data: OrdersResponse = await response.json();
       setOrders(data.orders);
       setPagination(data.pagination);
+      
+      // Update lastCheckedAt timestamp after successful fetch
+      setLastCheckedAt(new Date().toISOString());
     } catch (error) {
       console.error('Error fetching orders:', error);
       if (!silent) {
@@ -202,16 +208,58 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
     fetchOrdersRef.current = fetchOrders;
   }, [fetchOrders]);
 
-  // Polling for real-time updates (only restart interval when storeId changes)
+  // Store lastCheckedAt in a ref to avoid recreating checkForUpdates
+  const lastCheckedAtRef = useRef(lastCheckedAt);
+  
+  useEffect(() => {
+    lastCheckedAtRef.current = lastCheckedAt;
+  }, [lastCheckedAt]);
+
+  // Check for new orders without fetching full list
+  const checkForUpdates = useCallback(async () => {
+    try {
+      const params = new URLSearchParams({
+        storeId,
+        since: lastCheckedAtRef.current, // Use ref instead of state
+      });
+
+      const response = await fetch(`/api/orders/check-updates?${params.toString()}`);
+      
+      if (!response.ok) {
+        console.error('Failed to check for order updates');
+        return;
+      }
+
+      const data = await response.json();
+      
+      // Only fetch full orders if there are new orders
+      if (data.hasNewOrders) {
+        console.log(`Found ${data.newOrdersCount} new order(s), refreshing...`);
+        await fetchOrdersRef.current(true); // Silent refresh using ref
+      }
+    } catch (error) {
+      console.error('Error checking for order updates:', error);
+      // Silently fail - don't disrupt user experience
+    }
+  }, [storeId]); // Only depend on storeId, not lastCheckedAt
+
+  // Use ref for checkForUpdates to prevent interval restart
+  const checkForUpdatesRef = useRef(checkForUpdates);
+  
+  useEffect(() => {
+    checkForUpdatesRef.current = checkForUpdates;
+  }, [checkForUpdates]);
+
+  // Smart polling: Check for updates every 30 seconds, only refresh if new orders exist
   useEffect(() => {
     if (!storeId) return;
 
     const intervalId = setInterval(() => {
-      fetchOrdersRef.current(true); // Silent refresh using ref
+      checkForUpdatesRef.current(); // Use ref to prevent interval restart
     }, 30000); // 30 seconds
 
     return () => clearInterval(intervalId);
-  }, [storeId]); // Only depend on storeId, not fetchOrders
+  }, [storeId]); // Only depend on storeId to prevent unnecessary interval restarts
 
   // Fetch on mount and when dependencies change
   useEffect(() => {
