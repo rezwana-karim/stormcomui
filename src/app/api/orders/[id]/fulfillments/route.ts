@@ -26,7 +26,7 @@ type RouteContext = {
 const CreateFulfillmentSchema = z.object({
   storeId: z.string().cuid(),
   trackingNumber: z.string().optional(),
-  trackingUrl: z.string().url().optional(),
+  trackingUrl: z.string().url().optional().or(z.literal('')),
   carrier: z.string().optional(),
   items: z
     .array(

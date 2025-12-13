@@ -5,7 +5,7 @@
 import { prisma } from '@/lib/prisma';
 import { InventoryService } from './inventory.service';
 import { Prisma, OrderStatus, PaymentStatus, PaymentMethod, PaymentGateway, PaymentAttemptStatus } from '@prisma/client';
-import { randomUUID } from 'crypto';
+import crypto from 'crypto';
 
 // ============================================================================
 // TYPES AND INTERFACES
@@ -168,7 +168,7 @@ export class OrderProcessingService {
       const paymentGateway = this.mapPaymentGateway(input.paymentMethod);
 
       // 5. Generate correlation ID for observability
-      const correlationId = randomUUID();
+      const correlationId = crypto.randomUUID();
 
       // 6. Create order with payment attempt atomically
       const order = await tx.order.create({
