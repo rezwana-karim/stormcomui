@@ -327,6 +327,9 @@ model Store {
   
   // Storefront customization settings (JSON)
   storefrontConfig   String?  // JSON field for all storefront settings
+  sectionOrder       String?  // JSON array of section identifiers (e.g., ["hero", "featured", "categories"])
+  configVersion      Int      @default(1) // Schema version for migrations
+  drafts             StorefrontDraft[] // Draft configurations
   
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -365,6 +368,40 @@ model StoreStaff {
   @@index([userId, isActive])
   @@index([storeId, role])
   @@index([customRoleId])
+}
+
+// Storefront draft configurations for preview/publish workflow
+model StorefrontDraft {
+  id           String      @id @default(cuid())
+  storeId      String
+  configJson   String      // JSON field for draft storefront settings
+  status       DraftStatus @default(DRAFT)
+  version      Int         @default(1)
+  
+  // Authorship tracking
+  createdBy    String      // userId who created the draft
+  publishedBy  String?     // userId who published it
+  publishedAt  DateTime?
+  
+  // Metadata
+  description  String?     // Optional description of changes
+  
+  store        Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  
+  @@index([storeId, status])
+  @@index([storeId, createdAt])
+  @@index([status])
+  @@map("storefront_drafts")
+}
+
+// Draft status enum
+enum DraftStatus {
+  DRAFT      // In-progress draft
+  PUBLISHED  // Published to live storefront
+  ARCHIVED   // Archived/historical draft
 }
 
 // ============================================================================
