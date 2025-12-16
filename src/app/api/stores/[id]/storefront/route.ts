@@ -17,6 +17,7 @@ import {
   HEX_COLOR_REGEX,
 } from '@/lib/storefront/defaults';
 import type { StorefrontConfig } from '@/lib/storefront/types';
+import { StorefrontCache } from '@/lib/storefront-cache';
 
 // Shared hex color validation
 const hexColorSchema = z.string().regex(HEX_COLOR_REGEX, 'Invalid hex color format');
@@ -240,30 +241,42 @@ export async function GET(
       );
     }
 
-    // Get store with storefront config
-    const store = await prisma.store.findUnique({
-      where: { id: params.id },
-      select: {
-        id: true,
-        name: true,
-        storefrontConfig: true,
-      },
-    });
+    // Try cache first (with read-through pattern)
+    let storefront = await StorefrontCache.getById(params.id);
+    
+    // Fallback to direct DB query if cache miss (though cache should handle this)
+    if (!storefront) {
+      const store = await prisma.store.findUnique({
+        where: { id: params.id },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          subdomain: true,
+          storefrontConfig: true,
+          updatedAt: true,
+        },
+      });
 
-    if (!store) {
-      return NextResponse.json(
-        { error: 'Store not found' },
-        { status: 404 }
-      );
+      if (!store) {
+        return NextResponse.json(
+          { error: 'Store not found' },
+          { status: 404 }
+        );
+      }
+
+      storefront = {
+        config: parseStorefrontConfig(store.storefrontConfig, store.name),
+        storeId: store.id,
+        slug: store.slug,
+        subdomain: store.subdomain,
+        updatedAt: store.updatedAt,
+      };
     }
 
-    // Parse and return config
-    const config = parseStorefrontConfig(store.storefrontConfig, store.name);
-
     return NextResponse.json({ 
-      storefront: config,
-      storeId: store.id,
-      storeName: store.name,
+      storefront: storefront.config,
+      storeId: storefront.storeId,
     }, { status: 200 });
   } catch (error) {
     console.error('Get storefront config error:', error);

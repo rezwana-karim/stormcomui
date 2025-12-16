@@ -3,15 +3,26 @@
 /**
  * Appearance Editor Component
  * 
- * Client-side editor for storefront customization.
+ * Client-side editor for storefront customization with draft/publish workflow.
  * Provides tabbed interface for different sections.
  */
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { 
   Loader2, 
@@ -23,7 +34,13 @@ import {
   Shield, 
   TrendingUp, 
   Mail, 
-  Image as ImageIcon
+  Image as ImageIcon,
+  Save,
+  Upload,
+  Trash2,
+  Clock,
+  Eye,
+  FileText
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { parseStorefrontConfig, getDefaultNewsletterSection, getDefaultTestimonialsSection, getDefaultBrandsSection } from "@/lib/storefront/defaults";
@@ -55,8 +72,70 @@ export function AppearanceEditor({
     parseStorefrontConfig(initialConfig, storeName)
   );
   const [isSaving, setIsSaving] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [isDiscarding, setIsDiscarding] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+  const [isDraft, setIsDraft] = useState(false);
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [draftVersion, setDraftVersion] = useState<number>(1);
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [showDiscardDialog, setShowDiscardDialog] = useState(false);
+  const [showPublishDialog, setShowPublishDialog] = useState(false);
+  
+  // Auto-save timer ref
+  const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Load draft on mount
+  useEffect(() => {
+    const loadDraft = async () => {
+      try {
+        const response = await fetch(`/api/stores/${storeId}/storefront/draft`);
+        if (response.ok) {
+          const data = await response.json();
+          if (data.isDraft) {
+            setConfig(data.config);
+            setIsDraft(true);
+            setDraftId(data.draftId);
+            setLastSaved(new Date(data.updatedAt));
+            toast.info("Loaded draft configuration", {
+              description: "You're editing a draft. Publish to make changes live."
+            });
+          } else {
+            setConfig(data.config);
+            setIsDraft(false);
+          }
+        }
+      } catch (error) {
+        console.error("Error loading draft:", error);
+        // Continue with initialConfig if draft fetch fails
+      }
+    };
+
+    loadDraft();
+  }, [storeId]);
+
+  // Auto-save effect (debounced 3 seconds)
+  useEffect(() => {
+    if (!hasChanges) return;
+
+    // Clear existing timer
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+
+    // Set new timer
+    autoSaveTimerRef.current = setTimeout(() => {
+      saveDraft(true); // Auto-save silently
+    }, 3000);
+
+    // Cleanup
+    return () => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+      }
+    };
+  }, [config, hasChanges]);
 
   const updateConfig = useCallback((updates: Partial<StorefrontConfig>) => {
     setConfig((prev) => ({
@@ -66,27 +145,112 @@ export function AppearanceEditor({
     setHasChanges(true);
   }, []);
 
-  const saveChanges = async () => {
+  const saveDraft = async (silent = false) => {
     setIsSaving(true);
     try {
-      const response = await fetch(`/api/stores/${storeId}/storefront`, {
-        method: "PATCH",
+      const response = await fetch(`/api/stores/${storeId}/storefront/draft`, {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config),
+        body: JSON.stringify({ 
+          config,
+          description: `Updated at ${new Date().toLocaleString()}`
+        }),
       });
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || "Failed to save changes");
+        throw new Error(data.error || "Failed to save draft");
       }
 
-      toast.success("Changes saved successfully");
+      const data = await response.json();
+      setIsDraft(true);
+      setDraftId(data.draft.id);
+      setDraftVersion(data.draft.version);
+      setLastSaved(new Date(data.draft.updatedAt));
       setHasChanges(false);
+      
+      if (!silent) {
+        toast.success("Draft saved successfully", {
+          description: `Version ${data.draft.version}`
+        });
+      }
     } catch (error) {
       console.error("Save error:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to save changes");
+      if (!silent) {
+        toast.error(error instanceof Error ? error.message : "Failed to save draft");
+      }
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const publishChanges = async () => {
+    setIsPublishing(true);
+    try {
+      if (!isDraft) {
+        toast.error("No draft to publish");
+        return;
+      }
+
+      const response = await fetch(`/api/stores/${storeId}/storefront/publish`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Failed to publish");
+      }
+
+      const data = await response.json();
+      setIsDraft(false);
+      setDraftId(null);
+      setHasChanges(false);
+      setShowPublishDialog(false);
+      
+      toast.success("Storefront published successfully!", {
+        description: "Your changes are now live."
+      });
+    } catch (error) {
+      console.error("Publish error:", error);
+      toast.error(error instanceof Error ? error.message : "Failed to publish");
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const discardDraft = async () => {
+    setIsDiscarding(true);
+    try {
+      const response = await fetch(`/api/stores/${storeId}/storefront/draft`, {
+        method: "DELETE",
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Failed to discard draft");
+      }
+
+      // Reload published config
+      const publishedResponse = await fetch(`/api/stores/${storeId}/storefront`);
+      if (publishedResponse.ok) {
+        const publishedData = await publishedResponse.json();
+        setConfig(parseStorefrontConfig(publishedData.storefrontConfig, storeName));
+      }
+
+      setIsDraft(false);
+      setDraftId(null);
+      setHasChanges(false);
+      setShowDiscardDialog(false);
+      
+      toast.success("Draft discarded", {
+        description: "Reverted to published configuration."
+      });
+    } catch (error) {
+      console.error("Discard error:", error);
+      toast.error(error instanceof Error ? error.message : "Failed to discard draft");
+    } finally {
+      setIsDiscarding(false);
     }
   };
 
@@ -118,56 +282,108 @@ export function AppearanceEditor({
 
   return (
     <div className="space-y-6">
-      {/* Save Bar - Enhanced with better visual feedback */}
-      <div className={cn(
-        "flex items-center justify-between p-4 rounded-lg border transition-all",
-        hasChanges 
-          ? "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900" 
-          : "bg-muted/50 border-muted"
-      )}>
-        <div className="flex items-center gap-3">
+      {/* Status Bar - Draft/Published indicator */}
+      <Card className="border-l-4" style={{ borderLeftColor: isDraft ? '#f59e0b' : '#22c55e' }}>
+        <CardContent className="p-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              {isDraft ? (
+                <>
+                  <Badge variant="outline" className="gap-2 bg-amber-50 dark:bg-amber-950/20 border-amber-200">
+                    <FileText className="h-3 w-3" />
+                    Draft Mode
+                  </Badge>
+                  <Separator orientation="vertical" className="h-6 hidden sm:block" />
+                  <div className="text-sm text-muted-foreground flex items-center gap-2">
+                    <Clock className="h-3 w-3" />
+                    {lastSaved && (
+                      <span>Last saved: {lastSaved.toLocaleTimeString()}</span>
+                    )}
+                    {draftVersion > 1 && (
+                      <Badge variant="secondary" className="ml-2">v{draftVersion}</Badge>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <Badge variant="outline" className="gap-2 bg-green-50 dark:bg-green-950/20 border-green-200">
+                    <Eye className="h-3 w-3" />
+                    Published
+                  </Badge>
+                  <span className="text-sm text-muted-foreground hidden sm:inline">
+                    Editing live storefront configuration
+                  </span>
+                </>
+              )}
+            </div>
+            
+            <div className="flex items-center gap-2 flex-wrap">
+              {isDraft && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowDiscardDialog(true)}
+                  disabled={isDiscarding || isSaving}
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Discard Draft
+                </Button>
+              )}
+              
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={resetToDefaults}
+                disabled={isResetting || isSaving || isPublishing}
+              >
+                {isResetting ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : (
+                  <RotateCcw className="h-4 w-4 mr-2" />
+                )}
+                Reset
+              </Button>
+              
+              <Button
+                variant={hasChanges ? "default" : "outline"}
+                size="sm"
+                onClick={() => saveDraft(false)}
+                disabled={isSaving || !hasChanges}
+              >
+                {isSaving ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : (
+                  <Save className="h-4 w-4 mr-2" />
+                )}
+                {hasChanges ? "Save Draft" : "Saved"}
+              </Button>
+              
+              {isDraft && (
+                <Button
+                  size="sm"
+                  onClick={() => setShowPublishDialog(true)}
+                  disabled={isPublishing || hasChanges}
+                  className="bg-green-600 hover:bg-green-700"
+                >
+                  {isPublishing ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <Upload className="h-4 w-4 mr-2" />
+                  )}
+                  Publish
+                </Button>
+              )}
+            </div>
+          </div>
+          
           {hasChanges && (
-            <>
-              <Badge variant="secondary" className="gap-1">
-                <div className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
-                Unsaved changes
-              </Badge>
-              <span className="text-sm text-muted-foreground hidden sm:inline">
-                Don&apos;t forget to save your customizations
-              </span>
-            </>
+            <div className="mt-3 flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400">
+              <div className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+              <span>Auto-saving in 3 seconds...</span>
+            </div>
           )}
-          {!hasChanges && (
-            <span className="text-sm text-muted-foreground">
-              All changes saved
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={resetToDefaults}
-            disabled={isResetting || isSaving}
-          >
-            {isResetting ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            ) : (
-              <RotateCcw className="h-4 w-4 mr-2" />
-            )}
-            Reset to Defaults
-          </Button>
-          <Button
-            size="sm"
-            onClick={saveChanges}
-            disabled={isSaving || !hasChanges}
-            className="min-w-[120px]"
-          >
-            {isSaving && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-            Save Changes
-          </Button>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {/* Editor Tabs - Enhanced with icons and better layout */}
       <Tabs defaultValue="theme" className="w-full">
@@ -372,6 +588,62 @@ export function AppearanceEditor({
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Publish Confirmation Dialog */}
+      <AlertDialog open={showPublishDialog} onOpenChange={setShowPublishDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Publish Storefront Changes?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will make your draft configuration live on your storefront. All customers will see the updated design immediately.
+              {draftVersion > 1 && (
+                <div className="mt-2 p-2 bg-muted rounded text-sm">
+                  Publishing draft version {draftVersion}
+                </div>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isPublishing}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={publishChanges}
+              disabled={isPublishing}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              {isPublishing && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              Publish Now
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Discard Draft Confirmation Dialog */}
+      <AlertDialog open={showDiscardDialog} onOpenChange={setShowDiscardDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard Draft Changes?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete your draft and revert to the published configuration. This action cannot be undone.
+              {draftVersion > 1 && (
+                <div className="mt-2 p-2 bg-destructive/10 rounded text-sm text-destructive">
+                  Warning: You will lose {draftVersion} saved version(s) of this draft.
+                </div>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDiscarding}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={discardDraft}
+              disabled={isDiscarding}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              {isDiscarding && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              Discard Draft
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

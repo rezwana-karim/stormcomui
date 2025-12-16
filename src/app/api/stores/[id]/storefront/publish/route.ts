@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
+import { StorefrontCache } from '@/lib/storefront-cache';
 
 /**
  * Check if user has permission to manage store
@@ -215,15 +216,33 @@ export async function POST(
       })
     );
     
-    // Revalidate storefront cache using revalidatePath (simpler than tag-based)
+    // Invalidate Redis cache
+    try {
+      await StorefrontCache.invalidate(
+        storeId,
+        store.slug,
+        store.subdomain
+      );
+    } catch (cacheError) {
+      console.warn('Redis cache invalidation failed (non-critical):', cacheError);
+    }
+    
+    // Revalidate Next.js cache using revalidatePath (simpler than tag-based)
     // Note: Next.js 16 revalidateTag requires profile parameter
     try {
       const { revalidatePath } = await import('next/cache');
       revalidatePath(`/store/${store.slug}`);
       revalidatePath(`/dashboard/stores/${storeId}/appearance`);
     } catch (revalidateError) {
-      console.warn('Cache revalidation failed (non-critical):', revalidateError);
+      console.warn('Next.js cache revalidation failed (non-critical):', revalidateError);
       // Continue execution - cache will expire naturally
+    }
+    
+    // Warm cache with updated config (optional, helps first visitor)
+    try {
+      await StorefrontCache.warmAfterPublish(storeId);
+    } catch (warmError) {
+      console.warn('Cache warming failed (non-critical):', warmError);
     }
     
     return NextResponse.json({
