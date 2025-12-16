@@ -65,6 +65,40 @@ const discountBannerSchema = z.object({
   expiresAt: z.string().optional(),
 });
 
+const footerLinkSchema = z.object({
+  id: z.string(),
+  text: z.string().max(200),
+  url: z.string().max(500),
+});
+
+const footerLinkGroupSchema = z.object({
+  id: z.string(),
+  title: z.string().max(100),
+  links: z.array(footerLinkSchema).max(10),
+});
+
+const footerConfigSchema = z.object({
+  showDescription: z.boolean(),
+  showContact: z.boolean(),
+  showSocialLinks: z.boolean(),
+  socialLinks: z.object({
+    facebook: z.string().max(500).optional(),
+    twitter: z.string().max(500).optional(),
+    instagram: z.string().max(500).optional(),
+    youtube: z.string().max(500).optional(),
+    linkedin: z.string().max(500).optional(),
+  }).optional(),
+  customLinkGroups: z.array(footerLinkGroupSchema).max(5),
+  copyrightText: z.string().max(200).optional(),
+  showPoweredBy: z.boolean(),
+}).optional();
+
+const featuredProductsColumnsSchema = z.object({
+  mobile: z.number().min(1).max(3),
+  tablet: z.number().min(2).max(4),
+  desktop: z.number().min(2).max(6),
+});
+
 const storefrontConfigSchema = z.object({
   version: z.number().optional(),
   theme: z.object({
@@ -95,36 +129,45 @@ const storefrontConfigSchema = z.object({
     showViewAll: z.boolean(),
     productsCount: z.number().min(4).max(24),
     cardStyle: z.enum(['standard', 'overlay', 'minimal', 'detailed']),
-    layout: z.enum(['grid', 'carousel']),
-    columns: z.number().min(2).max(6),
+    columns: z.union([
+      featuredProductsColumnsSchema,
+      z.object({
+        mobile: z.number().min(1).max(3).optional(),
+        tablet: z.number().min(2).max(4).optional(),
+        desktop: z.number().min(2).max(6).optional(),
+      }),
+    ]).optional(),
   }).optional(),
   categories: z.object({
     enabled: z.boolean(),
     title: z.string().max(100),
     subtitle: z.string().max(200).optional(),
     showViewAll: z.boolean(),
-    displayStyle: z.enum(['grid', 'carousel', 'list']),
-    columns: z.number().min(2).max(6),
-    showIcons: z.boolean(),
-    showProductCount: z.boolean(),
+    maxCategories: z.number().min(4).max(12).optional(),
+    displayStyle: z.enum(['grid', 'carousel']),
+    columns: z.number().min(2).max(6).optional(),
   }).optional(),
-  discountBanners: z.object({
-    enabled: z.boolean(),
-    banners: z.array(discountBannerSchema).max(3),
-  }).optional(),
+  discountBanners: z.union([
+    z.array(discountBannerSchema).max(5),
+    z.object({
+      enabled: z.boolean().optional(),
+      banners: z.array(discountBannerSchema).max(3),
+    }),
+  ]).optional(),
   trustBadges: z.object({
     enabled: z.boolean(),
     badges: z.array(trustBadgeSchema).max(8),
-    animation: z.enum(['none', 'fade', 'slide', 'scale']),
+    animation: z.enum(['none', 'fade', 'slide', 'scale']).optional(),
   }).optional(),
   newsletter: z.object({
     enabled: z.boolean(),
     title: z.string().max(100),
-    description: z.string().max(300),
+    subtitle: z.string().max(300).optional(),
     placeholder: z.string().max(100),
     buttonText: z.string().max(50),
     successMessage: z.string().max(200),
-    showIncentive: z.boolean(),
+    showIcon: z.boolean().optional(),
+    showIncentive: z.boolean().optional(),
     incentiveText: z.string().max(200).optional(),
     backgroundColor: hexColorSchema.optional(),
     textColor: hexColorSchema.optional(),
@@ -133,17 +176,32 @@ const storefrontConfigSchema = z.object({
     enabled: z.boolean(),
     title: z.string().max(100),
     subtitle: z.string().max(200).optional(),
-    displayStyle: z.enum(['carousel', 'grid']),
-    showRating: z.boolean(),
-    showAuthorPhoto: z.boolean(),
-    items: z.array(z.object({
+    testimonials: z.array(z.object({
       id: z.string(),
-      text: z.string().max(500),
-      author: z.string().max(100),
+      name: z.string().max(100),
       role: z.string().max(100).optional(),
+      company: z.string().max(100).optional(),
+      avatar: z.string().url().optional(),
+      content: z.string().max(500),
       rating: z.number().min(1).max(5),
-      image: z.string().url().optional(),
     })).max(20),
+    displayStyle: z.enum(['carousel', 'grid']),
+    autoplay: z.boolean().optional(),
+    showRating: z.boolean().optional(),
+    showAuthorPhoto: z.boolean().optional(),
+  }).optional(),
+  brands: z.object({
+    enabled: z.boolean(),
+    title: z.string().max(100).optional(),
+    subtitle: z.string().max(200).optional(),
+    brands: z.array(z.object({
+      id: z.string(),
+      name: z.string().max(100),
+      logoUrl: z.string().url(),
+      websiteUrl: z.string().url().optional(),
+    })).max(20),
+    grayscale: z.boolean().optional(),
+    autoplay: z.boolean().optional(),
   }).optional(),
   brandLogos: z.object({
     enabled: z.boolean(),
@@ -157,6 +215,7 @@ const storefrontConfigSchema = z.object({
     grayscale: z.boolean().optional(),
     autoplay: z.boolean().optional(),
   }).optional(),
+  footer: footerConfigSchema,
 });
 
 /**
