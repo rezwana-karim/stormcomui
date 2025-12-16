@@ -4,6 +4,8 @@ import prisma from "@/lib/prisma";
 import type { Metadata } from "next";
 import { StoreHeader } from "@/components/storefront/store-header";
 import { StoreFooter } from "@/components/storefront/store-footer";
+import { parseStorefrontConfig } from "@/lib/storefront/defaults";
+import { generateThemeCSSVariables } from "@/lib/storefront/theme-templates";
 
 interface StoreLayoutProps {
   children: React.ReactNode;
@@ -72,7 +74,20 @@ export default async function StoreLayout({
     where: storeId 
       ? { id: storeId, deletedAt: null }
       : { slug, deletedAt: null },
-    include: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      description: true,
+      logo: true,
+      email: true,
+      phone: true,
+      address: true,
+      city: true,
+      state: true,
+      postalCode: true,
+      website: true,
+      storefrontConfig: true,
       organization: {
         select: { name: true, image: true },
       },
@@ -95,10 +110,23 @@ export default async function StoreLayout({
     notFound();
   }
 
+  // Parse storefront configuration and generate theme CSS variables
+  const config = parseStorefrontConfig(store.storefrontConfig, store.name);
+  const themeCSSVars = generateThemeCSSVariables(config.theme);
+
+  // Convert CSS variables to string for <style> tag
+  const cssVarsString = Object.entries(themeCSSVars)
+    .map(([key, value]) => `${key}: ${value};`)
+    .join('\n    ');
+
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Store Header with Navigation Menu */}
-      <StoreHeader
+    <>
+      <style dangerouslySetInnerHTML={{
+        __html: `:root {\n    ${cssVarsString}\n  }`
+      }} />
+      <div className="min-h-screen flex flex-col">
+        {/* Store Header with Navigation Menu */}
+        <StoreHeader
         store={{
           name: store.name,
           slug: store.slug,
@@ -111,21 +139,22 @@ export default async function StoreLayout({
       {/* Store Content */}
       <main className="flex-1">{children}</main>
 
-      {/* Store Footer */}
-      <StoreFooter
-        store={{
-          name: store.name,
-          slug: store.slug,
-          description: store.description,
-          email: store.email,
-          phone: store.phone,
-          address: store.address,
-          city: store.city,
-          state: store.state,
-          postalCode: store.postalCode,
-          website: store.website,
-        }}
-      />
-    </div>
+        {/* Store Footer */}
+        <StoreFooter
+          store={{
+            name: store.name,
+            slug: store.slug,
+            description: store.description,
+            email: store.email,
+            phone: store.phone,
+            address: store.address,
+            city: store.city,
+            state: store.state,
+            postalCode: store.postalCode,
+            website: store.website,
+          }}
+        />
+      </div>
+    </>
   );
 }
