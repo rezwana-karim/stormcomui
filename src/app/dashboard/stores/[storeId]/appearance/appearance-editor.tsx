@@ -597,9 +597,9 @@ export function AppearanceEditor({
             <AlertDialogDescription>
               This will make your draft configuration live on your storefront. All customers will see the updated design immediately.
               {draftVersion > 1 && (
-                <div className="mt-2 p-2 bg-muted rounded text-sm">
+                <span className="block mt-2 p-2 bg-muted rounded text-sm">
                   Publishing draft version {draftVersion}
-                </div>
+                </span>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -625,9 +625,9 @@ export function AppearanceEditor({
             <AlertDialogDescription>
               This will permanently delete your draft and revert to the published configuration. This action cannot be undone.
               {draftVersion > 1 && (
-                <div className="mt-2 p-2 bg-destructive/10 rounded text-sm text-destructive">
+                <span className="block mt-2 p-2 bg-destructive/10 rounded text-sm text-destructive">
                   Warning: You will lose {draftVersion} saved version(s) of this draft.
-                </div>
+                </span>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
