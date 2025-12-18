@@ -10,6 +10,7 @@ import { authOptions } from '@/lib/auth';
 import { verifyStoreAccess } from '@/lib/get-current-user';
 import { checkPermission } from '@/lib/auth-helpers';
 import type { Permission } from '@/lib/permissions';
+import { apiLogger } from '@/lib/logger';
 
 // ============================================================================
 // TYPES
@@ -258,7 +259,7 @@ export function withErrorHandling(handler: ApiHandler, errorMessage: string = 'A
     try {
       return await handler(request, context);
     } catch (error) {
-      console.error(`API Error: ${errorMessage}`, error);
+      apiLogger.error(errorMessage, error);
       return createErrorResponse(errorMessage, 500);
     }
   };
