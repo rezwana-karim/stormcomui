@@ -1,48 +1,38 @@
 ﻿{
     "summary":  {
-                    "totalErrors":  3,
+                    "totalErrors":  2,
                     "exitCode":  2,
-                    "timestamp":  "2025-12-19T05:28:59Z",
+                    "timestamp":  "2025-12-19T05:30:39Z",
                     "command":  "npm run type-check",
                     "totalWarnings":  0,
-                    "totalLines":  7
+                    "totalLines":  6
                 },
     "rawOutput":  [
                       "",
                       "\u003e stormcom@0.1.0 type-check",
                       "\u003e tsc --noEmit --incremental",
                       "",
-                      "src/app/api/reviews/[id]/route.ts(94,4): error TS1128: Declaration or statement expected.",
-                      "src/app/api/store-staff/[id]/route.ts(217,5): error TS1005: \u0027,\u0027 expected.",
-                      "src/app/api/store-staff/[id]/route.ts(232,1): error TS1128: Declaration or statement expected."
+                      "src/app/api/admin/system/route.ts(69,5): error TS1005: \u0027,\u0027 expected.",
+                      "src/app/api/admin/system/route.ts(76,1): error TS1128: Declaration or statement expected."
                   ],
     "errors":  [
                    {
-                       "message":  "Declaration or statement expected.",
-                       "column":  4,
-                       "line":  94,
-                       "fullText":  "src/app/api/reviews/[id]/route.ts(94,4): error TS1128: Declaration or statement expected.",
-                       "code":  "TS1128",
-                       "severity":  "error",
-                       "file":  "src/app/api/reviews/[id]/route.ts"
-                   },
-                   {
                        "message":  "\u0027,\u0027 expected.",
                        "column":  5,
-                       "line":  217,
-                       "fullText":  "src/app/api/store-staff/[id]/route.ts(217,5): error TS1005: \u0027,\u0027 expected.",
+                       "line":  69,
+                       "fullText":  "src/app/api/admin/system/route.ts(69,5): error TS1005: \u0027,\u0027 expected.",
                        "code":  "TS1005",
                        "severity":  "error",
-                       "file":  "src/app/api/store-staff/[id]/route.ts"
+                       "file":  "src/app/api/admin/system/route.ts"
                    },
                    {
                        "message":  "Declaration or statement expected.",
                        "column":  1,
-                       "line":  232,
-                       "fullText":  "src/app/api/store-staff/[id]/route.ts(232,1): error TS1128: Declaration or statement expected.",
+                       "line":  76,
+                       "fullText":  "src/app/api/admin/system/route.ts(76,1): error TS1128: Declaration or statement expected.",
                        "code":  "TS1128",
                        "severity":  "error",
-                       "file":  "src/app/api/store-staff/[id]/route.ts"
+                       "file":  "src/app/api/admin/system/route.ts"
                    }
                ]
 }
