@@ -233,7 +233,7 @@ export function validatePagination(page?: number, perPage?: number) {
 /**
  * Validate required fields exist
  */
-export function validateRequired<T extends Record<string, any>>(
+export function validateRequired<T extends Record<string, unknown>>(
   data: T,
   requiredFields: (keyof T)[],
   entityName: string = 'Entity'

@@ -47,7 +47,7 @@ export const GET = apiHandler(
     const storeService = StoreService.getInstance();
     const result = await storeService.list(
       queryInput,
-      session?.user?.id!,
+      session!.user!.id,
       effectiveRole,
       userStoreId,
       userOrganizationId

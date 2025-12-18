@@ -209,7 +209,7 @@ export abstract class BaseService {
   /**
    * Safe JSON stringify
    */
-  protected safeJsonStringify(data: any, fallback: string = '{}'): string {
+  protected safeJsonStringify(data: unknown, fallback: string = '{}'): string {
     try {
       return JSON.stringify(data);
     } catch (error) {

@@ -6,7 +6,6 @@ import { InventoryService } from '@/lib/services/inventory.service';
 import {
   apiHandler,
   parsePaginationParams,
-  createErrorResponse,
   createSuccessResponse,
 } from '@/lib/api-middleware';
 

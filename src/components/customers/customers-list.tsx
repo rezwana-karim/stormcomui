@@ -295,7 +295,7 @@ export function CustomersList({ storeId }: CustomersListProps) {
       </Card>
 
       {/* Pagination */}
-      {storeId && totalPages > 1 && (
+      {totalPages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
             Showing {getDisplayRange().start} to {getDisplayRange().end} of {total} customers

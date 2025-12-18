@@ -12,7 +12,6 @@ import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import {
   apiHandler,
-  parsePaginationParams,
   createSuccessResponse,
 } from '@/lib/api-middleware';
 
@@ -35,7 +34,7 @@ export const GET = apiHandler(
     const { getServerSession } = await import('next-auth/next');
     const { authOptions } = await import('@/lib/auth');
     const session = await getServerSession(authOptions);
-    const userId = session?.user?.id!;
+    const userId = session!.user!.id;
 
     // Parse query parameters
     const { searchParams } = new URL(request.url);

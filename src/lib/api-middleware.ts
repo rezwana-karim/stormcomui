@@ -32,9 +32,9 @@ export interface ApiHandlerOptions {
   skipAuth?: boolean;
 }
 
-export type ApiHandler<T = any> = (
+export type ApiHandler<T = unknown> = (
   request: NextRequest,
-  context?: any
+  context?: unknown
 ) => Promise<NextResponse<T>>;
 
 // ============================================================================
@@ -114,8 +114,8 @@ export async function requireStoreAccessCheck(storeId: string): Promise<NextResp
  * Usage: export const GET = withAuth(async (request) => { ... });
  */
 export function withAuth(handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: any) => {
-    const { session, error } = await requireAuthentication();
+  return async (request: NextRequest, context?: unknown) => {
+    const { error } = await requireAuthentication();
     
     if (error) {
       return error;
@@ -130,9 +130,9 @@ export function withAuth(handler: ApiHandler): ApiHandler {
  * Usage: export const GET = withPermission('products:read', async (request) => { ... });
  */
 export function withPermission(permission: Permission, handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: any) => {
+  return async (request: NextRequest, context?: unknown) => {
     // Check authentication first
-    const { session, error: authError } = await requireAuthentication();
+    const { error: authError } = await requireAuthentication();
     if (authError) {
       return authError;
     }
@@ -153,9 +153,9 @@ export function withPermission(permission: Permission, handler: ApiHandler): Api
  * Usage: export const GET = withStoreAccess(async (request) => { ... });
  */
 export function withStoreAccess(handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: any) => {
+  return async (request: NextRequest, context?: unknown) => {
     // Check authentication first
-    const { session, error: authError } = await requireAuthentication();
+    const { error: authError } = await requireAuthentication();
     if (authError) {
       return authError;
     }
@@ -183,10 +183,10 @@ export function withStoreAccess(handler: ApiHandler): ApiHandler {
  * Usage: export const GET = withApiMiddleware({ permission: 'products:read', requireStore: true }, handler);
  */
 export function withApiMiddleware(options: ApiHandlerOptions, handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: any) => {
+  return async (request: NextRequest, context?: unknown) => {
     // Skip auth if specified
     if (!options.skipAuth) {
-      const { session, error: authError } = await requireAuthentication();
+      const { error: authError } = await requireAuthentication();
       if (authError) {
         return authError;
       }
@@ -255,7 +255,7 @@ export function parseCommonFilters(searchParams: URLSearchParams) {
  * Wrap handler with try-catch and standardized error response
  */
 export function withErrorHandling(handler: ApiHandler, errorMessage: string = 'An error occurred'): ApiHandler {
-  return async (request: NextRequest, context?: any) => {
+  return async (request: NextRequest, context?: unknown) => {
     try {
       return await handler(request, context);
     } catch (error) {

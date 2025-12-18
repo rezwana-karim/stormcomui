@@ -15,7 +15,7 @@ export const GET = apiHandler(
     const session = await getServerSession(authOptions);
     
     const user = await prisma.user.findUnique({
-      where: { id: session?.user?.id! },
+      where: { id: session!.user!.id },
       select: {
         isSuperAdmin: true,
         storeStaff: {

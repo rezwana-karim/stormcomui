@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useApiQuery } from '@/hooks/useApiQuery';
+import { useAsyncOperation } from '@/hooks/useAsyncOperation';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -91,60 +93,39 @@ const mockSubscriptions: Subscription[] = [
 ];
 
 export function SubscriptionsList() {
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
-  const [loading, setLoading] = useState(true);
   const [selectedSub, setSelectedSub] = useState<Subscription | null>(null);
-  const [canceling, setCanceling] = useState(false);
+  const { execute, loading: canceling } = useAsyncOperation();
 
-  useEffect(() => {
-    const fetchSubscriptions = async () => {
-      setLoading(true);
-      try {
-        const response = await fetch('/api/subscriptions');
-        if (!response.ok) throw new Error('Failed to fetch subscriptions');
+  const { data, loading, refetch } = useApiQuery<{ data?: Subscription[]; subscriptions?: Subscription[] }>({
+    url: '/api/subscriptions',
+    onError: () => {
+      console.log('Using mock subscriptions data');
+    },
+  });
 
-        const result = await response.json();
-        setSubscriptions(result.data || result.subscriptions || []);
-      } catch {
-        // Use mock data on error
-        setSubscriptions(mockSubscriptions);
-        console.log('Using mock subscriptions data');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchSubscriptions();
-  }, []);
+  const subscriptions = data?.data || data?.subscriptions || mockSubscriptions;
 
   const handleCancel = async (subscriptionId: string) => {
     if (!confirm('Are you sure you want to cancel this subscription? You will retain access until the end of the current billing period.')) {
       return;
     }
 
-    setCanceling(true);
-    try {
+    const result = await execute(async () => {
       const response = await fetch('/api/subscriptions/cancel', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ subscriptionId }),
       });
 
-      if (!response.ok) throw new Error('Failed to cancel');
+      if (!response.ok) {
+        throw new Error('Failed to cancel');
+      }
+      return response.json();
+    });
 
+    if (result) {
       toast.success('Your subscription will end at the current period.');
-
-      setSubscriptions(prev =>
-        prev.map(sub =>
-          sub.id === subscriptionId
-            ? { ...sub, status: 'canceled', cancelAtPeriodEnd: true }
-            : sub
-        )
-      );
-    } catch {
-      toast.error('Unable to cancel subscription. Please try again.');
-    } finally {
-      setCanceling(false);
+      refetch();
     }
   };
 

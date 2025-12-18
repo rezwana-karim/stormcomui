@@ -9,7 +9,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -41,6 +41,8 @@ import { StoreFormDialog } from './store-form-dialog';
 import { DeleteStoreDialog } from './delete-store-dialog';
 import { toast } from 'sonner';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useApiQuery } from '@/hooks/useApiQuery';
+import { usePagination } from '@/hooks/usePagination';
 import Link from 'next/link';
 
 type SubscriptionPlan = 'FREE' | 'STARTER' | 'PRO' | 'ENTERPRISE';
@@ -71,14 +73,7 @@ interface ListResponse {
 
 export function StoresList() {
   const { can, isSuperAdmin } = usePermissions();
-  const [stores, setStores] = useState<Store[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [pagination, setPagination] = useState({
-    total: 0,
-    page: 1,
-    limit: 10,
-    totalPages: 1,
-  });
+  const { page, perPage, updatePagination, setPage } = usePagination({ initialPerPage: 10 });
 
   // Filters
   const [search, setSearch] = useState('');
@@ -90,50 +85,39 @@ export function StoresList() {
   const [editingStore, setEditingStore] = useState<Store | null>(null);
   const [deletingStore, setDeletingStore] = useState<Store | null>(null);
 
-  useEffect(() => {
-    const fetchStores = async () => {
-      setLoading(true);
-      try {
-        const params = new URLSearchParams({
-          page: pagination.page.toString(),
-          limit: pagination.limit.toString(),
-        });
-
-        if (search) params.append('search', search);
-        if (subscriptionPlan) params.append('subscriptionPlan', subscriptionPlan);
-        if (subscriptionStatus) params.append('subscriptionStatus', subscriptionStatus);
-
-        const response = await fetch(`/api/stores?${params}`);
-        if (!response.ok) throw new Error('Failed to fetch stores');
-
-        const result: ListResponse = await response.json();
-        setStores(result.data);
-        // Only update pagination metadata, not page/limit to avoid infinite loop
-        setPagination(prev => ({
-          ...prev,
-          total: result.meta.total,
-          totalPages: result.meta.totalPages,
-        }));
-      } catch {
-        toast.error('Failed to load stores');
-      } finally {
-        setLoading(false);
+  const { data, loading, refetch } = useApiQuery<ListResponse>({
+    url: '/api/stores',
+    params: {
+      page,
+      limit: perPage,
+      search: search || undefined,
+      subscriptionPlan: subscriptionPlan || undefined,
+      subscriptionStatus: subscriptionStatus || undefined,
+    },
+    dependencies: [page, perPage, search, subscriptionPlan, subscriptionStatus],
+    onSuccess: (result) => {
+      const data = result as ListResponse | null;
+      if (data?.meta) {
+        updatePagination({ total: data.meta.total, totalPages: data.meta.totalPages });
       }
-    };
+    },
+    onError: () => {
+      toast.error('Failed to load stores');
+    },
+  });
 
-    fetchStores();
-  }, [pagination.page, pagination.limit, search, subscriptionPlan, subscriptionStatus]);
+  const stores = data?.data || [];
 
   const handleSearch = () => {
-    setPagination(prev => ({ ...prev, page: 1 }));
+    setPage(1);
   };
 
   const handleFilterChange = () => {
-    setPagination(prev => ({ ...prev, page: 1 }));
+    setPage(1);
   };
 
   const refreshStores = () => {
-    setPagination(prev => ({ ...prev })); // Trigger re-fetch
+    refetch();
   };
 
   const getPlanBadgeVariant = (plan: SubscriptionPlan) => {
@@ -375,24 +359,29 @@ export function StoresList() {
       {!loading && stores.length > 0 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            Showing {(pagination.page - 1) * pagination.limit + 1} to{' '}
-            {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total}{' '}
-            stores
+            {data && (
+              <>
+                Showing {(page - 1) * perPage + 1} to{' '}
+                {Math.min(page * perPage, data.meta.total)} of {data.meta.total}{' '}
+                stores
+              </>
+            )}
           </p>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
               size="sm"
-              disabled={pagination.page === 1}
-              onClick={() => setPagination(prev => ({ ...prev, page: prev.page - 1 }))}
+              disabled={page === 1}
+              onClick={() => setPage(page - 1)}
             >
               Previous
             </Button>
+            <span className="text-sm">Page {page} of {data?.meta.totalPages || 1}</span>
             <Button
               variant="outline"
               size="sm"
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => setPagination(prev => ({ ...prev, page: prev.page + 1 }))}
+              disabled={!data || page >= data.meta.totalPages}
+              onClick={() => setPage(page + 1)}
             >
               Next
             </Button>

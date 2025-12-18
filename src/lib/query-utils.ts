@@ -177,7 +177,7 @@ export function buildDateRangeFilter(
     return undefined;
   }
 
-  const filter: any = {};
+  const filter: { gte?: Date; lte?: Date } = {};
 
   if (dateFrom) {
     filter.gte = dateFrom;
@@ -224,13 +224,13 @@ export function buildRelationExistsFilter(
 export function buildNestedRelationFilter(
   relationField: string,
   nestedField: string,
-  value: any
+  value: unknown
 ): Prisma.InputJsonValue {
   return {
     [relationField]: {
       [nestedField]: value,
     },
-  };
+  } as Prisma.InputJsonValue;
 }
 
 // ============================================================================
@@ -269,8 +269,8 @@ export function includeDeleted(
  * Usage: await executeInTransaction(prisma, async (tx) => { ... })
  */
 export async function executeInTransaction<T>(
-  prisma: any,
-  fn: (tx: any) => Promise<T>
+  prisma: { $transaction: <U>(fn: (tx: unknown) => Promise<U>) => Promise<U> },
+  fn: (tx: unknown) => Promise<T>
 ): Promise<T> {
   return prisma.$transaction(fn);
 }
