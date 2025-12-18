@@ -1,0 +1,276 @@
+/**
+ * API Middleware Utilities
+ * Centralized authentication, authorization, and validation helpers for API routes
+ * Reduces code duplication across 100+ API route handlers
+ */
+
+import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
+import { verifyStoreAccess } from '@/lib/get-current-user';
+import { checkPermission } from '@/lib/auth-helpers';
+import type { Permission } from '@/lib/permissions';
+
+// ============================================================================
+// TYPES
+// ============================================================================
+
+export interface AuthenticatedRequest {
+  session: {
+    user: {
+      id: string;
+      email?: string | null;
+      name?: string | null;
+    };
+  };
+}
+
+export interface ApiHandlerOptions {
+  permission?: Permission;
+  requireStore?: boolean;
+  skipAuth?: boolean;
+}
+
+export type ApiHandler<T = any> = (
+  request: NextRequest,
+  context?: any
+) => Promise<NextResponse<T>>;
+
+// ============================================================================
+// RESPONSE HELPERS
+// ============================================================================
+
+export function createErrorResponse(error: string, status: number = 500): NextResponse {
+  return NextResponse.json({ error }, { status });
+}
+
+export function createSuccessResponse<T>(data: T, status: number = 200): NextResponse {
+  return NextResponse.json(data, { status });
+}
+
+// ============================================================================
+// AUTHENTICATION MIDDLEWARE
+// ============================================================================
+
+/**
+ * Verify user is authenticated
+ * Returns error response if not authenticated, otherwise returns session
+ */
+export async function requireAuthentication(): Promise<
+  | { session: NonNullable<Awaited<ReturnType<typeof getServerSession>>>; error: null }
+  | { session: null; error: NextResponse }
+> {
+  const session = await getServerSession(authOptions);
+  
+  if (!session?.user?.id) {
+    return {
+      session: null,
+      error: createErrorResponse('Unauthorized', 401),
+    };
+  }
+
+  return { session, error: null };
+}
+
+/**
+ * Verify user has required permission
+ */
+export async function requirePermissionCheck(permission: Permission): Promise<NextResponse | null> {
+  const hasAccess = await checkPermission(permission);
+  
+  if (!hasAccess) {
+    return createErrorResponse(
+      `Access denied. You do not have permission: ${permission}`,
+      403
+    );
+  }
+
+  return null;
+}
+
+/**
+ * Verify user has access to specified store
+ */
+export async function requireStoreAccessCheck(storeId: string): Promise<NextResponse | null> {
+  const hasAccess = await verifyStoreAccess(storeId);
+  
+  if (!hasAccess) {
+    return createErrorResponse(
+      'Access denied. You do not have permission to access this store.',
+      403
+    );
+  }
+
+  return null;
+}
+
+// ============================================================================
+// HIGHER-ORDER FUNCTIONS
+// ============================================================================
+
+/**
+ * Wrap API handler with authentication check
+ * Usage: export const GET = withAuth(async (request) => { ... });
+ */
+export function withAuth(handler: ApiHandler): ApiHandler {
+  return async (request: NextRequest, context?: any) => {
+    const { session, error } = await requireAuthentication();
+    
+    if (error) {
+      return error;
+    }
+
+    return handler(request, context);
+  };
+}
+
+/**
+ * Wrap API handler with permission check
+ * Usage: export const GET = withPermission('products:read', async (request) => { ... });
+ */
+export function withPermission(permission: Permission, handler: ApiHandler): ApiHandler {
+  return async (request: NextRequest, context?: any) => {
+    // Check authentication first
+    const { session, error: authError } = await requireAuthentication();
+    if (authError) {
+      return authError;
+    }
+
+    // Check permission
+    const permissionError = await requirePermissionCheck(permission);
+    if (permissionError) {
+      return permissionError;
+    }
+
+    return handler(request, context);
+  };
+}
+
+/**
+ * Wrap API handler with store access verification
+ * Extracts storeId from query params or request body
+ * Usage: export const GET = withStoreAccess(async (request) => { ... });
+ */
+export function withStoreAccess(handler: ApiHandler): ApiHandler {
+  return async (request: NextRequest, context?: any) => {
+    // Check authentication first
+    const { session, error: authError } = await requireAuthentication();
+    if (authError) {
+      return authError;
+    }
+
+    // Extract storeId from query params
+    const { searchParams } = new URL(request.url);
+    const storeId = searchParams.get('storeId');
+
+    if (!storeId) {
+      return createErrorResponse('storeId is required', 400);
+    }
+
+    // Verify store access
+    const accessError = await requireStoreAccessCheck(storeId);
+    if (accessError) {
+      return accessError;
+    }
+
+    return handler(request, context);
+  };
+}
+
+/**
+ * Combine multiple middleware checks
+ * Usage: export const GET = withApiMiddleware({ permission: 'products:read', requireStore: true }, handler);
+ */
+export function withApiMiddleware(options: ApiHandlerOptions, handler: ApiHandler): ApiHandler {
+  return async (request: NextRequest, context?: any) => {
+    // Skip auth if specified
+    if (!options.skipAuth) {
+      const { session, error: authError } = await requireAuthentication();
+      if (authError) {
+        return authError;
+      }
+    }
+
+    // Check permission if specified
+    if (options.permission) {
+      const permissionError = await requirePermissionCheck(options.permission);
+      if (permissionError) {
+        return permissionError;
+      }
+    }
+
+    // Check store access if required
+    if (options.requireStore) {
+      const { searchParams } = new URL(request.url);
+      const storeId = searchParams.get('storeId');
+
+      if (!storeId) {
+        return createErrorResponse('storeId is required', 400);
+      }
+
+      const accessError = await requireStoreAccessCheck(storeId);
+      if (accessError) {
+        return accessError;
+      }
+    }
+
+    return handler(request, context);
+  };
+}
+
+// ============================================================================
+// PAGINATION HELPERS
+// ============================================================================
+
+/**
+ * Parse and validate pagination parameters from URL search params
+ */
+export function parsePaginationParams(searchParams: URLSearchParams, defaultPerPage: number = 10, maxPerPage: number = 100) {
+  const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
+  const perPage = Math.min(
+    Math.max(1, parseInt(searchParams.get('perPage') || String(defaultPerPage))),
+    maxPerPage
+  );
+
+  return { page, perPage };
+}
+
+/**
+ * Parse common filter parameters
+ */
+export function parseCommonFilters(searchParams: URLSearchParams) {
+  return {
+    search: searchParams.get('search') || undefined,
+    sortBy: searchParams.get('sortBy') || undefined,
+    sortOrder: (searchParams.get('sortOrder') as 'asc' | 'desc') || 'desc',
+  };
+}
+
+// ============================================================================
+// ERROR HANDLING
+// ============================================================================
+
+/**
+ * Wrap handler with try-catch and standardized error response
+ */
+export function withErrorHandling(handler: ApiHandler, errorMessage: string = 'An error occurred'): ApiHandler {
+  return async (request: NextRequest, context?: any) => {
+    try {
+      return await handler(request, context);
+    } catch (error) {
+      console.error(`API Error: ${errorMessage}`, error);
+      return createErrorResponse(errorMessage, 500);
+    }
+  };
+}
+
+/**
+ * Combine all common middleware patterns
+ * Usage: export const GET = apiHandler({ permission: 'products:read', requireStore: true }, async (req) => {...});
+ */
+export function apiHandler(options: ApiHandlerOptions, handler: ApiHandler): ApiHandler {
+  return withErrorHandling(
+    withApiMiddleware(options, handler),
+    'Failed to process request'
+  );
+}
