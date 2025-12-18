@@ -91,4 +91,4 @@ export const DELETE = apiHandler({}, async (
     { message: 'Review deleted successfully' },
     { status: 200 }
   );
-});}
+});

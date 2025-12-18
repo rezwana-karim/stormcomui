@@ -63,5 +63,3 @@ export const DELETE = apiHandler({}, async (
 
   return NextResponse.json({ message: 'Item removed from cart' }, { status: 200 });
 });
-  }
-}

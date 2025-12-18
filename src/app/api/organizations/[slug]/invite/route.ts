@@ -83,33 +83,26 @@ export const POST = apiHandler({}, async (
   // Note: OWNER role is already prevented by schema validation
   // The inviteSchema only allows: ["ADMIN", "MEMBER", "VIEWER"]
 
-    // Create membership
-    const membership = await prisma.membership.create({
-      data: {
-        userId: invitedUser.id,
-        organizationId: organization.id,
-        role,
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            image: true,
-          },
+  // Create membership
+  const membership = await prisma.membership.create({
+    data: {
+      userId: invitedUser.id,
+      organizationId: organization.id,
+      role,
+    },
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          image: true,
         },
       },
-    });
+    },
+  });
 
-    // TODO: Send invitation email via Resend
+  // TODO: Send invitation email via Resend
 
-    return NextResponse.json(membership, { status: 201 });
-  } catch (error) {
-    console.error("Team invitation error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
-  }
-}
+  return NextResponse.json(membership, { status: 201 });
+});

@@ -205,28 +205,13 @@ export const DELETE = apiHandler({}, async (
         metadata: {
           ipAddress: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || undefined,
           userAgent: request.headers.get('user-agent') || undefined,
-          },
-        }
-      );
-    }
-
-    return NextResponse.json({ 
-      success: true,
-      message: 'Store staff assignment removed successfully',
-    });
-  } catch (error) {
-    console.error('DELETE /api/store-staff/[id] error:', error);
-    
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      );
-    }
-
-    return NextResponse.json(
-      { error: 'Failed to delete store staff' },
-      { status: 500 }
+        },
+      }
     );
   }
-}
+
+  return NextResponse.json({ 
+    success: true,
+    message: 'Store staff assignment removed successfully',
+  });
+});

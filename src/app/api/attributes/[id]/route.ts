@@ -63,20 +63,3 @@ export const DELETE = apiHandler({}, async (request: NextRequest, context?: { pa
     message: 'Attribute deleted successfully',
   });
 });
-          { status: 404 }
-        );
-      }
-      if (error.message.includes('used in')) {
-        return NextResponse.json(
-          { error: error.message },
-          { status: 409 }
-        );
-      }
-    }
-
-    return NextResponse.json(
-      { error: 'Failed to delete attribute' },
-      { status: 500 }
-    );
-  }
-}
