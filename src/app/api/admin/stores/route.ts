@@ -32,7 +32,7 @@ export const GET = apiHandler(
           slug: true,
           description: true,
           logo: true,
-          isActive: true,
+          subscriptionStatus: true,
           createdAt: true,
           organizationId: true,
         },
