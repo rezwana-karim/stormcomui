@@ -1,29 +1,19 @@
 ﻿{
     "summary":  {
-                    "totalErrors":  1,
-                    "exitCode":  1,
-                    "timestamp":  "2025-12-19T03:35:12Z",
+                    "totalErrors":  0,
+                    "exitCode":  0,
+                    "timestamp":  "2025-12-19T05:09:15Z",
                     "command":  "npm run type-check",
                     "totalWarnings":  0,
-                    "totalLines":  6
+                    "totalLines":  4
                 },
     "rawOutput":  [
                       "",
                       "\u003e stormcom@0.1.0 type-check",
                       "\u003e tsc --noEmit --incremental",
-                      "",
-                      "src/lib/query-utils.ts(229,3): error TS2322: Type \u0027{ [relationField]: { [nestedField]: unknown; }; }\u0027 is not assignable to type \u0027InputJsonValue\u0027.",
-                      "  Type \u0027{ [relationField]: { [nestedField]: unknown; }; }\u0027 is not assignable to type \u0027string\u0027."
+                      ""
                   ],
     "errors":  [
-                   {
-                       "fullText":  "src/lib/query-utils.ts(229,3): error TS2322: Type \u0027{ [relationField]: { [nestedField]: unknown; }; }\u0027 is not assignable to type \u0027InputJsonValue\u0027.",
-                       "file":  "src/lib/query-utils.ts",
-                       "code":  "TS2322",
-                       "line":  229,
-                       "severity":  "error",
-                       "message":  "Type \u0027{ [relationField]: { [nestedField]: unknown; }; }\u0027 is not assignable to type \u0027InputJsonValue\u0027. Type \u0027{ [relationField]: { [nestedField]: unknown; }; }\u0027 is not assignable to type \u0027string\u0027.",
-                       "column":  3
-                   }
+
                ]
 }

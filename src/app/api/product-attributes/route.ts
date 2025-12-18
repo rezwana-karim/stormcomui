@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { apiHandler } from '@/lib/api-middleware';
+import { z } from 'zod';
 
 // Simple in-memory store for development/demo purposes
 // eslint-disable-next-line prefer-const -- Mutated in POST handler
@@ -7,22 +9,26 @@ let demoAttributes = [
   { id: '2', attributeId: '2', name: 'Size', value: 'M' },
 ];
 
-export async function GET() {
-  return NextResponse.json({ attributes: demoAttributes });
-}
+const createAttributeSchema = z.object({
+  attributeId: z.string().optional(),
+  name: z.string(),
+  value: z.string(),
+});
 
-export async function POST(req: Request) {
-  try {
-    const body = await req.json();
-    const attr = {
-      id: String(Date.now()),
-      attributeId: body.attributeId || String(Date.now()),
-      name: body.name || 'Custom',
-      value: body.value || '',
-    };
-    demoAttributes.push(attr);
-    return NextResponse.json({ attribute: attr }, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });
-  }
-}
+export const GET = apiHandler({}, async () => {
+  return NextResponse.json({ attributes: demoAttributes });
+});
+
+export const POST = apiHandler({}, async (req: Request) => {
+  const body = await req.json();
+  const { attributeId, name, value } = createAttributeSchema.parse(body);
+  
+  const attr = {
+    id: String(Date.now()),
+    attributeId: attributeId || String(Date.now()),
+    name: name || 'Custom',
+    value: value || '',
+  };
+  demoAttributes.push(attr);
+  return NextResponse.json({ attribute: attr }, { status: 201 });
+});

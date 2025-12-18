@@ -4,36 +4,28 @@
  * Remove specific wishlist items.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
+import { z } from 'zod';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 
-/**
- * DELETE /api/wishlist/[id]
- * Remove item from wishlist
- */
-export async function DELETE(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  try {
-    const params = await props.params;
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
 
-    console.log('Wishlist item removed (mock):', params.id);
+const getWishlistQuerySchema = z.object({
+  itemId: cuidSchema,
+});
 
-    return NextResponse.json({ message: 'Item removed from wishlist' }, { status: 200 });
-  } catch (error) {
-    console.error('Remove wishlist item error:', error);
-    return NextResponse.json(
-      { error: 'Failed to remove wishlist item' },
-      { status: 500 }
-    );
+export const DELETE = apiHandler(
+  { permission: 'wishlist:delete' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { itemId } = getWishlistQuerySchema.parse({ itemId: params.id });
+
+    // Mock removal - In production, delete from database
+    console.log('Wishlist item removed (mock):', itemId);
+
+    return createSuccessResponse({ message: 'Item removed from wishlist' });
   }
-}
+);

@@ -2,9 +2,9 @@
 // Individual Attribute API - Get, update, delete
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { apiHandler } from '@/lib/api-middleware';
 import { AttributeService } from '@/lib/services/attribute.service';
+import { cuidSchema } from '@/lib/validation-utils';
 import { z } from 'zod';
 
 const updateAttributeSchema = z.object({
@@ -13,141 +13,56 @@ const updateAttributeSchema = z.object({
 });
 
 // GET /api/attributes/[id] - Get attribute by ID
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+export const GET = apiHandler({}, async (request: NextRequest, context?: { params: Promise<{ id: string }> }) => {
+  const { id } = await (context?.params || Promise.resolve({ id: '' }));
+  const validId = cuidSchema.parse(id);
 
-    const { id } = await params;
-    if (!id) {
-      return NextResponse.json(
-        { error: 'Invalid request: missing id' },
-        { status: 400 }
-      );
-    }
+  console.log('GET /api/attributes/[id] resolved id:', validId);
+  const attributeService = AttributeService.getInstance();
+  const attribute = await attributeService.getAttributeById(validId);
 
-    console.log('GET /api/attributes/[id] resolved id:', id);
-    const attributeService = AttributeService.getInstance();
-    const attribute = await attributeService.getAttributeById(id);
-
-    if (!attribute) {
-      return NextResponse.json(
-        { error: 'Attribute not found' },
-        { status: 404 }
-      );
-    }
-
-    return NextResponse.json({ data: attribute });
-  } catch (error: unknown) {
-    console.error('GET /api/attributes/[id] error:', error);
+  if (!attribute) {
     return NextResponse.json(
-      { error: 'Failed to fetch attribute', details: error instanceof Error ? error.message : String(error) },
-      { status: 500 }
+      { error: 'Attribute not found' },
+      { status: 404 }
     );
   }
-}
+
+  return NextResponse.json({ data: attribute });
+});
 
 // PATCH /api/attributes/[id] - Update attribute
-export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+export const PATCH = apiHandler({}, async (request: NextRequest, context?: { params: Promise<{ id: string }> }) => {
+  const body = await request.json();
+  const validatedData = updateAttributeSchema.parse(body);
 
-    const body = await request.json();
-    const validatedData = updateAttributeSchema.parse(body);
+  const { id } = await (context?.params || Promise.resolve({ id: '' }));
+  const validId = cuidSchema.parse(id);
 
-    const { id } = await params;
-    if (!id) {
-      return NextResponse.json(
-        { error: 'Invalid request: missing id' },
-        { status: 400 }
-      );
-    }
+  const attributeService = AttributeService.getInstance();
+  const attribute = await attributeService.updateAttribute(
+    validId,
+    validatedData
+  );
 
-    const attributeService = AttributeService.getInstance();
-    const attribute = await attributeService.updateAttribute(
-      id,
-      validatedData
-    );
-
-    return NextResponse.json({
-      data: attribute,
-      message: 'Attribute updated successfully',
-    });
-  } catch (error: unknown) {
-    console.error('PATCH /api/attributes/[id] error:', error);
-
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Invalid request data', details: error.issues },
-        { status: 400 }
-      );
-    }
-
-    if (error instanceof Error) {
-      if (error.message.includes('not found')) {
-        return NextResponse.json(
-          { error: error.message },
-          { status: 404 }
-        );
-      }
-      if (error.message.includes('already exists')) {
-        return NextResponse.json(
-          { error: error.message },
-          { status: 409 }
-        );
-      }
-    }
-
-    return NextResponse.json(
-      { error: 'Failed to update attribute' },
-      { status: 500 }
-    );
-  }
-}
+  return NextResponse.json({
+    data: attribute,
+    message: 'Attribute updated successfully',
+  });
+});
 
 // DELETE /api/attributes/[id] - Delete attribute
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+export const DELETE = apiHandler({}, async (request: NextRequest, context?: { params: Promise<{ id: string }> }) => {
+  const { id } = await (context?.params || Promise.resolve({ id: '' }));
+  const validId = cuidSchema.parse(id);
 
-    const { id } = await params;
-    if (!id) {
-      return NextResponse.json(
-        { error: 'Invalid request: missing id' },
-        { status: 400 }
-      );
-    }
+  const attributeService = AttributeService.getInstance();
+  await attributeService.deleteAttribute(validId);
 
-    const attributeService = AttributeService.getInstance();
-    await attributeService.deleteAttribute(id);
-
-    return NextResponse.json({
-      message: 'Attribute deleted successfully',
-    });
-  } catch (error: unknown) {
-    console.error('DELETE /api/attributes/[id] error:', error);
-
-    if (error instanceof Error) {
-      if (error.message.includes('not found')) {
-        return NextResponse.json(
-          { error: error.message },
+  return NextResponse.json({
+    message: 'Attribute deleted successfully',
+  });
+});
           { status: 404 }
         );
       }

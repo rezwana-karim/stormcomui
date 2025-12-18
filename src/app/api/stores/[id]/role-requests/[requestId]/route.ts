@@ -6,11 +6,11 @@
  * DELETE /api/stores/[id]/role-requests/[requestId] - Cancel request
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import prisma from '@/lib/prisma';
 import { z } from 'zod';
+import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 import { validatePermissions } from '@/lib/custom-role-permissions';
 
 // Validation schema for updating role request
@@ -25,37 +25,26 @@ const updateRoleRequestSchema = z.object({
   justification: z.string().max(1000).optional(),
 });
 
-interface RouteContext {
+type RouteContext = {
   params: Promise<{ id: string; requestId: string }>;
-}
+};
+
+const getParamsSchema = z.object({
+  storeId: cuidSchema,
+  requestId: cuidSchema,
+});
 
 /**
  * GET /api/stores/[id]/role-requests/[requestId]
  */
-export async function GET(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-    
-    const { id: storeId, requestId } = await context.params;
-    
-    // Check user has access
-    const hasAccess = await checkStoreAccess(session.user.id, storeId);
-    if (!hasAccess) {
-      return NextResponse.json(
-        { error: 'Forbidden' },
-        { status: 403 }
-      );
-    }
+export const GET = apiHandler(
+  { permission: 'staff:read' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { storeId, requestId } = getParamsSchema.parse({ 
+      storeId: params.id, 
+      requestId: params.requestId 
+    });
     
     const roleRequest = await prisma.customRoleRequest.findFirst({
       where: { id: requestId, storeId },
@@ -74,13 +63,10 @@ export async function GET(
     });
     
     if (!roleRequest) {
-      return NextResponse.json(
-        { error: 'Role request not found' },
-        { status: 404 }
-      );
+      return createErrorResponse('Role request not found', 404);
     }
     
-    return NextResponse.json({
+    return createSuccessResponse({
       request: {
         ...roleRequest,
         permissions: JSON.parse(roleRequest.permissions),
@@ -89,45 +75,22 @@ export async function GET(
           : null,
       },
     });
-    
-  } catch (error) {
-    console.error('Get role request error:', error);
-    return NextResponse.json(
-      { error: 'Failed to get role request' },
-      { status: 500 }
-    );
   }
-}
+);
 
 /**
  * PATCH /api/stores/[id]/role-requests/[requestId]
  * 
  * Update a role request (only if status is PENDING or INFO_REQUESTED)
  */
-export async function PATCH(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-    
-    const { id: storeId, requestId } = await context.params;
-    
-    // Check user has admin access
-    const hasAdminAccess = await checkStoreAdminAccess(session.user.id, storeId);
-    if (!hasAdminAccess) {
-      return NextResponse.json(
-        { error: 'Forbidden - Store Admin access required' },
-        { status: 403 }
-      );
-    }
+export const PATCH = apiHandler(
+  { permission: 'staff:manage' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { storeId, requestId } = getParamsSchema.parse({ 
+      storeId: params.id, 
+      requestId: params.requestId 
+    });
     
     // Get existing request
     const existingRequest = await prisma.customRoleRequest.findFirst({
@@ -135,40 +98,25 @@ export async function PATCH(
     });
     
     if (!existingRequest) {
-      return NextResponse.json(
-        { error: 'Role request not found' },
-        { status: 404 }
-      );
+      return createErrorResponse('Role request not found', 404);
     }
     
     // Can only update if PENDING or INFO_REQUESTED
     if (!['PENDING', 'INFO_REQUESTED'].includes(existingRequest.status)) {
-      return NextResponse.json(
-        { error: 'Cannot update request in current status' },
-        { status: 400 }
-      );
+      return createErrorResponse('Cannot update request in current status', 400);
     }
     
     // Parse and validate
     const body = await request.json();
-    const validation = updateRoleRequestSchema.safeParse(body);
-    
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation error', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
-    
-    const data = validation.data;
+    const data = updateRoleRequestSchema.parse(body);
     
     // Validate permissions if provided
     if (data.permissions) {
       const permissionValidation = validatePermissions(data.permissions);
       if (!permissionValidation.valid) {
-        return NextResponse.json(
-          { error: 'Invalid permissions', details: permissionValidation.errors },
-          { status: 400 }
+        return createErrorResponse(
+          JSON.stringify({ error: 'Invalid permissions', details: permissionValidation.errors }),
+          400
         );
       }
     }
@@ -182,10 +130,7 @@ export async function PATCH(
       });
       
       if (existingRole) {
-        return NextResponse.json(
-          { error: 'A custom role with this name already exists' },
-          { status: 400 }
-        );
+        return createErrorResponse('A custom role with this name already exists', 400);
       }
     }
     
@@ -207,52 +152,33 @@ export async function PATCH(
       },
     });
     
-    return NextResponse.json({
+    return createSuccessResponse({
       request: {
         ...updatedRequest,
         permissions: JSON.parse(updatedRequest.permissions),
       },
       message: 'Role request updated successfully',
     });
-    
-  } catch (error) {
-    console.error('Update role request error:', error);
-    return NextResponse.json(
-      { error: 'Failed to update role request' },
-      { status: 500 }
-    );
   }
-}
+);
 
 /**
  * DELETE /api/stores/[id]/role-requests/[requestId]
  * 
  * Cancel a role request (only if status is PENDING or INFO_REQUESTED)
  */
-export async function DELETE(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
-    const session = await getServerSession(authOptions);
+export const DELETE = apiHandler(
+  { permission: 'staff:manage' },
+  async (request: NextRequest, context) => {
+    const { getServerSession } = await import('next-auth');
+    const { authOptions } = await import('@/lib/auth');
+    const session = (await getServerSession(authOptions))!;
     
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-    
-    const { id: storeId, requestId } = await context.params;
-    
-    // Check user has admin access
-    const hasAdminAccess = await checkStoreAdminAccess(session.user.id, storeId);
-    if (!hasAdminAccess) {
-      return NextResponse.json(
-        { error: 'Forbidden - Store Admin access required' },
-        { status: 403 }
-      );
-    }
+    const params = await (context as RouteContext).params;
+    const { storeId, requestId } = getParamsSchema.parse({ 
+      storeId: params.id, 
+      requestId: params.requestId 
+    });
     
     // Get existing request
     const existingRequest = await prisma.customRoleRequest.findFirst({
@@ -260,18 +186,12 @@ export async function DELETE(
     });
     
     if (!existingRequest) {
-      return NextResponse.json(
-        { error: 'Role request not found' },
-        { status: 404 }
-      );
+      return createErrorResponse('Role request not found', 404);
     }
     
     // Can only cancel if PENDING or INFO_REQUESTED
     if (!['PENDING', 'INFO_REQUESTED'].includes(existingRequest.status)) {
-      return NextResponse.json(
-        { error: 'Cannot cancel request in current status' },
-        { status: 400 }
-      );
+      return createErrorResponse('Cannot cancel request in current status', 400);
     }
     
     // Update status to CANCELLED
@@ -283,7 +203,7 @@ export async function DELETE(
     // Log activity
     await prisma.platformActivity.create({
       data: {
-        actorId: session.user.id,
+        actorId: session.user!.id,
         storeId,
         action: 'ROLE_REQUEST_CANCELLED',
         entityType: 'CustomRoleRequest',
@@ -292,67 +212,11 @@ export async function DELETE(
       },
     });
     
-    return NextResponse.json({
+    return createSuccessResponse({
       success: true,
       message: 'Role request cancelled',
     });
-    
-  } catch (error) {
-    console.error('Cancel role request error:', error);
-    return NextResponse.json(
-      { error: 'Failed to cancel role request' },
-      { status: 500 }
-    );
   }
-}
+);
 
-/**
- * Helper: Check store access
- */
-async function checkStoreAccess(userId: string, storeId: string): Promise<boolean> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      isSuperAdmin: true,
-      storeStaff: {
-        where: { storeId, isActive: true },
-        select: { id: true },
-      },
-      memberships: {
-        where: {
-          organization: { store: { id: storeId } },
-        },
-        select: { id: true },
-      },
-    },
-  });
-  
-  if (!user) return false;
-  return user.isSuperAdmin || user.storeStaff.length > 0 || user.memberships.length > 0;
-}
 
-/**
- * Helper: Check store admin access
- */
-async function checkStoreAdminAccess(userId: string, storeId: string): Promise<boolean> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      isSuperAdmin: true,
-      storeStaff: {
-        where: { storeId, isActive: true, role: 'STORE_ADMIN' },
-        select: { id: true },
-      },
-      memberships: {
-        where: {
-          organization: { store: { id: storeId } },
-          role: { in: ['OWNER', 'ADMIN'] },
-        },
-        select: { id: true },
-      },
-    },
-  });
-  
-  if (!user) return false;
-  return user.isSuperAdmin || user.storeStaff.length > 0 || user.memberships.length > 0;
-}

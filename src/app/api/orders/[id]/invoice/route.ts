@@ -16,40 +16,34 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { apiHandler } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 import { OrderService } from '@/lib/services/order.service';
+import { z } from 'zod';
 
-export async function GET(
-  _req: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    // Extract params
-    const { id: orderId } = await context.params;
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
 
-    // Authentication
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 }
-      );
+export const GET = apiHandler(
+  { permission: 'orders:read' },
+  async (request, context) => {
+    const params = await (context as RouteContext).params;
+    const { id: orderId } = z.object({ id: cuidSchema }).parse(params);
+
+    const { searchParams } = new URL(request.url);
+    const storeId = searchParams.get('storeId');
+
+    if (!storeId) {
+      throw new Error('storeId is required');
     }
-
-    // Get storeId from session (for multi-tenant isolation)
-    type UserWithStoreId = typeof session.user & { storeId?: string };
-    const storeId = (session.user as UserWithStoreId).storeId;
 
     // Get invoice data
     const orderService = OrderService.getInstance();
     const invoiceData = await orderService.getInvoiceData(orderId, storeId);
 
     if (!invoiceData) {
-      return NextResponse.json(
-        { error: 'Order not found or access denied' },
-        { status: 404 }
-      );
+      throw new Error('Order not found or access denied');
     }
 
     // Generate PDF
@@ -70,15 +64,8 @@ export async function GET(
         'Cache-Control': 'private, max-age=0, must-revalidate',
       },
     });
-
-  } catch (error) {
-    console.error('[GET /api/orders/[id]/invoice] Error:', error);
-    return NextResponse.json(
-      { error: 'Failed to generate invoice' },
-      { status: 500 }
-    );
   }
-}
+);
 
 /**
  * Generate PDF buffer from invoice data

@@ -8,30 +8,38 @@
  * @module api/integrations/[id]
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 
 const updateIntegrationSchema = z.object({
   settings: z.record(z.string(), z.unknown()),
   active: z.boolean().optional(),
 });
 
-export async function GET(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  const params = await props.params;
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+const paramsSchema = z.object({
+  id: cuidSchema,
+});
+
+/**
+ * GET /api/integrations/[id]
+ * Get integration details
+ */
+export const GET = apiHandler(
+  { permission: 'admin:integrations:read' },
+  async (request: NextRequest, context) => {
+    const props = context as RouteContext;
+    const params = await props.params;
+    const { id } = paramsSchema.parse({ id: params.id });
 
     // Mock integration details
     const integration = {
-      id: params.id,
+      id,
       type: 'stripe',
       name: 'Stripe',
       description: 'Accept payments with Stripe',
@@ -50,76 +58,52 @@ export async function GET(
       },
     };
 
-    return NextResponse.json({ data: integration });
-  } catch (error) {
-    console.error('Get integration error:', error);
-    return NextResponse.json(
-      { error: 'Failed to get integration' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ data: integration });
   }
-}
+);
 
-export async function PATCH(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  const params = await props.params;
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+/**
+ * PATCH /api/integrations/[id]
+ * Update integration settings
+ */
+export const PATCH = apiHandler(
+  { permission: 'admin:integrations:update' },
+  async (request: NextRequest, context) => {
+    const props = context as RouteContext;
+    const params = await props.params;
+    const { id } = paramsSchema.parse({ id: params.id });
 
     const body = await request.json();
-    const validation = updateIntegrationSchema.safeParse(body);
-
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid data', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
+    const { settings, active } = updateIntegrationSchema.parse(body);
 
     const integration = {
-      id: params.id,
-      ...validation.data,
+      id,
+      settings,
+      active,
       updatedAt: new Date().toISOString(),
     };
 
-    return NextResponse.json({
+    return createSuccessResponse({
       message: 'Integration updated',
       data: integration,
     });
-  } catch (error) {
-    console.error('Update integration error:', error);
-    return NextResponse.json(
-      { error: 'Failed to update integration' },
-      { status: 500 }
-    );
   }
-}
+);
 
-export async function DELETE(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  const params = await props.params;
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+/**
+ * DELETE /api/integrations/[id]
+ * Disconnect integration
+ */
+export const DELETE = apiHandler(
+  { permission: 'admin:integrations:delete' },
+  async (request: NextRequest, context) => {
+    const props = context as RouteContext;
+    const params = await props.params;
+    const { id } = paramsSchema.parse({ id: params.id });
 
-    return NextResponse.json({
+    return createSuccessResponse({
       message: 'Integration disconnected',
-      data: { id: params.id },
+      data: { id },
     });
-  } catch (error) {
-    console.error('Delete integration error:', error);
-    return NextResponse.json(
-      { error: 'Failed to disconnect integration' },
-      { status: 500 }
-    );
   }
-}
+);

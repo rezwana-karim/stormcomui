@@ -8,10 +8,10 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
 import { z } from 'zod';
-import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { apiHandler } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 import { SubscriptionPlan, SubscriptionStatus } from '@prisma/client';
 
 const UpdateSubscriptionSchema = z.object({
@@ -21,102 +21,74 @@ const UpdateSubscriptionSchema = z.object({
   subscriptionEndsAt: z.string().datetime().optional(),
 });
 
-export async function PATCH(
+export const PATCH = apiHandler({}, async (
   request: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    // Authentication
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
+  context?: { params: Promise<{ id: string }> }
+) => {
+  // Extract params
+  const { id: storeId } = await (context?.params || Promise.resolve({ id: '' }));
+  const validId = cuidSchema.parse(storeId);
 
-    // Extract params
-    const { id: storeId } = await context.params;
+  // Parse and validate request body
+  const body = await request.json();
+  const { plan, status, trialEndsAt, subscriptionEndsAt } = UpdateSubscriptionSchema.parse(body);
 
-    // Parse and validate request body
-    const body = await request.json();
-    const validation = UpdateSubscriptionSchema.safeParse(body);
+  // Check if store exists
+  const store = await prisma.store.findFirst({
+    where: {
+      id: validId,
+      deletedAt: null,
+    },
+  });
 
-    if (!validation.success) {
-      return NextResponse.json(
-        {
-          error: 'Validation error',
-          details: validation.error.issues,
-        },
-        { status: 400 }
-      );
-    }
-
-    const updateData = validation.data;
-
-    // Check if store exists
-    const store = await prisma.store.findFirst({
-      where: {
-        id: storeId,
-        deletedAt: null,
-      },
-    });
-
-    if (!store) {
-      return NextResponse.json(
-        { error: 'Store not found' },
-        { status: 404 }
-      );
-    }
-
-    // Update subscription
-    const updatedStore = await prisma.store.update({
-      where: { id: storeId },
-      data: {
-        ...(updateData.plan && { subscriptionPlan: updateData.plan }),
-        ...(updateData.status && { subscriptionStatus: updateData.status }),
-        ...(updateData.trialEndsAt && { 
-          trialEndsAt: new Date(updateData.trialEndsAt) 
-        }),
-        ...(updateData.subscriptionEndsAt && { 
-          subscriptionEndsAt: new Date(updateData.subscriptionEndsAt) 
-        }),
-        // Update limits based on plan
-        ...(updateData.plan && {
-          productLimit: updateData.plan === SubscriptionPlan.FREE ? 10 :
-                       updateData.plan === SubscriptionPlan.BASIC ? 100 :
-                       updateData.plan === SubscriptionPlan.PRO ? 1000 :
-                       10000,
-          orderLimit: updateData.plan === SubscriptionPlan.FREE ? 100 :
-                     updateData.plan === SubscriptionPlan.BASIC ? 1000 :
-                     updateData.plan === SubscriptionPlan.PRO ? 10000 :
-                     100000,
-        }),
-      },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        subscriptionPlan: true,
-        subscriptionStatus: true,
-        trialEndsAt: true,
-        subscriptionEndsAt: true,
-        productLimit: true,
-        orderLimit: true,
-        updatedAt: true,
-      },
-    });
-
-    return NextResponse.json({
-      success: true,
-      data: updatedStore,
-      message: 'Subscription updated successfully',
-    });
-  } catch (error) {
-    console.error('[PATCH /api/subscriptions/[id]] Error:', error);
+  if (!store) {
     return NextResponse.json(
-      { error: 'Failed to update subscription' },
-      { status: 500 }
+      { error: 'Store not found' },
+      { status: 404 }
     );
   }
-}
+
+  // Update subscription
+  const updatedStore = await prisma.store.update({
+    where: { id: validId },
+    data: {
+      ...(plan && { subscriptionPlan: plan }),
+      ...(status && { subscriptionStatus: status }),
+      ...(trialEndsAt && { 
+        trialEndsAt: new Date(trialEndsAt) 
+      }),
+      ...(subscriptionEndsAt && { 
+        subscriptionEndsAt: new Date(subscriptionEndsAt) 
+      }),
+      // Update limits based on plan
+      ...(plan && {
+        productLimit: plan === SubscriptionPlan.FREE ? 10 :
+                     plan === SubscriptionPlan.BASIC ? 100 :
+                     plan === SubscriptionPlan.PRO ? 1000 :
+                     10000,
+        orderLimit: plan === SubscriptionPlan.FREE ? 100 :
+                   plan === SubscriptionPlan.BASIC ? 1000 :
+                   plan === SubscriptionPlan.PRO ? 10000 :
+                   100000,
+      }),
+    },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      subscriptionPlan: true,
+      subscriptionStatus: true,
+      trialEndsAt: true,
+      subscriptionEndsAt: true,
+      productLimit: true,
+      orderLimit: true,
+      updatedAt: true,
+    },
+  });
+
+  return NextResponse.json({
+    success: true,
+    data: updatedStore,
+    message: 'Subscription updated successfully',
+  });
+});

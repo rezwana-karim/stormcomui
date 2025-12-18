@@ -1,16 +1,16 @@
 // src/app/api/orders/check-updates/route.ts
 // Lightweight endpoint to check if new orders exist since a given timestamp
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
-import { checkPermission } from '@/lib/auth-helpers';
+import { NextRequest } from 'next/server';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
+import { verifyStoreAccess } from '@/lib/get-current-user';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 
 // Validation schema for query parameters
 const querySchema = z.object({
-  storeId: z.string().cuid('Invalid store ID'),
+  storeId: cuidSchema,
   since: z.string().datetime('Invalid timestamp format'),
 });
 
@@ -29,26 +29,9 @@ const querySchema = z.object({
  *   newOrdersCount: number
  * }
  */
-export async function GET(request: NextRequest) {
-  try {
-    // Check authentication
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
-    // Check permission for reading orders
-    const hasPermission = await checkPermission('orders:read');
-    if (!hasPermission) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have permission to view orders.' },
-        { status: 403 }
-      );
-    }
-
+export const GET = apiHandler(
+  { permission: 'orders:read' },
+  async (request) => {
     // Parse and validate query parameters
     const { searchParams } = new URL(request.url);
     const rawParams = {
@@ -58,39 +41,16 @@ export async function GET(request: NextRequest) {
 
     // Validate required parameters
     if (!rawParams.storeId || !rawParams.since) {
-      return NextResponse.json(
-        { 
-          error: 'Missing required parameters', 
-          details: 'Both storeId and since are required' 
-        },
-        { status: 400 }
-      );
+      throw new Error('Both storeId and since are required');
     }
 
     const params = querySchema.parse(rawParams);
     const sinceDate = new Date(params.since);
 
-    // Verify the store exists and user has access
-    const store = await prisma.store.findFirst({
-      where: {
-        id: params.storeId,
-        deletedAt: null,
-        organization: {
-          memberships: {
-            some: {
-              userId: session.user.id,
-            },
-          },
-        },
-      },
-      select: { id: true },
-    });
-
-    if (!store) {
-      return NextResponse.json(
-        { error: 'Store not found or access denied' },
-        { status: 404 }
-      );
+    // Verify user has access to this store
+    const hasStoreAccess = await verifyStoreAccess(params.storeId);
+    if (!hasStoreAccess) {
+      throw new Error('Access denied. You do not have permission to access this store.');
     }
 
     // Query for new orders created after the 'since' timestamp
@@ -120,24 +80,10 @@ export async function GET(request: NextRequest) {
     const hasNewOrders = newOrdersCount > 0;
     const latestOrderCreatedAt = latestOrder?.createdAt.toISOString() || null;
 
-    return NextResponse.json({
+    return createSuccessResponse({
       hasNewOrders,
       latestOrderCreatedAt,
       newOrdersCount,
     });
-  } catch (error) {
-    console.error('GET /api/orders/check-updates error:', error);
-    
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Validation error', details: error.issues },
-        { status: 400 }
-      );
-    }
-
-    return NextResponse.json(
-      { error: 'Failed to check for order updates' },
-      { status: 500 }
-    );
   }
-}
+);

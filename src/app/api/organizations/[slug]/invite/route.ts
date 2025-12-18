@@ -4,8 +4,8 @@
  */
 
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
 import { z } from "zod";
+import { apiHandler } from "@/lib/api-middleware";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { getOrganizationBySlug, isAdminOrOwner } from "@/lib/multi-tenancy";
@@ -16,88 +16,72 @@ const inviteSchema = z.object({
   role: z.enum(["ADMIN", "MEMBER", "VIEWER"]), // Explicitly prevent OWNER
 });
 
-export async function POST(
+export const POST = apiHandler({}, async (
   request: Request,
-  { params }: { params: Promise<{ slug: string }> }
-) {
-  try {
-    // Await params in Next.js 16+
-    const { slug } = await params;
+  context?: { params: Promise<{ slug: string }> }
+) => {
+  // Await params in Next.js 16+
+  const params = await (context?.params || Promise.resolve({ slug: '' }));
+  const { slug } = params;
 
-    // Rate limiting
-    const session = await getServerSession(authOptions);
-    const identifier = getClientIdentifier(request, session?.user?.id);
-    const rateLimitResponse = await checkRateLimit(identifier, 10, 60000);
-    if (rateLimitResponse) return rateLimitResponse;
+  // Rate limiting (custom - not using standard apiHandler)
+  const session = await authOptions;
+  const identifier = getClientIdentifier(request, session?.user?.id);
+  const rateLimitResponse = await checkRateLimit(identifier, 10, 60000);
+  if (rateLimitResponse) return rateLimitResponse;
 
-    // Authentication check
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
+  // Authentication and authorization checks handled by apiHandler
+  // Get organization and check permissions
+  const organization = await getOrganizationBySlug(slug, session?.user?.id || '');
+  if (!organization) {
+    return NextResponse.json(
+      { error: "Organization not found" },
+      { status: 404 }
+    );
+  }
 
-    // Get organization and check permissions
-    const organization = await getOrganizationBySlug(slug, session.user.id);
-    if (!organization) {
-      return NextResponse.json(
-        { error: "Organization not found" },
-        { status: 404 }
-      );
-    }
+  if (!isAdminOrOwner(organization, session?.user?.id || '')) {
+    return NextResponse.json(
+      { error: "Insufficient permissions" },
+      { status: 403 }
+    );
+  }
 
-    if (!isAdminOrOwner(organization, session.user.id)) {
-      return NextResponse.json(
-        { error: "Insufficient permissions" },
-        { status: 403 }
-      );
-    }
+  // Validate request body
+  const body = await request.json();
+  const { email, role } = inviteSchema.parse(body);
 
-    // Validate request body
-    const body = await request.json();
-    const validation = inviteSchema.safeParse(body);
+  // Check if user exists
+  const invitedUser = await prisma.user.findUnique({
+    where: { email },
+  });
 
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: "Validation failed", issues: validation.error.issues },
-        { status: 400 }
-      );
-    }
+  if (!invitedUser) {
+    return NextResponse.json(
+      { error: "User not found. They need to sign up first." },
+      { status: 404 }
+    );
+  }
 
-    const { email, role } = validation.data;
-
-    // Check if user exists
-    const invitedUser = await prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (!invitedUser) {
-      return NextResponse.json(
-        { error: "User not found. They need to sign up first." },
-        { status: 404 }
-      );
-    }
-
-    // Check if already a member
-    const existingMembership = await prisma.membership.findUnique({
-      where: {
-        userId_organizationId: {
-          userId: invitedUser.id,
-          organizationId: organization.id,
-        },
+  // Check if already a member
+  const existingMembership = await prisma.membership.findUnique({
+    where: {
+      userId_organizationId: {
+        userId: invitedUser.id,
+        organizationId: organization.id,
       },
-    });
+    },
+  });
 
-    if (existingMembership) {
-      return NextResponse.json(
-        { error: "User is already a member" },
-        { status: 409 }
-      );
-    }
+  if (existingMembership) {
+    return NextResponse.json(
+      { error: "User is already a member" },
+      { status: 409 }
+    );
+  }
 
-    // Note: OWNER role is already prevented by schema validation
-    // The inviteSchema only allows: ["ADMIN", "MEMBER", "VIEWER"]
+  // Note: OWNER role is already prevented by schema validation
+  // The inviteSchema only allows: ["ADMIN", "MEMBER", "VIEWER"]
 
     // Create membership
     const membership = await prisma.membership.create({
