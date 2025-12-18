@@ -199,10 +199,9 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
       if (!silent) setLoading(false);
       setIsInitialLoad(false);
     }
-    <!--   }, [storeId, searchParams, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
+  // }, [storeId, searchParams, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
   
-  // Get current page from URL
-  const currentPage = searchParams.get('page') || '1'; -->
+  // const currentPage = searchParams.get('page') || '1';
   }, [storeId, currentPageParam, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
 
   // Use ref to store the latest fetchOrders function without causing re-renders
@@ -271,7 +270,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
       fetchOrders();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeId, currentPageParam, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
+  }, [storeId, Param, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
 
   // Update URL with filters
   const updateFilters = useCallback((filters: Record<string, string>) => {
