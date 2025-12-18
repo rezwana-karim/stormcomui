@@ -1,10 +1,9 @@
 // src/app/api/orders/route.ts
 // Orders API Routes - List and Create orders
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { OrderService } from '@/lib/services/order.service';
 import { OrderProcessingService } from '@/lib/services/order-processing.service';
-import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { OrderStatus } from '@prisma/client';
 import {
@@ -93,6 +92,8 @@ export const GET = apiHandler(
 export const POST = apiHandler(
   { permission: 'orders:create' },
   async (request: NextRequest) => {
+    // Note: This route expects storeId from headers for backwards compatibility
+    // Future: Consider migrating to query params like other routes for consistency
     const storeId = request.headers.get('x-store-id');
     const idempotencyKey = request.headers.get('idempotency-key');
 
@@ -101,20 +102,17 @@ export const POST = apiHandler(
     }
 
     // Verify store access using our optimized helper
-    const { verifyStoreAccess } = await import('@/lib/get-current-user');
-    const hasAccess = await verifyStoreAccess(storeId);
+    const { verifyStoreAccess, getCurrentUser } = await import('@/lib/get-current-user');
+    const [hasAccess, user] = await Promise.all([
+      verifyStoreAccess(storeId),
+      getCurrentUser(),
+    ]);
     
     if (!hasAccess) {
       return createErrorResponse('Access denied. You do not have access to this store.', 403);
     }
 
-    // Get user ID for order creation
-    const { getServerSession } = await import('next-auth/next');
-    const { authOptions } = await import('@/lib/auth');
-    const session = await getServerSession(authOptions);
-    const userId = session?.user?.id;
-
-    if (!userId) {
+    if (!user?.id) {
       return createErrorResponse('User ID not found in session', 401);
     }
 
@@ -126,7 +124,7 @@ export const POST = apiHandler(
       const order = await service.createOrder(
         data,
         storeId,
-        userId,
+        user.id,
         idempotencyKey || undefined
       );
 

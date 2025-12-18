@@ -1,7 +1,7 @@
 // src/app/api/brands/route.ts
 // Brands API Routes - List and Create
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { BrandService } from '@/lib/services/brand.service';
 import { getCurrentStoreId } from '@/lib/get-current-user';
 import { z } from 'zod';

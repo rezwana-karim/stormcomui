@@ -21,6 +21,8 @@ export interface PaginationResult<T> {
 
 /**
  * Base filter options that all services can extend
+ * @deprecated Import BaseFilters from @/lib/validation-utils instead
+ * Kept for backwards compatibility
  */
 export interface BaseFilters {
   search?: string;
@@ -138,13 +140,18 @@ export abstract class BaseService {
 
   /**
    * Validate required fields
+   * Note: For more comprehensive validation, use validateRequired from @/lib/validation-utils
+   * This method is kept for backwards compatibility and simple cases
    */
   protected validateRequired<T>(
     data: Partial<T>,
     requiredFields: (keyof T)[],
     entityName: string = 'Entity'
   ): void {
-    const missing = requiredFields.filter((field) => !data[field]);
+    const missing = requiredFields.filter((field) => {
+      const value = data[field];
+      return value === undefined || value === null;
+    });
     
     if (missing.length > 0) {
       const message = `${entityName} validation failed: Missing required fields: ${missing.join(', ')}`;
@@ -173,6 +180,8 @@ export abstract class BaseService {
 
   /**
    * Generate slug from name
+   * Note: Prefer using generateSlug from @/lib/validation-utils for consistency
+   * This method is kept for convenience in service classes
    */
   protected generateSlug(name: string): string {
     return name

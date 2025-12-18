@@ -264,6 +264,8 @@ export function parseAndValidateJson<T>(
     const parsed = JSON.parse(jsonString);
     return schema.parse(parsed);
   } catch (error) {
+    // Use logger for consistency - import at top of file if logger is available
+    // For now, keep console.warn to avoid circular dependencies
     console.warn('Failed to parse and validate JSON:', error);
     return fallback;
   }

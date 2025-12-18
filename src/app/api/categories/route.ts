@@ -1,7 +1,7 @@
 // src/app/api/categories/route.ts
 // Categories API Routes - List and Create
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { CategoryService } from '@/lib/services/category.service';
 import { getCurrentStoreId } from '@/lib/get-current-user';
 import { z } from 'zod';

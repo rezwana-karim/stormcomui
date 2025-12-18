@@ -1,7 +1,7 @@
 // src/app/api/products/route.ts
 // Products API Routes - List and Create
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { ProductService } from '@/lib/services/product.service';
 import { z } from 'zod';
 import { 
