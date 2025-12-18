@@ -37,6 +37,7 @@ try {
   // when the migration is not failed and prevents noisy errors in the build log.
   const knownMigrations = [
     '20251205014330_add_discount_codes_and_webhooks',
+    '20251213000000_add_payment_attempt_inventory_reservation_fulfillment',
   ];
 
   console.log('\n🧹 Checking known migration statuses before attempting resolves...');
