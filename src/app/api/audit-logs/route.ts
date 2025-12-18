@@ -31,8 +31,14 @@ export const GET = apiHandler(
     const { page, perPage } = parsePaginationParams(searchParams, 50, 100);
 
     const auditLogService = AuditLogService.getInstance();
-    const result = await auditLogService.getAuditLogs({
-      ...validatedParams,
+    const result = await auditLogService.getAll({
+      storeId: validatedParams.storeId,
+      userId: validatedParams.userId,
+      entityType: validatedParams.entityType,
+      entityId: validatedParams.entityId,
+      action: validatedParams.action,
+      startDate: validatedParams.startDate ? new Date(validatedParams.startDate) : undefined,
+      endDate: validatedParams.endDate ? new Date(validatedParams.endDate) : undefined,
       page: validatedParams.page || page,
       limit: validatedParams.limit || perPage,
     });

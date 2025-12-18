@@ -22,8 +22,8 @@ export const GET = apiHandler(
 
     const analyticsService = AnalyticsService.getInstance();
     const customerMetrics = await analyticsService.getCustomerMetrics(storeId, {
-      from: fromDate,
-      to: toDate,
+      startDate: fromDate,
+      endDate: toDate,
     });
 
     return createSuccessResponse(customerMetrics);

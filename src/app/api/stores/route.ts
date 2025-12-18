@@ -60,7 +60,11 @@ export const GET = apiHandler(
 export const POST = apiHandler(
   { permission: 'stores:create' },
   async (request: NextRequest) => {
+    const { getServerSession } = await import('next-auth');
+    const { authOptions } = await import('@/lib/auth');
     const { requireOrganizationId } = await import('@/lib/get-current-user');
+    
+    const session = await getServerSession(authOptions);
     const organizationId = await requireOrganizationId();
     
     const body = await request.json();
@@ -70,7 +74,7 @@ export const POST = apiHandler(
     const store = await storeService.create({
       ...validatedData,
       organizationId,
-    });
+    }, session!.user!.id);
 
     return createSuccessResponse({ data: store }, 201);
   }
