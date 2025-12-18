@@ -270,7 +270,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
       fetchOrders();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeId, Param, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
+  }, [storeId, currentPageParam, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
 
   // Update URL with filters
   const updateFilters = useCallback((filters: Record<string, string>) => {
