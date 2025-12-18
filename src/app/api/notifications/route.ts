@@ -30,7 +30,7 @@ const QuerySchema = z.object({
 });
 
 export const GET = apiHandler(
-  { permission: 'notifications:read' },
+  { skipAuth: false },
   async (request: NextRequest) => {
     const { getServerSession } = await import('next-auth/next');
     const { authOptions } = await import('@/lib/auth');
