@@ -7,6 +7,8 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { format } from 'date-fns';
+import { usePagination } from '@/hooks/usePagination';
+import { useAsyncOperation } from '@/hooks/useAsyncOperation';
 import {
   Package,
   Eye,
@@ -115,15 +117,14 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
   
   // State
   const [orders, setOrders] = useState<Order[]>([]);
-  const [pagination, setPagination] = useState({
-    page: 1,
-    perPage: 20,
-    total: 0,
-    totalPages: 0,
-  });
   const [loading, setLoading] = useState(true);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [sorting, setSorting] = useState<SortingState>([]);
+  
+  // Use custom pagination hook
+  const { updatePagination, total, totalPages } = usePagination({ 
+    initialPerPage: 20 
+  });
   
   // Filter state
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
@@ -139,7 +140,9 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
   // Cancel dialog state
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [orderToCancel, setOrderToCancel] = useState<Order | null>(null);
-  const [canceling, setCanceling] = useState(false);
+  
+  // Use async operation hook for cancel
+  const { execute: executeCancel, loading: canceling } = useAsyncOperation();
 
   // Smart polling state - tracks when we last checked for updates
   const [lastCheckedAt, setLastCheckedAt] = useState<string>(new Date().toISOString());
@@ -186,7 +189,10 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
 
       const data: OrdersResponse = await response.json();
       setOrders(data.orders);
-      setPagination(data.pagination);
+      updatePagination({
+        total: data.pagination.total,
+        totalPages: data.pagination.totalPages,
+      });
       
       // Update lastCheckedAt timestamp after successful fetch
       setLastCheckedAt(new Date().toISOString());
@@ -199,9 +205,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
       if (!silent) setLoading(false);
       setIsInitialLoad(false);
     }
-  // }, [storeId, searchParams, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
-  
-  // const currentPage = searchParams.get('page') || '1';
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeId, currentPageParam, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
 
   // Use ref to store the latest fetchOrders function without causing re-renders
@@ -317,8 +321,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
   const handleCancelOrder = async (reason?: string) => {
     if (!orderToCancel) return;
 
-    try {
-      setCanceling(true);
+    const result = await executeCancel(async () => {
       const response = await fetch(`/api/orders/${orderToCancel.id}/cancel`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -335,12 +338,11 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
 
       toast.success('Order canceled successfully');
       await fetchOrders();
-    } catch (error) {
-      console.error('Error canceling order:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to cancel order');
-      throw error;
-    } finally {
-      setCanceling(false);
+      return true;
+    });
+
+    if (!result) {
+      toast.error('Failed to cancel order');
     }
   };
 
@@ -563,7 +565,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     manualPagination: true,
-    pageCount: pagination.totalPages,
+    pageCount: totalPages,
   });
 
   if (isInitialLoad && loading) {
@@ -610,7 +612,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle>Orders</CardTitle>
-                <CardDescription>{pagination.total} total orders</CardDescription>
+                <CardDescription>{total} total orders</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -657,30 +659,30 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
                 </div>
 
                 {/* Pagination */}
-                {pagination.totalPages > 1 && (
+                {totalPages > 1 && (
                   <div className="mt-6 flex items-center justify-between">
                     <div className="text-sm text-muted-foreground">
-                      Showing {(pagination.page - 1) * pagination.perPage + 1} to{' '}
-                      {Math.min(pagination.page * pagination.perPage, pagination.total)} of {pagination.total} orders
+                      Showing {(Number(currentPageParam) - 1) * 20 + 1} to{' '}
+                      {Math.min(Number(currentPageParam) * 20, total)} of {total} orders
                     </div>
                     <div className="flex items-center gap-2">
                       <Button
                         variant="outline"
                         size="sm"
-                        disabled={pagination.page === 1}
-                        onClick={() => updateFilters({ page: String(pagination.page - 1) })}
+                        disabled={currentPageParam === '1'}
+                        onClick={() => updateFilters({ page: String(Number(currentPageParam) - 1) })}
                       >
                         <ChevronLeft className="h-4 w-4 mr-2" />
                         Previous
                       </Button>
                       <span className="text-sm text-muted-foreground">
-                        Page {pagination.page} of {pagination.totalPages}
+                        Page {currentPageParam} of {totalPages}
                       </span>
                       <Button
                         variant="outline"
                         size="sm"
-                        disabled={pagination.page === pagination.totalPages}
-                        onClick={() => updateFilters({ page: String(pagination.page + 1) })}
+                        disabled={Number(currentPageParam) === totalPages}
+                        onClick={() => updateFilters({ page: String(Number(currentPageParam) + 1) })}
                       >
                         Next
                         <ChevronRight className="h-4 w-4 ml-2" />
