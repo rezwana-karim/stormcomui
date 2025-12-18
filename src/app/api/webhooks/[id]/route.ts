@@ -8,10 +8,18 @@
  * @module api/webhooks/[id]
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
+
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+const getWebhookQuerySchema = z.object({
+  webhookId: cuidSchema,
+});
 
 const updateWebhookSchema = z.object({
   url: z.string().url().optional(),
@@ -19,20 +27,15 @@ const updateWebhookSchema = z.object({
   active: z.boolean().optional(),
 });
 
-export async function GET(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  const params = await props.params;
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+export const GET = apiHandler(
+  { permission: 'webhooks:read' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { webhookId } = getWebhookQuerySchema.parse({ webhookId: params.id });
 
     // Mock webhook data
     const webhook = {
-      id: params.id,
+      id: webhookId,
       url: 'https://example.com/webhooks/orders',
       events: ['order.created', 'order.updated'],
       secret: 'whsec_***************',
@@ -49,76 +52,41 @@ export async function GET(
       ],
     };
 
-    return NextResponse.json({ data: webhook });
-  } catch (error) {
-    console.error('Get webhook error:', error);
-    return NextResponse.json(
-      { error: 'Failed to get webhook' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ data: webhook });
   }
-}
+);
 
-export async function PATCH(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  const params = await props.params;
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+export const PATCH = apiHandler(
+  { permission: 'webhooks:update' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { webhookId } = getWebhookQuerySchema.parse({ webhookId: params.id });
+    
     const body = await request.json();
-    const validation = updateWebhookSchema.safeParse(body);
-
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid data', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
+    const data = updateWebhookSchema.parse(body);
 
     const webhook = {
-      id: params.id,
-      ...validation.data,
+      id: webhookId,
+      ...data,
       updatedAt: new Date().toISOString(),
     };
 
-    return NextResponse.json({
+    return createSuccessResponse({
       message: 'Webhook updated',
       data: webhook,
     });
-  } catch (error) {
-    console.error('Update webhook error:', error);
-    return NextResponse.json(
-      { error: 'Failed to update webhook' },
-      { status: 500 }
-    );
   }
-}
+);
 
-export async function DELETE(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  const params = await props.params;
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+export const DELETE = apiHandler(
+  { permission: 'webhooks:delete' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { webhookId } = getWebhookQuerySchema.parse({ webhookId: params.id });
 
-    return NextResponse.json({
+    return createSuccessResponse({
       message: 'Webhook deleted',
-      data: { id: params.id },
+      data: { id: webhookId },
     });
-  } catch (error) {
-    console.error('Delete webhook error:', error);
-    return NextResponse.json(
-      { error: 'Failed to delete webhook' },
-      { status: 500 }
-    );
   }
-}
+);

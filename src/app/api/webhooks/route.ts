@@ -7,10 +7,9 @@
  * @module api/webhooks
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 
 const createWebhookSchema = z.object({
   url: z.string().url(),
@@ -32,62 +31,38 @@ const mockWebhooks = [
   },
 ];
 
-export async function GET() {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    return NextResponse.json({
+export const GET = apiHandler(
+  { permission: 'webhooks:read' },
+  async () => {
+    return createSuccessResponse({
       data: mockWebhooks,
       meta: {
         total: mockWebhooks.length,
       },
     });
-  } catch (error) {
-    console.error('Get webhooks error:', error);
-    return NextResponse.json(
-      { error: 'Failed to get webhooks' },
-      { status: 500 }
-    );
   }
-}
+);
 
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+export const POST = apiHandler(
+  { permission: 'webhooks:create' },
+  async (request: NextRequest) => {
     const body = await request.json();
-    const validation = createWebhookSchema.safeParse(body);
-
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid webhook data', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
+    const data = createWebhookSchema.parse(body);
 
     const webhook = {
       id: `wh_${Date.now()}`,
-      ...validation.data,
-      secret: validation.data.secret || `whsec_${Math.random().toString(36).substring(2)}`,
+      ...data,
+      secret: data.secret || `whsec_${Math.random().toString(36).substring(2)}`,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
 
-    return NextResponse.json({
-      message: 'Webhook created',
-      data: webhook,
-    }, { status: 201 });
-  } catch (error) {
-    console.error('Create webhook error:', error);
-    return NextResponse.json(
-      { error: 'Failed to create webhook' },
-      { status: 500 }
+    return createSuccessResponse(
+      {
+        message: 'Webhook created',
+        data: webhook,
+      },
+      201
     );
   }
-}
+);
