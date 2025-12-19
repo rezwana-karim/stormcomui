@@ -26,7 +26,8 @@ export function buildSearchFilter(
     OR: fields.map((field) => ({
       [field]: {
         contains: searchTerm,
-        mode: 'insensitive' as Prisma.QueryMode,
+        // Note: SQLite doesn't support mode, PostgreSQL does
+        ...(process.env.DATABASE_URL?.includes('postgres') ? { mode: 'insensitive' as any } : {}),
       },
     })),
   };
@@ -46,7 +47,8 @@ export function buildExactMatchFilter(
   return {
     [field]: {
       equals: value,
-      mode: 'insensitive' as Prisma.QueryMode,
+      // Note: SQLite doesn't support mode, PostgreSQL does
+      ...(process.env.DATABASE_URL?.includes('postgres') ? { mode: 'insensitive' as any } : {}),
     },
   };
 }
