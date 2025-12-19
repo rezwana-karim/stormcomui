@@ -263,12 +263,13 @@ export class OrderService {
 
   /**
    * Get order by ID
+   * @param storeId - Optional storeId for additional filtering (required for admin users)
    */
-  async getOrderById(orderId: string, storeId: string) {
+  async getOrderById(orderId: string, storeId?: string) {
     return prisma.order.findFirst({
       where: {
         id: orderId,
-        storeId,
+        ...(storeId ? { storeId } : {}),
         deletedAt: null,
       },
       include: {

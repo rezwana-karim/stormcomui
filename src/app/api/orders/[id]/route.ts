@@ -18,36 +18,46 @@ export async function GET(
   context: RouteContext
 ) {
   try {
-    // Check permission for reading orders
-    const hasPermission = await checkPermission('orders:read');
-    if (!hasPermission) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have permission to view orders.' },
-        { status: 403 }
-      );
-    }
-
     const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
     const params = await context.params;
     const { searchParams } = new URL(request.url);
     const storeId = searchParams.get('storeId');
     
-    if (!storeId) {
-      return NextResponse.json(
-        { error: 'storeId is required' },
-        { status: 400 }
-      );
-    }
+    // For authenticated admin users checking order details
+    if (session?.user) {
+      // Check permission for reading orders
+      const hasPermission = await checkPermission('orders:read');
+      if (!hasPermission) {
+        return NextResponse.json(
+          { error: 'Access denied. You do not have permission to view orders.' },
+          { status: 403 }
+        );
+      }
 
+      if (!storeId) {
+        return NextResponse.json(
+          { error: 'storeId is required' },
+          { status: 400 }
+        );
+      }
+
+      const orderService = OrderService.getInstance();
+      const order = await orderService.getOrderById(params.id, storeId);
+
+      if (!order) {
+        return NextResponse.json(
+          { error: 'Order not found' },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json(order);
+    }
+    
+    // For unauthenticated users (checkout success page)
+    // Allow fetching order by ID only (no permission check)
     const orderService = OrderService.getInstance();
-    const order = await orderService.getOrderById(params.id, storeId);
+    const order = await orderService.getOrderById(params.id, storeId || undefined);
 
     if (!order) {
       return NextResponse.json(
@@ -72,8 +82,13 @@ export async function PATCH(
   context: RouteContext
 ) {
   try {
+    const session = await getServerSession(authOptions);
+    console.log('[PATCH Order] Session user:', session?.user?.id);
+
     // Check permission for updating orders
     const hasPermission = await checkPermission('orders:update');
+    console.log('[PATCH Order] Has permission:', hasPermission);
+    
     if (!hasPermission) {
       return NextResponse.json(
         { error: 'Access denied. You do not have permission to update orders.' },
@@ -81,7 +96,6 @@ export async function PATCH(
       );
     }
 
-    const session = await getServerSession(authOptions);
     if (!session?.user) {
       return NextResponse.json(
         { error: 'Unauthorized' },
@@ -91,6 +105,9 @@ export async function PATCH(
 
     const params = await context.params;
     const body = await request.json();
+    
+    console.log('[PATCH Order] Request body:', JSON.stringify(body, null, 2));
+    console.log('[PATCH Order] Order ID:', params.id);
     
     if (!body.storeId) {
       return NextResponse.json(
@@ -108,6 +125,14 @@ export async function PATCH(
     }
 
     const orderService = OrderService.getInstance();
+    console.log('[PATCH Order] Calling updateOrderStatus with:', {
+      orderId: params.id,
+      storeId: body.storeId,
+      newStatus: body.newStatus,
+      trackingNumber: body.trackingNumber,
+      trackingUrl: body.trackingUrl,
+    });
+    
     const order = await orderService.updateOrderStatus({
       orderId: params.id,
       storeId: body.storeId,
@@ -117,6 +142,7 @@ export async function PATCH(
       adminNote: body.adminNote,
     });
 
+    console.log('[PATCH Order] Update successful, order ID:', order.id);
     return NextResponse.json(order);
   } catch (error) {
     console.error('PATCH /api/orders/[id] error:', error);

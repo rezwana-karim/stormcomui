@@ -29,11 +29,27 @@ function SuccessContent() {
 
   const fetchOrderDetails = async () => {
     try {
-      const response = await fetch(`/api/orders/${orderId}`);
-      if (response.ok) {
-        const data = await response.json();
-        setOrderDetails(data.order);
+      if (!orderId) {
+        setLoading(false);
+        return;
       }
+      
+      // Note: For checkout success page, we fetch order without storeId
+      // because the order might not have a store context yet
+      const response = await fetch(`/api/orders/${orderId}`);
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+        console.error('Failed to fetch order details:', {
+          status: response.status,
+          statusText: response.statusText,
+          error: errorData
+        });
+        throw new Error(errorData.error || 'Failed to fetch order');
+      }
+      
+      const data = await response.json();
+      setOrderDetails(data);
     } catch (error) {
       console.error('Failed to fetch order details:', error);
     } finally {

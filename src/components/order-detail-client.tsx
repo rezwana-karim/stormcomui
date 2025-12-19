@@ -159,7 +159,13 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
       const response = await fetch(`/api/orders/${orderId}?${queryParams.toString()}`);
       
       if (!response.ok) {
-        throw new Error('Failed to fetch order');
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+        console.error('Failed to fetch order:', {
+          status: response.status,
+          statusText: response.statusText,
+          error: errorData
+        });
+        throw new Error(errorData.error || `Failed to fetch order (${response.status})`);
       }
 
       const data: Order = await response.json();
@@ -178,7 +184,8 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
       setTrackingUrl(data.trackingUrl || '');
     } catch (error) {
       console.error('Error fetching order:', error);
-      toast.error('Failed to load order');
+      const errorMessage = error instanceof Error ? error.message : 'Failed to load order';
+      toast.error(errorMessage);
       router.push('/dashboard/orders');
     } finally {
       setLoading(false);
@@ -197,19 +204,26 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
     try {
       setUpdating(true);
 
+      const payload = {
+        storeId,
+        newStatus,
+        ...(trackingNumber && { trackingNumber }),
+        ...(trackingUrl && { trackingUrl }),
+      };
+
+      console.log('[Order Update] Payload:', payload);
+
       const response = await fetch(`/api/orders/${order.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          storeId,
-          newStatus,
-          ...(trackingNumber && { trackingNumber }),
-          ...(trackingUrl && { trackingUrl }),
-        }),
+        body: JSON.stringify(payload),
       });
+
+      console.log('[Order Update] Response status:', response.status);
 
       if (!response.ok) {
         const error = await response.json();
+        console.error('[Order Update] Error response:', error);
         throw new Error(error.error || 'Failed to update order');
       }
 
@@ -240,19 +254,27 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
     try {
       setUpdating(true);
 
+      const payload = {
+        storeId,
+        newStatus: order.status,
+        trackingNumber,
+        trackingUrl,
+      };
+
+      console.log('[Tracking Update] Payload:', payload);
+
       const response = await fetch(`/api/orders/${order.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          storeId,
-          newStatus: order.status,
-          trackingNumber,
-          trackingUrl,
-        }),
+        body: JSON.stringify(payload),
       });
 
+      console.log('[Tracking Update] Response status:', response.status);
+
       if (!response.ok) {
-        throw new Error('Failed to update tracking information');
+        const error = await response.json().catch(() => ({ error: 'Unknown error' }));
+        console.error('[Tracking Update] Error response:', error);
+        throw new Error(error.error || 'Failed to update tracking information');
       }
 
       const updatedOrder = await response.json();
