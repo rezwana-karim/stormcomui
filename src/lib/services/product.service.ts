@@ -1122,9 +1122,9 @@ export class ProductService {
     if (filters.search) {
       // Case-insensitive search for PostgreSQL
       where.OR = [
-        { name: { contains: filters.search } },
-        { description: { contains: filters.search } },
-        { sku: { contains: filters.search } },
+        { name: { contains: filters.search, mode: 'insensitive' } },
+        { description: { contains: filters.search, mode: 'insensitive' } },
+        { sku: { contains: filters.search, mode: 'insensitive' } },
       ];
     }
 
