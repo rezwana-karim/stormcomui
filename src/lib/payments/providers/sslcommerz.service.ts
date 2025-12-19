@@ -90,7 +90,7 @@ export class SSLCommerzService {
       const paymentData = {
         store_id: this.config.storeId,
         store_passwd: this.config.storePassword,
-        total_amount: (params.amount / 100).toFixed(2), // Convert cents to currency
+        total_amount: params.amount.toFixed(2), // Amount is already in currency format (not cents)
         currency: params.currency,
         tran_id: tranId,
         success_url: `${appUrl}/api/webhooks/sslcommerz/success`,

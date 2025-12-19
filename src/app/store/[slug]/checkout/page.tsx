@@ -216,12 +216,29 @@ export default function CheckoutPage() {
       }
 
       const result = await response.json();
+      
+      // Debug logging
+      console.log("🔍 Order creation response:", result);
+      console.log("🔍 Payment method:", data.paymentMethod);
+      console.log("🔍 Has paymentUrl?", !!result.paymentUrl);
+      console.log("🔍 PaymentUrl value:", result.paymentUrl);
+      console.log("🔍 Has paymentError?", !!result.paymentError);
+      if (result.paymentError) {
+        console.error("❌ Payment error:", result.paymentError);
+      }
 
       // Handle SSLCommerz payment redirect
       if (data.paymentMethod === "CREDIT_CARD" && result.paymentUrl) {
+        console.log("✅ Redirecting to SSLCommerz:", result.paymentUrl);
         // Redirect to SSLCommerz payment gateway
         window.location.href = result.paymentUrl;
         return;
+      }
+      
+      // If CREDIT_CARD but no paymentUrl, show error
+      if (data.paymentMethod === "CREDIT_CARD" && !result.paymentUrl) {
+        console.error("❌ No paymentUrl received for CREDIT_CARD payment");
+        throw new Error(result.paymentError || "Payment gateway initialization failed. Please try again.");
       }
 
       // Clear cart on success (for COD)

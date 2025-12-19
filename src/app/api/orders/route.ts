@@ -175,9 +175,18 @@ export async function POST(request: NextRequest) {
 
     // If payment method is CREDIT_CARD, initiate SSLCommerz payment
     if (data.paymentMethod === 'CREDIT_CARD') {
+      console.log('🔍 CREDIT_CARD payment detected, initiating SSLCommerz...');
+      console.log('🔍 Order ID:', order.id);
+      console.log('🔍 Amount:', order.totalAmount);
+      console.log('🔍 Customer:', data.customerEmail, data.customerName);
+      console.log('🔍 Store ID:', storeId);
+      console.log('🔍 Organization ID:', store.organizationId);
+      
       try {
         // Import PaymentOrchestrator dynamically to avoid circular dependencies
         const { PaymentOrchestrator } = await import('@/lib/payments/payment-orchestrator');
+        
+        console.log('✅ PaymentOrchestrator imported successfully');
         
         // Initiate SSLCommerz payment session
         const paymentResult = await PaymentOrchestrator.createPayment({
@@ -196,24 +205,34 @@ export async function POST(request: NextRequest) {
             orderNumber: order.orderNumber,
           },
         });
+        
+        console.log('🔍 Payment result:', JSON.stringify(paymentResult, null, 2));
 
-        if (paymentResult.success && paymentResult.data?.gatewayPageURL) {
+        // Type guard to check if it's an SSLCommerz result
+        const isSSLCommerzResult = (result: any): result is { gatewayPageURL?: string; sessionKey?: string } => {
+          return 'gatewayPageURL' in result || 'sessionKey' in result;
+        };
+
+        if (paymentResult.success && isSSLCommerzResult(paymentResult) && paymentResult.gatewayPageURL) {
+          console.log('✅ Payment initiated successfully');
+          console.log('✅ Gateway URL:', paymentResult.gatewayPageURL);
+          
           // Return order with payment URL for redirect
           return NextResponse.json({
             order,
-            paymentUrl: paymentResult.data.gatewayPageURL,
-            sessionId: paymentResult.data.sessionkey,
+            paymentUrl: paymentResult.gatewayPageURL,
+            sessionId: paymentResult.sessionKey || '',
           }, { status: 201 });
         } else {
           // Payment initiation failed - log but still return order
-          console.error('SSLCommerz payment initiation failed:', paymentResult.error);
+          console.error('❌ SSLCommerz payment initiation failed:', paymentResult.error);
           return NextResponse.json({
             order,
             paymentError: paymentResult.error?.message || 'Payment initiation failed',
           }, { status: 201 });
         }
       } catch (paymentError) {
-        console.error('Error initiating SSLCommerz payment:', paymentError);
+        console.error('❌ Error initiating SSLCommerz payment:', paymentError);
         // Return order but indicate payment initiation failed
         return NextResponse.json({
           order,
