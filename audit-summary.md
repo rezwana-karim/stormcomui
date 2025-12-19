@@ -297,7 +297,7 @@ The `src/proxy.ts` had improvements over root `proxy.ts`:
 
 | File | Change |
 |------|--------|
-| `src/lib/api-middleware.ts` | Added RouteContext type, extractParams helper |
+| `src/lib/api-middleware.ts` | Added RouteContext type, extractParams helper with JSDoc, transformPaginatedResponse helper |
 | `src/app/api/attributes/[id]/route.ts` | Fixed context typing |
 | `src/app/api/cart/[id]/route.ts` | Fixed context typing |
 | `src/app/api/subscriptions/[id]/route.ts` | Fixed context typing |
@@ -310,7 +310,7 @@ The `src/proxy.ts` had improvements over root `proxy.ts`:
 | `src/app/api/reviews/[id]/route.ts` | Fixed context typing |
 | `src/app/api/reviews/[id]/approve/route.ts` | Fixed context typing |
 | `src/components/subscriptions/subscriptions-list.tsx` | Fixed Date.now() impurity |
-| `src/app/api/stores/route.ts` | Fixed API response format |
+| `src/app/api/stores/route.ts` | Fixed API response format using transformPaginatedResponse |
 | `proxy.ts` | Synced improvements from src/proxy.ts |
 
 ---
