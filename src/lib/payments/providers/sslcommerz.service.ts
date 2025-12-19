@@ -81,10 +81,18 @@ export class SSLCommerzService {
    */
   async createPayment(params: CreatePaymentParams): Promise<SSLCommerzPaymentResult> {
     try {
+      console.log('🔍 SSLCommerzService.createPayment called');
+      console.log('🔍 Order ID:', params.orderId);
+      console.log('🔍 Amount:', params.amount);
+      console.log('🔍 Currency:', params.currency);
+      console.log('🔍 Customer:', params.customerEmail, params.customerName);
+      
       const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+      console.log('🔍 App URL:', appUrl);
       
       // Generate unique transaction ID
       const tranId = `TXN_${params.orderId}_${Date.now()}`;
+      console.log('🔍 Transaction ID:', tranId);
 
       // Prepare payment data
       const paymentData = {
@@ -137,6 +145,12 @@ export class SSLCommerzService {
       });
 
       // Make API request to SSLCommerz
+      console.log('🔍 Calling SSLCommerz API:', this.config.sessionAPI);
+      console.log('🔍 Payment data:', {
+        ...paymentData,
+        store_passwd: '***' // Don't log password
+      });
+      
       const response = await fetch(this.config.sessionAPI, {
         method: 'POST',
         headers: {
@@ -145,9 +159,13 @@ export class SSLCommerzService {
         body: new URLSearchParams(paymentData as any).toString(),
       });
 
+      console.log('🔍 SSLCommerz response status:', response.status);
       const result: SSLCommerzInitResponse = await response.json();
+      console.log('🔍 SSLCommerz response:', result);
 
       if (result.status === 'SUCCESS' && result.GatewayPageURL) {
+        console.log('✅ SSLCommerz payment session created successfully');
+        console.log('✅ Gateway URL:', result.GatewayPageURL);
         // Update payment attempt with session key
         const existingMetadata = (paymentAttempt.metadata as Record<string, any>) || {};
         

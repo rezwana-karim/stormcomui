@@ -19,6 +19,12 @@ export class PaymentOrchestrator {
    */
   static async createPayment(params: CreatePaymentParams): Promise<PaymentResult> {
     try {
+      console.log('🔍 PaymentOrchestrator.createPayment called');
+      console.log('🔍 Gateway:', params.gateway);
+      console.log('🔍 Organization ID:', params.organizationId);
+      console.log('🔍 Store ID:', params.storeId);
+      console.log('🔍 Amount:', params.amount);
+      
       // Get payment configuration for the store
       const config = await prisma.paymentConfiguration.findFirst({
         where: {
@@ -28,7 +34,53 @@ export class PaymentOrchestrator {
         },
       });
 
+      console.log('🔍 Payment config found:', !!config);
+      if (config) {
+        console.log('🔍 Config gateway:', config.gateway);
+        console.log('🔍 Config isActive:', config.isActive);
+        console.log('🔍 Config isTestMode:', config.isTestMode);
+      }
+
       if (!config) {
+        console.error('❌ No payment configuration found');
+        console.error('❌ Looking for: gateway=', params.gateway, 'organizationId=', params.organizationId);
+        
+        // Auto-create payment configuration if SSLCommerz credentials exist in environment
+        if (params.gateway === 'SSLCOMMERZ' && process.env.SSLCOMMERZ_STORE_ID && process.env.SSLCOMMERZ_STORE_PASSWORD) {
+          console.log('🔧 Auto-creating SSLCommerz payment configuration...');
+          
+          try {
+            const newConfig = await prisma.paymentConfiguration.create({
+              data: {
+                organizationId: params.organizationId,
+                gateway: 'SSLCOMMERZ',
+                isActive: true,
+                isTestMode: process.env.SSLCOMMERZ_IS_SANDBOX !== 'false',
+                config: {
+                  storeId: process.env.SSLCOMMERZ_STORE_ID,
+                  storePassword: process.env.SSLCOMMERZ_STORE_PASSWORD,
+                },
+              },
+            });
+            
+            console.log('✅ Auto-created payment configuration:', newConfig.id);
+            
+            // Use the newly created config
+            return await this.processSSLCommerzPayment(params, newConfig);
+          } catch (createError) {
+            console.error('❌ Failed to auto-create payment configuration:', createError);
+            return {
+              success: false,
+              paymentId: '',
+              status: 'FAILED',
+              error: {
+                code: 'GATEWAY_NOT_CONFIGURED',
+                message: `${params.gateway} is not configured for this store`,
+              },
+            };
+          }
+        }
+        
         return {
           success: false,
           paymentId: '',
