@@ -53,7 +53,17 @@ export const GET = apiHandler(
       userOrganizationId
     );
 
-    return createSuccessResponse(result);
+    // Transform response to match UI's expected format
+    // UI expects: { data: Store[], meta: { total, page, limit, totalPages } }
+    return createSuccessResponse({
+      data: result.stores,
+      meta: {
+        total: result.pagination.total,
+        page: result.pagination.page,
+        limit: result.pagination.limit,
+        totalPages: result.pagination.totalPages,
+      },
+    });
   }
 );
 
