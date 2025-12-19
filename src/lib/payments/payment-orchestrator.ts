@@ -148,7 +148,7 @@ export class PaymentOrchestrator {
       const paymentAttempt = await prisma.paymentAttempt.findFirst({
         where: {
           orderId: params.orderId,
-          status: 'PAID',
+          status: 'SUCCEEDED',
         },
         orderBy: {
           createdAt: 'desc',

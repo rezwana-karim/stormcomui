@@ -278,7 +278,7 @@ export class SSLCommerzService {
         where: {
           orderId: params.orderId,
           gateway: 'SSLCOMMERZ',
-          status: 'PAID',
+          status: 'SUCCEEDED',
         },
       });
 
