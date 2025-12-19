@@ -125,7 +125,7 @@ export class PaymentOrchestrator {
       where: { id: params.orderId },
       data: {
         paymentStatus: 'PENDING',
-        status: 'CONFIRMED',
+        status: 'PENDING',
       },
     });
 
