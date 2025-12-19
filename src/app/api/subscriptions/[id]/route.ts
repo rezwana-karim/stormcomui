@@ -10,7 +10,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { apiHandler } from '@/lib/api-middleware';
+import { apiHandler, RouteContext, extractParams } from '@/lib/api-middleware';
 import { cuidSchema } from '@/lib/validation-utils';
 import { SubscriptionPlan, SubscriptionStatus } from '@prisma/client';
 
@@ -26,7 +26,8 @@ export const PATCH = apiHandler({}, async (
   context
 ) => {
   // Extract params
-  const { id: storeId } = await (context as any)?.params || Promise.resolve({ id: '' });
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const storeId = params?.id || '';
   const validId = cuidSchema.parse(storeId);
 
   // Parse and validate request body

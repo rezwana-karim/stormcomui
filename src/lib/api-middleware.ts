@@ -32,9 +32,27 @@ export interface ApiHandlerOptions {
   skipAuth?: boolean;
 }
 
+/**
+ * Route context type for dynamic API routes
+ * Used to type the params Promise in Next.js 16+ App Router
+ */
+export interface RouteContext<T extends Record<string, string> = Record<string, string>> {
+  params: Promise<T>;
+}
+
+/**
+ * Helper to safely extract params from route context
+ */
+export async function extractParams<T extends Record<string, string>>(
+  context: RouteContext<T> | undefined
+): Promise<T | null> {
+  if (!context?.params) return null;
+  return await context.params;
+}
+
 export type ApiHandler<T = unknown> = (
   request: NextRequest,
-  context?: unknown
+  context?: RouteContext
 ) => Promise<NextResponse<T>>;
 
 // ============================================================================
@@ -114,7 +132,7 @@ export async function requireStoreAccessCheck(storeId: string): Promise<NextResp
  * Usage: export const GET = withAuth(async (request) => { ... });
  */
 export function withAuth(handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: unknown) => {
+  return async (request: NextRequest, context?: RouteContext) => {
     const { error } = await requireAuthentication();
     
     if (error) {
@@ -130,7 +148,7 @@ export function withAuth(handler: ApiHandler): ApiHandler {
  * Usage: export const GET = withPermission('products:read', async (request) => { ... });
  */
 export function withPermission(permission: Permission, handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: unknown) => {
+  return async (request: NextRequest, context?: RouteContext) => {
     // Check authentication first
     const { error: authError } = await requireAuthentication();
     if (authError) {
@@ -153,7 +171,7 @@ export function withPermission(permission: Permission, handler: ApiHandler): Api
  * Usage: export const GET = withStoreAccess(async (request) => { ... });
  */
 export function withStoreAccess(handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: unknown) => {
+  return async (request: NextRequest, context?: RouteContext) => {
     // Check authentication first
     const { error: authError } = await requireAuthentication();
     if (authError) {
@@ -183,7 +201,7 @@ export function withStoreAccess(handler: ApiHandler): ApiHandler {
  * Usage: export const GET = withApiMiddleware({ permission: 'products:read', requireStore: true }, handler);
  */
 export function withApiMiddleware(options: ApiHandlerOptions, handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: unknown) => {
+  return async (request: NextRequest, context?: RouteContext) => {
     // Skip auth if specified
     if (!options.skipAuth) {
       const { error: authError } = await requireAuthentication();
@@ -255,7 +273,7 @@ export function parseCommonFilters(searchParams: URLSearchParams) {
  * Wrap handler with try-catch and standardized error response
  */
 export function withErrorHandling(handler: ApiHandler, errorMessage: string = 'An error occurred'): ApiHandler {
-  return async (request: NextRequest, context?: unknown) => {
+  return async (request: NextRequest, context?: RouteContext) => {
     try {
       return await handler(request, context);
     } catch (error) {

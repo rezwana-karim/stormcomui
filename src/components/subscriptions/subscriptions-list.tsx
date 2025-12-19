@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useAsyncOperation } from '@/hooks/useAsyncOperation';
 import { Button } from '@/components/ui/button';
@@ -37,63 +37,69 @@ interface Subscription {
   features: string[];
 }
 
-const mockSubscriptions: Subscription[] = [
-  {
-    id: 'sub1',
-    planId: 'plan_pro',
-    planName: 'Pro Plan',
-    status: 'active',
-    amount: 49.99,
-    interval: 'month',
-    currentPeriodStart: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
-    currentPeriodEnd: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
-    cancelAtPeriodEnd: false,
-    features: [
-      'Unlimited products',
-      'Advanced analytics',
-      'Priority support',
-      'Custom domain',
-      'API access',
-    ],
-  },
-  {
-    id: 'sub2',
-    planId: 'plan_starter',
-    planName: 'Starter Plan',
-    status: 'trialing',
-    amount: 19.99,
-    interval: 'month',
-    currentPeriodStart: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-    currentPeriodEnd: new Date(Date.now() + 23 * 24 * 60 * 60 * 1000).toISOString(),
-    trialEnd: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-    cancelAtPeriodEnd: false,
-    features: [
-      'Up to 100 products',
-      'Basic analytics',
-      'Email support',
-    ],
-  },
-  {
-    id: 'sub3',
-    planId: 'plan_business',
-    planName: 'Business Plan',
-    status: 'canceled',
-    amount: 99.99,
-    interval: 'month',
-    currentPeriodStart: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString(),
-    currentPeriodEnd: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString(),
-    cancelAtPeriodEnd: true,
-    features: [
-      'Unlimited everything',
-      'White-label solution',
-      'Dedicated support',
-      'Custom integrations',
-    ],
-  },
-];
+// Helper function to generate mock subscription dates
+function getMockSubscriptions(): Subscription[] {
+  const now = Date.now();
+  return [
+    {
+      id: 'sub1',
+      planId: 'plan_pro',
+      planName: 'Pro Plan',
+      status: 'active',
+      amount: 49.99,
+      interval: 'month',
+      currentPeriodStart: new Date(now - 15 * 24 * 60 * 60 * 1000).toISOString(),
+      currentPeriodEnd: new Date(now + 15 * 24 * 60 * 60 * 1000).toISOString(),
+      cancelAtPeriodEnd: false,
+      features: [
+        'Unlimited products',
+        'Advanced analytics',
+        'Priority support',
+        'Custom domain',
+        'API access',
+      ],
+    },
+    {
+      id: 'sub2',
+      planId: 'plan_starter',
+      planName: 'Starter Plan',
+      status: 'trialing',
+      amount: 19.99,
+      interval: 'month',
+      currentPeriodStart: new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString(),
+      currentPeriodEnd: new Date(now + 23 * 24 * 60 * 60 * 1000).toISOString(),
+      trialEnd: new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      cancelAtPeriodEnd: false,
+      features: [
+        'Up to 100 products',
+        'Basic analytics',
+        'Email support',
+      ],
+    },
+    {
+      id: 'sub3',
+      planId: 'plan_business',
+      planName: 'Business Plan',
+      status: 'canceled',
+      amount: 99.99,
+      interval: 'month',
+      currentPeriodStart: new Date(now - 20 * 24 * 60 * 60 * 1000).toISOString(),
+      currentPeriodEnd: new Date(now + 10 * 24 * 60 * 60 * 1000).toISOString(),
+      cancelAtPeriodEnd: true,
+      features: [
+        'Unlimited everything',
+        'White-label solution',
+        'Dedicated support',
+        'Custom integrations',
+      ],
+    },
+  ];
+}
 
 export function SubscriptionsList() {
   const [selectedSub, setSelectedSub] = useState<Subscription | null>(null);
+  // Cache the initial timestamp when the component mounts (for pure date calculations)
+  const [currentTimestamp] = useState(() => Date.now());
   const { execute, loading: canceling } = useAsyncOperation();
 
   const { data, loading, refetch } = useApiQuery<{ data?: Subscription[]; subscriptions?: Subscription[] }>({
@@ -103,6 +109,9 @@ export function SubscriptionsList() {
     },
   });
 
+  // Memoize mock subscriptions to avoid recalculating on every render
+  const mockSubscriptions = useMemo(() => getMockSubscriptions(), []);
+  
   const subscriptions = data?.data || data?.subscriptions || mockSubscriptions;
 
   const handleCancel = async (subscriptionId: string) => {
@@ -153,7 +162,7 @@ export function SubscriptionsList() {
   };
 
   const getDaysUntilRenewal = (endDate: string) => {
-    const days = Math.ceil((new Date(endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+    const days = Math.ceil((new Date(endDate).getTime() - currentTimestamp) / (1000 * 60 * 60 * 24));
     return days;
   };
 

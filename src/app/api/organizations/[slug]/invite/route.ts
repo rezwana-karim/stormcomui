@@ -6,7 +6,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerSession } from "next-auth/next";
-import { apiHandler } from "@/lib/api-middleware";
+import { apiHandler, RouteContext, extractParams } from "@/lib/api-middleware";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { getOrganizationBySlug, isAdminOrOwner } from "@/lib/multi-tenancy";
@@ -22,8 +22,8 @@ export const POST = apiHandler({}, async (
   context
 ) => {
   // Await params in Next.js 16+
-  const params = await (context as any)?.params || Promise.resolve({ slug: '' });
-  const { slug } = params || { slug: '' };
+  const params = await extractParams<{ slug: string }>(context as RouteContext<{ slug: string }>);
+  const slug = params?.slug || '';
 
   // Rate limiting (custom - not using standard apiHandler)
   const session = await getServerSession(authOptions);

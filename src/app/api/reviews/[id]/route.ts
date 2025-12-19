@@ -5,7 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { apiHandler } from '@/lib/api-middleware';
+import { apiHandler, RouteContext, extractParams } from '@/lib/api-middleware';
 import { ReviewService } from '@/lib/services/review.service';
 import { cuidSchema } from '@/lib/validation-utils';
 import { z } from 'zod';
@@ -27,8 +27,8 @@ export const GET = apiHandler({}, async (
   request: NextRequest,
   context
 ) => {
-  const params = await (context as any)?.params || Promise.resolve({ id: '' });
-  const id = cuidSchema.parse(params.id);
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const id = cuidSchema.parse(params?.id || '');
   const { searchParams } = new URL(request.url);
   const storeId = searchParams.get('storeId');
 
@@ -53,8 +53,8 @@ export const PATCH = apiHandler({}, async (
   request: NextRequest,
   context
 ) => {
-  const params = await (context as any)?.params || Promise.resolve({ id: '' });
-  const id = cuidSchema.parse(params.id);
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const id = cuidSchema.parse(params?.id || '');
   const body = await request.json();
   const data = UpdateReviewSchema.parse(body);
 
@@ -72,8 +72,8 @@ export const DELETE = apiHandler({}, async (
   request: NextRequest,
   context
 ) => {
-  const params = await (context as any)?.params || Promise.resolve({ id: '' });
-  const id = cuidSchema.parse(params.id);
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const id = cuidSchema.parse(params?.id || '');
   const { searchParams } = new URL(request.url);
   const storeId = searchParams.get('storeId');
 

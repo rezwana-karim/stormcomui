@@ -8,7 +8,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { apiHandler } from '@/lib/api-middleware';
+import { apiHandler, RouteContext, extractParams } from '@/lib/api-middleware';
 import { cuidSchema } from '@/lib/validation-utils';
 
 // Mock notification storage - TODO: Use database
@@ -22,8 +22,8 @@ export const PATCH = apiHandler({}, async (
   request: NextRequest,
   context
 ) => {
-  const params = await (context as any)?.params || Promise.resolve({ id: '' });
-  const notificationId = cuidSchema.parse(params.id);
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const notificationId = cuidSchema.parse(params?.id || '');
 
   // Mock implementation
   const notification = mockNotifications.get(notificationId);

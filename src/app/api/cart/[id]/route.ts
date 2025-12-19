@@ -5,7 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { apiHandler } from '@/lib/api-middleware';
+import { apiHandler, RouteContext, extractParams } from '@/lib/api-middleware';
 import { cuidSchema } from '@/lib/validation-utils';
 import { z } from 'zod';
 
@@ -21,8 +21,8 @@ export const PATCH = apiHandler({}, async (
   request: NextRequest,
   context
 ) => {
-  const params = await (context as any)?.params || Promise.resolve({ id: '' });
-  const id = cuidSchema.parse(params.id);
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const id = cuidSchema.parse(params?.id || '');
 
   const body = await request.json();
   const { quantity } = updateCartItemSchema.parse(body);
@@ -56,8 +56,8 @@ export const DELETE = apiHandler({}, async (
   request: NextRequest,
   context
 ) => {
-  const params = await (context as any)?.params || Promise.resolve({ id: '' });
-  const id = cuidSchema.parse(params.id);
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const id = cuidSchema.parse(params?.id || '');
 
   console.log('Cart item removed (mock):', id);
 

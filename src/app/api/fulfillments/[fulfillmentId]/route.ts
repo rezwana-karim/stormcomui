@@ -10,7 +10,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
-import { apiHandler } from '@/lib/api-middleware';
+import { apiHandler, RouteContext, extractParams } from '@/lib/api-middleware';
 import { OrderService } from '@/lib/services/order.service';
 import { prisma } from '@/lib/prisma';
 import { cuidSchema } from '@/lib/validation-utils';
@@ -18,10 +18,6 @@ import { FulfillmentStatus } from '@prisma/client';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
-
-type RouteContext = {
-  params: Promise<{ fulfillmentId: string }>;
-};
 
 /**
  * Fulfillment update schema
@@ -45,8 +41,8 @@ export const PATCH = apiHandler({}, async (
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
 
-  const params = await (context as any)?.params || Promise.resolve({ fulfillmentId: '' });
-  const fulfillmentId = cuidSchema.parse(params.fulfillmentId);
+  const params = await extractParams<{ fulfillmentId: string }>(context as RouteContext<{ fulfillmentId: string }>);
+  const fulfillmentId = cuidSchema.parse(params?.fulfillmentId || '');
   const body = await request.json();
 
   const { storeId, status } = UpdateFulfillmentSchema.parse(body);

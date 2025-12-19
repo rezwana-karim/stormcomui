@@ -2,7 +2,7 @@
 // Individual Attribute API - Get, update, delete
 
 import { NextRequest, NextResponse } from 'next/server';
-import { apiHandler } from '@/lib/api-middleware';
+import { apiHandler, RouteContext, extractParams } from '@/lib/api-middleware';
 import { AttributeService } from '@/lib/services/attribute.service';
 import { cuidSchema } from '@/lib/validation-utils';
 import { z } from 'zod';
@@ -14,7 +14,8 @@ const updateAttributeSchema = z.object({
 
 // GET /api/attributes/[id] - Get attribute by ID
 export const GET = apiHandler({}, async (request: NextRequest, context) => {
-  const { id } = await (context as any)?.params || Promise.resolve({ id: '' });
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const id = params?.id || '';
   const validId = cuidSchema.parse(id);
 
   console.log('GET /api/attributes/[id] resolved id:', validId);
@@ -36,7 +37,8 @@ export const PATCH = apiHandler({}, async (request: NextRequest, context) => {
   const body = await request.json();
   const validatedData = updateAttributeSchema.parse(body);
 
-  const { id } = await (context as any)?.params || Promise.resolve({ id: '' });
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const id = params?.id || '';
   const validId = cuidSchema.parse(id);
 
   const attributeService = AttributeService.getInstance();
@@ -53,7 +55,8 @@ export const PATCH = apiHandler({}, async (request: NextRequest, context) => {
 
 // DELETE /api/attributes/[id] - Delete attribute
 export const DELETE = apiHandler({}, async (request: NextRequest, context) => {
-  const { id } = await (context as any)?.params || Promise.resolve({ id: '' });
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const id = params?.id || '';
   const validId = cuidSchema.parse(id);
 
   const attributeService = AttributeService.getInstance();
