@@ -25,9 +25,9 @@ const UpdateReviewSchema = z.object({
  */
 export const GET = apiHandler({}, async (
   request: NextRequest,
-  context?: { params: Promise<{ id: string }> }
+  context
 ) => {
-  const params = await (context?.params || Promise.resolve({ id: '' }));
+  const params = await (context as any)?.params || Promise.resolve({ id: '' });
   const id = cuidSchema.parse(params.id);
   const { searchParams } = new URL(request.url);
   const storeId = searchParams.get('storeId');
@@ -51,9 +51,9 @@ export const GET = apiHandler({}, async (
  */
 export const PATCH = apiHandler({}, async (
   request: NextRequest,
-  context?: { params: Promise<{ id: string }> }
+  context
 ) => {
-  const params = await (context?.params || Promise.resolve({ id: '' }));
+  const params = await (context as any)?.params || Promise.resolve({ id: '' });
   const id = cuidSchema.parse(params.id);
   const body = await request.json();
   const data = UpdateReviewSchema.parse(body);
@@ -70,9 +70,9 @@ export const PATCH = apiHandler({}, async (
  */
 export const DELETE = apiHandler({}, async (
   request: NextRequest,
-  context?: { params: Promise<{ id: string }> }
+  context
 ) => {
-  const params = await (context?.params || Promise.resolve({ id: '' }));
+  const params = await (context as any)?.params || Promise.resolve({ id: '' });
   const id = cuidSchema.parse(params.id);
   const { searchParams } = new URL(request.url);
   const storeId = searchParams.get('storeId');

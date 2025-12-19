@@ -13,8 +13,8 @@ const updateAttributeSchema = z.object({
 });
 
 // GET /api/attributes/[id] - Get attribute by ID
-export const GET = apiHandler({}, async (request: NextRequest, context?: { params: Promise<{ id: string }> }) => {
-  const { id } = await (context?.params || Promise.resolve({ id: '' }));
+export const GET = apiHandler({}, async (request: NextRequest, context) => {
+  const { id } = await (context as any)?.params || Promise.resolve({ id: '' });
   const validId = cuidSchema.parse(id);
 
   console.log('GET /api/attributes/[id] resolved id:', validId);
@@ -32,11 +32,11 @@ export const GET = apiHandler({}, async (request: NextRequest, context?: { param
 });
 
 // PATCH /api/attributes/[id] - Update attribute
-export const PATCH = apiHandler({}, async (request: NextRequest, context?: { params: Promise<{ id: string }> }) => {
+export const PATCH = apiHandler({}, async (request: NextRequest, context) => {
   const body = await request.json();
   const validatedData = updateAttributeSchema.parse(body);
 
-  const { id } = await (context?.params || Promise.resolve({ id: '' }));
+  const { id } = await (context as any)?.params || Promise.resolve({ id: '' });
   const validId = cuidSchema.parse(id);
 
   const attributeService = AttributeService.getInstance();
@@ -52,8 +52,8 @@ export const PATCH = apiHandler({}, async (request: NextRequest, context?: { par
 });
 
 // DELETE /api/attributes/[id] - Delete attribute
-export const DELETE = apiHandler({}, async (request: NextRequest, context?: { params: Promise<{ id: string }> }) => {
-  const { id } = await (context?.params || Promise.resolve({ id: '' }));
+export const DELETE = apiHandler({}, async (request: NextRequest, context) => {
+  const { id } = await (context as any)?.params || Promise.resolve({ id: '' });
   const validId = cuidSchema.parse(id);
 
   const attributeService = AttributeService.getInstance();

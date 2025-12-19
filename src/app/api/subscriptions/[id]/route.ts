@@ -23,10 +23,10 @@ const UpdateSubscriptionSchema = z.object({
 
 export const PATCH = apiHandler({}, async (
   request: NextRequest,
-  context?: { params: Promise<{ id: string }> }
+  context
 ) => {
   // Extract params
-  const { id: storeId } = await (context?.params || Promise.resolve({ id: '' }));
+  const { id: storeId } = await (context as any)?.params || Promise.resolve({ id: '' });
   const validId = cuidSchema.parse(storeId);
 
   // Parse and validate request body

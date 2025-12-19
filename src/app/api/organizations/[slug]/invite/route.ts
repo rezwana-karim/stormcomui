@@ -5,6 +5,7 @@
 
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getServerSession } from "next-auth/next";
 import { apiHandler } from "@/lib/api-middleware";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
@@ -18,14 +19,14 @@ const inviteSchema = z.object({
 
 export const POST = apiHandler({}, async (
   request: Request,
-  context?: { params: Promise<{ slug: string }> }
+  context
 ) => {
   // Await params in Next.js 16+
-  const params = await (context?.params || Promise.resolve({ slug: '' }));
-  const { slug } = params;
+  const params = await (context as any)?.params || Promise.resolve({ slug: '' });
+  const { slug } = params || { slug: '' };
 
   // Rate limiting (custom - not using standard apiHandler)
-  const session = await authOptions;
+  const session = await getServerSession(authOptions);
   const identifier = getClientIdentifier(request, session?.user?.id);
   const rateLimitResponse = await checkRateLimit(identifier, 10, 60000);
   if (rateLimitResponse) return rateLimitResponse;

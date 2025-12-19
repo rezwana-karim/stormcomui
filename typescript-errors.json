@@ -1,38 +1,252 @@
 ﻿{
     "summary":  {
-                    "totalErrors":  2,
+                    "totalErrors":  20,
                     "exitCode":  2,
-                    "timestamp":  "2025-12-19T05:30:39Z",
+                    "timestamp":  "2025-12-19T06:17:40Z",
                     "command":  "npm run type-check",
                     "totalWarnings":  0,
-                    "totalLines":  6
+                    "totalLines":  58
                 },
     "rawOutput":  [
                       "",
                       "\u003e stormcom@0.1.0 type-check",
                       "\u003e tsc --noEmit --incremental",
                       "",
-                      "src/app/api/admin/system/route.ts(69,5): error TS1005: \u0027,\u0027 expected.",
-                      "src/app/api/admin/system/route.ts(76,1): error TS1128: Declaration or statement expected."
+                      "src/app/api/attributes/[id]/route.ts(16,35): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ data: AttributeWithValues; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                      "src/app/api/attributes/[id]/route.ts(35,37): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ data: AttributeWithValues; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                      "src/app/api/attributes/[id]/route.ts(55,38): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                      "src/app/api/cart/[id]/route.ts(20,37): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                      "src/app/api/cart/[id]/route.ts(55,38): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                      "src/app/api/fulfillments/[fulfillmentId]/route.ts(39,37): error TS2345: Argument of type \u0027(request: NextRequest, context?: RouteContext) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ data: { id: string; createdAt: Date; updatedAt: Date; status: $Enums.FulfillmentStatus; ... 7 more ...; shippedAt: Date | null; }; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027RouteContext | undefined\u0027.",
+                      "src/app/api/notifications/[id]/read/route.ts(21,37): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ success: boolean; data: { id: string; userId: string; isRead: boolean; title: string; }; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                      "src/app/api/organizations/[slug]/invite/route.ts(19,36): error TS2345: Argument of type \u0027(request: Request, context?: { params: Promise\u003c{ slug: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003cunknown\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ slug: string; }\u003e; } | undefined\u0027.",
+                      "src/app/api/organizations/[slug]/invite/route.ts(29,60): error TS2339: Property \u0027user\u0027 does not exist on type \u0027AuthOptions\u0027.",
+                      "src/app/api/organizations/[slug]/invite/route.ts(35,67): error TS2339: Property \u0027user\u0027 does not exist on type \u0027AuthOptions\u0027.",
+                      "src/app/api/organizations/[slug]/invite/route.ts(43,46): error TS2339: Property \u0027user\u0027 does not exist on type \u0027AuthOptions\u0027.",
+                      "src/app/api/products/[id]/reviews/route.ts(25,35): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ stats: ProductRatingStats; reviews: ReviewWithRelations[]; pagination: { ...; }; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                      "src/app/api/reviews/[id]/approve/route.ts(21,36): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003cReviewWithRelations\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                      "src/app/api/reviews/[id]/route.ts(26,35): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003cReviewWithRelations\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                      "src/app/api/reviews/[id]/route.ts(52,37): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003cReviewWithRelations\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                      "src/app/api/reviews/[id]/route.ts(71,38): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                      "src/app/api/store-staff/[id]/route.ts(25,35): error TS2345: Argument of type \u0027(request: NextRequest, context?: RouteContext) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ user: { id: string; name: string | null; email: string | null; image: string | null; }; store: { ...; }; } \u0026 { ...; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027RouteContext | undefined\u0027.",
+                      "src/app/api/store-staff/[id]/route.ts(82,37): error TS2345: Argument of type \u0027(request: NextRequest, context?: RouteContext) =\u003e Promise\u003cNextResponse\u003c{ data: { user: { id: string; name: string | null; email: string | null; image: string | null; }; store: { id: string; name: string; }; } \u0026 { ...; }; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027RouteContext | undefined\u0027.",
+                      "src/app/api/store-staff/[id]/route.ts(150,38): error TS2345: Argument of type \u0027(request: NextRequest, context?: RouteContext) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ success: boolean; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027RouteContext | undefined\u0027.",
+                      "src/app/api/subscriptions/[id]/route.ts(24,37): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ success: boolean; data: { id: string; name: string; ... 7 more ...; orderLimit: number; }; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                      "  Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible.",
+                      "    Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027."
                   ],
     "errors":  [
                    {
-                       "message":  "\u0027,\u0027 expected.",
-                       "column":  5,
-                       "line":  69,
-                       "fullText":  "src/app/api/admin/system/route.ts(69,5): error TS1005: \u0027,\u0027 expected.",
-                       "code":  "TS1005",
+                       "fullText":  "src/app/api/attributes/[id]/route.ts(16,35): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ data: AttributeWithValues; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/attributes/[id]/route.ts",
+                       "code":  "TS2345",
+                       "line":  16,
                        "severity":  "error",
-                       "file":  "src/app/api/admin/system/route.ts"
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ data: AttributeWithValues; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                       "column":  35
                    },
                    {
-                       "message":  "Declaration or statement expected.",
-                       "column":  1,
-                       "line":  76,
-                       "fullText":  "src/app/api/admin/system/route.ts(76,1): error TS1128: Declaration or statement expected.",
-                       "code":  "TS1128",
+                       "fullText":  "src/app/api/attributes/[id]/route.ts(35,37): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ data: AttributeWithValues; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/attributes/[id]/route.ts",
+                       "code":  "TS2345",
+                       "line":  35,
                        "severity":  "error",
-                       "file":  "src/app/api/admin/system/route.ts"
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ data: AttributeWithValues; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                       "column":  37
+                   },
+                   {
+                       "fullText":  "src/app/api/attributes/[id]/route.ts(55,38): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/attributes/[id]/route.ts",
+                       "code":  "TS2345",
+                       "line":  55,
+                       "severity":  "error",
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                       "column":  38
+                   },
+                   {
+                       "fullText":  "src/app/api/cart/[id]/route.ts(20,37): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/cart/[id]/route.ts",
+                       "code":  "TS2345",
+                       "line":  20,
+                       "severity":  "error",
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                       "column":  37
+                   },
+                   {
+                       "fullText":  "src/app/api/cart/[id]/route.ts(55,38): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/cart/[id]/route.ts",
+                       "code":  "TS2345",
+                       "line":  55,
+                       "severity":  "error",
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                       "column":  38
+                   },
+                   {
+                       "fullText":  "src/app/api/fulfillments/[fulfillmentId]/route.ts(39,37): error TS2345: Argument of type \u0027(request: NextRequest, context?: RouteContext) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ data: { id: string; createdAt: Date; updatedAt: Date; status: $Enums.FulfillmentStatus; ... 7 more ...; shippedAt: Date | null; }; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/fulfillments/[fulfillmentId]/route.ts",
+                       "code":  "TS2345",
+                       "line":  39,
+                       "severity":  "error",
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: RouteContext) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ data: { id: string; createdAt: Date; updatedAt: Date; status: $Enums.FulfillmentStatus; ... 7 more ...; shippedAt: Date | null; }; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027RouteContext | undefined\u0027.",
+                       "column":  37
+                   },
+                   {
+                       "fullText":  "src/app/api/notifications/[id]/read/route.ts(21,37): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ success: boolean; data: { id: string; userId: string; isRead: boolean; title: string; }; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/notifications/[id]/read/route.ts",
+                       "code":  "TS2345",
+                       "line":  21,
+                       "severity":  "error",
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ success: boolean; data: { id: string; userId: string; isRead: boolean; title: string; }; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                       "column":  37
+                   },
+                   {
+                       "fullText":  "src/app/api/organizations/[slug]/invite/route.ts(19,36): error TS2345: Argument of type \u0027(request: Request, context?: { params: Promise\u003c{ slug: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003cunknown\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/organizations/[slug]/invite/route.ts",
+                       "code":  "TS2345",
+                       "line":  19,
+                       "severity":  "error",
+                       "message":  "Argument of type \u0027(request: Request, context?: { params: Promise\u003c{ slug: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003cunknown\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ slug: string; }\u003e; } | undefined\u0027.",
+                       "column":  36
+                   },
+                   {
+                       "message":  "Property \u0027user\u0027 does not exist on type \u0027AuthOptions\u0027.",
+                       "column":  60,
+                       "line":  29,
+                       "fullText":  "src/app/api/organizations/[slug]/invite/route.ts(29,60): error TS2339: Property \u0027user\u0027 does not exist on type \u0027AuthOptions\u0027.",
+                       "code":  "TS2339",
+                       "severity":  "error",
+                       "file":  "src/app/api/organizations/[slug]/invite/route.ts"
+                   },
+                   {
+                       "message":  "Property \u0027user\u0027 does not exist on type \u0027AuthOptions\u0027.",
+                       "column":  67,
+                       "line":  35,
+                       "fullText":  "src/app/api/organizations/[slug]/invite/route.ts(35,67): error TS2339: Property \u0027user\u0027 does not exist on type \u0027AuthOptions\u0027.",
+                       "code":  "TS2339",
+                       "severity":  "error",
+                       "file":  "src/app/api/organizations/[slug]/invite/route.ts"
+                   },
+                   {
+                       "message":  "Property \u0027user\u0027 does not exist on type \u0027AuthOptions\u0027.",
+                       "column":  46,
+                       "line":  43,
+                       "fullText":  "src/app/api/organizations/[slug]/invite/route.ts(43,46): error TS2339: Property \u0027user\u0027 does not exist on type \u0027AuthOptions\u0027.",
+                       "code":  "TS2339",
+                       "severity":  "error",
+                       "file":  "src/app/api/organizations/[slug]/invite/route.ts"
+                   },
+                   {
+                       "fullText":  "src/app/api/products/[id]/reviews/route.ts(25,35): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ stats: ProductRatingStats; reviews: ReviewWithRelations[]; pagination: { ...; }; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/products/[id]/reviews/route.ts",
+                       "code":  "TS2345",
+                       "line":  25,
+                       "severity":  "error",
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ stats: ProductRatingStats; reviews: ReviewWithRelations[]; pagination: { ...; }; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                       "column":  35
+                   },
+                   {
+                       "fullText":  "src/app/api/reviews/[id]/approve/route.ts(21,36): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003cReviewWithRelations\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/reviews/[id]/approve/route.ts",
+                       "code":  "TS2345",
+                       "line":  21,
+                       "severity":  "error",
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003cReviewWithRelations\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                       "column":  36
+                   },
+                   {
+                       "fullText":  "src/app/api/reviews/[id]/route.ts(26,35): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003cReviewWithRelations\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/reviews/[id]/route.ts",
+                       "code":  "TS2345",
+                       "line":  26,
+                       "severity":  "error",
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003cReviewWithRelations\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                       "column":  35
+                   },
+                   {
+                       "fullText":  "src/app/api/reviews/[id]/route.ts(52,37): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003cReviewWithRelations\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/reviews/[id]/route.ts",
+                       "code":  "TS2345",
+                       "line":  52,
+                       "severity":  "error",
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003cReviewWithRelations\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                       "column":  37
+                   },
+                   {
+                       "fullText":  "src/app/api/reviews/[id]/route.ts(71,38): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/reviews/[id]/route.ts",
+                       "code":  "TS2345",
+                       "line":  71,
+                       "severity":  "error",
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                       "column":  38
+                   },
+                   {
+                       "fullText":  "src/app/api/store-staff/[id]/route.ts(25,35): error TS2345: Argument of type \u0027(request: NextRequest, context?: RouteContext) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ user: { id: string; name: string | null; email: string | null; image: string | null; }; store: { ...; }; } \u0026 { ...; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/store-staff/[id]/route.ts",
+                       "code":  "TS2345",
+                       "line":  25,
+                       "severity":  "error",
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: RouteContext) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ user: { id: string; name: string | null; email: string | null; image: string | null; }; store: { ...; }; } \u0026 { ...; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027RouteContext | undefined\u0027.",
+                       "column":  35
+                   },
+                   {
+                       "fullText":  "src/app/api/store-staff/[id]/route.ts(82,37): error TS2345: Argument of type \u0027(request: NextRequest, context?: RouteContext) =\u003e Promise\u003cNextResponse\u003c{ data: { user: { id: string; name: string | null; email: string | null; image: string | null; }; store: { id: string; name: string; }; } \u0026 { ...; }; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/store-staff/[id]/route.ts",
+                       "code":  "TS2345",
+                       "line":  82,
+                       "severity":  "error",
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: RouteContext) =\u003e Promise\u003cNextResponse\u003c{ data: { user: { id: string; name: string | null; email: string | null; image: string | null; }; store: { id: string; name: string; }; } \u0026 { ...; }; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027RouteContext | undefined\u0027.",
+                       "column":  37
+                   },
+                   {
+                       "fullText":  "src/app/api/store-staff/[id]/route.ts(150,38): error TS2345: Argument of type \u0027(request: NextRequest, context?: RouteContext) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ success: boolean; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/store-staff/[id]/route.ts",
+                       "code":  "TS2345",
+                       "line":  150,
+                       "severity":  "error",
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: RouteContext) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ success: boolean; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027RouteContext | undefined\u0027.",
+                       "column":  38
+                   },
+                   {
+                       "fullText":  "src/app/api/subscriptions/[id]/route.ts(24,37): error TS2345: Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ success: boolean; data: { id: string; name: string; ... 7 more ...; orderLimit: number; }; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
+                       "file":  "src/app/api/subscriptions/[id]/route.ts",
+                       "code":  "TS2345",
+                       "line":  24,
+                       "severity":  "error",
+                       "message":  "Argument of type \u0027(request: NextRequest, context?: { params: Promise\u003c{ id: string; }\u003e; }) =\u003e Promise\u003cNextResponse\u003c{ error: string; }\u003e | NextResponse\u003c{ success: boolean; data: { id: string; name: string; ... 7 more ...; orderLimit: number; }; message: string; }\u003e\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Types of parameters \u0027context\u0027 and \u0027context\u0027 are incompatible. Type \u0027unknown\u0027 is not assignable to type \u0027{ params: Promise\u003c{ id: string; }\u003e; } | undefined\u0027.",
+                       "column":  37
                    }
                ]
 }

@@ -20,9 +20,9 @@ const mockNotifications = new Map([
 
 export const PATCH = apiHandler({}, async (
   request: NextRequest,
-  context?: { params: Promise<{ id: string }> }
+  context
 ) => {
-  const params = await (context?.params || Promise.resolve({ id: '' }));
+  const params = await (context as any)?.params || Promise.resolve({ id: '' });
   const notificationId = cuidSchema.parse(params.id);
 
   // Mock implementation

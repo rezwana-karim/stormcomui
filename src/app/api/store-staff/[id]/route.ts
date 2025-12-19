@@ -24,12 +24,12 @@ const UpdateStoreStaffSchema = z.object({
 // GET /api/store-staff/[id] - Get staff assignment by ID
 export const GET = apiHandler({}, async (
   request: NextRequest,
-  context?: RouteContext
+  context
 ) => {
   await requirePermission('staff:read');
 
   const session = await getServerSession(authOptions);
-  const params = await (context?.params || Promise.resolve({ id: '' }));
+  const params = await (context as any)?.params || Promise.resolve({ id: '' });
   const validId = cuidSchema.parse(params.id);
   
   const storeStaff = await prisma.storeStaff.findUnique({
@@ -81,12 +81,12 @@ export const GET = apiHandler({}, async (
 // PATCH /api/store-staff/[id] - Update staff assignment
 export const PATCH = apiHandler({}, async (
   request: NextRequest,
-  context?: RouteContext
+  context
 ) => {
   await requirePermission('staff:update');
 
   const session = await getServerSession(authOptions);
-  const params = await (context?.params || Promise.resolve({ id: '' }));
+  const params = await (context as any)?.params || Promise.resolve({ id: '' });
   const validId = cuidSchema.parse(params.id);
   const body = await request.json();
   const validatedData = UpdateStoreStaffSchema.parse(body);
@@ -149,11 +149,11 @@ export const PATCH = apiHandler({}, async (
 // DELETE /api/store-staff/[id] - Remove staff assignment
 export const DELETE = apiHandler({}, async (
   request: NextRequest,
-  context?: RouteContext
+  context
 ) => {
   await requirePermission('staff:delete');
 
-  const params = await (context?.params || Promise.resolve({ id: '' }));
+  const params = await (context as any)?.params || Promise.resolve({ id: '' });
   const staffId = cuidSchema.parse(params.id);
   
   // Get staff data before deletion for audit log

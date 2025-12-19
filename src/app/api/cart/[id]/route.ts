@@ -19,9 +19,9 @@ const updateCartItemSchema = z.object({
  */
 export const PATCH = apiHandler({}, async (
   request: NextRequest,
-  context?: { params: Promise<{ id: string }> }
+  context
 ) => {
-  const params = await (context?.params || Promise.resolve({ id: '' }));
+  const params = await (context as any)?.params || Promise.resolve({ id: '' });
   const id = cuidSchema.parse(params.id);
 
   const body = await request.json();
@@ -54,9 +54,9 @@ export const PATCH = apiHandler({}, async (
  */
 export const DELETE = apiHandler({}, async (
   request: NextRequest,
-  context?: { params: Promise<{ id: string }> }
+  context
 ) => {
-  const params = await (context?.params || Promise.resolve({ id: '' }));
+  const params = await (context as any)?.params || Promise.resolve({ id: '' });
   const id = cuidSchema.parse(params.id);
 
   console.log('Cart item removed (mock):', id);

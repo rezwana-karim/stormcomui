@@ -24,9 +24,9 @@ const ListReviewsQuerySchema = z.object({
  */
 export const GET = apiHandler({}, async (
   request: NextRequest,
-  context?: { params: Promise<{ id: string }> }
+  context
 ) => {
-  const params = await (context?.params || Promise.resolve({ id: '' }));
+  const params = await (context as any)?.params || Promise.resolve({ id: '' });
   const productId = cuidSchema.parse(params.id);
   const { searchParams } = new URL(request.url);
   const queryParams = Object.fromEntries(searchParams.entries());

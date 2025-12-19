@@ -38,14 +38,14 @@ const UpdateFulfillmentSchema = z.object({
  */
 export const PATCH = apiHandler({}, async (
   request: NextRequest,
-  context?: RouteContext
+  context
 ) => {
   const session = await getServerSession(authOptions);
   if (!session?.user) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
   }
 
-  const params = await (context?.params || Promise.resolve({ fulfillmentId: '' }));
+  const params = await (context as any)?.params || Promise.resolve({ fulfillmentId: '' });
   const fulfillmentId = cuidSchema.parse(params.fulfillmentId);
   const body = await request.json();
 

@@ -20,9 +20,9 @@ const ApproveReviewSchema = z.object({
  */
 export const POST = apiHandler({}, async (
   request: NextRequest,
-  context?: { params: Promise<{ id: string }> }
+  context
 ) => {
-  const params = await (context?.params || Promise.resolve({ id: '' }));
+  const params = await (context as any)?.params || Promise.resolve({ id: '' });
   const id = cuidSchema.parse(params.id);
   const body = await request.json();
   const { storeId } = ApproveReviewSchema.parse(body);
