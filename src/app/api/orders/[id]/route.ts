@@ -4,7 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
-import { checkPermission } from '@/lib/auth-helpers';
+import { checkPermission, hasStoreAccess } from '@/lib/auth-helpers';
 import { OrderService } from '@/lib/services/order.service';
 import { OrderStatus } from '@prisma/client';
 
@@ -85,17 +85,6 @@ export async function PATCH(
     const session = await getServerSession(authOptions);
     console.log('[PATCH Order] Session user:', session?.user?.id);
 
-    // Check permission for updating orders
-    const hasPermission = await checkPermission('orders:update');
-    console.log('[PATCH Order] Has permission:', hasPermission);
-    
-    if (!hasPermission) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have permission to update orders.' },
-        { status: 403 }
-      );
-    }
-
     if (!session?.user) {
       return NextResponse.json(
         { error: 'Unauthorized' },
@@ -121,6 +110,28 @@ export async function PATCH(
       return NextResponse.json(
         { error: 'Either newStatus, trackingNumber, or trackingUrl must be provided' },
         { status: 400 }
+      );
+    }
+
+    // Check store access FIRST before checking permissions
+    const hasAccess = await hasStoreAccess(body.storeId);
+    console.log('[PATCH Order] Has store access:', hasAccess);
+    
+    if (!hasAccess) {
+      return NextResponse.json(
+        { error: 'Access denied. You do not have access to this store.' },
+        { status: 403 }
+      );
+    }
+
+    // Check permission for updating orders
+    const hasPermission = await checkPermission('orders:update');
+    console.log('[PATCH Order] Has permission:', hasPermission);
+    
+    if (!hasPermission) {
+      return NextResponse.json(
+        { error: 'Access denied. You do not have permission to update orders.' },
+        { status: 403 }
       );
     }
 

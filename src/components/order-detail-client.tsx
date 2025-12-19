@@ -156,14 +156,17 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
         storeId,
       });
 
+      console.log('[Order Detail] Fetching order:', { orderId, storeId });
       const response = await fetch(`/api/orders/${orderId}?${queryParams.toString()}`);
       
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        console.error('Failed to fetch order:', {
+        console.error('[Order Detail] Failed to fetch order:', {
           status: response.status,
           statusText: response.statusText,
-          error: errorData
+          error: errorData,
+          orderId,
+          storeId
         });
         throw new Error(errorData.error || `Failed to fetch order (${response.status})`);
       }

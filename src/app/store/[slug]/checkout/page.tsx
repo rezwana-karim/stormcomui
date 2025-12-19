@@ -28,11 +28,11 @@ const PAYMENT_METHODS = [
   },
   {
     id: "CREDIT_CARD",
-    label: "Credit/Debit Card",
-    description: "Stripe payment gateway",
+    label: "Credit/Debit Card (SSLCommerz)",
+    description: "Visa, Mastercard, Amex, bKash, Nagad",
     icon: CreditCard,
-    available: false, // Placeholder - not yet implemented
-    placeholder: true,
+    available: true, // SSLCommerz enabled
+    placeholder: false,
   },
   {
     id: "MOBILE_BANKING",
@@ -217,7 +217,14 @@ export default function CheckoutPage() {
 
       const result = await response.json();
 
-      // Clear cart on success
+      // Handle SSLCommerz payment redirect
+      if (data.paymentMethod === "CREDIT_CARD" && result.paymentUrl) {
+        // Redirect to SSLCommerz payment gateway
+        window.location.href = result.paymentUrl;
+        return;
+      }
+
+      // Clear cart on success (for COD)
       clearCart();
 
       // Show success message

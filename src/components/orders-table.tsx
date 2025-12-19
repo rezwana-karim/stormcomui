@@ -517,7 +517,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem asChild>
-                  <Link href={`/dashboard/orders/${order.id}`} className="flex items-center">
+                  <Link href={`/dashboard/orders/${order.id}?storeId=${storeId}`} className="flex items-center">
                     <Eye className="h-4 w-4 mr-2" />
                     View Details
                   </Link>

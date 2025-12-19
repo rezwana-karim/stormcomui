@@ -23,7 +23,7 @@ export interface CreateOrderInput {
     variantId?: string;
     quantity: number;
   }>;
-  paymentMethod: 'STRIPE' | 'BKASH' | 'CASH_ON_DELIVERY';
+  paymentMethod: 'STRIPE' | 'BKASH' | 'CASH_ON_DELIVERY' | 'CREDIT_CARD';
   shippingMethod?: string;
   notes?: string;
 }

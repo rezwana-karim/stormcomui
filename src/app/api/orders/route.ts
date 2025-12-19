@@ -40,7 +40,7 @@ const createOrderSchema = z.object({
       })
     )
     .min(1),
-  paymentMethod: z.enum(['STRIPE', 'BKASH', 'CASH_ON_DELIVERY']),
+  paymentMethod: z.enum(['STRIPE', 'BKASH', 'CASH_ON_DELIVERY', 'CREDIT_CARD']),
   shippingMethod: z.string().optional(),
   notes: z.string().optional(),
 });

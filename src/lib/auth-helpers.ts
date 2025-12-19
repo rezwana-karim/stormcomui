@@ -375,3 +375,85 @@ export async function getEffectiveRole(): Promise<Role | null> {
 
   return context.storeRole || context.organizationRole || null;
 }
+
+/**
+ * Check if current user has access to a specific store
+ * Returns true if user is super admin, store staff member, or organization owner/admin of the store
+ */
+export async function hasStoreAccess(storeId: string): Promise<boolean> {
+  const session = await getServerSession(authOptions);
+  
+  if (!session?.user?.id) {
+    return false;
+  }
+
+  const userId = session.user.id;
+
+  // Check if user is super admin
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { isSuperAdmin: true },
+  });
+
+  if (user?.isSuperAdmin) {
+    return true;
+  }
+
+  // Check if user is a store staff member for this store
+  const storeStaff = await prisma.storeStaff.findFirst({
+    where: {
+      storeId,
+      userId,
+      isActive: true,
+    },
+  });
+
+  if (storeStaff) {
+    return true;
+  }
+
+  // Check if user is organization owner/admin of the store
+  const store = await prisma.store.findUnique({
+    where: { id: storeId },
+    select: { organizationId: true },
+  });
+
+  if (!store) {
+    return false;
+  }
+
+  const membership = await prisma.membership.findFirst({
+    where: {
+      userId,
+      organizationId: store.organizationId,
+      role: {
+        in: ['OWNER', 'ADMIN', 'STORE_ADMIN'],
+      },
+    },
+  });
+
+  return !!membership;
+}
+
+/**
+ * Require store access - throws error if user doesn't have access to the store
+ */
+export async function requireStoreAccess(storeId: string, permission?: Permission): Promise<UserContext> {
+  const context = await requireAuth();
+  
+  const hasAccess = await hasStoreAccess(storeId);
+  
+  if (!hasAccess) {
+    throw new Error(`Access denied: you do not have access to this store`);
+  }
+
+  // If permission is specified, also check that permission
+  if (permission) {
+    const hasRequiredPermission = await checkPermission(permission);
+    if (!hasRequiredPermission) {
+      throw new Error(`Permission denied: ${permission} required`);
+    }
+  }
+
+  return context;
+}
