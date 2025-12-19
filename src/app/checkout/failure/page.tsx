@@ -5,13 +5,14 @@
 
 'use client';
 
+import { Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { XCircle, ArrowLeft, RefreshCcw } from 'lucide-react';
 import Link from 'next/link';
 
-export default function CheckoutFailurePage() {
+function FailureContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -97,5 +98,19 @@ export default function CheckoutFailurePage() {
         </div>
       </Card>
     </div>
+  );
+}
+
+export default function CheckoutFailurePage() {
+  return (
+    <Suspense fallback={
+      <div className="container max-w-2xl py-16">
+        <Card className="p-8">
+          <div className="text-center">Loading...</div>
+        </Card>
+      </div>
+    }>
+      <FailureContent />
+    </Suspense>
   );
 }

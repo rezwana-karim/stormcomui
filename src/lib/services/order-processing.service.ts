@@ -211,7 +211,7 @@ export class OrderProcessingService {
           },
           paymentAttempts: {
             create: {
-              provider: paymentGateway,
+              gateway: paymentGateway,
               status: PaymentAttemptStatus.PENDING,
               amount: totalAmount,
               currency: 'BDT',
@@ -488,7 +488,7 @@ export class OrderProcessingService {
       await tx.paymentAttempt.create({
         data: {
           orderId,
-          provider: order.paymentGateway || PaymentGateway.MANUAL,
+          gateway: order.paymentGateway || PaymentGateway.MANUAL,
           status: PaymentAttemptStatus.REFUNDED,
           amount: -amount, // Negative amount for refunds
           currency: 'BDT',
