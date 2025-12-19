@@ -32,15 +32,17 @@ export async function POST(req: NextRequest) {
     });
 
     if (paymentAttempt) {
+      const existingMetadata = (paymentAttempt.metadata as Record<string, any>) || {};
+
       await prisma.paymentAttempt.update({
         where: { id: paymentAttempt.id },
         data: {
           status: 'FAILED',
           errorMessage: data.error || data.failedreason || 'Payment failed',
           metadata: {
-            ...paymentAttempt.metadata,
+            ...existingMetadata,
             failureData: data,
-          },
+          } as any,
         },
       });
 

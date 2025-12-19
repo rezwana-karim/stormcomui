@@ -41,13 +41,15 @@ export async function POST(req: NextRequest) {
       });
 
       if (paymentAttempt) {
+        const existingMetadata = (paymentAttempt.metadata as Record<string, any>) || {};
+
         await prisma.paymentAttempt.update({
           where: { id: paymentAttempt.id },
           data: {
-            status: 'PAID',
+            status: 'SUCCEEDED',
             paidAt: new Date(),
             metadata: {
-              ...paymentAttempt.metadata,
+              ...existingMetadata,
               val_id: data.val_id,
               bank_tran_id: data.bank_tran_id,
               card_type: data.card_type,
@@ -55,7 +57,7 @@ export async function POST(req: NextRequest) {
               card_issuer: data.card_issuer,
               card_brand: data.card_brand,
               validation: validation,
-            },
+            } as any,
           },
         });
 
