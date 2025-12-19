@@ -178,15 +178,17 @@ export class PaymentOrchestrator {
         case 'BKASH':
         case 'NAGAD':
           // Mobile banking refunds typically require manual processing
+          const existingMetadata = (paymentAttempt.metadata as Record<string, any>) || {};
+          
           await prisma.paymentAttempt.update({
             where: { id: paymentAttempt.id },
             data: {
               status: 'REFUNDED',
               metadata: {
-                ...paymentAttempt.metadata,
+                ...existingMetadata,
                 refundReason: params.reason,
                 refundNote: 'Manual refund required',
-              },
+              } as any,
             },
           });
 

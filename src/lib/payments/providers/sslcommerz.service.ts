@@ -149,13 +149,15 @@ export class SSLCommerzService {
 
       if (result.status === 'SUCCESS' && result.GatewayPageURL) {
         // Update payment attempt with session key
+        const existingMetadata = (paymentAttempt.metadata as Record<string, any>) || {};
+        
         await prisma.paymentAttempt.update({
           where: { id: paymentAttempt.id },
           data: {
             metadata: {
-              ...paymentAttempt.metadata,
+              ...existingMetadata,
               sessionKey: result.sessionkey,
-            },
+            } as any,
           },
         });
 
@@ -297,25 +299,29 @@ export class SSLCommerzService {
       // Note: Refund API requires special permission from SSLCommerz
       // For sandbox, you may need to contact SSLCommerz support
       
+      const metadata = paymentAttempt.metadata as Record<string, any>;
+      
       const refundData = {
         refund_amount: (params.amount / 100).toFixed(2),
         refund_remarks: params.reason || 'Customer requested refund',
-        bank_tran_id: paymentAttempt.metadata?.bank_tran_id || '',
+        bank_tran_id: metadata?.bank_tran_id || '',
         refe_id: paymentAttempt.sslcommerzTransactionId,
       };
 
       console.log('SSLCommerz refund request:', refundData);
       
       // For sandbox/testing, mark as refunded in database
+      const existingMetadata = (paymentAttempt.metadata as Record<string, any>) || {};
+      
       await prisma.paymentAttempt.update({
         where: { id: paymentAttempt.id },
         data: {
           status: 'REFUNDED',
           metadata: {
-            ...paymentAttempt.metadata,
+            ...existingMetadata,
             refundReason: params.reason,
             refundedAt: new Date().toISOString(),
-          },
+          } as any,
         },
       });
 
