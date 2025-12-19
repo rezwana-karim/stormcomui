@@ -173,7 +173,56 @@ export async function POST(request: NextRequest) {
       idempotencyKey || undefined
     );
 
-    return NextResponse.json(order, { status: 201 });
+    // If payment method is CREDIT_CARD, initiate SSLCommerz payment
+    if (data.paymentMethod === 'CREDIT_CARD') {
+      try {
+        // Import PaymentOrchestrator dynamically to avoid circular dependencies
+        const { PaymentOrchestrator } = await import('@/lib/payments/payment-orchestrator');
+        
+        // Initiate SSLCommerz payment session
+        const paymentResult = await PaymentOrchestrator.createPayment({
+          orderId: order.id,
+          amount: order.totalAmount,
+          currency: 'BDT',
+          gateway: 'SSLCOMMERZ',
+          method: 'CREDIT_CARD',
+          customerEmail: data.customerEmail,
+          customerName: data.customerName,
+          customerPhone: data.customerPhone,
+          organizationId: store.organizationId,
+          storeId: storeId,
+          metadata: {
+            userId: session.user.id,
+            orderNumber: order.orderNumber,
+          },
+        });
+
+        if (paymentResult.success && paymentResult.data?.gatewayPageURL) {
+          // Return order with payment URL for redirect
+          return NextResponse.json({
+            order,
+            paymentUrl: paymentResult.data.gatewayPageURL,
+            sessionId: paymentResult.data.sessionkey,
+          }, { status: 201 });
+        } else {
+          // Payment initiation failed - log but still return order
+          console.error('SSLCommerz payment initiation failed:', paymentResult.error);
+          return NextResponse.json({
+            order,
+            paymentError: paymentResult.error?.message || 'Payment initiation failed',
+          }, { status: 201 });
+        }
+      } catch (paymentError) {
+        console.error('Error initiating SSLCommerz payment:', paymentError);
+        // Return order but indicate payment initiation failed
+        return NextResponse.json({
+          order,
+          paymentError: paymentError instanceof Error ? paymentError.message : 'Payment initiation failed',
+        }, { status: 201 });
+      }
+    }
+
+    return NextResponse.json({ order }, { status: 201 });
   } catch (error: unknown) {
     console.error('POST /api/orders error:', error);
     
