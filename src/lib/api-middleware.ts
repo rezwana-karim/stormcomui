@@ -42,6 +42,14 @@ export interface RouteContext<T extends Record<string, string> = Record<string, 
 
 /**
  * Helper to safely extract params from route context
+ * 
+ * @template T - The expected params shape (e.g., { id: string })
+ * @param context - The route context from Next.js containing a params Promise
+ * @returns The resolved params object, or null if context/params is undefined
+ * 
+ * @example
+ * const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+ * const id = params?.id || '';
  */
 export async function extractParams<T extends Record<string, string>>(
   context: RouteContext<T> | undefined
@@ -252,6 +260,52 @@ export function parsePaginationParams(searchParams: URLSearchParams, defaultPerP
   );
 
   return { page, perPage };
+}
+
+/**
+ * Standard pagination structure from service layer
+ */
+export interface ServicePagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNext?: boolean;
+  hasPrev?: boolean;
+}
+
+/**
+ * Standard pagination structure for UI layer
+ */
+export interface UIPagination {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+/**
+ * Transform service pagination to UI-expected format
+ * Use this when service returns { items: [...], pagination: {...} }
+ * but UI expects { data: [...], meta: {...} }
+ * 
+ * @example
+ * const result = await service.list(options);
+ * return createSuccessResponse(transformPaginatedResponse(result.items, result.pagination));
+ */
+export function transformPaginatedResponse<T>(
+  data: T[],
+  pagination: ServicePagination
+): { data: T[]; meta: UIPagination } {
+  return {
+    data,
+    meta: {
+      total: pagination.total,
+      page: pagination.page,
+      limit: pagination.limit,
+      totalPages: pagination.totalPages,
+    },
+  };
 }
 
 /**

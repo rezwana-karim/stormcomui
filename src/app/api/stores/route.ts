@@ -2,7 +2,7 @@
 import { NextRequest } from 'next/server';
 import { StoreService, CreateStoreSchema } from '@/lib/services/store.service';
 import { SubscriptionPlan, SubscriptionStatus } from '@prisma/client';
-import { apiHandler, parsePaginationParams, createSuccessResponse } from '@/lib/api-middleware';
+import { apiHandler, parsePaginationParams, createSuccessResponse, transformPaginatedResponse } from '@/lib/api-middleware';
 import { getUserContext } from '@/lib/auth-helpers';
 
 export const GET = apiHandler(
@@ -53,17 +53,8 @@ export const GET = apiHandler(
       userOrganizationId
     );
 
-    // Transform response to match UI's expected format
-    // UI expects: { data: Store[], meta: { total, page, limit, totalPages } }
-    return createSuccessResponse({
-      data: result.stores,
-      meta: {
-        total: result.pagination.total,
-        page: result.pagination.page,
-        limit: result.pagination.limit,
-        totalPages: result.pagination.totalPages,
-      },
-    });
+    // Transform response to match UI's expected format using helper
+    return createSuccessResponse(transformPaginatedResponse(result.stores, result.pagination));
   }
 );
 
