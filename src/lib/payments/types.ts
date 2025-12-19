@@ -3,8 +3,9 @@
  * Shared type definitions for payment processing
  */
 
-export type PaymentGateway = 'STRIPE' | 'SSLCOMMERZ' | 'BKASH' | 'NAGAD' | 'ROCKET' | 'MANUAL';
-export type PaymentMethod = 'CREDIT_CARD' | 'DEBIT_CARD' | 'MOBILE_BANKING' | 'BANK_TRANSFER' | 'CASH_ON_DELIVERY';
+import { PaymentGateway, PaymentMethod, PaymentStatus as PrismaPaymentStatus } from '@prisma/client';
+
+export type { PaymentGateway, PaymentMethod };
 export type PaymentStatus = 'PENDING' | 'AUTHORIZED' | 'PAID' | 'FAILED' | 'REFUNDED' | 'DISPUTED';
 
 export interface CreatePaymentParams {
