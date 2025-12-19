@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 
 /**
- * Next.js 16 Proxy (formerly Middleware)
+ * Next.js Middleware
  * 
  * Handles:
  * - Dynamic subdomain routing for multi-tenant stores
@@ -15,7 +15,7 @@ import { getToken } from "next-auth/jwt";
 
 /**
  * Simple in-memory cache with TTL support
- * Used in Proxy where Prisma isn't available (Edge Runtime compatible)
+ * Used in Middleware where Prisma isn't available (Edge Runtime compatible)
  * Note: In production, consider using a distributed cache like Redis or Vercel KV
  */
 class EdgeCache {
@@ -208,7 +208,7 @@ async function getStoreBySubdomainOrDomain(
     return null;
   } catch (err) {
     // Don't block on cache/fetch errors - allow request to continue
-    console.error("[proxy] Store lookup failed:", err);
+    console.error("[middleware] Store lookup failed:", err);
     return null;
   }
 }
@@ -237,10 +237,7 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
 }
 
 /**
- * Proxy handler for subdomain routing and auth protection
- * 
- * Next.js 16: middleware.ts is deprecated, renamed to proxy.ts
- * Function name changed from middleware() to proxy()
+ * Middleware handler for subdomain routing and auth protection
  * 
  * Subdomain Routing:
  * - For production: Works automatically with proper DNS (demo.stormcom.app -> store)
@@ -249,16 +246,16 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
  * 
  * @see https://nextjs.org/docs/app/building-your-application/routing/middleware
  */
-export async function proxy(request: NextRequest) {
+export default async function middleware(request: NextRequest) {
   const url = request.nextUrl;
   const hostname = request.headers.get("host") || "";
   const pathname = url.pathname;
   
-  // Log every request to verify proxy is running
+  // Log every request to verify middleware is running
   console.log("============================================");
-  console.log("[proxy] Request received");
-  console.log("[proxy] Hostname:", hostname);
-  console.log("[proxy] Pathname:", pathname);
+  console.log("[middleware] Request received");
+  console.log("[middleware] Hostname:", hostname);
+  console.log("[middleware] Pathname:", pathname);
   console.log("============================================");
   
   // Construct the proper base URL using the Host header
@@ -286,7 +283,7 @@ export async function proxy(request: NextRequest) {
     
     // Preserve query parameters
     storeUrl.search = url.search;
-    console.log("[proxy] Rewriting to:", storeUrl.pathname);
+    console.log("[middleware] Rewriting to:", storeUrl.pathname);
 
     const response = NextResponse.rewrite(storeUrl);
     

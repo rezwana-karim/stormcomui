@@ -192,7 +192,6 @@ npx dotenv -e .env.local -- prisma migrate dev --schema=prisma/schema.prisma
 - **Password Auth**: Add `passwordHash` to User model, implement CredentialsProvider (dev only)
 - **OAuth**: Extend `authOptions.providers` (keep environment separation)
 - **Cache Tags**: Use `revalidateTag()` for org-switch or membership updates
-- **Middleware Migration**: Next.js 16 recommends `proxy.ts` over `middleware.ts` (not yet migrated)
 
 ## Validation & Testing
 
