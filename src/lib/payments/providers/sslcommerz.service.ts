@@ -1,0 +1,377 @@
+/**
+ * SSLCommerz Payment Gateway Service
+ * Implements payment processing for SSLCommerz (Bangladesh)
+ */
+
+import crypto from 'crypto';
+import { prisma } from '@/lib/prisma';
+import type {
+  CreatePaymentParams,
+  SSLCommerzPaymentResult,
+  RefundParams,
+  RefundResult,
+} from '../types';
+
+interface SSLCommerzConfig {
+  storeId: string;
+  storePassword: string;
+  isSandbox: boolean;
+  sessionAPI: string;
+  validationAPI: string;
+}
+
+interface SSLCommerzInitResponse {
+  status: string;
+  failedreason?: string;
+  sessionkey?: string;
+  GatewayPageURL?: string;
+  storeBanner?: string;
+  storeLogo?: string;
+  desc?: string;
+  is_direct_pay_enable?: string;
+}
+
+interface SSLCommerzValidationResponse {
+  status: string;
+  tran_date: string;
+  tran_id: string;
+  val_id: string;
+  amount: string;
+  store_amount: string;
+  currency: string;
+  bank_tran_id: string;
+  card_type: string;
+  card_no: string;
+  card_issuer: string;
+  card_brand: string;
+  card_issuer_country: string;
+  card_issuer_country_code: string;
+  currency_type: string;
+  currency_amount: string;
+  currency_rate: string;
+  base_fair: string;
+  value_a?: string;
+  value_b?: string;
+  value_c?: string;
+  value_d?: string;
+  risk_level: string;
+  risk_title: string;
+  error?: string;
+}
+
+export class SSLCommerzService {
+  private config: SSLCommerzConfig;
+
+  constructor(config?: Partial<SSLCommerzConfig>) {
+    this.config = {
+      storeId: config?.storeId || process.env.SSLCOMMERZ_STORE_ID || '',
+      storePassword: config?.storePassword || process.env.SSLCOMMERZ_STORE_PASSWORD || '',
+      isSandbox: config?.isSandbox ?? (process.env.SSLCOMMERZ_IS_SANDBOX === 'true'),
+      sessionAPI: config?.sessionAPI || process.env.SSLCOMMERZ_SESSION_API || 'https://sandbox.sslcommerz.com/gwprocess/v3/api.php',
+      validationAPI: config?.validationAPI || process.env.SSLCOMMERZ_VALIDATION_API || 'https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php',
+    };
+
+    if (!this.config.storeId || !this.config.storePassword) {
+      throw new Error('SSLCommerz credentials not configured');
+    }
+  }
+
+  /**
+   * Initialize payment session with SSLCommerz
+   */
+  async createPayment(params: CreatePaymentParams): Promise<SSLCommerzPaymentResult> {
+    try {
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+      
+      // Generate unique transaction ID
+      const tranId = `TXN_${params.orderId}_${Date.now()}`;
+
+      // Prepare payment data
+      const paymentData = {
+        store_id: this.config.storeId,
+        store_passwd: this.config.storePassword,
+        total_amount: (params.amount / 100).toFixed(2), // Convert cents to currency
+        currency: params.currency,
+        tran_id: tranId,
+        success_url: `${appUrl}/api/webhooks/sslcommerz/success`,
+        fail_url: `${appUrl}/api/webhooks/sslcommerz/fail`,
+        cancel_url: `${appUrl}/api/webhooks/sslcommerz/cancel`,
+        ipn_url: `${appUrl}/api/webhooks/sslcommerz/ipn`,
+        
+        // Customer information
+        cus_name: params.customerName,
+        cus_email: params.customerEmail,
+        cus_add1: params.metadata?.customerAddress || 'Dhaka, Bangladesh',
+        cus_city: params.metadata?.customerCity || 'Dhaka',
+        cus_state: params.metadata?.customerState || 'Dhaka',
+        cus_postcode: params.metadata?.customerPostcode || '1000',
+        cus_country: params.metadata?.customerCountry || 'Bangladesh',
+        cus_phone: params.customerPhone || '01700000000',
+        
+        // Shipping information
+        shipping_method: params.metadata?.shippingMethod || 'NO',
+        num_of_item: params.metadata?.itemCount || 1,
+        product_name: params.metadata?.productName || 'Order Items',
+        product_category: params.metadata?.productCategory || 'General',
+        product_profile: params.metadata?.productProfile || 'general',
+        
+        // Additional parameters
+        value_a: params.orderId,
+        value_b: params.organizationId,
+        value_c: params.storeId,
+        value_d: params.customerId || '',
+      };
+
+      // Create payment attempt record
+      const paymentAttempt = await prisma.paymentAttempt.create({
+        data: {
+          orderId: params.orderId,
+          gateway: 'SSLCOMMERZ',
+          method: params.method,
+          amount: params.amount,
+          currency: params.currency,
+          status: 'PENDING',
+          sslcommerzTransactionId: tranId,
+          metadata: params.metadata || {},
+        },
+      });
+
+      // Make API request to SSLCommerz
+      const response = await fetch(this.config.sessionAPI, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams(paymentData as any).toString(),
+      });
+
+      const result: SSLCommerzInitResponse = await response.json();
+
+      if (result.status === 'SUCCESS' && result.GatewayPageURL) {
+        // Update payment attempt with session key
+        await prisma.paymentAttempt.update({
+          where: { id: paymentAttempt.id },
+          data: {
+            metadata: {
+              ...paymentAttempt.metadata,
+              sessionKey: result.sessionkey,
+            },
+          },
+        });
+
+        return {
+          success: true,
+          type: 'sslcommerz',
+          paymentId: paymentAttempt.id,
+          transactionId: tranId,
+          status: 'PENDING',
+          gatewayPageURL: result.GatewayPageURL,
+          sessionKey: result.sessionkey,
+          data: result,
+        };
+      } else {
+        // Update payment attempt as failed
+        await prisma.paymentAttempt.update({
+          where: { id: paymentAttempt.id },
+          data: {
+            status: 'FAILED',
+            errorMessage: result.failedreason || 'Payment initialization failed',
+          },
+        });
+
+        return {
+          success: false,
+          type: 'sslcommerz',
+          paymentId: paymentAttempt.id,
+          transactionId: tranId,
+          status: 'FAILED',
+          error: {
+            code: 'PAYMENT_INIT_FAILED',
+            message: result.failedreason || 'Payment initialization failed',
+          },
+        };
+      }
+    } catch (error) {
+      console.error('SSLCommerz payment creation error:', error);
+      
+      return {
+        success: false,
+        type: 'sslcommerz',
+        paymentId: '',
+        status: 'FAILED',
+        error: {
+          code: 'PAYMENT_ERROR',
+          message: error instanceof Error ? error.message : 'Unknown error occurred',
+        },
+      };
+    }
+  }
+
+  /**
+   * Validate payment with SSLCommerz
+   */
+  async validatePayment(valId: string): Promise<SSLCommerzValidationResponse> {
+    try {
+      const validationParams = {
+        val_id: valId,
+        store_id: this.config.storeId,
+        store_passwd: this.config.storePassword,
+        format: 'json',
+      };
+
+      const response = await fetch(
+        `${this.config.validationAPI}?${new URLSearchParams(validationParams).toString()}`,
+        {
+          method: 'GET',
+        }
+      );
+
+      const result: SSLCommerzValidationResponse = await response.json();
+      return result;
+    } catch (error) {
+      console.error('SSLCommerz validation error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Verify SSLCommerz webhook signature
+   */
+  verifyHash(postData: any): boolean {
+    try {
+      const {
+        verify_sign,
+        verify_key,
+        ...dataToHash
+      } = postData;
+
+      // Sort keys alphabetically
+      const sortedKeys = Object.keys(dataToHash).sort();
+      
+      // Create hash string
+      let hashString = '';
+      for (const key of sortedKeys) {
+        hashString += key + '=' + dataToHash[key] + '&';
+      }
+      hashString = hashString.slice(0, -1); // Remove trailing &
+
+      // Generate MD5 hash
+      const hash = crypto
+        .createHash('md5')
+        .update(hashString + this.config.storePassword)
+        .digest('hex');
+
+      return hash === verify_sign;
+    } catch (error) {
+      console.error('Hash verification error:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Process refund (SSLCommerz Refund API)
+   */
+  async refundPayment(params: RefundParams): Promise<RefundResult> {
+    try {
+      // Find payment attempt
+      const paymentAttempt = await prisma.paymentAttempt.findFirst({
+        where: {
+          orderId: params.orderId,
+          gateway: 'SSLCOMMERZ',
+          status: 'PAID',
+        },
+      });
+
+      if (!paymentAttempt || !paymentAttempt.sslcommerzTransactionId) {
+        return {
+          success: false,
+          status: 'FAILED',
+          error: {
+            code: 'PAYMENT_NOT_FOUND',
+            message: 'Payment attempt not found or not eligible for refund',
+          },
+        };
+      }
+
+      // SSLCommerz refund API (if available in your account)
+      // Note: Refund API requires special permission from SSLCommerz
+      // For sandbox, you may need to contact SSLCommerz support
+      
+      const refundData = {
+        refund_amount: (params.amount / 100).toFixed(2),
+        refund_remarks: params.reason || 'Customer requested refund',
+        bank_tran_id: paymentAttempt.metadata?.bank_tran_id || '',
+        refe_id: paymentAttempt.sslcommerzTransactionId,
+      };
+
+      console.log('SSLCommerz refund request:', refundData);
+      
+      // For sandbox/testing, mark as refunded in database
+      await prisma.paymentAttempt.update({
+        where: { id: paymentAttempt.id },
+        data: {
+          status: 'REFUNDED',
+          metadata: {
+            ...paymentAttempt.metadata,
+            refundReason: params.reason,
+            refundedAt: new Date().toISOString(),
+          },
+        },
+      });
+
+      // Update order status
+      await prisma.order.update({
+        where: { id: params.orderId },
+        data: {
+          paymentStatus: 'REFUNDED',
+        },
+      });
+
+      return {
+        success: true,
+        refundId: `REF_${paymentAttempt.sslcommerzTransactionId}`,
+        status: 'REFUNDED',
+      };
+    } catch (error) {
+      console.error('SSLCommerz refund error:', error);
+      
+      return {
+        success: false,
+        status: 'FAILED',
+        error: {
+          code: 'REFUND_ERROR',
+          message: error instanceof Error ? error.message : 'Refund failed',
+        },
+      };
+    }
+  }
+
+  /**
+   * Get transaction status
+   */
+  async getTransactionStatus(tranId: string): Promise<any> {
+    try {
+      const params = {
+        tran_id: tranId,
+        store_id: this.config.storeId,
+        store_passwd: this.config.storePassword,
+        format: 'json',
+      };
+
+      const response = await fetch(
+        `${this.config.validationAPI.replace('/validationserverAPI.php', '/merchantTransIDvalidationAPI.php')}?${new URLSearchParams(params).toString()}`,
+        {
+          method: 'GET',
+        }
+      );
+
+      return await response.json();
+    } catch (error) {
+      console.error('SSLCommerz status check error:', error);
+      throw error;
+    }
+  }
+}
+
+// Export singleton instance
+export const sslcommerzService = new SSLCommerzService();

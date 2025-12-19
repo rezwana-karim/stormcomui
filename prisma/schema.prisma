@@ -118,6 +118,10 @@ model Organization {
   memberships Membership[]
   projects    Project[]
   store       Store?        // E-commerce store for this organization
+  
+  // Payment relations
+  paymentConfigurations PaymentConfiguration[]
+  platformRevenue       PlatformRevenue[]
 
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
@@ -787,6 +791,7 @@ model Order {
   
   items             OrderItem[]
   paymentAttempts   PaymentAttempt[]
+  platformRevenue   PlatformRevenue[]
   inventoryReservations InventoryReservation[]
   fulfillments      Fulfillment[]
   
@@ -849,25 +854,85 @@ model PaymentAttempt {
   orderId   String
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   
-  provider  PaymentGateway
+  gateway   PaymentGateway
+  method    PaymentMethod  @default(CREDIT_CARD)
   status    PaymentAttemptStatus @default(PENDING)
   
-  amount    Float // Amount in smallest currency unit (e.g., paisa for BDT)
+  amount    Int // Amount in smallest currency unit (cents/paisa)
   currency  String @default("BDT")
   
   // External payment gateway IDs for idempotency and reconciliation
   stripePaymentIntentId String? @unique
   bkashPaymentId        String? @unique
   nagadPaymentId        String? @unique
+  sslcommerzTransactionId String? @unique
   
-  // Metadata for debugging and audit trail
-  metadata  String? // JSON object with error codes, refund reasons, etc.
+  // Payment timestamps
+  paidAt    DateTime?
+  
+  // Error tracking
+  errorMessage String?
+  
+  // Metadata for debugging and audit trail (JSON)
+  metadata  Json? @default("{}")
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   
   @@index([orderId, status])
   @@index([stripePaymentIntentId])
+  @@index([sslcommerzTransactionId])
+}
+
+// Payment gateway configuration per organization/store
+model PaymentConfiguration {
+  id             String   @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  gateway        PaymentGateway
+  isActive       Boolean  @default(false)
+  isTestMode     Boolean  @default(true)
+  
+  // Encrypted configuration (JSON with API keys, etc.)
+  config         Json     @default("{}")
+  
+  // Platform fee configuration
+  platformFeePercent Float @default(0.03) // 3%
+  platformFeeFixed   Int   @default(0)    // Fixed fee in cents
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  @@unique([organizationId, gateway])
+  @@index([organizationId, isActive])
+  @@map("payment_configurations")
+}
+
+// Platform revenue tracking
+model PlatformRevenue {
+  id             String   @id @default(cuid())
+  orderId        String
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  amount         Int      // Fee amount in cents/paisa
+  feeType        String   @default("TRANSACTION") // TRANSACTION, SUBSCRIPTION, OTHER
+  currency       String   @default("BDT")
+  status         String   @default("COLLECTED") // PENDING, COLLECTED, REFUNDED
+  
+  // Metadata (JSON)
+  metadata       Json?    @default("{}")
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  @@index([organizationId, createdAt])
+  @@index([orderId])
+  @@index([status])
+  @@map("platform_revenue")
 }
 
 // Inventory reservation for oversell prevention
