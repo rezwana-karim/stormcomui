@@ -68,8 +68,7 @@ if (typeof window !== 'undefined' && typeof ResizeObserver === 'undefined') {
     unobserve = vi.fn();
     disconnect = vi.fn();
   }
-  // @ts-expect-error - mock for jsdom
-  global.ResizeObserver = MockResizeObserver;
+  (global as unknown as { ResizeObserver: typeof MockResizeObserver }).ResizeObserver = MockResizeObserver;
 }
 
 // Suppress console output during tests (optional - comment out for debugging)

@@ -276,6 +276,7 @@ export class CheckoutPage extends BasePage {
   }
 }
 
+/* eslint-disable react-hooks/rules-of-hooks */
 /**
  * Create extended test with fixtures
  */

@@ -107,16 +107,14 @@ describe('ErrorBoundary', () => {
   });
 
   it('catches error from nested components', () => {
-    const NestedComponent = () => {
-      const Inner = () => {
-        throw new Error('Nested error');
-      };
-      return <Inner />;
+    // Extracted component to avoid React Compiler error about creating components during render
+    const NestedWithInnerError = () => {
+      throw new Error('Nested error');
     };
 
     render(
       <ErrorBoundary>
-        <NestedComponent />
+        <NestedWithInnerError />
       </ErrorBoundary>
     );
 

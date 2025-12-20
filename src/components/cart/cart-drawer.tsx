@@ -309,7 +309,7 @@ export function CartDrawer({
               {savings > 0 && (
                 <div className="flex items-center justify-between rounded-lg bg-green-50 p-3 dark:bg-green-950/20">
                   <span className="text-sm text-green-700 dark:text-green-400">
-                    You're saving
+                    You&apos;re saving
                   </span>
                   <span className="font-medium text-green-700 dark:text-green-400">
                     {formatPrice(savings, currency)}
