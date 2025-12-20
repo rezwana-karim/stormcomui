@@ -30,7 +30,7 @@ export async function GET() {
     // Get all organizations
     const organizations = await prisma.organization.findMany({
       include: {
-        store: {
+        stores: {
           select: {
             id: true,
             name: true,
@@ -54,7 +54,7 @@ export async function GET() {
         results.push({
           organization: org.name,
           status: 'already_exists',
-          stores: org.store ? [org.store.name] : [],
+          stores: org.stores.map(s => s.name),
         });
       } else {
         const config = await prisma.paymentConfiguration.create({
@@ -74,7 +74,7 @@ export async function GET() {
           organization: org.name,
           status: 'created',
           configId: config.id,
-          stores: org.store ? [org.store.name] : [],
+          stores: org.stores.map(s => s.name),
         });
       }
     }
