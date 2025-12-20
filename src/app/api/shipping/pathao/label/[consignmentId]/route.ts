@@ -1,11 +1,10 @@
 // src/app/api/shipping/pathao/label/[consignmentId]/route.ts
-// Get shipping label PDF for Pathao consignment
+// Redirect to Pathao merchant portal for label printing
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { getPathaoService } from '@/lib/services/pathao.service';
 
 export async function GET(
   req: NextRequest,
@@ -66,17 +65,14 @@ export async function GET(
       return NextResponse.json({ error: 'Access denied' }, { status: 403 });
     }
 
-    // Get shipping label
-    const pathaoService = await getPathaoService(order.store.organizationId);
-    const labelBuffer = await pathaoService.getShippingLabel(consignmentId);
-
-    // Return PDF - convert Buffer to Uint8Array for NextResponse
-    return new NextResponse(new Uint8Array(labelBuffer), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="pathao-label-${consignmentId}.pdf"`,
-      },
+    // Pathao doesn't provide direct label download via API
+    // Redirect to merchant portal for label printing
+    const labelUrl = `https://merchant.pathao.com/print-label/${consignmentId}`;
+    
+    return NextResponse.json({
+      success: true,
+      labelUrl,
+      message: 'Please open this URL in a browser to print the shipping label',
     });
   } catch (error: unknown) {
     console.error('Get shipping label error:', error);

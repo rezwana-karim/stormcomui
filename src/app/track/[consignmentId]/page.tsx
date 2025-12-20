@@ -50,17 +50,16 @@ export default async function TrackingPage({ params }: TrackingPageProps) {
 
   let tracking;
   try {
-    // Track consignment
+    // Track consignment using trackOrder method
     const pathaoService = await getPathaoService(order.store.organizationId);
-    tracking = await pathaoService.trackConsignment(consignmentId);
+    tracking = await pathaoService.trackOrder(consignmentId);
   } catch (error) {
     console.error('Failed to fetch tracking info:', error);
     tracking = {
-      status: order.shippingStatus || 'PENDING',
-      statusMessage: 'Unable to fetch live tracking information',
-      pickupTime: null,
-      deliveryTime: order.deliveredAt,
-      deliveryPerson: null,
+      order_status: order.shippingStatus || 'PENDING',
+      order_status_slug: 'pending',
+      picked_at: null,
+      delivered_at: order.deliveredAt?.toISOString() || null,
     };
   }
 
@@ -103,9 +102,9 @@ export default async function TrackingPage({ params }: TrackingPageProps) {
             <div className="flex items-center justify-between pt-4 border-t">
               <span className="text-sm text-muted-foreground">Current Status</span>
               <div className="flex items-center gap-2">
-                {getStatusIcon(tracking.status)}
-                <Badge variant={getStatusColor(tracking.status)}>
-                  {tracking.statusMessage}
+                {getStatusIcon(tracking.order_status)}
+                <Badge variant={getStatusColor(tracking.order_status)}>
+                  {tracking.order_status_slug?.replace(/_/g, ' ') || tracking.order_status}
                 </Badge>
               </div>
             </div>
@@ -119,7 +118,7 @@ export default async function TrackingPage({ params }: TrackingPageProps) {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {tracking.deliveryTime && (
+              {tracking.delivered_at && (
                 <div className="flex items-start gap-3">
                   <div className="flex-shrink-0 mt-1">
                     <CheckCircle2 className="h-5 w-5 text-green-600" />
@@ -127,7 +126,7 @@ export default async function TrackingPage({ params }: TrackingPageProps) {
                   <div className="flex-1">
                     <p className="font-medium">Delivered</p>
                     <p className="text-sm text-muted-foreground">
-                      {new Date(tracking.deliveryTime).toLocaleString('en-US', {
+                      {new Date(tracking.delivered_at).toLocaleString('en-US', {
                         dateStyle: 'medium',
                         timeStyle: 'short',
                       })}
@@ -136,7 +135,7 @@ export default async function TrackingPage({ params }: TrackingPageProps) {
                 </div>
               )}
 
-              {tracking.pickupTime && (
+              {tracking.picked_at && (
                 <div className="flex items-start gap-3">
                   <div className="flex-shrink-0 mt-1">
                     <Truck className="h-5 w-5 text-blue-600" />
@@ -144,7 +143,7 @@ export default async function TrackingPage({ params }: TrackingPageProps) {
                   <div className="flex-1">
                     <p className="font-medium">Picked Up</p>
                     <p className="text-sm text-muted-foreground">
-                      {new Date(tracking.pickupTime).toLocaleString('en-US', {
+                      {new Date(tracking.picked_at).toLocaleString('en-US', {
                         dateStyle: 'medium',
                         timeStyle: 'short',
                       })}
@@ -171,30 +170,38 @@ export default async function TrackingPage({ params }: TrackingPageProps) {
           </CardContent>
         </Card>
 
-        {/* Delivery Person Card */}
-        {tracking.deliveryPerson && (
+        {/* Recipient Info Card - only show if we have full tracking info */}
+        {'recipient_name' in tracking && tracking.recipient_name && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Phone className="h-5 w-5" />
-                Delivery Person
+                <MapPin className="h-5 w-5" />
+                Delivery Details
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               <div>
-                <p className="text-sm text-muted-foreground">Name</p>
-                <p className="font-medium">{tracking.deliveryPerson.name}</p>
+                <p className="text-sm text-muted-foreground">Recipient</p>
+                <p className="font-medium">{tracking.recipient_name}</p>
               </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Phone</p>
-                <p className="font-medium">{tracking.deliveryPerson.phone}</p>
-              </div>
+              {'recipient_phone' in tracking && tracking.recipient_phone && (
+                <div>
+                  <p className="text-sm text-muted-foreground">Phone</p>
+                  <p className="font-medium">{tracking.recipient_phone}</p>
+                </div>
+              )}
+              {'recipient_address' in tracking && tracking.recipient_address && (
+                <div>
+                  <p className="text-sm text-muted-foreground">Address</p>
+                  <p className="font-medium">{tracking.recipient_address}</p>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}
 
         {/* Estimated Delivery */}
-        {order.estimatedDelivery && !tracking.deliveryTime && (
+        {order.estimatedDelivery && !tracking.delivered_at && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

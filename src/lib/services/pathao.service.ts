@@ -194,10 +194,10 @@ export class PathaoService {
       this.tokenExpiry = new Date(Date.now() + (data.expires_in - 300) * 1000); // 5 min buffer
 
       // Callback for token persistence
-      if (this.config.onTokenRefresh) {
+      if (this.config.onTokenRefresh && this.accessToken && this.refreshToken) {
         await this.config.onTokenRefresh({
           accessToken: this.accessToken,
-          refreshToken: this.refreshToken!,
+          refreshToken: this.refreshToken,
           expiresAt: this.tokenExpiry,
         });
       }
@@ -252,10 +252,10 @@ export class PathaoService {
       this.tokenExpiry = new Date(Date.now() + (data.expires_in - 300) * 1000);
 
       // Callback for token persistence
-      if (this.config.onTokenRefresh) {
+      if (this.config.onTokenRefresh && this.accessToken && this.refreshToken) {
         await this.config.onTokenRefresh({
           accessToken: this.accessToken,
-          refreshToken: this.refreshToken!,
+          refreshToken: this.refreshToken,
           expiresAt: this.tokenExpiry,
         });
       }

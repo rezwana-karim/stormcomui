@@ -36,7 +36,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Plus, Search, MoreVertical, Edit, Trash2, Store as StoreIcon, Palette, Users, ShieldCheck, ExternalLink } from 'lucide-react';
+import { Plus, Search, MoreVertical, Edit, Trash2, Store as StoreIcon, Palette, Users, ShieldCheck, ExternalLink, Truck } from 'lucide-react';
 import { StoreFormDialog } from './store-form-dialog';
 import { DeleteStoreDialog } from './delete-store-dialog';
 import { toast } from 'sonner';
@@ -318,6 +318,17 @@ export function StoresList() {
                       >
                         <Link href={`/dashboard/stores/${store.id}/roles`}>
                           <ShieldCheck className="h-3.5 w-3.5" />
+                        </Link>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2"
+                        asChild
+                        title="Shipping and courier settings"
+                      >
+                        <Link href={`/dashboard/stores/${store.id}/shipping`}>
+                          <Truck className="h-3.5 w-3.5" />
                         </Link>
                       </Button>
                       {store.domain && (

@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { getPathaoService } from '@/lib/services/pathao.service';
+import { getPathaoService, ITEM_TYPE, DELIVERY_TYPE } from '@/lib/services/pathao.service';
 
 export async function POST(req: NextRequest) {
   try {
@@ -54,18 +54,18 @@ export async function POST(req: NextRequest) {
 
     const pathaoService = await getPathaoService(organizationId);
     const priceInfo = await pathaoService.calculatePrice({
-      storeId: store.pathaoStoreId,
-      itemType: itemType || 2, // Default to Parcel
-      deliveryType: deliveryType || 48, // Default to Normal
-      itemWeight: itemWeight || 1,
-      recipientCity,
-      recipientZone,
+      store_id: store.pathaoStoreId,
+      item_type: itemType || ITEM_TYPE.PARCEL, // Default to Parcel
+      delivery_type: deliveryType || DELIVERY_TYPE.NORMAL, // Default to Normal
+      item_weight: itemWeight || 1,
+      recipient_city: recipientCity,
+      recipient_zone: recipientZone,
     });
 
     return NextResponse.json({
       success: true,
       price: priceInfo.price,
-      estimatedDays: priceInfo.estimatedDays,
+      discount: priceInfo.discount || 0,
       currency: 'BDT',
     });
   } catch (error: unknown) {

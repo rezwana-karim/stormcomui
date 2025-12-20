@@ -876,7 +876,7 @@ model PaymentAttempt {
   orderId   String
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   
-  provider  PaymentGateway
+  provider  PaymentGateway @default(MANUAL)
   status    PaymentAttemptStatus @default(PENDING)
   
   amount    Float // Amount in smallest currency unit (e.g., paisa for BDT)

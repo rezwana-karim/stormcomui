@@ -35,9 +35,9 @@ export async function GET(
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
-    // Track consignment
+    // Track consignment using trackOrder method
     const pathaoService = await getPathaoService(order.store.organizationId);
-    const tracking = await pathaoService.trackConsignment(consignmentId);
+    const tracking = await pathaoService.trackOrder(consignmentId);
 
     return NextResponse.json({
       success: true,
@@ -49,11 +49,17 @@ export async function GET(
         shippingStatus: order.shippingStatus,
       },
       tracking: {
-        status: tracking.status,
-        statusMessage: tracking.statusMessage,
-        pickupTime: tracking.pickupTime,
-        deliveryTime: tracking.deliveryTime,
-        deliveryPerson: tracking.deliveryPerson,
+        status: tracking.order_status,
+        statusSlug: tracking.order_status_slug,
+        recipientName: tracking.recipient_name,
+        recipientPhone: tracking.recipient_phone,
+        recipientAddress: tracking.recipient_address,
+        amountToCollect: tracking.amount_to_collect,
+        deliveryFee: tracking.delivery_fee,
+        createdAt: tracking.created_at,
+        updatedAt: tracking.updated_at,
+        pickedAt: tracking.picked_at,
+        deliveredAt: tracking.delivered_at,
       },
     });
   } catch (error: unknown) {
