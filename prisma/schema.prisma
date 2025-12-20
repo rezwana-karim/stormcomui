@@ -1,13 +1,12 @@
-// Prisma schema for PostgreSQL with Prisma Accelerate
+// Prisma schema - Using SQLite for local development
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_DATABASE_URL")
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
 }
 
 // NextAuth core models (Prisma Adapter)
@@ -874,8 +873,8 @@ model PaymentAttempt {
   // Error tracking
   errorMessage String?
   
-  // Metadata for debugging and audit trail (JSON)
-  metadata  Json? @default("{}")
+  // Metadata for debugging and audit trail (JSON string)
+  metadata  String? @default("{}")
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -895,8 +894,8 @@ model PaymentConfiguration {
   isActive       Boolean  @default(false)
   isTestMode     Boolean  @default(true)
   
-  // Encrypted configuration (JSON with API keys, etc.)
-  config         Json     @default("{}")
+  // Encrypted configuration (JSON string with API keys, etc.)
+  config         String   @default("{}")
   
   // Platform fee configuration
   platformFeePercent Float @default(0.03) // 3%
@@ -924,8 +923,8 @@ model PlatformRevenue {
   currency       String   @default("BDT")
   status         String   @default("COLLECTED") // PENDING, COLLECTED, REFUNDED
   
-  // Metadata (JSON)
-  metadata       Json?    @default("{}")
+  // Metadata (JSON string)
+  metadata       String?  @default("{}")
   
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

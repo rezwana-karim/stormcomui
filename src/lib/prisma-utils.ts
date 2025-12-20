@@ -1,23 +1,25 @@
 /**
- * Prisma utility functions for PostgreSQL
+ * Prisma utility functions for SQLite
  */
 
 /**
- * Creates a case-insensitive string filter for PostgreSQL
+ * Creates a case-sensitive string filter for SQLite
+ * (SQLite doesn't support case-insensitive mode)
  * 
  * @param value - The search string
- * @returns Prisma StringFilter with case-insensitive mode
+ * @returns Prisma StringFilter
  */
-export function caseInsensitiveStringFilter(value: string): { contains: string; mode: 'insensitive' } {
-  return { contains: value, mode: 'insensitive' };
+export function caseInsensitiveStringFilter(value: string): { contains: string } {
+  return { contains: value };
 }
 
 /**
- * Creates a case-insensitive string match for PostgreSQL
+ * Creates a case-sensitive string match for SQLite
+ * (SQLite doesn't support case-insensitive mode)
  * 
  * @param value - The search string
- * @returns Prisma StringFilter with case-insensitive equals
+ * @returns Prisma StringFilter with equals
  */
-export function caseInsensitiveEquals(value: string): { equals: string; mode: 'insensitive' } {
-  return { equals: value, mode: 'insensitive' };
+export function caseInsensitiveEquals(value: string): { equals: string } {
+  return { equals: value };
 }
