@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -18,8 +18,11 @@ import {
   Clock,
   Receipt,
   Truck,
-  AlertCircle
+  AlertCircle,
+  Loader2,
+  RefreshCw
 } from "lucide-react";
+import { toast } from "sonner";
 
 interface OrderDetails {
   id: string;
@@ -54,6 +57,9 @@ interface OrderDetails {
 /**
  * Order success page with SSLCommerz payment details
  * Displayed after successful checkout and payment
+ * 
+ * Includes payment verification polling for local development
+ * where SSLCommerz callbacks can't reach localhost
  */
 export default function CheckoutSuccessPage() {
   const params = useParams<{ slug: string }>();
@@ -67,6 +73,9 @@ export default function CheckoutSuccessPage() {
   const [order, setOrder] = useState<OrderDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [verificationAttempts, setVerificationAttempts] = useState(0);
+  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchOrder = useCallback(async () => {
     if (!orderId) return;
@@ -81,13 +90,52 @@ export default function CheckoutSuccessPage() {
       
       const data = await response.json();
       setOrder(data.order);
+      return data.order;
     } catch (err) {
       console.error("Error fetching order:", err);
       setError("Unable to load order details");
+      return null;
     } finally {
       setLoading(false);
     }
   }, [orderId, storeSlug]);
+
+  // Verify payment status with SSLCommerz
+  const verifyPayment = useCallback(async () => {
+    if (!orderId) return false;
+    
+    try {
+      setVerifying(true);
+      const response = await fetch(`/api/store/${storeSlug}/orders/${orderId}/verify-payment`, {
+        method: 'POST',
+      });
+      
+      const data = await response.json();
+      console.log('Payment verification result:', data);
+      
+      if (data.success && data.status === 'PAID') {
+        // Payment confirmed! Update order state
+        toast.success("Payment confirmed!", {
+          description: "Your payment has been verified successfully.",
+        });
+        await fetchOrder();
+        return true;
+      } else if (data.status === 'FAILED') {
+        toast.error("Payment failed", {
+          description: data.message || "Please try again or contact support.",
+        });
+        return true; // Stop polling
+      }
+      
+      return false; // Keep polling
+    } catch (err) {
+      console.error("Payment verification error:", err);
+      return false;
+    } finally {
+      setVerifying(false);
+      setVerificationAttempts(prev => prev + 1);
+    }
+  }, [orderId, storeSlug, fetchOrder]);
 
   // Fetch order details
   useEffect(() => {
@@ -96,12 +144,50 @@ export default function CheckoutSuccessPage() {
     }
   }, [orderId, fetchOrder]);
 
+  // Auto-verify payment if still pending
+  useEffect(() => {
+    if (!order || order.paymentStatus === 'PAID' || order.paymentStatus === 'FAILED') {
+      // Clear any existing poll interval
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+        pollIntervalRef.current = null;
+      }
+      return;
+    }
+
+    // If payment is PENDING, start polling for verification
+    if (order.paymentStatus === 'PENDING' && verificationAttempts < 10) {
+      // Poll every 3 seconds for up to 10 attempts (30 seconds)
+      pollIntervalRef.current = setInterval(async () => {
+        const confirmed = await verifyPayment();
+        if (confirmed || verificationAttempts >= 10) {
+          if (pollIntervalRef.current) {
+            clearInterval(pollIntervalRef.current);
+            pollIntervalRef.current = null;
+          }
+        }
+      }, 3000);
+
+      return () => {
+        if (pollIntervalRef.current) {
+          clearInterval(pollIntervalRef.current);
+          pollIntervalRef.current = null;
+        }
+      };
+    }
+  }, [order, verifyPayment, verificationAttempts]);
+
   // Redirect to cart if no orderId
   useEffect(() => {
     if (!orderId && !loading) {
       router.push(`/store/${storeSlug}/cart`);
     }
   }, [orderId, router, storeSlug, loading]);
+
+  // Manual verification trigger
+  const handleManualVerify = async () => {
+    await verifyPayment();
+  };
 
   if (!orderId) {
     return null;
@@ -139,16 +225,63 @@ export default function CheckoutSuccessPage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-50/50 to-background py-8 px-4">
       <div className="max-w-3xl mx-auto space-y-6">
+        {/* Verification in progress banner */}
+        {order?.paymentStatus === 'PENDING' && (
+          <Card className="border-yellow-200 bg-yellow-50">
+            <CardContent className="py-4">
+              <div className="flex items-center gap-3">
+                {verifying ? (
+                  <Loader2 className="h-5 w-5 animate-spin text-yellow-600" />
+                ) : (
+                  <Clock className="h-5 w-5 text-yellow-600" />
+                )}
+                <div className="flex-1">
+                  <p className="font-medium text-yellow-800">
+                    {verifying ? 'Verifying payment...' : 'Payment verification pending'}
+                  </p>
+                  <p className="text-sm text-yellow-700">
+                    {verifying 
+                      ? 'Please wait while we confirm your payment with SSLCommerz.'
+                      : `We're confirming your payment. This may take a moment.`}
+                  </p>
+                </div>
+                {!verifying && verificationAttempts < 10 && (
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={handleManualVerify}
+                    className="border-yellow-300 text-yellow-800 hover:bg-yellow-100"
+                  >
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Verify Now
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Success Header */}
-        <Card className="border-green-200 bg-gradient-to-r from-green-50 to-emerald-50">
+        <Card className={`${order?.paymentStatus === 'PAID' ? 'border-green-200 bg-gradient-to-r from-green-50 to-emerald-50' : 'border-gray-200 bg-gradient-to-r from-gray-50 to-slate-50'}`}>
           <CardHeader className="text-center space-y-4 pb-4">
-            <div className="mx-auto w-20 h-20 rounded-full bg-green-100 flex items-center justify-center shadow-lg shadow-green-200/50">
-              <Check className="h-10 w-10 text-green-600" strokeWidth={3} />
+            <div className={`mx-auto w-20 h-20 rounded-full flex items-center justify-center shadow-lg ${order?.paymentStatus === 'PAID' ? 'bg-green-100 shadow-green-200/50' : 'bg-gray-100 shadow-gray-200/50'}`}>
+              {order?.paymentStatus === 'PAID' ? (
+                <Check className="h-10 w-10 text-green-600" strokeWidth={3} />
+              ) : order?.paymentStatus === 'PENDING' ? (
+                <Clock className="h-10 w-10 text-yellow-600" strokeWidth={2} />
+              ) : (
+                <Check className="h-10 w-10 text-gray-600" strokeWidth={3} />
+              )}
             </div>
             <div>
-              <CardTitle className="text-3xl text-green-800">Payment Successful!</CardTitle>
-              <CardDescription className="text-base mt-2 text-green-700">
-                Your order has been confirmed and is being processed
+              <CardTitle className={`text-3xl ${order?.paymentStatus === 'PAID' ? 'text-green-800' : 'text-gray-800'}`}>
+                {order?.paymentStatus === 'PAID' ? 'Payment Successful!' : 
+                 order?.paymentStatus === 'PENDING' ? 'Order Placed!' : 'Order Confirmed!'}
+              </CardTitle>
+              <CardDescription className={`text-base mt-2 ${order?.paymentStatus === 'PAID' ? 'text-green-700' : 'text-gray-700'}`}>
+                {order?.paymentStatus === 'PAID' 
+                  ? 'Your order has been confirmed and is being processed'
+                  : 'Your order has been placed. Payment verification in progress.'}
               </CardDescription>
             </div>
           </CardHeader>
@@ -185,6 +318,11 @@ export default function CheckoutSuccessPage() {
                 </span>
                 {loading ? (
                   <Skeleton className="h-6 w-16" />
+                ) : verifying ? (
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-yellow-600" />
+                    <span className="text-sm text-yellow-600">Verifying...</span>
+                  </div>
                 ) : (
                   getPaymentStatusBadge(order?.paymentStatus || paymentStatus || "completed")
                 )}

@@ -67,7 +67,8 @@ export class SSLCommerzService {
       storeId: config?.storeId || process.env.SSLCOMMERZ_STORE_ID || '',
       storePassword: config?.storePassword || process.env.SSLCOMMERZ_STORE_PASSWORD || '',
       isSandbox: config?.isSandbox ?? (process.env.SSLCOMMERZ_IS_SANDBOX === 'true'),
-      sessionAPI: config?.sessionAPI || process.env.SSLCOMMERZ_SESSION_API || 'https://sandbox.sslcommerz.com/gwprocess/v3/api.php',
+      // Use API v4 (latest version per SSLCommerz documentation)
+      sessionAPI: config?.sessionAPI || process.env.SSLCOMMERZ_SESSION_API || 'https://sandbox.sslcommerz.com/gwprocess/v4/api.php',
       validationAPI: config?.validationAPI || process.env.SSLCOMMERZ_VALIDATION_API || 'https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php',
     };
 
@@ -374,7 +375,7 @@ export class SSLCommerzService {
   }
 
   /**
-   * Get transaction status
+   * Get transaction status by transaction ID
    */
   async getTransactionStatus(tranId: string): Promise<any> {
     try {
@@ -395,6 +396,78 @@ export class SSLCommerzService {
       return await response.json();
     } catch (error) {
       console.error('SSLCommerz status check error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Query transaction status by session key
+   * Used for polling payment status when callbacks can't reach localhost
+   */
+  async queryTransactionBySessionKey(sessionKey: string): Promise<any> {
+    try {
+      console.log('🔍 Querying SSLCommerz by session key:', sessionKey);
+      
+      const baseUrl = this.config.isSandbox 
+        ? 'https://sandbox.sslcommerz.com' 
+        : 'https://securepay.sslcommerz.com';
+      
+      const params = {
+        sessionkey: sessionKey,
+        store_id: this.config.storeId,
+        store_passwd: this.config.storePassword,
+        format: 'json',
+      };
+
+      const response = await fetch(
+        `${baseUrl}/validator/api/merchantTransIDvalidationAPI.php?${new URLSearchParams(params).toString()}`,
+        {
+          method: 'GET',
+        }
+      );
+
+      const result = await response.json();
+      console.log('🔍 SSLCommerz query result:', result);
+      
+      return result;
+    } catch (error) {
+      console.error('SSLCommerz session query error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Query transaction status by transaction ID
+   * Returns array of all transactions with this ID
+   */
+  async queryTransactionByTranId(tranId: string): Promise<any> {
+    try {
+      console.log('🔍 Querying SSLCommerz by transaction ID:', tranId);
+      
+      const baseUrl = this.config.isSandbox 
+        ? 'https://sandbox.sslcommerz.com' 
+        : 'https://securepay.sslcommerz.com';
+      
+      const params = {
+        tran_id: tranId,
+        store_id: this.config.storeId,
+        store_passwd: this.config.storePassword,
+        format: 'json',
+      };
+
+      const response = await fetch(
+        `${baseUrl}/validator/api/merchantTransIDvalidationAPI.php?${new URLSearchParams(params).toString()}`,
+        {
+          method: 'GET',
+        }
+      );
+
+      const result = await response.json();
+      console.log('🔍 SSLCommerz query result:', result);
+      
+      return result;
+    } catch (error) {
+      console.error('SSLCommerz transaction query error:', error);
       throw error;
     }
   }
