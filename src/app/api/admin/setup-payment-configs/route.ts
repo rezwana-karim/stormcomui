@@ -30,7 +30,7 @@ export async function GET() {
     // Get all organizations
     const organizations = await prisma.organization.findMany({
       include: {
-        stores: {
+        store: {
           select: {
             id: true,
             name: true,
@@ -48,13 +48,13 @@ export async function GET() {
     const results = [];
 
     for (const org of organizations) {
-      const hasSSLCommerz = org.paymentConfigurations.some(c => c.gateway === 'SSLCOMMERZ');
+      const hasSSLCommerz = org.paymentConfigurations.some((c: { gateway?: string | null }) => c.gateway === 'SSLCOMMERZ');
       
       if (hasSSLCommerz) {
         results.push({
           organization: org.name,
           status: 'already_exists',
-          stores: org.stores.map(s => s.name),
+          store: org.store?.name || null,
         });
       } else {
         const config = await prisma.paymentConfiguration.create({
@@ -63,10 +63,10 @@ export async function GET() {
             gateway: 'SSLCOMMERZ',
             isActive: true,
             isTestMode: true,
-            config: {
+            config: JSON.stringify({
               storeId: storeId,
               storePassword: storePassword,
-            },
+            }),
           },
         });
         
@@ -74,7 +74,7 @@ export async function GET() {
           organization: org.name,
           status: 'created',
           configId: config.id,
-          stores: org.stores.map(s => s.name),
+          store: org.store?.name || null,
         });
       }
     }

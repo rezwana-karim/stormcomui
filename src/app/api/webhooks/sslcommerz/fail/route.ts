@@ -9,10 +9,10 @@ import { prisma } from '@/lib/prisma';
 export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
-    const data: any = {};
+    const data: Record<string, string> = {};
     
     formData.forEach((value, key) => {
-      data[key] = value;
+      data[key] = String(value);
     });
 
     console.log('SSLCommerz Fail Callback:', {
@@ -22,6 +22,7 @@ export async function POST(req: NextRequest) {
     });
 
     const orderId = data.value_a;
+    const storeId = data.value_c;
 
     // Update payment attempt
     const paymentAttempt = await prisma.paymentAttempt.findFirst({
@@ -32,17 +33,18 @@ export async function POST(req: NextRequest) {
     });
 
     if (paymentAttempt) {
-      const existingMetadata = (paymentAttempt.metadata as Record<string, any>) || {};
+      const metadataStr = paymentAttempt.metadata || '{}';
+      const existingMetadata = typeof metadataStr === 'string' ? JSON.parse(metadataStr) : {};
 
       await prisma.paymentAttempt.update({
         where: { id: paymentAttempt.id },
         data: {
           status: 'FAILED',
           errorMessage: data.error || data.failedreason || 'Payment failed',
-          metadata: {
+          metadata: JSON.stringify({
             ...existingMetadata,
             failureData: data,
-          } as any,
+          }),
         },
       });
 
@@ -55,15 +57,30 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Redirect to failure page
+    // Find store for redirect URL
+    let redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure`;
+    
+    if (storeId) {
+      const store = await prisma.store.findUnique({
+        where: { id: storeId },
+        select: { slug: true },
+      });
+      
+      if (store) {
+        redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/store/${store.slug}/checkout/failure`;
+      }
+    }
+
+    // Redirect to store-specific failure page
+    const errorMessage = data.error || data.failedreason || 'Payment failed';
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?orderId=${orderId}&reason=payment_failed&message=${encodeURIComponent(data.error || 'Payment failed')}`
+      `${redirectUrl}?orderId=${orderId}&tran_id=${data.tran_id || ''}&error=${encodeURIComponent(errorMessage)}`
     );
 
   } catch (error) {
     console.error('SSLCommerz fail webhook error:', error);
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=processing_error`
+      `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?error=processing_error`
     );
   }
 }

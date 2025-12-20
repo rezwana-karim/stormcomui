@@ -122,4 +122,15 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  /* Keyframes for storefront hero animations */
+  @keyframes ken-burns {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) translateX(0); }
+    50% { transform: translateY(-20px) translateX(20px); }
+  }
 }

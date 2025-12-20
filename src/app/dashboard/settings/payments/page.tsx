@@ -22,7 +22,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { CreditCard, Wallet, DollarSign, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { CreditCard, Wallet, DollarSign, CheckCircle2, XCircle, Loader2, ArrowRight, History } from 'lucide-react';
+import Link from 'next/link';
 
 interface PaymentGatewayConfig {
   id?: string;
@@ -178,11 +179,19 @@ export default function PaymentSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Payment Settings</h1>
-        <p className="text-muted-foreground mt-2">
-          Configure payment gateways to accept payments from your customers
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Payment Settings</h1>
+          <p className="text-muted-foreground mt-2">
+            Configure payment gateways to accept payments from your customers
+          </p>
+        </div>
+        <Button asChild>
+          <Link href="/dashboard/settings/payments/transactions">
+            <History className="mr-2 h-4 w-4" />
+            View Transactions
+          </Link>
+        </Button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

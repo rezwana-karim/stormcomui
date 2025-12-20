@@ -136,11 +136,12 @@ export class SSLCommerzService {
           orderId: params.orderId,
           gateway: 'SSLCOMMERZ',
           method: params.method,
-          amount: params.amount,
+          // Store in smallest unit (cents/paisa) to match schema Int
+          amount: Math.round(params.amount * 100),
           currency: params.currency,
           status: 'PENDING',
           sslcommerzTransactionId: tranId,
-          metadata: params.metadata || {},
+          metadata: JSON.stringify(params.metadata || {}),
         },
       });
 
@@ -167,15 +168,16 @@ export class SSLCommerzService {
         console.log('✅ SSLCommerz payment session created successfully');
         console.log('✅ Gateway URL:', result.GatewayPageURL);
         // Update payment attempt with session key
-        const existingMetadata = (paymentAttempt.metadata as Record<string, any>) || {};
+        const metadataStr = paymentAttempt.metadata || '{}';
+        const existingMetadata = typeof metadataStr === 'string' ? JSON.parse(metadataStr) : {};
         
         await prisma.paymentAttempt.update({
           where: { id: paymentAttempt.id },
           data: {
-            metadata: {
+            metadata: JSON.stringify({
               ...existingMetadata,
               sessionKey: result.sessionkey,
-            } as any,
+            }),
           },
         });
 
@@ -317,7 +319,8 @@ export class SSLCommerzService {
       // Note: Refund API requires special permission from SSLCommerz
       // For sandbox, you may need to contact SSLCommerz support
       
-      const metadata = paymentAttempt.metadata as Record<string, any>;
+      const metadataStr = paymentAttempt.metadata || '{}';
+      const metadata = typeof metadataStr === 'string' ? JSON.parse(metadataStr) : {};
       
       const refundData = {
         refund_amount: (params.amount / 100).toFixed(2),
@@ -329,17 +332,17 @@ export class SSLCommerzService {
       console.log('SSLCommerz refund request:', refundData);
       
       // For sandbox/testing, mark as refunded in database
-      const existingMetadata = (paymentAttempt.metadata as Record<string, any>) || {};
+      const existingMetadata = metadata;
       
       await prisma.paymentAttempt.update({
         where: { id: paymentAttempt.id },
         data: {
           status: 'REFUNDED',
-          metadata: {
+          metadata: JSON.stringify({
             ...existingMetadata,
             refundReason: params.reason,
             refundedAt: new Date().toISOString(),
-          } as any,
+          }),
         },
       });
 

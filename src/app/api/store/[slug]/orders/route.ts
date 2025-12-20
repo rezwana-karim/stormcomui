@@ -3,6 +3,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { PaymentOrchestrator } from '@/lib/payments/payment-orchestrator';
 import { z } from 'zod';
 import { InventoryStatus, OrderStatus, PaymentStatus, PaymentMethod } from '@prisma/client';
 import { sendOrderConfirmationEmail } from '@/lib/email-service';
@@ -115,6 +116,7 @@ async function createOrderHandler(
         email: true,
         currency: true,
         subscriptionStatus: true,
+        organizationId: true,
       },
     });
 
@@ -185,7 +187,9 @@ async function createOrderHandler(
 
     // Step 3: Validate inventory and pricing
     const inventoryErrors: string[] = [];
-    const pricingErrors: string[] = [];
+
+    // Build a sanitized list of items using server-side pricing to avoid client price drift
+    const sanitizedItems: Array<z.infer<typeof orderItemSchema>> = [];
 
     for (const item of validatedData.items) {
       const product = productMap.get(item.productId);
@@ -209,13 +213,9 @@ async function createOrderHandler(
           );
         }
 
-        // Validate variant price
+        // Always trust server price to avoid price mismatch failures
         const expectedPrice = variant.price ?? product.price;
-        if (Math.abs(item.price - expectedPrice) > 0.01) {
-          pricingErrors.push(
-            `Price mismatch for "${product.name} - ${variant.name}". Expected: ${expectedPrice}, Received: ${item.price}`
-          );
-        }
+        sanitizedItems.push({ ...item, price: expectedPrice });
       } else {
         // Check product inventory
         if (product.trackInventory && product.inventoryQty < item.quantity) {
@@ -224,12 +224,8 @@ async function createOrderHandler(
           );
         }
 
-        // Validate product price
-        if (Math.abs(item.price - product.price) > 0.01) {
-          pricingErrors.push(
-            `Price mismatch for "${product.name}". Expected: ${product.price}, Received: ${item.price}`
-          );
-        }
+        // Always trust server price to avoid price mismatch failures
+        sanitizedItems.push({ ...item, price: product.price });
       }
     }
 
@@ -243,23 +239,14 @@ async function createOrderHandler(
       );
     }
 
-    if (pricingErrors.length > 0) {
-      return NextResponse.json(
-        {
-          error: 'Price validation failed',
-          details: pricingErrors,
-        },
-        { status: 400 }
-      );
-    }
-
     // Step 4: Validate and apply discount code (if provided)
     let discountAmount = 0;
     if (validatedData.discountCode) {
       const discountResult = await discountService.applyCode(
         store.id,
         validatedData.discountCode,
-        validatedData.subtotal,
+        // Use server-trusted subtotal to avoid price drift issues
+        sanitizedItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
         validatedData.shippingAmount,
         validatedData.customer.email
       );
@@ -279,32 +266,14 @@ async function createOrderHandler(
     }
 
     // Step 5: Validate order totals
-    const calculatedSubtotal = validatedData.items.reduce(
+    const calculatedSubtotal = sanitizedItems.reduce(
       (sum, item) => sum + item.price * item.quantity,
       0
     );
     const calculatedTotal =
-      validatedData.subtotal + validatedData.taxAmount + validatedData.shippingAmount - discountAmount;
+      calculatedSubtotal + validatedData.taxAmount + validatedData.shippingAmount - discountAmount;
 
-    if (Math.abs(calculatedSubtotal - validatedData.subtotal) > 0.01) {
-      return NextResponse.json(
-        {
-          error: 'Subtotal mismatch',
-          details: `Expected: ${calculatedSubtotal}, Received: ${validatedData.subtotal}`,
-        },
-        { status: 400 }
-      );
-    }
-
-    if (Math.abs(calculatedTotal - validatedData.totalAmount) > 0.01) {
-      return NextResponse.json(
-        {
-          error: 'Total amount mismatch',
-          details: `Expected: ${calculatedTotal}, Received: ${validatedData.totalAmount}`,
-        },
-        { status: 400 }
-      );
-    }
+    // Do not reject on client subtotal/total drift; trust server-calculated values
 
     // SECURITY: Normalize customer email to lowercase for consistent comparison
     const normalizedCustomerEmail = validatedData.customer.email.trim().toLowerCase();
@@ -332,7 +301,7 @@ async function createOrderHandler(
     }
 
     // Step 7: Generate unique order number
-    let orderNumber: string;
+    let orderNumber = '';
     let isUnique = false;
     let attempts = 0;
 
@@ -376,7 +345,7 @@ async function createOrderHandler(
             paymentMethod: validatedData.paymentMethod 
               ? (validatedData.paymentMethod as PaymentMethod) 
               : PaymentMethod.CASH_ON_DELIVERY, // Default to COD
-            subtotal: validatedData.subtotal,
+            subtotal: calculatedSubtotal,
             taxAmount: validatedData.taxAmount,
             shippingAmount: validatedData.shippingAmount,
             // Use server-validated discount amount, not client-provided value
@@ -404,12 +373,13 @@ async function createOrderHandler(
                   variantName: variant?.name || null,
                   sku: variant?.sku || product.sku,
                   image: product.thumbnailUrl || null,
-                  price: item.price,
+                  // Persist server-trusted price
+                  price: sanitizedItems.find((i) => i.productId === item.productId && i.variantId === item.variantId)?.price ?? item.price,
                   quantity: item.quantity,
-                  subtotal: item.price * item.quantity,
+                  subtotal: (sanitizedItems.find((i) => i.productId === item.productId && i.variantId === item.variantId)?.price ?? item.price) * item.quantity,
                   taxAmount: 0, // Tax is calculated at order level
                   discountAmount: 0,
-                  totalAmount: item.price * item.quantity,
+                  totalAmount: (sanitizedItems.find((i) => i.productId === item.productId && i.variantId === item.variantId)?.price ?? item.price) * item.quantity,
                 };
               }),
             },
@@ -508,9 +478,9 @@ async function createOrderHandler(
           where: { id: customer!.id },
           data: {
             totalOrders: { increment: 1 },
-            totalSpent: { increment: validatedData.totalAmount },
+            totalSpent: { increment: calculatedTotal },
             averageOrderValue:
-              (customer!.totalSpent + validatedData.totalAmount) /
+              (customer!.totalSpent + calculatedTotal) /
               (customer!.totalOrders + 1),
             lastOrderAt: new Date(),
           },
@@ -531,11 +501,47 @@ async function createOrderHandler(
       });
     }
 
-    // Step 10: Send order confirmation email (non-blocking)
+    // Step 10: If paying by card, initiate SSLCommerz session
+    let paymentUrl: string | undefined;
+    let paymentError: string | undefined;
+
+    if (validatedData.paymentMethod === 'CREDIT_CARD') {
+      try {
+        const paymentResult = await PaymentOrchestrator.createPayment({
+          orderId: order.id,
+          amount: calculatedTotal,
+          currency: store.currency ?? 'BDT',
+          gateway: 'SSLCOMMERZ',
+          method: 'CREDIT_CARD',
+          customerEmail: normalizedCustomerEmail,
+          customerName: `${validatedData.customer.firstName} ${validatedData.customer.lastName}`.trim(),
+          customerPhone: validatedData.customer.phone,
+          organizationId: store.organizationId,
+          storeId: store.id,
+          metadata: {
+            orderNumber,
+            itemCount: validatedData.items.length,
+            shippingAddress: validatedData.shippingAddress,
+            billingAddress: validatedData.billingAddress,
+          },
+        });
+
+        if (paymentResult.success && 'gatewayPageURL' in paymentResult && paymentResult.gatewayPageURL) {
+          paymentUrl = String(paymentResult.gatewayPageURL);
+        } else {
+          paymentError = paymentResult.error?.message || 'Payment initialization failed';
+        }
+      } catch (err) {
+        console.error('SSLCommerz payment initiation failed:', err);
+        paymentError = err instanceof Error ? err.message : 'Payment initialization failed';
+      }
+    }
+
+    // Step 11: Send order confirmation email (non-blocking)
     sendOrderConfirmationEmail(validatedData.customer.email, {
       customerName: `${validatedData.customer.firstName} ${validatedData.customer.lastName}`,
       orderNumber: orderNumber!,
-      orderTotal: formatCurrency(validatedData.totalAmount, store.currency),
+      orderTotal: formatCurrency(calculatedTotal, store.currency),
       orderItems: validatedData.items.map((item) => {
         const product = productMap.get(item.productId)!;
         const variant = item.variantId ? variantMap.get(item.variantId) : undefined;
@@ -554,7 +560,7 @@ async function createOrderHandler(
       // Don't fail the order creation if email fails
     });
 
-    // Step 11: Dispatch webhook event (non-blocking)
+    // Step 12: Dispatch webhook event (non-blocking)
     webhookService.dispatch(store.id, WEBHOOK_EVENTS.ORDER_CREATED, {
       orderId: order.id,
       orderNumber: order.orderNumber,
@@ -580,7 +586,7 @@ async function createOrderHandler(
       console.error('Failed to dispatch webhook:', error);
     });
 
-    // Step 12: Return success response
+    // Step 13: Return success response
     return NextResponse.json(
       {
         success: true,
@@ -590,6 +596,8 @@ async function createOrderHandler(
           status: order.status,
           totalAmount: order.totalAmount,
         },
+        ...(paymentUrl ? { paymentUrl } : {}),
+        ...(paymentError ? { paymentError } : {}),
       },
       { status: 201 }
     );

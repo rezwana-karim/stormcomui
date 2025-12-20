@@ -9,10 +9,10 @@ import { prisma } from '@/lib/prisma';
 export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
-    const data: any = {};
+    const data: Record<string, string> = {};
     
     formData.forEach((value, key) => {
-      data[key] = value;
+      data[key] = String(value);
     });
 
     console.log('SSLCommerz Cancel Callback:', {
@@ -21,6 +21,7 @@ export async function POST(req: NextRequest) {
     });
 
     const orderId = data.value_a;
+    const storeId = data.value_c;
 
     // Update payment attempt
     const paymentAttempt = await prisma.paymentAttempt.findFirst({
@@ -31,21 +32,22 @@ export async function POST(req: NextRequest) {
     });
 
     if (paymentAttempt) {
-      const existingMetadata = (paymentAttempt.metadata as Record<string, any>) || {};
+      const metadataStr = paymentAttempt.metadata || '{}';
+      const existingMetadata = typeof metadataStr === 'string' ? JSON.parse(metadataStr) : {};
 
       await prisma.paymentAttempt.update({
         where: { id: paymentAttempt.id },
         data: {
           status: 'FAILED',
           errorMessage: 'Payment cancelled by user',
-          metadata: {
+          metadata: JSON.stringify({
             ...existingMetadata,
             cancelledData: data,
-          } as any,
+          }),
         },
       });
 
-      // Update order status
+      // Update order status - keep as PENDING so user can retry
       await prisma.order.update({
         where: { id: orderId },
         data: {
@@ -54,9 +56,23 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Redirect to checkout page with cancellation message
+    // Find store for redirect URL
+    let redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/checkout`;
+    
+    if (storeId) {
+      const store = await prisma.store.findUnique({
+        where: { id: storeId },
+        select: { slug: true },
+      });
+      
+      if (store) {
+        redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/store/${store.slug}/checkout/cancel`;
+      }
+    }
+
+    // Redirect to store-specific cancel page
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/checkout?orderId=${orderId}&message=payment_cancelled`
+      `${redirectUrl}?orderId=${orderId}`
     );
 
   } catch (error) {
@@ -68,12 +84,5 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
-  const searchParams = req.nextUrl.searchParams;
-  const data: any = {};
-  
-  searchParams.forEach((value, key) => {
-    data[key] = value;
-  });
-
   return POST(req);
 }

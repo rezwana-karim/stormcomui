@@ -1,19 +1,28 @@
 /**
  * SSLCommerz Success Webhook Handler
  * Handles successful payment callbacks from SSLCommerz
+ * 
+ * Security Features:
+ * - Hash signature verification
+ * - Amount verification against order
+ * - Risk level assessment
+ * - Idempotent payment updates
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sslcommerzService } from '@/lib/payments/providers/sslcommerz.service';
 
+// Amount tolerance for floating point comparison (0.01 = 1 cent/paisa)
+const AMOUNT_TOLERANCE = 0.01;
+
 export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
-    const data: any = {};
+    const data: Record<string, string> = {};
     
     formData.forEach((value, key) => {
-      data[key] = value;
+      data[key] = value.toString();
     });
 
     console.log('SSLCommerz Success Callback:', {
@@ -21,9 +30,20 @@ export async function POST(req: NextRequest) {
       tran_id: data.tran_id,
       val_id: data.val_id,
       amount: data.amount,
+      currency: data.currency,
+      risk_level: data.risk_level,
     });
 
-    // Validate payment with SSLCommerz
+    // Step 1: Verify hash signature for security
+    const isValidHash = sslcommerzService.verifyHash(data);
+    if (!isValidHash) {
+      console.error('SSLCommerz Success: Invalid hash signature');
+      return NextResponse.redirect(
+        `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=invalid_signature`
+      );
+    }
+
+    // Validate payment with SSLCommerz API
     const validation = await sslcommerzService.validatePayment(data.val_id);
 
     if (validation.status === 'VALID' || validation.status === 'VALIDATED') {
@@ -31,8 +51,45 @@ export async function POST(req: NextRequest) {
       const orderId = data.value_a;
       const organizationId = data.value_b;
       const storeId = data.value_c;
+      
+      // Step 2: Fetch order and verify amount matches
+      const order = await prisma.order.findUnique({
+        where: { id: orderId },
+        select: { 
+          id: true, 
+          totalAmount: true, 
+          orderNumber: true,
+          paymentStatus: true,
+          storeId: true,
+        },
+      });
+      
+      if (!order) {
+        console.error('SSLCommerz Success: Order not found', orderId);
+        return NextResponse.redirect(
+          `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=order_not_found`
+        );
+      }
+      
+      // SECURITY: Verify the payment amount matches the order total
+      const paidAmount = parseFloat(data.currency_amount || data.amount);
+      if (Math.abs(order.totalAmount - paidAmount) > AMOUNT_TOLERANCE) {
+        console.error('SSLCommerz Success: Amount mismatch!', {
+          expected: order.totalAmount,
+          received: paidAmount,
+          orderId,
+        });
+        return NextResponse.redirect(
+          `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=amount_mismatch`
+        );
+      }
+      
+      // Step 3: Check risk level (0 = Safe, 1 = Risky)
+      const riskLevel = parseInt(data.risk_level || '0', 10);
+      const riskTitle = data.risk_title || '';
+      const isRiskyTransaction = riskLevel > 0;
 
-      // Update payment attempt
+      // Step 4: Update payment attempt (idempotent check)
       const paymentAttempt = await prisma.paymentAttempt.findFirst({
         where: {
           orderId: orderId,
@@ -41,14 +98,29 @@ export async function POST(req: NextRequest) {
       });
 
       if (paymentAttempt) {
-        const existingMetadata = (paymentAttempt.metadata as Record<string, any>) || {};
+        // Idempotency: Don't reprocess already succeeded payments
+        if (paymentAttempt.status === 'SUCCEEDED') {
+          console.log('SSLCommerz Success: Payment already processed, redirecting');
+          // Get store slug for proper redirect
+          const store = await prisma.store.findFirst({
+            where: { id: storeId },
+            select: { slug: true },
+          });
+          const redirectPath = store?.slug 
+            ? `/store/${store.slug}/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`
+            : `/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`;
+          return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
+        }
+        
+        const metadataStr = paymentAttempt.metadata || '{}';
+        const existingMetadata = typeof metadataStr === 'string' ? JSON.parse(metadataStr) : {};
 
         await prisma.paymentAttempt.update({
           where: { id: paymentAttempt.id },
           data: {
             status: 'SUCCEEDED',
             paidAt: new Date(),
-            metadata: {
+            metadata: JSON.stringify({
               ...existingMetadata,
               val_id: data.val_id,
               bank_tran_id: data.bank_tran_id,
@@ -56,25 +128,43 @@ export async function POST(req: NextRequest) {
               card_no: data.card_no,
               card_issuer: data.card_issuer,
               card_brand: data.card_brand,
+              risk_level: riskLevel,
+              risk_title: riskTitle,
+              store_amount: data.store_amount,
+              currency_amount: data.currency_amount,
               validation: validation,
-            } as any,
+            }),
           },
         });
 
-        // Update order status
+        // Step 5: Update order status based on risk level
         await prisma.order.update({
           where: { id: orderId },
           data: {
             paymentStatus: 'PAID',
-            status: 'PROCESSING',
+            // Flag risky transactions for manual review
+            status: isRiskyTransaction ? 'PENDING' : 'PROCESSING',
+            adminNote: isRiskyTransaction 
+              ? `⚠️ RISKY TRANSACTION: ${riskTitle}. Please review before fulfillment.`
+              : undefined,
           },
         });
+        
+        if (isRiskyTransaction) {
+          console.warn('SSLCommerz Success: Risky transaction detected!', {
+            orderId,
+            riskLevel,
+            riskTitle,
+            transactionId: data.tran_id,
+          });
+        }
 
-        // Calculate platform fee
-        const amount = parseFloat(data.amount) * 100; // Convert to cents
+        // Step 6: Calculate platform fee (using store_amount for actual received amount)
+        const storeAmount = parseFloat(data.store_amount) * 100; // Convert to cents (this is after SSLCommerz fee)
+        const grossAmount = parseFloat(data.amount) * 100;
         const platformFeePercent = 0.03; // 3%
-        const platformFee = Math.round(amount * platformFeePercent);
-        const vendorPayout = amount - platformFee;
+        const platformFee = Math.round(grossAmount * platformFeePercent);
+        const vendorPayout = storeAmount - platformFee;
 
         // Create platform revenue record
         await prisma.platformRevenue.create({
@@ -85,10 +175,10 @@ export async function POST(req: NextRequest) {
             feeType: 'TRANSACTION',
             currency: data.currency,
             status: 'COLLECTED',
-            metadata: {
+            metadata: JSON.stringify({
               gateway: 'SSLCOMMERZ',
               transactionId: data.tran_id,
-            },
+            }),
           },
         });
 
@@ -96,14 +186,23 @@ export async function POST(req: NextRequest) {
           orderId,
           transactionId: data.tran_id,
           amount: data.amount,
+          storeAmount: data.store_amount,
           platformFee,
           vendorPayout,
+          isRisky: isRiskyTransaction,
         });
 
-        // Redirect to success page
-        return NextResponse.redirect(
-          `${process.env.NEXT_PUBLIC_APP_URL}/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`
-        );
+        // Step 7: Redirect to store-specific success page
+        const store = await prisma.store.findFirst({
+          where: { id: storeId },
+          select: { slug: true },
+        });
+        
+        const redirectPath = store?.slug 
+          ? `/store/${store.slug}/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`
+          : `/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`;
+          
+        return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
       }
     }
 

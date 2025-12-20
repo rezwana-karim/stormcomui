@@ -1,6 +1,9 @@
 /**
  * SSLCommerz Payment Button Component
  * Displays SSLCommerz payment option in checkout
+ * 
+ * Note: Amount should be passed as the actual currency amount (e.g., 100.50 for BDT 100.50)
+ * The API will handle conversion to cents/paisa internally
  */
 
 'use client';
@@ -9,10 +12,11 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CreditCard, Loader2 } from 'lucide-react';
+import { CreditCard, Loader2, ShieldCheck } from 'lucide-react';
 
 interface SSLCommerzPaymentProps {
   orderId: string;
+  /** Amount in actual currency (e.g., 100.50 for BDT 100.50) */
   amount: number;
   currency: string;
   customerEmail: string;
@@ -22,6 +26,8 @@ interface SSLCommerzPaymentProps {
   storeId: string;
   onSuccess?: () => void;
   onError?: (error: string) => void;
+  /** Optional: custom class name */
+  className?: string;
 }
 
 export function SSLCommerzPayment({
@@ -35,6 +41,7 @@ export function SSLCommerzPayment({
   storeId,
   onSuccess,
   onError,
+  className,
 }: SSLCommerzPaymentProps) {
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -50,7 +57,7 @@ export function SSLCommerzPayment({
         },
         body: JSON.stringify({
           orderId,
-          amount,
+          amount, // Pass amount as-is (currency format, not cents)
           currency,
           customerEmail,
           customerName,
@@ -62,8 +69,9 @@ export function SSLCommerzPayment({
 
       const result = await response.json();
 
-      if (result.success && result.data.gatewayPageURL) {
+      if (result.success && result.data?.gatewayPageURL) {
         // Redirect to SSLCommerz payment gateway
+        onSuccess?.();
         window.location.href = result.data.gatewayPageURL;
       } else {
         throw new Error(result.error?.message || 'Payment initialization failed');
@@ -75,8 +83,15 @@ export function SSLCommerzPayment({
     }
   };
 
+  // Format amount for display
+  const displayAmount = new Intl.NumberFormat('en-BD', {
+    style: 'currency',
+    currency: currency || 'BDT',
+    minimumFractionDigits: 2,
+  }).format(amount);
+
   return (
-    <Card className="p-6">
+    <Card className={`p-6 ${className || ''}`}>
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -90,7 +105,10 @@ export function SSLCommerzPayment({
               </p>
             </div>
           </div>
-          <Badge variant="secondary">Secure</Badge>
+          <Badge variant="secondary" className="flex items-center gap-1">
+            <ShieldCheck className="h-3 w-3" />
+            Secure
+          </Badge>
         </div>
 
         <div className="space-y-2 text-sm text-muted-foreground">
@@ -108,11 +126,12 @@ export function SSLCommerzPayment({
           {isProcessing ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Processing...
+              Redirecting to payment...
             </>
           ) : (
             <>
-              Pay {currency} {(amount / 100).toFixed(2)} with SSLCommerz
+              <CreditCard className="mr-2 h-4 w-4" />
+              Pay {displayAmount} with SSLCommerz
             </>
           )}
         </Button>

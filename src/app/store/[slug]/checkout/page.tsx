@@ -114,24 +114,74 @@ export default function CheckoutPage() {
   const items = useCart((state) => state.items);
   const setStoreSlug = useCart((state) => state.setStoreSlug);
   const clearCart = useCart((state) => state.clearCart);
+  const removeItem = useCart((state) => state.removeItem);
   const getSubtotal = useCart((state) => state.getSubtotal);
   const getEstimatedTax = useCart((state) => state.getEstimatedTax);
   const getEstimatedShipping = useCart((state) => state.getEstimatedShipping);
   const getTotal = useCart((state) => state.getTotal);
   
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isValidating, setIsValidating] = useState(true);
 
   // Initialize store slug
   useEffect(() => {
     setStoreSlug(storeSlug);
   }, [storeSlug, setStoreSlug]);
 
+  // Validate cart items against database on mount
+  useEffect(() => {
+    const validateCart = async () => {
+      if (items.length === 0) {
+        setIsValidating(false);
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/store/${storeSlug}/cart/validate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: items.map((item) => ({
+              productId: item.productId,
+              variantId: item.variantId || null,
+              quantity: item.quantity,
+            })),
+          }),
+        });
+
+        if (response.ok) {
+          const { invalidItems } = await response.json();
+          
+          if (invalidItems && invalidItems.length > 0) {
+            // Remove invalid items from cart
+            for (const invalid of invalidItems) {
+              const key = invalid.variantId
+                ? `variant_${invalid.variantId}`
+                : `product_${invalid.productId}`;
+              removeItem(key);
+            }
+            
+            toast.warning("Some items were removed from your cart", {
+              description: `${invalidItems.length} item(s) are no longer available and have been removed.`,
+            });
+          }
+        }
+      } catch (error) {
+        console.error("Cart validation failed:", error);
+      } finally {
+        setIsValidating(false);
+      }
+    };
+
+    validateCart();
+  }, [storeSlug, items.length, removeItem]);
+
   // Redirect if cart is empty
   useEffect(() => {
-    if (items.length === 0) {
+    if (!isValidating && items.length === 0) {
       router.push(`/store/${storeSlug}/cart`);
     }
-  }, [items.length, router, storeSlug]);
+  }, [items.length, router, storeSlug, isValidating]);
 
   const {
     register,
@@ -211,8 +261,37 @@ export default function CheckoutPage() {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to create order");
+        let errorData: any = null;
+        try {
+          errorData = await response.json();
+        } catch (parseError) {
+          console.error("Failed to parse order error response", parseError);
+        }
+
+        console.error("Order creation failed", response.status, JSON.stringify(errorData, null, 2));
+
+        // Extract error message - handle both string and array details
+        let message = "Failed to create order";
+        if (typeof errorData?.message === "string") {
+          message = errorData.message;
+        } else if (typeof errorData?.error === "string") {
+          message = errorData.error;
+          // Append details if available
+          if (Array.isArray(errorData?.details) && errorData.details.length > 0) {
+            message += ": " + errorData.details.slice(0, 3).join("; ");
+            if (errorData.details.length > 3) {
+              message += ` (and ${errorData.details.length - 3} more)`;
+            }
+          } else if (typeof errorData?.details === "string") {
+            message += ": " + errorData.details;
+          }
+        } else if (typeof errorData?.details === "string") {
+          message = errorData.details;
+        } else if (Array.isArray(errorData?.details) && errorData.details.length > 0) {
+          message = errorData.details.slice(0, 3).join("; ");
+        }
+
+        throw new Error(message);
       }
 
       const result = await response.json();
@@ -260,6 +339,18 @@ export default function CheckoutPage() {
       setIsProcessing(false);
     }
   };
+
+  // Show loading state while validating cart
+  if (isValidating) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Validating cart...</p>
+        </div>
+      </div>
+    );
+  }
 
   // Don't render if cart is empty (will redirect)
   if (items.length === 0) {

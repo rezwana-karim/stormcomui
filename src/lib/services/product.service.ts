@@ -1120,11 +1120,11 @@ export class ProductService {
     };
 
     if (filters.search) {
-      // Case-insensitive search for PostgreSQL
+      // SQLite is case-insensitive by default for ASCII, so no mode needed
       where.OR = [
-        { name: { contains: filters.search, mode: 'insensitive' } },
-        { description: { contains: filters.search, mode: 'insensitive' } },
-        { sku: { contains: filters.search, mode: 'insensitive' } },
+        { name: { contains: filters.search } },
+        { description: { contains: filters.search } },
+        { sku: { contains: filters.search } },
       ];
     }
 

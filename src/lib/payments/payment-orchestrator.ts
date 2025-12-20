@@ -56,10 +56,10 @@ export class PaymentOrchestrator {
                 gateway: 'SSLCOMMERZ',
                 isActive: true,
                 isTestMode: process.env.SSLCOMMERZ_IS_SANDBOX !== 'false',
-                config: {
+                config: JSON.stringify({
                   storeId: process.env.SSLCOMMERZ_STORE_ID,
                   storePassword: process.env.SSLCOMMERZ_STORE_PASSWORD,
-                },
+                }),
               },
             });
             
@@ -165,10 +165,11 @@ export class PaymentOrchestrator {
         orderId: params.orderId,
         gateway: 'MANUAL',
         method: params.method,
-        amount: params.amount,
+        // Store in smallest unit (cents/paisa) to satisfy Int column
+        amount: Math.round(params.amount * 100),
         currency: params.currency,
         status: 'PENDING',
-        metadata: params.metadata || {},
+        metadata: JSON.stringify(params.metadata || {}),
       },
     });
 
@@ -230,17 +231,18 @@ export class PaymentOrchestrator {
         case 'BKASH':
         case 'NAGAD':
           // Mobile banking refunds typically require manual processing
-          const existingMetadata = (paymentAttempt.metadata as Record<string, any>) || {};
+          const existingMetadataStr = paymentAttempt.metadata || '{}';
+          const existingMetadata = typeof existingMetadataStr === 'string' ? JSON.parse(existingMetadataStr) : {};
           
           await prisma.paymentAttempt.update({
             where: { id: paymentAttempt.id },
             data: {
               status: 'REFUNDED',
-              metadata: {
+              metadata: JSON.stringify({
                 ...existingMetadata,
                 refundReason: params.reason,
                 refundNote: 'Manual refund required',
-              } as any,
+              }),
             },
           });
 
