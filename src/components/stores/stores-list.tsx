@@ -36,11 +36,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Plus, Search, MoreVertical, Edit, Trash2, Store as StoreIcon } from 'lucide-react';
+import { Plus, Search, MoreVertical, Edit, Trash2, Store as StoreIcon, Palette, Users, ShieldCheck, ExternalLink } from 'lucide-react';
 import { StoreFormDialog } from './store-form-dialog';
 import { DeleteStoreDialog } from './delete-store-dialog';
 import { toast } from 'sonner';
 import { usePermissions } from '@/hooks/use-permissions';
+import Link from 'next/link';
 
 type SubscriptionPlan = 'FREE' | 'STARTER' | 'PRO' | 'ENTERPRISE';
 type SubscriptionStatus = 'TRIALING' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'UNPAID';
@@ -230,8 +231,8 @@ export function StoresList() {
               <TableHead>Domain</TableHead>
               <TableHead>Subscription</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Ends At</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>Quick Actions</TableHead>
+              <TableHead className="text-right">More</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -284,10 +285,55 @@ export function StoresList() {
                       {store.subscriptionStatus}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-sm">
-                    {store.subscriptionEndsAt
-                      ? new Date(store.subscriptionEndsAt).toLocaleDateString()
-                      : '—'}
+                  <TableCell>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2"
+                        asChild
+                        title="Customize storefront appearance"
+                      >
+                        <Link href={`/dashboard/stores/${store.id}/appearance`}>
+                          <Palette className="h-3.5 w-3.5" />
+                        </Link>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2"
+                        asChild
+                        title="Manage staff members"
+                      >
+                        <Link href={`/dashboard/stores/${store.id}/staff`}>
+                          <Users className="h-3.5 w-3.5" />
+                        </Link>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2"
+                        asChild
+                        title="Manage roles and permissions"
+                      >
+                        <Link href={`/dashboard/stores/${store.id}/roles`}>
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                        </Link>
+                      </Button>
+                      {store.domain && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 px-2"
+                          asChild
+                          title="View storefront"
+                        >
+                          <Link href={`https://${store.domain}`} target="_blank" rel="noopener noreferrer">
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </Link>
+                        </Button>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>

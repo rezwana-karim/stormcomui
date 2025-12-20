@@ -236,6 +236,8 @@ enum PaymentMethod {
 enum PaymentGateway {
   STRIPE
   SSLCOMMERZ
+  BKASH
+  NAGAD
   MANUAL
 }
 
@@ -343,6 +345,9 @@ model Store {
   // Platform management
   platformActivities PlatformActivity[]
   createdFromRequest StoreRequest? @relation("CreatedFromRequest")
+  
+  // Storefront customization settings (JSON)
+  storefrontConfig   String?  // JSON field for all storefront settings
   
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -524,6 +529,7 @@ model Product {
   attributes  ProductAttributeValue[]
   reviews     Review[]
   inventoryLogs InventoryLog[] @relation("InventoryLogs")
+  inventoryReservations InventoryReservation[]
   
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
@@ -563,6 +569,7 @@ model ProductVariant {
   
   orderItems OrderItem[]
   inventoryLogs InventoryLog[] @relation("VariantInventoryLogs")
+  inventoryReservations InventoryReservation[]
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -795,7 +802,14 @@ model Order {
   
   ipAddress   String?
   
-  items    OrderItem[]
+  // Observability and financial tracking
+  correlationId     String?
+  refundableBalance Float?
+  
+  items             OrderItem[]
+  paymentAttempts   PaymentAttempt[]
+  inventoryReservations InventoryReservation[]
+  fulfillments      Fulfillment[]
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -806,6 +820,7 @@ model Order {
   @@index([storeId, customerId])
   @@index([storeId, status])
   @@index([storeId, createdAt])
+  @@index([storeId, customerEmail]) // Search by email for guest orders
   // Note: Removed @@index([orderNumber]) to prevent cross-tenant queries
   // Note: Removed @@index([paymentStatus]) to prevent cross-tenant queries
   @@index([storeId, customerId, createdAt]) // Customer order history (tenant-isolated)
@@ -839,6 +854,122 @@ model OrderItem {
   
   @@index([orderId])
   @@index([productId])
+}
+
+// Payment attempt tracking for financial integrity
+enum PaymentAttemptStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+model PaymentAttempt {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  provider  PaymentGateway
+  status    PaymentAttemptStatus @default(PENDING)
+  
+  amount    Float // Amount in smallest currency unit (e.g., paisa for BDT)
+  currency  String @default("BDT")
+  
+  // External payment gateway IDs for idempotency and reconciliation
+  stripePaymentIntentId String? @unique
+  bkashPaymentId        String? @unique
+  nagadPaymentId        String? @unique
+  
+  // Metadata for debugging and audit trail
+  metadata  String? // JSON object with error codes, refund reasons, etc.
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([orderId, status])
+  @@index([stripePaymentIntentId])
+}
+
+// Inventory reservation for oversell prevention
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  EXPIRED
+  RELEASED
+}
+
+model InventoryReservation {
+  id        String   @id @default(cuid())
+  orderId   String?
+  order     Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  
+  quantity  Int
+  status    ReservationStatus @default(PENDING)
+  
+  // 15-minute hold for checkout completion
+  expiresAt DateTime
+  
+  // Tracking
+  reservedBy String? // User ID who created the reservation
+  releasedAt DateTime?
+  releaseReason String? // "expired", "order_completed", "order_cancelled", "manual"
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([orderId])
+  @@index([productId, variantId, status])
+  @@index([expiresAt, status]) // For cleanup job
+}
+
+// Fulfillment tracking for shipments
+enum FulfillmentStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  RETURNED
+  CANCELLED
+}
+
+model Fulfillment {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  // Tracking information
+  trackingNumber String?
+  trackingUrl    String?
+  carrier        String? // "Pathao", "Steadfast", "DHL", "Manual", etc.
+  
+  status    FulfillmentStatus @default(PENDING)
+  
+  // Items included in this fulfillment (JSON array of {orderItemId, quantity})
+  // Supports partial shipments
+  items     String? // JSON: [{orderItemId: "xxx", quantity: 2}]
+  
+  // Timestamps
+  shippedAt   DateTime?
+  deliveredAt DateTime?
+  
+  // Notes
+  notes       String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([orderId, status])
+  @@index([trackingNumber])
 }
 
 // Webhook configuration for external integrations

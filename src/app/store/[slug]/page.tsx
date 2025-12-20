@@ -4,9 +4,15 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { ProductGrid } from "./components/product-grid";
-import { ArrowRight, ShoppingBag, Star, TruckIcon, Shield } from "lucide-react";
+import { HeroSection } from "@/components/storefront/hero-section";
+import { TrustBadges } from "@/components/storefront/trust-badges";
+import { DiscountBanners } from "@/components/storefront/discount-banner";
+import { NewsletterSection } from "@/components/storefront/newsletter-section";
+import { TestimonialsSection } from "@/components/storefront/testimonials-section";
+import { BrandsCarousel } from "@/components/storefront/brands-carousel";
+import { parseStorefrontConfig } from "@/lib/storefront/defaults";
+import { ArrowRight, Sparkles, TrendingUp } from "lucide-react";
 
 interface StoreHomePageProps {
   params: Promise<{ slug: string }>;
@@ -15,6 +21,7 @@ interface StoreHomePageProps {
 /**
  * Modern store homepage with hero, categories, and featured products
  * Responsive design with gradient backgrounds and trust badges
+ * Now supports dynamic storefront configuration
  */
 export default async function StoreHomePage({ params }: StoreHomePageProps) {
   const { slug } = await params;
@@ -33,12 +40,16 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       name: true,
       slug: true,
       description: true,
+      storefrontConfig: true,
     },
   });
 
   if (!store) {
     notFound();
   }
+
+  // Parse storefront configuration
+  const config = parseStorefrontConfig(store.storefrontConfig, store.name);
 
   // Fetch featured products
   const featuredProducts = await prisma.product.findMany({
@@ -48,8 +59,65 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       status: "ACTIVE",
       deletedAt: null,
     },
-    take: 12,
+    take: config.featuredProducts.productsCount,
     orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      price: true,
+      compareAtPrice: true,
+      thumbnailUrl: true,
+      images: true,
+      isFeatured: true,
+      category: {
+        select: {
+          name: true,
+          slug: true,
+        },
+      },
+    },
+  });
+
+  // Fetch new arrivals (latest products)
+  const newArrivals = await prisma.product.findMany({
+    where: {
+      storeId: store.id,
+      status: "ACTIVE",
+      deletedAt: null,
+    },
+    take: 8,
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      price: true,
+      compareAtPrice: true,
+      thumbnailUrl: true,
+      images: true,
+      isFeatured: true,
+      category: {
+        select: {
+          name: true,
+          slug: true,
+        },
+      },
+    },
+  });
+
+  // Fetch best sellers (products ordered by sales/views - using featured as proxy)
+  const bestSellers = await prisma.product.findMany({
+    where: {
+      storeId: store.id,
+      status: "ACTIVE",
+      deletedAt: null,
+    },
+    take: 8,
+    orderBy: [
+      { isFeatured: "desc" },
+      { createdAt: "desc" },
+    ],
     select: {
       id: true,
       name: true,
@@ -76,7 +144,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       deletedAt: null,
       parentId: null, // Top-level categories only
     },
-    take: 8,
+    take: config.categories.maxCategories,
     orderBy: { sortOrder: "asc" },
     select: {
       id: true,
@@ -99,120 +167,101 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
 
   return (
     <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="relative bg-linear-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 overflow-hidden">
-        <div className="absolute inset-0 bg-grid-slate-900/[0.04] bg-size-[40px_40px]" />
-        <div className="relative container mx-auto px-4 py-20 sm:py-28 lg:py-32">
-          <div className="max-w-3xl mx-auto text-center space-y-8">
-            <Badge variant="secondary" className="text-sm">
-              Welcome to {store.name}
-            </Badge>
-            
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">
-              Discover Amazing
-              <span className="bg-linear-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                {" "}Products{" "}
-              </span>
-              Today
-            </h1>
-            
-            {store.description && (
-              <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
-                {store.description}
-              </p>
-            )}
-            
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button asChild size="lg" className="text-base">
-                <Link href={`/store/${store.slug}/products`}>
-                  <ShoppingBag className="mr-2 h-5 w-5" />
-                  Shop All Products
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="text-base">
-                <Link href={`/store/${store.slug}/categories`}>
-                  Browse Categories
-                  <ArrowRight className="ml-2 h-5 w-5" />
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Top Discount Banners */}
+      <DiscountBanners 
+        banners={config.discountBanners} 
+        storeSlug={store.slug}
+        position="top"
+      />
+
+      {/* Dynamic Hero Section */}
+      <HeroSection
+        config={config.hero}
+        storeName={store.name}
+        storeSlug={store.slug}
+      />
 
       {/* Trust Badges */}
-      <section className="border-y bg-muted/30">
-        <div className="container mx-auto px-4 py-8">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
-            <div className="flex flex-col items-center gap-2">
-              <TruckIcon className="h-8 w-8 text-primary" />
-              <h3 className="font-semibold">Free Shipping</h3>
-              <p className="text-sm text-muted-foreground">On orders over $50</p>
-            </div>
-            <div className="flex flex-col items-center gap-2">
-              <Shield className="h-8 w-8 text-primary" />
-              <h3 className="font-semibold">Secure Payment</h3>
-              <p className="text-sm text-muted-foreground">100% secure transactions</p>
-            </div>
-            <div className="flex flex-col items-center gap-2">
-              <Star className="h-8 w-8 text-primary" />
-              <h3 className="font-semibold">Quality Guarantee</h3>
-              <p className="text-sm text-muted-foreground">Verified products only</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <TrustBadges config={config.trustBadges} />
 
-      {/* Categories Section */}
-      {categories.length > 0 && (
-        <section className="container mx-auto px-4 py-16">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h2 className="text-3xl font-bold mb-2">Shop by Category</h2>
-              <p className="text-muted-foreground">
-                Explore our curated collections
-              </p>
+      {/* Categories Section - Enhanced */}
+      {config.categories.enabled && categories.length > 0 && (
+        <section className="container mx-auto px-4 py-16 lg:py-24">
+          {/* Section Header */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-10 lg:mb-12 gap-4">
+            <div className="space-y-2">
+              <h2 className="text-3xl lg:text-4xl font-bold tracking-tight">
+                {config.categories.title}
+              </h2>
+              {config.categories.subtitle && (
+                <p className="text-muted-foreground text-lg">
+                  {config.categories.subtitle}
+                </p>
+              )}
             </div>
-            <Button asChild variant="outline">
-              <Link href={`/store/${store.slug}/categories`}>
-                View All
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
-            </Button>
+            {config.categories.showViewAll && (
+              <Button 
+                asChild 
+                variant="outline" 
+                size="lg"
+                className="group hover:border-primary transition-all"
+              >
+                <Link href={`/store/${store.slug}/categories`}>
+                  View All Categories
+                  <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                </Link>
+              </Button>
+            )}
           </div>
           
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6">
+          {/* Categories Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 lg:gap-6">
             {categories.map((category) => (
               <Link
                 key={category.id}
                 href={`/store/${store.slug}/categories/${category.slug}`}
-                className="group relative rounded-xl overflow-hidden border-2 border-transparent hover:border-primary transition-all duration-300 hover:shadow-xl"
+                className="group relative rounded-2xl overflow-hidden border-2 border-transparent hover:border-primary/30 transition-all duration-500 hover:shadow-2xl shadow-sm"
               >
-                {category.image ? (
-                  <div className="aspect-square bg-muted relative">
+                {/* Image Container */}
+                <div className="aspect-square bg-muted relative overflow-hidden">
+                  {category.image ? (
                     <Image
                       src={category.image}
                       alt={category.name}
                       fill
-                      className="object-cover group-hover:scale-110 transition-transform duration-500"
+                      className="object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
                       unoptimized
                       sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw"
                     />
-                  </div>
-                ) : (
-                  <div className="aspect-square bg-linear-to-br from-muted to-muted/50 flex items-center justify-center">
-                    <span className="text-5xl opacity-30">📦</span>
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/20 to-transparent" />
-                <div className="absolute bottom-0 left-0 right-0 p-4">
-                  <h3 className="text-white font-bold text-lg mb-1">
+                  ) : (
+                    <div className="w-full h-full bg-linear-to-br from-primary/10 via-secondary/10 to-accent/10 flex items-center justify-center">
+                      <span className="text-5xl lg:text-6xl opacity-40">📦</span>
+                    </div>
+                  )}
+                  
+                  {/* Gradient Overlay */}
+                  <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/40 to-transparent group-hover:from-black/90 transition-all duration-300" />
+                  
+                  {/* Hover Shine Effect */}
+                  <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+                </div>
+                
+                {/* Category Info */}
+                <div className="absolute bottom-0 left-0 right-0 p-4 lg:p-5 space-y-1">
+                  <h3 className="text-white font-bold text-base lg:text-lg leading-tight group-hover:translate-y-0 translate-y-1 transition-transform duration-300">
                     {category.name}
                   </h3>
-                  <p className="text-white/80 text-sm">
-                    {category._count.products} {category._count.products === 1 ? 'product' : 'products'}
+                  <p className="text-white/80 text-xs lg:text-sm font-medium">
+                    {category._count.products} {category._count.products === 1 ? 'Item' : 'Items'}
                   </p>
                 </div>
+                
+                {/* Product Count Badge */}
+                {category._count.products > 0 && (
+                  <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm text-foreground px-3 py-1.5 rounded-full text-xs font-bold shadow-lg">
+                    {category._count.products}
+                  </div>
+                )}
               </Link>
             ))}
           </div>
@@ -220,43 +269,141 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       )}
 
       {/* Featured Products Section */}
-      <section className="container mx-auto px-4 py-16 bg-muted/30">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h2 className="text-3xl font-bold mb-2">Featured Products</h2>
-            <p className="text-muted-foreground">
-              Hand-picked favorites just for you
-            </p>
+      {config.featuredProducts.enabled && (
+        <section className="container mx-auto px-4 py-16 bg-muted/30">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h2 className="text-3xl font-bold mb-2">{config.featuredProducts.title}</h2>
+              {config.featuredProducts.subtitle && (
+                <p className="text-muted-foreground">
+                  {config.featuredProducts.subtitle}
+                </p>
+              )}
+            </div>
+            {config.featuredProducts.showViewAll && (
+              <Button asChild variant="outline">
+                <Link href={`/store/${store.slug}/products`}>
+                  View All
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            )}
           </div>
-          <Button asChild variant="outline">
-            <Link href={`/store/${store.slug}/products`}>
-              View All
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
-          </Button>
-        </div>
 
-        {featuredProducts.length === 0 ? (
-          <div className="text-center py-16 bg-card rounded-lg border-2 border-dashed">
-            <div className="text-6xl mb-4">🛍️</div>
-            <h3 className="text-xl font-semibold mb-2">No Featured Products Yet</h3>
-            <p className="text-muted-foreground mb-6">
-              Check back soon for amazing deals!
-            </p>
-            <Button asChild>
-              <Link href={`/store/${store.slug}/products`}>
-                Browse All Products
+          {featuredProducts.length === 0 ? (
+            <div className="text-center py-16 bg-card rounded-lg border-2 border-dashed">
+              <div className="text-6xl mb-4">🛍️</div>
+              <h3 className="text-xl font-semibold mb-2">No Featured Products Yet</h3>
+              <p className="text-muted-foreground mb-6">
+                Check back soon for amazing deals!
+              </p>
+              <Button asChild>
+                <Link href={`/store/${store.slug}/products`}>
+                  Browse All Products
+                </Link>
+              </Button>
+            </div>
+          ) : (
+            <ProductGrid
+              products={featuredProducts}
+              storeSlug={store.slug}
+              columns={config.featuredProducts.columns}
+            />
+          )}
+        </section>
+      )}
+
+      {/* New Arrivals Section */}
+      {newArrivals.length > 0 && (
+        <section className="container mx-auto px-4 py-16 lg:py-24">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-10 lg:mb-12 gap-4">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-6 w-6 text-primary" />
+                <h2 className="text-3xl lg:text-4xl font-bold tracking-tight">
+                  New Arrivals
+                </h2>
+              </div>
+              <p className="text-muted-foreground text-lg">
+                Fresh additions to our collection
+              </p>
+            </div>
+            <Button 
+              asChild 
+              variant="outline" 
+              size="lg"
+              className="group hover:border-primary transition-all"
+            >
+              <Link href={`/store/${store.slug}/products?sort=newest`}>
+                View All New
+                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
               </Link>
             </Button>
           </div>
-        ) : (
           <ProductGrid
-            products={featuredProducts}
+            products={newArrivals}
             storeSlug={store.slug}
-            columns={{ mobile: 1, tablet: 2, desktop: 4 }}
+            columns={config.featuredProducts.columns}
           />
-        )}
-      </section>
+        </section>
+      )}
+
+      {/* Best Sellers Section */}
+      {bestSellers.length > 0 && (
+        <section className="container mx-auto px-4 py-16 lg:py-24 bg-muted/30">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-10 lg:mb-12 gap-4">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-6 w-6 text-primary" />
+                <h2 className="text-3xl lg:text-4xl font-bold tracking-tight">
+                  Best Sellers
+                </h2>
+              </div>
+              <p className="text-muted-foreground text-lg">
+                Our most popular products
+              </p>
+            </div>
+            <Button 
+              asChild 
+              variant="outline" 
+              size="lg"
+              className="group hover:border-primary transition-all"
+            >
+              <Link href={`/store/${store.slug}/products?sort=popular`}>
+                View All Popular
+                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </Button>
+          </div>
+          <ProductGrid
+            products={bestSellers}
+            storeSlug={store.slug}
+            columns={config.featuredProducts.columns}
+          />
+        </section>
+      )}
+
+      {/* Testimonials Section */}
+      {config.testimonials && (
+        <TestimonialsSection config={config.testimonials} />
+      )}
+
+      {/* Brands/Partners Section */}
+      {config.brands && (
+        <BrandsCarousel config={config.brands} />
+      )}
+
+      {/* Newsletter Section */}
+      {config.newsletter && (
+        <NewsletterSection config={config.newsletter} storeSlug={store.slug} />
+      )}
+
+      {/* Bottom Discount Banners */}
+      <DiscountBanners 
+        banners={config.discountBanners} 
+        storeSlug={store.slug}
+        position="bottom"
+      />
     </div>
   );
 }
