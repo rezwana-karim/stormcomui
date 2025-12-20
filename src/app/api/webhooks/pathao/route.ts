@@ -97,7 +97,8 @@ export async function POST(req: NextRequest) {
         break;
 
       default:
-        console.warn(`Unknown Pathao status: ${order_status}`);
+        const safeOrderStatusForLog = String(order_status).replace(/[\r\n]/g, ' ');
+        console.warn(`Unknown Pathao status: ${safeOrderStatusForLog}`);
         break;
     }
 
