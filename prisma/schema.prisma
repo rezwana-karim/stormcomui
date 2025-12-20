@@ -310,11 +310,17 @@ model Store {
   locale         String   @default("en")
   
   // Pathao Courier Integration
-  pathaoClientId     String?
-  pathaoClientSecret String?
-  pathaoRefreshToken String?
-  pathaoStoreId      Int?    // Pathao pickup store ID
-  pathaoMode         String? @default("sandbox") // "sandbox" or "production"
+  pathaoClientId       String?
+  pathaoClientSecret   String?
+  pathaoUsername       String?  // Pathao merchant username (email)
+  pathaoPassword       String?  // Pathao merchant password
+  pathaoRefreshToken   String?  // OAuth refresh token (auto-generated)
+  pathaoAccessToken    String?  // OAuth access token (cached)
+  pathaoTokenExpiry    DateTime? // Token expiration time
+  pathaoStoreId        Int?     // Pathao pickup store ID
+  pathaoStoreName      String?  // Pathao pickup store name
+  pathaoMode           String?  @default("sandbox") // "sandbox" or "production"
+  pathaoEnabled        Boolean  @default(false) // Enable/disable Pathao integration
   
   // Subscription
   subscriptionPlan   SubscriptionPlan   @default(FREE)

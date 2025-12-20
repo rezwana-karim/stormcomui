@@ -1,7 +1,28 @@
 // src/lib/services/pathao.service.ts
 // Pathao Courier Service - Bangladesh logistics integration
+// Production-ready implementation with password grant OAuth2
 
 import { prisma } from '@/lib/prisma';
+
+// ============================================================================
+// CONSTANTS
+// ============================================================================
+
+export const PATHAO_SANDBOX_URL = 'https://courier-api-sandbox.pathao.com';
+export const PATHAO_PRODUCTION_URL = 'https://api-hermes.pathao.com';
+
+// Delivery types
+export const DELIVERY_TYPE = {
+  NORMAL: 48, // 48 hours delivery
+  ON_DEMAND: 12, // Same day delivery
+} as const;
+
+// Item types
+export const ITEM_TYPE = {
+  DOCUMENT: 1,
+  PARCEL: 2,
+  FRAGILE: 3,
+} as const;
 
 // ============================================================================
 // TYPES & INTERFACES
@@ -10,9 +31,17 @@ import { prisma } from '@/lib/prisma';
 export interface PathaoConfig {
   clientId: string;
   clientSecret: string;
-  refreshToken: string;
-  baseUrl: string; // https://hermes-api.p-stageenv.xyz (sandbox) or https://api-hermes.pathao.com (production)
-  storeId: number; // Pathao store ID (pickup location)
+  username: string;
+  password: string;
+  baseUrl: string;
+  storeId?: number;
+  storeName?: string;
+  // Token management
+  accessToken?: string | null;
+  refreshToken?: string | null;
+  tokenExpiry?: Date | null;
+  // Callbacks
+  onTokenRefresh?: (tokens: { accessToken: string; refreshToken: string; expiresAt: Date }) => Promise<void>;
 }
 
 export interface PathaoAddress {
@@ -24,24 +53,28 @@ export interface PathaoAddress {
   area_id: number;
 }
 
-export interface CreateConsignmentParams {
+export interface CreateOrderParams {
   merchant_order_id: string;
-  recipient: PathaoAddress;
-  item: {
-    item_type: 1 | 2 | 3; // 1=Document, 2=Parcel, 3=Fragile
-    item_quantity: number;
-    item_weight: number; // in kg
-    amount_to_collect: number; // COD amount (0 for prepaid)
-    item_description: string;
-  };
-  pickup_store_id: number;
+  recipient_name: string;
+  recipient_phone: string;
+  recipient_address: string;
+  recipient_city: number;
+  recipient_zone: number;
+  recipient_area: number;
+  delivery_type: typeof DELIVERY_TYPE[keyof typeof DELIVERY_TYPE];
+  item_type: typeof ITEM_TYPE[keyof typeof ITEM_TYPE];
+  special_instruction?: string;
+  item_quantity: number;
+  item_weight: number;
+  amount_to_collect: number;
+  item_description?: string;
 }
 
-export interface ConsignmentResponse {
+export interface OrderResponse {
   consignment_id: string;
   merchant_order_id: string;
   order_status: string;
-  tracking_url: string;
+  delivery_fee: number;
 }
 
 export interface PathaoCity {
@@ -59,17 +92,48 @@ export interface PathaoArea {
   area_name: string;
 }
 
+export interface PathaoStore {
+  store_id: number;
+  store_name: string;
+  store_address: string;
+  city_id: number;
+  zone_id: number;
+  hub_id: number;
+  is_active: number;
+}
+
 export interface TrackingInfo {
-  status: string;
-  statusMessage: string;
-  pickupTime: Date | null;
-  deliveryTime: Date | null;
-  deliveryPerson: { name: string; phone: string } | null;
+  consignment_id: string;
+  order_status: string;
+  order_status_slug: string;
+  invoice_id: string;
+  recipient_name: string;
+  recipient_phone: string;
+  recipient_address: string;
+  recipient_city: number;
+  recipient_zone: number;
+  amount_to_collect: number;
+  delivery_fee: number;
+  created_at: string;
+  updated_at: string;
+  picked_at?: string;
+  delivered_at?: string;
 }
 
 export interface PriceCalculation {
-  price: number; // in BDT
-  estimatedDays: number;
+  price: number;
+  discount: number;
+  promo_discount: number;
+  cod_charge: number;
+  additional_charge: number;
+  delivery_charge: number;
+}
+
+export interface AuthTokens {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  expires_in: number;
 }
 
 // ============================================================================
@@ -79,254 +143,468 @@ export interface PriceCalculation {
 export class PathaoService {
   private config: PathaoConfig;
   private accessToken: string | null = null;
+  private refreshToken: string | null = null;
   private tokenExpiry: Date | null = null;
 
   constructor(config: PathaoConfig) {
     this.config = config;
+    this.accessToken = config.accessToken || null;
+    this.refreshToken = config.refreshToken || null;
+    this.tokenExpiry = config.tokenExpiry || null;
   }
 
-  /**
-   * Generate OAuth 2.0 access token with caching
-   * Token is cached for 55 minutes (1 hour expiry with 5-minute buffer)
-   */
-  async authenticate(): Promise<string> {
-    // Check cached token
-    if (this.accessToken && this.tokenExpiry && new Date() < this.tokenExpiry) {
-      return this.accessToken;
-    }
+  // --------------------------------------------------------------------------
+  // AUTHENTICATION
+  // --------------------------------------------------------------------------
 
+  /**
+   * Authenticate using password grant (initial login)
+   */
+  async authenticateWithPassword(): Promise<AuthTokens> {
     try {
-      const response = await fetch(`${this.config.baseUrl}/api/v1/issue-token`, {
+      const response = await fetch(`${this.config.baseUrl}/aladdin/api/v1/issue-token`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
         body: JSON.stringify({
           client_id: this.config.clientId,
           client_secret: this.config.clientSecret,
-          grant_type: 'refresh_token',
-          refresh_token: this.config.refreshToken,
+          username: this.config.username,
+          password: this.config.password,
+          grant_type: 'password',
         }),
       });
 
       if (!response.ok) {
         const errorText = await response.text();
-        throw new Error(`Pathao authentication failed: ${response.statusText} - ${errorText}`);
+        throw new Error(`Pathao authentication failed: ${response.status} - ${errorText}`);
       }
 
       const data = await response.json();
-      this.accessToken = data.access_token;
-      // Cache token for 55 minutes (5 minutes before 1-hour expiry)
-      this.tokenExpiry = new Date(Date.now() + 55 * 60 * 1000);
-
-      if (!this.accessToken) {
+      
+      if (!data.access_token) {
         throw new Error('No access token returned from Pathao');
       }
 
-      return this.accessToken;
+      // Store tokens
+      this.accessToken = data.access_token;
+      this.refreshToken = data.refresh_token;
+      this.tokenExpiry = new Date(Date.now() + (data.expires_in - 300) * 1000); // 5 min buffer
+
+      // Callback for token persistence
+      if (this.config.onTokenRefresh) {
+        await this.config.onTokenRefresh({
+          accessToken: this.accessToken,
+          refreshToken: this.refreshToken!,
+          expiresAt: this.tokenExpiry,
+        });
+      }
+
+      return data;
     } catch (error) {
-      console.error('Pathao authentication error:', error);
+      console.error('Pathao password authentication error:', error);
       throw error;
     }
   }
 
   /**
+   * Refresh access token using refresh token
+   */
+  async refreshAccessToken(): Promise<AuthTokens> {
+    if (!this.refreshToken) {
+      throw new Error('No refresh token available');
+    }
+
+    try {
+      const response = await fetch(`${this.config.baseUrl}/aladdin/api/v1/issue-token`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: JSON.stringify({
+          client_id: this.config.clientId,
+          client_secret: this.config.clientSecret,
+          refresh_token: this.refreshToken,
+          grant_type: 'refresh_token',
+        }),
+      });
+
+      if (!response.ok) {
+        // If refresh fails, try password auth
+        console.warn('Refresh token expired, attempting password auth...');
+        return await this.authenticateWithPassword();
+      }
+
+      const data = await response.json();
+      
+      if (!data.access_token) {
+        throw new Error('No access token returned from refresh');
+      }
+
+      // Store tokens
+      this.accessToken = data.access_token;
+      if (data.refresh_token) {
+        this.refreshToken = data.refresh_token;
+      }
+      this.tokenExpiry = new Date(Date.now() + (data.expires_in - 300) * 1000);
+
+      // Callback for token persistence
+      if (this.config.onTokenRefresh) {
+        await this.config.onTokenRefresh({
+          accessToken: this.accessToken,
+          refreshToken: this.refreshToken!,
+          expiresAt: this.tokenExpiry,
+        });
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Token refresh error:', error);
+      // Fall back to password auth
+      return await this.authenticateWithPassword();
+    }
+  }
+
+  /**
+   * Get valid access token (with auto-refresh)
+   */
+  async getAccessToken(): Promise<string> {
+    // Check if token is still valid
+    if (this.accessToken && this.tokenExpiry && new Date() < this.tokenExpiry) {
+      return this.accessToken;
+    }
+
+    // Try to refresh token
+    if (this.refreshToken) {
+      await this.refreshAccessToken();
+    } else {
+      await this.authenticateWithPassword();
+    }
+
+    if (!this.accessToken) {
+      throw new Error('Failed to obtain access token');
+    }
+
+    return this.accessToken;
+  }
+
+  /**
+   * Test connection and credentials
+   */
+  async testConnection(): Promise<{ success: boolean; message: string; stores?: PathaoStore[] }> {
+    try {
+      await this.authenticateWithPassword();
+      const stores = await this.getStores();
+      return {
+        success: true,
+        message: `Connected successfully! Found ${stores.length} pickup store(s).`,
+        stores,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Connection failed',
+      };
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // LOCATION APIs
+  // --------------------------------------------------------------------------
+
+  /**
    * Get list of cities
    */
   async getCities(): Promise<PathaoCity[]> {
-    const token = await this.authenticate();
+    const token = await this.getAccessToken();
 
-    const response = await fetch(`${this.config.baseUrl}/api/v1/cities`, {
-      headers: { Authorization: `Bearer ${token}` },
+    const response = await fetch(`${this.config.baseUrl}/api/v1/countries/1/city-list`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/json',
+      },
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Failed to fetch cities: ${response.statusText} - ${errorText}`);
+      throw new Error(`Failed to fetch cities: ${response.status} - ${errorText}`);
     }
 
     const data = await response.json();
-    return data.data.cities;
+    return data.data?.data || [];
   }
 
   /**
    * Get zones for a city
    */
   async getZones(cityId: number): Promise<PathaoZone[]> {
-    const token = await this.authenticate();
+    const token = await this.getAccessToken();
 
-    const response = await fetch(`${this.config.baseUrl}/api/v1/cities/${cityId}/zones`, {
-      headers: { Authorization: `Bearer ${token}` },
+    const response = await fetch(`${this.config.baseUrl}/api/v1/cities/${cityId}/zone-list`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/json',
+      },
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Failed to fetch zones: ${response.statusText} - ${errorText}`);
+      throw new Error(`Failed to fetch zones: ${response.status} - ${errorText}`);
     }
 
     const data = await response.json();
-    return data.data.zones;
+    return data.data?.data || [];
   }
 
   /**
    * Get areas for a zone
    */
   async getAreas(zoneId: number): Promise<PathaoArea[]> {
-    const token = await this.authenticate();
+    const token = await this.getAccessToken();
 
-    const response = await fetch(`${this.config.baseUrl}/api/v1/zones/${zoneId}/areas`, {
-      headers: { Authorization: `Bearer ${token}` },
+    const response = await fetch(`${this.config.baseUrl}/api/v1/zones/${zoneId}/area-list`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/json',
+      },
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Failed to fetch areas: ${response.statusText} - ${errorText}`);
+      throw new Error(`Failed to fetch areas: ${response.status} - ${errorText}`);
     }
 
     const data = await response.json();
-    return data.data.areas;
+    return data.data?.data || [];
   }
+
+  // --------------------------------------------------------------------------
+  // STORE APIs
+  // --------------------------------------------------------------------------
+
+  /**
+   * Get merchant's pickup stores
+   */
+  async getStores(): Promise<PathaoStore[]> {
+    const token = await this.getAccessToken();
+
+    const response = await fetch(`${this.config.baseUrl}/api/v1/stores`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Failed to fetch stores: ${response.status} - ${errorText}`);
+    }
+
+    const data = await response.json();
+    return data.data?.data || [];
+  }
+
+  /**
+   * Create a new pickup store
+   */
+  async createStore(params: {
+    name: string;
+    contact_name: string;
+    contact_number: string;
+    address: string;
+    city_id: number;
+    zone_id: number;
+    area_id: number;
+  }): Promise<PathaoStore> {
+    const token = await this.getAccessToken();
+
+    const response = await fetch(`${this.config.baseUrl}/api/v1/stores`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(params),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Failed to create store: ${response.status} - ${errorText}`);
+    }
+
+    const data = await response.json();
+    return data.data;
+  }
+
+  // --------------------------------------------------------------------------
+  // PRICING APIs
+  // --------------------------------------------------------------------------
 
   /**
    * Calculate delivery price
    */
   async calculatePrice(params: {
-    storeId: number;
-    itemType: 1 | 2 | 3;
-    deliveryType: 48 | 12; // 48=Normal, 12=On-demand
-    itemWeight: number;
-    recipientCity: number;
-    recipientZone: number;
+    store_id: number;
+    item_type: typeof ITEM_TYPE[keyof typeof ITEM_TYPE];
+    delivery_type: typeof DELIVERY_TYPE[keyof typeof DELIVERY_TYPE];
+    item_weight: number;
+    recipient_city: number;
+    recipient_zone: number;
   }): Promise<PriceCalculation> {
-    const token = await this.authenticate();
+    const token = await this.getAccessToken();
 
     const response = await fetch(`${this.config.baseUrl}/api/v1/merchant/price-plan`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${token}`,
+        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
+        'Accept': 'application/json',
       },
-      body: JSON.stringify({
-        store_id: params.storeId,
-        item_type: params.itemType,
-        delivery_type: params.deliveryType,
-        item_weight: params.itemWeight,
-        recipient_city: params.recipientCity,
-        recipient_zone: params.recipientZone,
-      }),
+      body: JSON.stringify(params),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Failed to calculate price: ${response.statusText} - ${errorText}`);
+      throw new Error(`Failed to calculate price: ${response.status} - ${errorText}`);
     }
 
     const data = await response.json();
-
-    return {
-      price: data.data.price, // in BDT
-      estimatedDays: data.data.estimated_delivery_days || 3,
-    };
+    return data.data;
   }
 
+  // --------------------------------------------------------------------------
+  // ORDER APIs
+  // --------------------------------------------------------------------------
+
   /**
-   * Create consignment (parcel)
+   * Create a new order/consignment
    */
-  async createConsignment(params: CreateConsignmentParams): Promise<ConsignmentResponse> {
-    const token = await this.authenticate();
+  async createOrder(params: CreateOrderParams): Promise<OrderResponse> {
+    const token = await this.getAccessToken();
+    
+    if (!this.config.storeId) {
+      throw new Error('Pathao store ID not configured');
+    }
+
+    const orderData = {
+      store_id: this.config.storeId,
+      ...params,
+    };
 
     const response = await fetch(`${this.config.baseUrl}/api/v1/orders`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${token}`,
+        'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
+        'Accept': 'application/json',
       },
-      body: JSON.stringify({
-        store_id: params.pickup_store_id,
-        merchant_order_id: params.merchant_order_id,
-        recipient_name: params.recipient.name,
-        recipient_phone: params.recipient.phone,
-        recipient_address: params.recipient.address,
-        recipient_city: params.recipient.city_id,
-        recipient_zone: params.recipient.zone_id,
-        recipient_area: params.recipient.area_id,
-        delivery_type: 48, // Normal delivery
-        item_type: params.item.item_type,
-        item_quantity: params.item.item_quantity,
-        item_weight: params.item.item_weight,
-        amount_to_collect: params.item.amount_to_collect,
-        item_description: params.item.item_description,
-      }),
+      body: JSON.stringify(orderData),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      let errorMessage = 'Failed to create consignment';
+      let errorMessage = 'Failed to create order';
       
       try {
         const error = JSON.parse(errorText);
-        errorMessage = error.message || errorMessage;
+        errorMessage = error.message || error.errors?.[0]?.message || errorMessage;
       } catch {
-        errorMessage = `${errorMessage}: ${response.statusText} - ${errorText}`;
+        errorMessage = `${errorMessage}: ${response.status} - ${errorText}`;
       }
       
       throw new Error(errorMessage);
     }
 
     const data = await response.json();
-
-    return {
-      consignment_id: data.data.consignment_id,
-      merchant_order_id: data.data.merchant_order_id,
-      order_status: data.data.order_status,
-      tracking_url: `https://pathao.com/track/${data.data.consignment_id}`,
-    };
+    return data.data;
   }
 
   /**
-   * Track consignment
+   * Bulk create orders
    */
-  async trackConsignment(consignmentId: string): Promise<TrackingInfo> {
-    const token = await this.authenticate();
+  async createBulkOrders(orders: CreateOrderParams[]): Promise<OrderResponse[]> {
+    const token = await this.getAccessToken();
+    
+    if (!this.config.storeId) {
+      throw new Error('Pathao store ID not configured');
+    }
 
-    const response = await fetch(`${this.config.baseUrl}/api/v1/orders/${consignmentId}`, {
-      headers: { Authorization: `Bearer ${token}` },
+    const ordersData = orders.map(order => ({
+      store_id: this.config.storeId,
+      ...order,
+    }));
+
+    const response = await fetch(`${this.config.baseUrl}/api/v1/orders/bulk`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify({ orders: ordersData }),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Failed to track consignment: ${response.statusText} - ${errorText}`);
+      throw new Error(`Failed to create bulk orders: ${response.status} - ${errorText}`);
     }
 
     const data = await response.json();
-    const order = data.data;
-
-    return {
-      status: order.order_status,
-      statusMessage: order.order_status_message || order.order_status,
-      pickupTime: order.pickup_time ? new Date(order.pickup_time) : null,
-      deliveryTime: order.delivery_time ? new Date(order.delivery_time) : null,
-      deliveryPerson: order.rider
-        ? { name: order.rider.name, phone: order.rider.phone }
-        : null,
-    };
+    return data.data;
   }
 
   /**
-   * Generate shipping label PDF
+   * Get order details
    */
-  async getShippingLabel(consignmentId: string): Promise<Buffer> {
-    const token = await this.authenticate();
+  async getOrderInfo(consignmentId: string): Promise<TrackingInfo> {
+    const token = await this.getAccessToken();
 
-    const response = await fetch(
-      `${this.config.baseUrl}/api/v1/orders/${consignmentId}/label`,
-      { headers: { Authorization: `Bearer ${token}` } }
-    );
+    const response = await fetch(`${this.config.baseUrl}/api/v1/orders/${consignmentId}/info`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/json',
+      },
+    });
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Failed to get shipping label: ${response.statusText} - ${errorText}`);
+      throw new Error(`Failed to get order info: ${response.status} - ${errorText}`);
     }
 
-    return Buffer.from(await response.arrayBuffer());
+    const data = await response.json();
+    return data.data;
+  }
+
+  /**
+   * Track order status
+   */
+  async trackOrder(consignmentId: string): Promise<TrackingInfo> {
+    return this.getOrderInfo(consignmentId);
+  }
+
+  // --------------------------------------------------------------------------
+  // HELPER METHODS
+  // --------------------------------------------------------------------------
+
+  /**
+   * Get config for current service instance
+   */
+  getConfig(): PathaoConfig {
+    return { ...this.config };
+  }
+
+  /**
+   * Update store ID
+   */
+  setStoreId(storeId: number, storeName?: string): void {
+    this.config.storeId = storeId;
+    if (storeName) {
+      this.config.storeName = storeName;
+    }
   }
 }
 
@@ -341,38 +619,92 @@ const pathaoInstances = new Map<string, PathaoService>();
  * Implements singleton pattern with multi-tenant support
  */
 export async function getPathaoService(organizationId: string): Promise<PathaoService> {
-  if (!pathaoInstances.has(organizationId)) {
-    // Fetch store configuration from database
-    const store = await prisma.store.findFirst({
-      where: { organizationId },
-      select: {
-        pathaoClientId: true,
-        pathaoClientSecret: true,
-        pathaoRefreshToken: true,
-        pathaoStoreId: true,
-        pathaoMode: true,
-      },
-    });
-
-    if (!store?.pathaoClientId || !store?.pathaoClientSecret || !store?.pathaoRefreshToken || !store?.pathaoStoreId) {
-      throw new Error('Pathao credentials not configured for this organization');
-    }
-
-    const config: PathaoConfig = {
-      clientId: store.pathaoClientId,
-      clientSecret: store.pathaoClientSecret,
-      refreshToken: store.pathaoRefreshToken,
-      storeId: store.pathaoStoreId,
-      baseUrl:
-        store.pathaoMode === 'production'
-          ? 'https://api-hermes.pathao.com'
-          : 'https://hermes-api.p-stageenv.xyz',
-    };
-
-    pathaoInstances.set(organizationId, new PathaoService(config));
+  // Check if we have a cached instance
+  if (pathaoInstances.has(organizationId)) {
+    return pathaoInstances.get(organizationId)!;
   }
 
-  return pathaoInstances.get(organizationId)!;
+  // Fetch store configuration from database
+  const store = await prisma.store.findFirst({
+    where: { organizationId },
+    select: {
+      id: true,
+      pathaoClientId: true,
+      pathaoClientSecret: true,
+      pathaoUsername: true,
+      pathaoPassword: true,
+      pathaoRefreshToken: true,
+      pathaoAccessToken: true,
+      pathaoTokenExpiry: true,
+      pathaoStoreId: true,
+      pathaoStoreName: true,
+      pathaoMode: true,
+      pathaoEnabled: true,
+    },
+  });
+
+  if (!store) {
+    throw new Error('Store not found for this organization');
+  }
+
+  if (!store.pathaoEnabled) {
+    throw new Error('Pathao integration is not enabled for this store');
+  }
+
+  if (!store.pathaoClientId || !store.pathaoClientSecret) {
+    throw new Error('Pathao credentials not configured for this store');
+  }
+
+  if (!store.pathaoUsername || !store.pathaoPassword) {
+    throw new Error('Pathao username/password not configured for this store');
+  }
+
+  const storeId = store.id;
+
+  const config: PathaoConfig = {
+    clientId: store.pathaoClientId,
+    clientSecret: store.pathaoClientSecret,
+    username: store.pathaoUsername,
+    password: store.pathaoPassword,
+    baseUrl: store.pathaoMode === 'production' ? PATHAO_PRODUCTION_URL : PATHAO_SANDBOX_URL,
+    storeId: store.pathaoStoreId || undefined,
+    storeName: store.pathaoStoreName || undefined,
+    accessToken: store.pathaoAccessToken,
+    refreshToken: store.pathaoRefreshToken,
+    tokenExpiry: store.pathaoTokenExpiry,
+    // Token persistence callback
+    onTokenRefresh: async (tokens) => {
+      await prisma.store.update({
+        where: { id: storeId },
+        data: {
+          pathaoAccessToken: tokens.accessToken,
+          pathaoRefreshToken: tokens.refreshToken,
+          pathaoTokenExpiry: tokens.expiresAt,
+        },
+      });
+    },
+  };
+
+  const service = new PathaoService(config);
+  pathaoInstances.set(organizationId, service);
+
+  return service;
+}
+
+/**
+ * Get Pathao service by store ID
+ */
+export async function getPathaoServiceByStoreId(storeId: string): Promise<PathaoService> {
+  const store = await prisma.store.findUnique({
+    where: { id: storeId },
+    select: { organizationId: true },
+  });
+
+  if (!store) {
+    throw new Error('Store not found');
+  }
+
+  return getPathaoService(store.organizationId);
 }
 
 /**
@@ -380,4 +712,97 @@ export async function getPathaoService(organizationId: string): Promise<PathaoSe
  */
 export function clearPathaoInstance(organizationId: string): void {
   pathaoInstances.delete(organizationId);
+}
+
+/**
+ * Clear all cached instances
+ */
+export function clearAllPathaoInstances(): void {
+  pathaoInstances.clear();
+}
+
+/**
+ * Create a temporary Pathao service for testing credentials
+ */
+export function createTestPathaoService(config: {
+  clientId: string;
+  clientSecret: string;
+  username: string;
+  password: string;
+  mode: 'sandbox' | 'production';
+}): PathaoService {
+  return new PathaoService({
+    clientId: config.clientId,
+    clientSecret: config.clientSecret,
+    username: config.username,
+    password: config.password,
+    baseUrl: config.mode === 'production' ? PATHAO_PRODUCTION_URL : PATHAO_SANDBOX_URL,
+  });
+}
+
+// ============================================================================
+// UTILITY FUNCTIONS
+// ============================================================================
+
+/**
+ * Map internal order status to Pathao status
+ */
+export function mapOrderStatusToPathao(status: string): string {
+  const statusMap: Record<string, string> = {
+    'PENDING': 'Pending',
+    'PROCESSING': 'Pickup_Requested',
+    'SHIPPED': 'Picked',
+    'IN_TRANSIT': 'In_Transit',
+    'OUT_FOR_DELIVERY': 'Delivery_In_Progress',
+    'DELIVERED': 'Delivered',
+    'FAILED': 'Delivery_Failed',
+    'RETURNED': 'Returned',
+    'CANCELLED': 'Cancelled',
+  };
+  return statusMap[status] || status;
+}
+
+/**
+ * Map Pathao status to internal order status
+ */
+export function mapPathaoStatusToOrder(pathaoStatus: string): string {
+  const statusMap: Record<string, string> = {
+    'Pending': 'PENDING',
+    'Pickup_Requested': 'PROCESSING',
+    'Picked': 'SHIPPED',
+    'Picked_Delivered': 'SHIPPED',
+    'At_The_Sorting_Hub': 'IN_TRANSIT',
+    'In_Transit': 'IN_TRANSIT',
+    'Delivery_In_Progress': 'OUT_FOR_DELIVERY',
+    'Delivered': 'DELIVERED',
+    'Partial_Delivery': 'DELIVERED',
+    'Delivery_Failed': 'FAILED',
+    'On_Hold': 'PROCESSING',
+    'Return': 'RETURNED',
+    'Return_Returned': 'RETURNED',
+    'Exchange': 'PROCESSING',
+    'Payment_Invoice': 'DELIVERED',
+    'Cancelled': 'CANCELLED',
+  };
+  return statusMap[pathaoStatus] || 'PENDING';
+}
+
+/**
+ * Get estimated delivery days based on city
+ */
+export function getEstimatedDeliveryDays(
+  fromCityId: number,
+  toCityId: number,
+  deliveryType: typeof DELIVERY_TYPE[keyof typeof DELIVERY_TYPE]
+): number {
+  // Same city (Dhaka = 1)
+  if (fromCityId === toCityId && toCityId === 1) {
+    return deliveryType === DELIVERY_TYPE.ON_DEMAND ? 1 : 2;
+  }
+  // Same city (other metros)
+  if (fromCityId === toCityId) {
+    return 2;
+  }
+  // Inter-city
+  return deliveryType === DELIVERY_TYPE.ON_DEMAND ? 2 : 3;
 }

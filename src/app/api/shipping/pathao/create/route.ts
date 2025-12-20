@@ -134,29 +134,25 @@ export async function POST(req: NextRequest) {
       return order.customerName || 'Customer';
     };
     
-    // Create consignment
+    // Create order via Pathao API
     const pathaoService = await getPathaoService(order.store.organizationId);
-    const consignment = await pathaoService.createConsignment({
+    const consignment = await pathaoService.createOrder({
       merchant_order_id: order.orderNumber,
-      recipient: {
-        name: getName(),
-        phone: getString('phone') || order.customerPhone || '',
-        address: `${getString('address') || getString('line1')}, ${getString('line2')}, ${getString('city')}`.replace(/,\s*,/g, ',').trim(),
-        city_id: Number(getAddressField('pathao_city_id')),
-        zone_id: Number(getAddressField('pathao_zone_id')),
-        area_id: Number(getAddressField('pathao_area_id')),
-      },
-      item: {
-        item_type: 2, // Parcel (default)
-        item_quantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
-        item_weight: Math.max(totalWeight, 0.1), // Minimum 0.1 kg
-        amount_to_collect: order.paymentMethod === 'CASH_ON_DELIVERY' ? order.totalAmount : 0,
-        item_description: order.items
-          .map((item) => `${item.productName}${item.variantName ? ` (${item.variantName})` : ''}`)
-          .join(', ')
-          .substring(0, 200), // Limit description length
-      },
-      pickup_store_id: order.store.pathaoStoreId,
+      recipient_name: getName(),
+      recipient_phone: getString('phone') || order.customerPhone || '',
+      recipient_address: `${getString('address') || getString('line1')}, ${getString('line2')}, ${getString('city')}`.replace(/,\s*,/g, ',').trim(),
+      recipient_city: Number(getAddressField('pathao_city_id')),
+      recipient_zone: Number(getAddressField('pathao_zone_id')),
+      recipient_area: Number(getAddressField('pathao_area_id')),
+      delivery_type: 48, // Normal delivery
+      item_type: 2, // Parcel
+      item_quantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
+      item_weight: Math.max(totalWeight, 0.1), // Minimum 0.1 kg
+      amount_to_collect: order.paymentMethod === 'CASH_ON_DELIVERY' ? order.totalAmount : 0,
+      item_description: order.items
+        .map((item) => `${item.productName}${item.variantName ? ` (${item.variantName})` : ''}`)
+        .join(', ')
+        .substring(0, 200), // Limit description length
     });
 
     // Update order with tracking information
@@ -164,7 +160,7 @@ export async function POST(req: NextRequest) {
       where: { id: orderId },
       data: {
         trackingNumber: consignment.consignment_id,
-        trackingUrl: consignment.tracking_url,
+        trackingUrl: `https://merchant.pathao.com/tracking?consignment_id=${consignment.consignment_id}`,
         shippingMethod: 'Pathao',
         shippingStatus: ShippingStatus.PROCESSING,
         shippedAt: new Date(),
@@ -174,8 +170,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       consignment_id: consignment.consignment_id,
-      tracking_url: consignment.tracking_url,
+      tracking_url: `https://merchant.pathao.com/tracking?consignment_id=${consignment.consignment_id}`,
       order_status: consignment.order_status,
+      delivery_fee: consignment.delivery_fee,
       order: {
         id: updatedOrder.id,
         orderNumber: updatedOrder.orderNumber,

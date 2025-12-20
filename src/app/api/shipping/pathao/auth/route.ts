@@ -38,12 +38,19 @@ export async function GET(req: NextRequest) {
 
     // Test authentication
     const pathaoService = await getPathaoService(organizationId);
-    const token = await pathaoService.authenticate();
+    const result = await pathaoService.testConnection();
+
+    if (!result.success) {
+      return NextResponse.json(
+        { success: false, error: result.message },
+        { status: 400 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
-      message: 'Pathao authentication successful',
-      tokenLength: token.length,
+      message: result.message,
+      stores: result.stores,
     });
   } catch (error: unknown) {
     console.error('Pathao auth test error:', error);
