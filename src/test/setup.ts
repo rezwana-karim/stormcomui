@@ -58,6 +58,20 @@ process.env.NEXTAUTH_SECRET = 'test-secret-at-least-32-characters-long';
 process.env.NEXTAUTH_URL = 'http://localhost:3000';
 process.env.DATABASE_URL = 'postgresql://test:test@localhost:5432/test';
 
+// Mock scrollIntoView and ResizeObserver for Radix components (only in jsdom environment)
+if (typeof Element !== 'undefined') {
+  Element.prototype.scrollIntoView = vi.fn();
+}
+if (typeof window !== 'undefined' && typeof ResizeObserver === 'undefined') {
+  class MockResizeObserver {
+    observe = vi.fn();
+    unobserve = vi.fn();
+    disconnect = vi.fn();
+  }
+  // @ts-expect-error - mock for jsdom
+  global.ResizeObserver = MockResizeObserver;
+}
+
 // Suppress console output during tests (optional - comment out for debugging)
 const originalConsoleError = console.error;
 const originalConsoleWarn = console.warn;
