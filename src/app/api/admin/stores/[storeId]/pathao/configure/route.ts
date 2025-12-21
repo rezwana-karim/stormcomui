@@ -38,6 +38,13 @@ export async function GET(
       return NextResponse.json({ error: 'Store not found' }, { status: 404 });
     }
 
+    // Check if user is Super Admin
+    const currentUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { isSuperAdmin: true },
+    });
+    const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
+
     const membership = await prisma.membership.findUnique({
       where: {
         userId_organizationId: {
@@ -47,7 +54,8 @@ export async function GET(
       },
     });
 
-    if (!membership || !['OWNER', 'ADMIN'].includes(membership.role)) {
+    // Super admins can access any store; regular users need OWNER or ADMIN role
+    if (!isSuperAdmin && (!membership || !['OWNER', 'ADMIN'].includes(membership.role))) {
       return NextResponse.json({ error: 'Access denied. Admin role required.' }, { status: 403 });
     }
 
@@ -104,6 +112,13 @@ export async function POST(
       return NextResponse.json({ error: 'Store not found' }, { status: 404 });
     }
 
+    // Check if user is Super Admin
+    const currentUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { isSuperAdmin: true },
+    });
+    const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
+
     const membership = await prisma.membership.findUnique({
       where: {
         userId_organizationId: {
@@ -113,7 +128,8 @@ export async function POST(
       },
     });
 
-    if (!membership || !['OWNER', 'ADMIN'].includes(membership.role)) {
+    // Super admins can update any store; regular users need OWNER or ADMIN role
+    if (!isSuperAdmin && (!membership || !['OWNER', 'ADMIN'].includes(membership.role))) {
       return NextResponse.json({ error: 'Access denied. Admin role required.' }, { status: 403 });
     }
 

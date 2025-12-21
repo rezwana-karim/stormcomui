@@ -54,20 +54,21 @@ export interface PathaoAddress {
 }
 
 export interface CreateOrderParams {
-  merchant_order_id: string;
-  recipient_name: string;
-  recipient_phone: string;
-  recipient_address: string;
-  recipient_city: number;
-  recipient_zone: number;
-  recipient_area: number;
-  delivery_type: typeof DELIVERY_TYPE[keyof typeof DELIVERY_TYPE];
-  item_type: typeof ITEM_TYPE[keyof typeof ITEM_TYPE];
-  special_instruction?: string;
-  item_quantity: number;
-  item_weight: number;
-  amount_to_collect: number;
-  item_description?: string;
+  merchant_order_id?: string; // Optional: merchant order info/tracking id
+  recipient_name: string; // Required: 3-100 characters
+  recipient_phone: string; // Required: 11 characters (Bangladesh phone)
+  recipient_secondary_phone?: string; // Optional: 11 characters
+  recipient_address: string; // Required: 10-220 characters
+  recipient_city?: number; // Optional: Auto-populated from address if not provided
+  recipient_zone?: number; // Optional: Auto-populated from address if not provided
+  recipient_area?: number; // Optional: Auto-populated from address if not provided
+  delivery_type: typeof DELIVERY_TYPE[keyof typeof DELIVERY_TYPE]; // Required: 48=Normal, 12=On-Demand
+  item_type: typeof ITEM_TYPE[keyof typeof ITEM_TYPE]; // Required: 1=Document, 2=Parcel
+  special_instruction?: string; // Optional: Any special delivery instructions
+  item_quantity: number; // Required: Quantity of parcels
+  item_weight: number; // Required: 0.5-10 kg
+  amount_to_collect: number; // Required: COD amount (0 for non-COD)
+  item_description?: string; // Optional: Description of parcel contents
 }
 
 export interface OrderResponse {
@@ -317,13 +318,15 @@ export class PathaoService {
 
   /**
    * Get list of cities
+   * Official endpoint: /aladdin/api/v1/city-list
    */
   async getCities(): Promise<PathaoCity[]> {
     const token = await this.getAccessToken();
 
-    const response = await fetch(`${this.config.baseUrl}/api/v1/countries/1/city-list`, {
+    const response = await fetch(`${this.config.baseUrl}/aladdin/api/v1/city-list`, {
       headers: {
         'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json; charset=UTF-8',
         'Accept': 'application/json',
       },
     });
@@ -339,13 +342,15 @@ export class PathaoService {
 
   /**
    * Get zones for a city
+   * Official endpoint: /aladdin/api/v1/cities/{city_id}/zone-list
    */
   async getZones(cityId: number): Promise<PathaoZone[]> {
     const token = await this.getAccessToken();
 
-    const response = await fetch(`${this.config.baseUrl}/api/v1/cities/${cityId}/zone-list`, {
+    const response = await fetch(`${this.config.baseUrl}/aladdin/api/v1/cities/${cityId}/zone-list`, {
       headers: {
         'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json; charset=UTF-8',
         'Accept': 'application/json',
       },
     });
@@ -361,13 +366,15 @@ export class PathaoService {
 
   /**
    * Get areas for a zone
+   * Official endpoint: /aladdin/api/v1/zones/{zone_id}/area-list
    */
   async getAreas(zoneId: number): Promise<PathaoArea[]> {
     const token = await this.getAccessToken();
 
-    const response = await fetch(`${this.config.baseUrl}/api/v1/zones/${zoneId}/area-list`, {
+    const response = await fetch(`${this.config.baseUrl}/aladdin/api/v1/zones/${zoneId}/area-list`, {
       headers: {
         'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json; charset=UTF-8',
         'Accept': 'application/json',
       },
     });
@@ -387,13 +394,15 @@ export class PathaoService {
 
   /**
    * Get merchant's pickup stores
+   * Official endpoint: /aladdin/api/v1/stores (GET)
    */
   async getStores(): Promise<PathaoStore[]> {
     const token = await this.getAccessToken();
 
-    const response = await fetch(`${this.config.baseUrl}/api/v1/stores`, {
+    const response = await fetch(`${this.config.baseUrl}/aladdin/api/v1/stores`, {
       headers: {
         'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json; charset=UTF-8',
         'Accept': 'application/json',
       },
     });
@@ -409,11 +418,14 @@ export class PathaoService {
 
   /**
    * Create a new pickup store
+   * Official endpoint: /aladdin/api/v1/stores (POST)
    */
   async createStore(params: {
     name: string;
     contact_name: string;
     contact_number: string;
+    secondary_contact?: string;
+    otp_number?: string;
     address: string;
     city_id: number;
     zone_id: number;
@@ -421,7 +433,7 @@ export class PathaoService {
   }): Promise<PathaoStore> {
     const token = await this.getAccessToken();
 
-    const response = await fetch(`${this.config.baseUrl}/api/v1/stores`, {
+    const response = await fetch(`${this.config.baseUrl}/aladdin/api/v1/stores`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
@@ -447,6 +459,10 @@ export class PathaoService {
   /**
    * Calculate delivery price
    */
+  /**
+   * Calculate delivery price
+   * Official endpoint: /aladdin/api/v1/merchant/price-plan (POST)
+   */
   async calculatePrice(params: {
     store_id: number;
     item_type: typeof ITEM_TYPE[keyof typeof ITEM_TYPE];
@@ -457,11 +473,11 @@ export class PathaoService {
   }): Promise<PriceCalculation> {
     const token = await this.getAccessToken();
 
-    const response = await fetch(`${this.config.baseUrl}/api/v1/merchant/price-plan`, {
+    const response = await fetch(`${this.config.baseUrl}/aladdin/api/v1/merchant/price-plan`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/json; charset=UTF-8',
         'Accept': 'application/json',
       },
       body: JSON.stringify(params),
@@ -482,6 +498,7 @@ export class PathaoService {
 
   /**
    * Create a new order/consignment
+   * Official endpoint: /aladdin/api/v1/orders (POST)
    */
   async createOrder(params: CreateOrderParams): Promise<OrderResponse> {
     const token = await this.getAccessToken();
@@ -495,7 +512,7 @@ export class PathaoService {
       ...params,
     };
 
-    const response = await fetch(`${this.config.baseUrl}/api/v1/orders`, {
+    const response = await fetch(`${this.config.baseUrl}/aladdin/api/v1/orders`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
@@ -525,6 +542,7 @@ export class PathaoService {
 
   /**
    * Bulk create orders
+   * Official endpoint: /aladdin/api/v1/orders/bulk (POST)
    */
   async createBulkOrders(orders: CreateOrderParams[]): Promise<OrderResponse[]> {
     const token = await this.getAccessToken();
@@ -538,11 +556,11 @@ export class PathaoService {
       ...order,
     }));
 
-    const response = await fetch(`${this.config.baseUrl}/api/v1/orders/bulk`, {
+    const response = await fetch(`${this.config.baseUrl}/aladdin/api/v1/orders/bulk`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/json; charset=UTF-8',
         'Accept': 'application/json',
       },
       body: JSON.stringify({ orders: ordersData }),
@@ -558,12 +576,13 @@ export class PathaoService {
   }
 
   /**
-   * Get order details
+   * Get order details/short info
+   * Official endpoint: /aladdin/api/v1/orders/{consignment_id}/info (GET)
    */
   async getOrderInfo(consignmentId: string): Promise<TrackingInfo> {
     const token = await this.getAccessToken();
 
-    const response = await fetch(`${this.config.baseUrl}/api/v1/orders/${consignmentId}/info`, {
+    const response = await fetch(`${this.config.baseUrl}/aladdin/api/v1/orders/${consignmentId}/info`, {
       headers: {
         'Authorization': `Bearer ${token}`,
         'Accept': 'application/json',

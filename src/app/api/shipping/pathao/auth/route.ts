@@ -22,6 +22,13 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Organization ID required' }, { status: 400 });
     }
 
+    // Check if user is a Super Admin
+    const currentUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { isSuperAdmin: true },
+    });
+    const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
+
     // Verify user has access to this organization
     const membership = await prisma.membership.findUnique({
       where: {
@@ -32,7 +39,8 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    if (!membership) {
+    // Super admins can access any organization; regular users need membership
+    if (!isSuperAdmin && !membership) {
       return NextResponse.json({ error: 'Access denied to this organization' }, { status: 403 });
     }
 

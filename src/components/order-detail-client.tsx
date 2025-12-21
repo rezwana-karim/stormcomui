@@ -48,6 +48,7 @@ import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import { OrderStatusTimeline } from '@/components/orders/order-status-timeline';
 import { RefundDialog } from '@/components/orders/refund-dialog';
+import { PathaoShipmentPanel } from '@/components/shipping/pathao-shipment-panel';
 import { OrderStatus } from '@prisma/client';
 
 // Types
@@ -109,6 +110,13 @@ interface Order {
   refundReason?: string | null;
   items: OrderItem[];
   customer?: Customer | null;
+  // Pathao courier fields
+  pathaoConsignmentId?: string | null;
+  pathaoTrackingCode?: string | null;
+  pathaoStatus?: string | null;
+  pathaoCityId?: number | null;
+  pathaoZoneId?: number | null;
+  pathaoAreaId?: number | null;
 }
 
 interface OrderDetailClientProps {
@@ -141,6 +149,7 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
+  const [organizationId, setOrganizationId] = useState<string>('');
   const [newStatus, setNewStatus] = useState('');
   const [trackingNumber, setTrackingNumber] = useState('');
   const [trackingUrl, setTrackingUrl] = useState('');
@@ -176,6 +185,15 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
       setNewStatus(data.status);
       setTrackingNumber(data.trackingNumber || '');
       setTrackingUrl(data.trackingUrl || '');
+      
+      // Fetch session for organizationId
+      const sessionRes = await fetch('/api/auth/session');
+      if (sessionRes.ok) {
+        const session = await sessionRes.json();
+        if (session?.user?.organizationId) {
+          setOrganizationId(session.user.organizationId);
+        }
+      }
     } catch (error) {
       console.error('Error fetching order:', error);
       toast.error('Failed to load order');
@@ -664,6 +682,15 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
               )}
             </CardContent>
           </Card>
+
+          {/* Pathao Courier Integration */}
+          {organizationId && (
+            <PathaoShipmentPanel
+              order={order}
+              organizationId={organizationId}
+              onShipmentCreated={() => fetchOrder()}
+            />
+          )}
 
           {/* Refund Management */}
           {(order.status === 'DELIVERED' || order.status === 'PAID') && (

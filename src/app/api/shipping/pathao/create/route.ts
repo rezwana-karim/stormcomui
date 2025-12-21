@@ -46,6 +46,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
+    // Check if user is a Super Admin
+    const currentUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { isSuperAdmin: true },
+    });
+    const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
+
     // Verify user has access to this store's organization
     const membership = await prisma.membership.findUnique({
       where: {
@@ -67,7 +74,8 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    if (!membership && !isStoreStaff) {
+    // Super admins can access any order; regular users need membership or store staff role
+    if (!isSuperAdmin && !membership && !isStoreStaff) {
       return NextResponse.json({ error: 'Access denied to this order' }, { status: 403 });
     }
 
@@ -147,7 +155,7 @@ export async function POST(req: NextRequest) {
       delivery_type: 48, // Normal delivery
       item_type: 2, // Parcel
       item_quantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
-      item_weight: Math.max(totalWeight, 0.1), // Minimum 0.1 kg
+      item_weight: Math.max(totalWeight, 0.5), // Minimum 0.5 kg per Pathao requirements
       amount_to_collect: order.paymentMethod === 'CASH_ON_DELIVERY' ? order.totalAmount : 0,
       item_description: order.items
         .map((item) => `${item.productName}${item.variantName ? ` (${item.variantName})` : ''}`)

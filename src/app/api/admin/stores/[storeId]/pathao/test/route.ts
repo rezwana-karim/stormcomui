@@ -39,6 +39,13 @@ export async function POST(
       return NextResponse.json({ error: 'Store not found' }, { status: 404 });
     }
 
+    // Check if user is Super Admin
+    const currentUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { isSuperAdmin: true },
+    });
+    const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
+
     const membership = await prisma.membership.findUnique({
       where: {
         userId_organizationId: {
@@ -48,7 +55,8 @@ export async function POST(
       },
     });
 
-    if (!membership || !['OWNER', 'ADMIN'].includes(membership.role)) {
+    // Super admins can test connections on any store; regular users need admin role
+    if (!isSuperAdmin && (!membership || !['OWNER', 'ADMIN'].includes(membership.role))) {
       return NextResponse.json({ error: 'Access denied. Admin role required.' }, { status: 403 });
     }
 
@@ -61,7 +69,9 @@ export async function POST(
       mode: mode as 'sandbox' | 'production',
     });
 
+    console.log('[Pathao Test] Testing connection with mode:', mode);
     const result = await testService.testConnection();
+    console.log('[Pathao Test] Result:', result);
 
     return NextResponse.json({
       success: result.success,
@@ -70,8 +80,13 @@ export async function POST(
     });
   } catch (error) {
     console.error('Pathao credential test error:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Connection test failed';
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Connection test failed' },
+      { 
+        success: false,
+        error: errorMessage,
+        details: error instanceof Error ? error.stack : String(error),
+      },
       { status: 500 }
     );
   }

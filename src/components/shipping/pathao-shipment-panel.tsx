@@ -42,15 +42,17 @@ interface Order {
   orderNumber: string;
   status: string;
   totalAmount: number;
-  shippingAddress: string | null;
-  shippingCity: string | null;
-  shippingPostalCode: string | null;
-  shippingPhone: string | null;
+  shippingAddress: string | { address?: string; address2?: string; city?: string; postalCode?: string; phone?: string; firstName?: string; lastName?: string } | null;
+  shippingCity?: string | null;
+  shippingPostalCode?: string | null;
+  shippingPhone?: string | null;
   customer?: {
-    name: string;
+    name?: string;
+    firstName?: string;
+    lastName?: string;
     email: string;
-    phone?: string;
-  };
+    phone?: string | null;
+  } | null;
   items?: Array<{
     id: string;
     productName: string;
@@ -65,6 +67,38 @@ interface Order {
   pathaoCityId?: number | null;
   pathaoZoneId?: number | null;
   pathaoAreaId?: number | null;
+}
+
+// Helper functions to extract data from Order
+function getShippingAddressString(order: Order): string {
+  if (!order.shippingAddress) return 'N/A';
+  if (typeof order.shippingAddress === 'string') return order.shippingAddress;
+  const addr = order.shippingAddress;
+  const parts = [addr.address, addr.address2, addr.city, addr.postalCode].filter(Boolean);
+  return parts.length > 0 ? parts.join(', ') : 'N/A';
+}
+
+function getRecipientName(order: Order): string {
+  if (order.customer?.name) return order.customer.name;
+  if (order.customer?.firstName || order.customer?.lastName) {
+    return [order.customer.firstName, order.customer.lastName].filter(Boolean).join(' ');
+  }
+  if (typeof order.shippingAddress === 'object' && order.shippingAddress) {
+    const addr = order.shippingAddress;
+    if (addr.firstName || addr.lastName) {
+      return [addr.firstName, addr.lastName].filter(Boolean).join(' ');
+    }
+  }
+  return 'N/A';
+}
+
+function getRecipientPhone(order: Order): string {
+  if (order.shippingPhone) return order.shippingPhone;
+  if (typeof order.shippingAddress === 'object' && order.shippingAddress?.phone) {
+    return order.shippingAddress.phone;
+  }
+  if (order.customer?.phone) return order.customer.phone;
+  return 'N/A';
 }
 
 interface TrackingInfo {
@@ -315,15 +349,15 @@ export function PathaoShipmentPanel({
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
                     <span className="text-muted-foreground">Recipient:</span>
-                    <p className="font-medium">{order.customer?.name || 'N/A'}</p>
+                    <p className="font-medium">{getRecipientName(order)}</p>
                   </div>
                   <div>
                     <span className="text-muted-foreground">Phone:</span>
-                    <p className="font-medium">{order.shippingPhone || order.customer?.phone || 'N/A'}</p>
+                    <p className="font-medium">{getRecipientPhone(order)}</p>
                   </div>
                   <div className="col-span-2">
                     <span className="text-muted-foreground">Address:</span>
-                    <p className="font-medium">{order.shippingAddress || 'N/A'}</p>
+                    <p className="font-medium">{getShippingAddressString(order)}</p>
                   </div>
                 </div>
 

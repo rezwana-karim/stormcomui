@@ -40,6 +40,13 @@ export async function GET(
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
+    // Check if user is a Super Admin
+    const currentUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { isSuperAdmin: true },
+    });
+    const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
+
     // Verify user has access to this store's organization
     const membership = await prisma.membership.findUnique({
       where: {
@@ -61,7 +68,8 @@ export async function GET(
       },
     });
 
-    if (!membership && !isStoreStaff) {
+    // Super admins can access any order; regular users need membership or store staff role
+    if (!isSuperAdmin && !membership && !isStoreStaff) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 });
     }
 
