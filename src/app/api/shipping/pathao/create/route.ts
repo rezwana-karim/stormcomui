@@ -202,7 +202,8 @@ export async function POST(req: NextRequest) {
       : Number(order.totalAmount);
     const codAmount = order.paymentMethod === 'CASH_ON_DELIVERY' ? totalAmount : 0;
     
-    const consignment = await pathaoService.createOrder({
+    // Log the order data being sent to Pathao for debugging
+    const orderPayload = {
       merchant_order_id: order.orderNumber,
       recipient_name: getName(),
       recipient_phone: getPhone(),
@@ -219,7 +220,23 @@ export async function POST(req: NextRequest) {
         .map((item) => `${item.productName}${item.variantName ? ` (${item.variantName})` : ''}`)
         .join(', ')
         .substring(0, 200), // Limit description length
-    });
+    };
+    
+    console.log('[Pathao Create] Order payload:', JSON.stringify(orderPayload, null, 2));
+    console.log('[Pathao Create] COD calculation - Total:', totalAmount, 'PaymentMethod:', order.paymentMethod, 'COD:', codAmount);
+    
+    const consignment = await pathaoService.createOrder(orderPayload);
+    
+    console.log('[Pathao Create] Response:', JSON.stringify(consignment, null, 2));
+    
+    // Verify the order was actually created by fetching it back
+    try {
+      const verifyOrder = await pathaoService.getOrderInfo(consignment.consignment_id);
+      console.log('[Pathao Create] Verification - Order exists:', JSON.stringify(verifyOrder, null, 2));
+    } catch (verifyError) {
+      console.error('[Pathao Create] WARNING: Order verification failed!', verifyError);
+      // Don't fail the request, just log the warning
+    }
 
     // Update the shipping address with Pathao IDs if they were provided in the request
     const updatedAddress = {
@@ -237,6 +254,7 @@ export async function POST(req: NextRequest) {
       where: { id: orderId },
       data: {
         trackingNumber: consignment.consignment_id,
+        pathaoConsignmentId: consignment.consignment_id, // Also store in dedicated field
         trackingUrl: `https://merchant.pathao.com/tracking?consignment_id=${consignment.consignment_id}`,
         shippingMethod: 'Pathao',
         shippingStatus: ShippingStatus.PROCESSING,
