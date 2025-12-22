@@ -33,8 +33,23 @@ export interface ApiHandlerOptions {
 }
 
 /**
- * Route context type for dynamic API routes
- * Used to type the params Promise in Next.js 16+ App Router
+ * Route context type for dynamic API routes in Next.js 16+ App Router
+ * 
+ * In Next.js 16+, dynamic route segment parameters are now async. This interface
+ * types the context object passed to API route handlers, where `params` is a Promise
+ * that resolves to the dynamic route segments (e.g., { id: string } for /api/[id]).
+ * 
+ * This async behavior allows Next.js to optimize route resolution and enables
+ * streaming and partial rendering patterns. Always await the params before using them.
+ * 
+ * @see https://nextjs.org/docs/app/building-your-application/routing/dynamic-routes
+ * @example
+ * ```typescript
+ * export async function GET(req: NextRequest, context: RouteContext<{ id: string }>) {
+ *   const params = await context.params; // Await the Promise
+ *   const id = params.id; // Now you have the id
+ * }
+ * ```
  */
 export interface RouteContext<T extends Record<string, string> = Record<string, string>> {
   params: Promise<T>;

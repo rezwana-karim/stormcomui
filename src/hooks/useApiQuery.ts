@@ -38,10 +38,35 @@ import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from '
 // GLOBAL CACHE & IN-FLIGHT REQUEST TRACKING
 // ============================================
 
+/**
+ * MEMORY IMPLICATIONS & CACHE MANAGEMENT
+ * 
+ * This module uses a module-level cache (singleton pattern) that persists
+ * for the lifetime of the JavaScript runtime. Important considerations:
+ * 
+ * 1. Memory Growth: Each unique API URL creates a cache entry. With many
+ *    dynamic routes (e.g., /api/products/[id]), the cache could grow unbounded.
+ * 
+ * 2. LRU Eviction: An LRU (Least Recently Used) eviction policy is implemented
+ *    with MAX_CACHE_SIZE entries. When exceeded, oldest entries are removed.
+ * 
+ * 3. TTL Expiration: Cache entries have a configurable cacheTime (default 5min).
+ *    Expired entries are cleaned up periodically and on access.
+ * 
+ * 4. Server vs Client: On the server (SSR), a new Map is returned by
+ *    getServerSnapshot() to avoid sharing state across requests.
+ * 
+ * For production applications with heavy traffic, consider:
+ * - Reducing MAX_CACHE_SIZE for memory-constrained environments
+ * - Using external caching solutions (Redis) for shared state
+ * - Implementing cache warming strategies for critical data
+ */
+
 interface CacheEntry<T> {
   data: T;
   timestamp: number;
   expiresAt: number;
+  lastAccessed: number; // For LRU tracking
 }
 
 interface InFlightRequest {
@@ -57,6 +82,43 @@ const subscribers = new Set<() => void>();
 // Cache configuration defaults
 const DEFAULT_CACHE_TIME = 5 * 60 * 1000; // 5 minutes
 const DEFAULT_STALE_TIME = 30 * 1000;     // 30 seconds
+const MAX_CACHE_SIZE = 100;               // Maximum cache entries before LRU eviction
+
+/**
+ * Evict least recently used entries when cache exceeds MAX_CACHE_SIZE
+ */
+function evictLRUEntries() {
+  if (cache.size <= MAX_CACHE_SIZE) return;
+  
+  // Sort entries by lastAccessed timestamp (oldest first)
+  const entries = Array.from(cache.entries())
+    .sort((a, b) => a[1].lastAccessed - b[1].lastAccessed);
+  
+  // Remove oldest entries until we're at 80% capacity
+  const targetSize = Math.floor(MAX_CACHE_SIZE * 0.8);
+  const entriesToRemove = entries.slice(0, cache.size - targetSize);
+  
+  for (const [key] of entriesToRemove) {
+    cache.delete(key);
+  }
+}
+
+/**
+ * Clean up expired entries periodically
+ */
+function cleanupExpiredEntries() {
+  const now = Date.now();
+  for (const [key, entry] of cache.entries()) {
+    if (now > entry.expiresAt) {
+      cache.delete(key);
+    }
+  }
+}
+
+// Run cleanup every 60 seconds
+if (typeof window !== 'undefined') {
+  setInterval(cleanupExpiredEntries, 60 * 1000);
+}
 
 function notifySubscribers() {
   subscribers.forEach(cb => cb());
@@ -175,12 +237,16 @@ async function fetchWithDeduplication<T>(
   try {
     const data = await promise;
     
-    // Update cache
+    // Update cache with LRU tracking
     cache.set(cacheKey, {
       data,
       timestamp: now,
       expiresAt: now + cacheTime,
+      lastAccessed: now,
     });
+    
+    // Evict old entries if cache is too large
+    evictLRUEntries();
     
     notifySubscribers();
     return data;
@@ -242,6 +308,12 @@ export function useApiQuery<T = unknown>(config: ApiQueryConfig): ApiQueryResult
   );
   
   const cachedEntry = cacheMap.get(cacheKey) as CacheEntry<T> | undefined;
+  
+  // Update lastAccessed time for LRU tracking when cache is accessed
+  if (cachedEntry) {
+    cachedEntry.lastAccessed = Date.now();
+  }
+  
   const data = cachedEntry?.data ?? null;
   const now = Date.now();
   const isStale = !cachedEntry || now > cachedEntry.timestamp + staleTime;
@@ -390,7 +462,32 @@ export function useApiQuery<T = unknown>(config: ApiQueryConfig): ApiQueryResult
 
 /**
  * Invalidate cached queries matching a pattern
+ * 
  * @param pattern - URL, pattern string, or RegExp to match against cache keys
+ * 
+ * Pattern Matching Behavior:
+ * - undefined/null: Clears ALL cache entries
+ * - Exact string: Matches the exact URL only
+ * - String with wildcard (*): Use RegExp for flexible matching
+ * - RegExp: Full regex matching against cache keys
+ * 
+ * URL Matching Rules (for string patterns):
+ * - Exact match: `/api/stores` matches only `/api/stores`
+ * - Query params: `/api/stores` also matches `/api/stores?page=1`
+ * - Sub-paths: `/api/stores` also matches `/api/stores/123`
+ * - DOES NOT match similar prefixes like `/api/stores-backup`
+ * 
+ * @example
+ * ```typescript
+ * // Clear all cache
+ * invalidateQueries();
+ * 
+ * // Exact URL + variants with query params or sub-paths
+ * invalidateQueries('/api/stores');  // Matches /api/stores, /api/stores?page=1, /api/stores/123
+ * 
+ * // Use RegExp for complex patterns
+ * invalidateQueries(/\/api\/stores\/[a-z0-9-]+/);  // Matches store detail pages
+ * ```
  */
 export function invalidateQueries(pattern?: string | RegExp) {
   if (!pattern) {
@@ -401,19 +498,27 @@ export function invalidateQueries(pattern?: string | RegExp) {
     }
     inFlightRequests.clear();
   } else if (typeof pattern === 'string') {
-    // Invalidate exact match or prefix match
+    // Invalidate exact match, query param variants, and sub-paths
+    // Uses regex to ensure we only match exact path segments, not similar prefixes
+    // e.g., '/api/stores' should NOT match '/api/stores-backup'
+    const escapedPattern = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pathRegex = new RegExp(`^${escapedPattern}(?:\\?|/|$)`);
+    
     for (const key of cache.keys()) {
-      if (key === pattern || key.startsWith(pattern + '?') || key.startsWith(pattern + '/')) {
+      if (key === pattern || pathRegex.test(key)) {
         cache.delete(key);
       }
     }
-    const inFlight = inFlightRequests.get(pattern);
-    if (inFlight) {
-      inFlight.abortController.abort();
-      inFlightRequests.delete(pattern);
+    
+    // Also check in-flight requests
+    for (const [key, { abortController }] of inFlightRequests) {
+      if (key === pattern || pathRegex.test(key)) {
+        abortController.abort();
+        inFlightRequests.delete(key);
+      }
     }
   } else {
-    // Invalidate all matching pattern
+    // Invalidate all matching pattern (RegExp)
     for (const key of cache.keys()) {
       if (pattern.test(key)) {
         cache.delete(key);

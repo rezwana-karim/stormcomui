@@ -257,8 +257,32 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
     checkForUpdatesRef.current = checkForUpdates;
   }, [checkForUpdates]);
 
-  // Smart polling: Check for updates every 60 seconds (reduced from 30s to minimize DB queries)
-  // Only refresh if new orders exist
+  /**
+   * Smart polling: Check for updates every 60 seconds
+   * 
+   * PERFORMANCE NOTE: Increased from 30s to 60s to minimize database queries.
+   * This is a trade-off between real-time responsiveness and database load.
+   * 
+   * FUTURE ENHANCEMENT: For truly real-time order updates without polling overhead,
+   * consider implementing one of these alternatives:
+   * 
+   * 1. WebSocket connection - Bi-directional, maintains open connection
+   *    - Use libraries like Socket.io or native WebSocket API
+   *    - Server pushes order updates immediately
+   *    - Best for dashboards that need instant updates
+   * 
+   * 2. Server-Sent Events (SSE) - One-way, lighter than WebSocket
+   *    - Native browser support via EventSource API
+   *    - Good for server-to-client notifications
+   *    - Next.js API routes can return text/event-stream
+   * 
+   * 3. Configurable polling interval - User preference
+   *    - Let users choose: "Real-time" (30s), "Balanced" (60s), "Battery Saver" (5min)
+   *    - Store preference in localStorage or user settings
+   * 
+   * The current polling approach is database-efficient but may miss time-sensitive
+   * order updates within the 60-second window.
+   */
   useEffect(() => {
     if (!storeId) return;
 

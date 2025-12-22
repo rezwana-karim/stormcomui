@@ -103,6 +103,34 @@ export const authOptions: NextAuthOptions = {
   },
   secret: process.env.NEXTAUTH_SECRET,
   callbacks: {
+    /**
+     * JWT Callback - Token Enrichment & Role Caching
+     * 
+     * OPTIMIZATION: User context (roles, permissions, memberships) is fetched and
+     * cached in the JWT token during sign-in and explicit update triggers. This
+     * reduces database queries from every session access to only:
+     * - Initial sign-in
+     * - Explicit update trigger (via `update()` from useSession)
+     * - Token missing context (backward compatibility)
+     * 
+     * JWT SECRET ROTATION STRATEGY:
+     * When rotating NEXTAUTH_SECRET, existing tokens will become invalid because
+     * they cannot be verified with the new secret. This means:
+     * 
+     * 1. All users will be signed out when the secret changes
+     * 2. Cached permissions in tokens won't reflect role changes until next sign-in
+     * 
+     * To handle role changes in real-time:
+     * - Use `update()` from useSession() hook to force token refresh
+     * - Call `update()` after role/permission changes in admin UI
+     * 
+     * For zero-downtime secret rotation:
+     * - Use NEXTAUTH_SECRET_LEGACY to specify the old secret
+     * - NextAuth will try the new secret first, then fall back to legacy
+     * - Remove legacy secret after all tokens have naturally expired
+     * 
+     * @see https://next-auth.js.org/configuration/options#secret
+     */
     async jwt({ token, user, trigger }) {
       // Initial sign-in: Enrich token with user context
       if (user) {

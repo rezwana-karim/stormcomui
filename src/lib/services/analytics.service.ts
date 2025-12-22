@@ -72,6 +72,15 @@ export class AnalyticsService {
    * Get dashboard statistics with period-over-period comparison
    * OPTIMIZED: Uses $transaction to batch all queries into a single round-trip
    */
+  /**
+   * Get dashboard statistics with period-over-period comparison
+   * OPTIMIZED: Uses $transaction to batch all queries into a single round-trip
+   * 
+   * Transaction Error Handling:
+   * If any single query in the transaction fails, all queries are rolled back.
+   * The error is logged with contextual information and re-thrown for upstream handling.
+   * Callers should implement appropriate error handling (e.g., show fallback UI).
+   */
   async getDashboardStats(
     storeId: string,
     dateRange: DateRange
@@ -81,77 +90,97 @@ export class AnalyticsService {
     const previousFrom = new Date(from.getTime() - periodLength);
     const previousTo = from;
 
-    // Use $transaction to batch all queries - reduces DB round-trips from 7 to 1
-    const [
-      currentRevenueResult,
-      currentOrdersCount,
-      currentCustomersCount,
-      productsCount,
-      previousRevenueResult,
-      previousOrdersCount,
-      previousCustomersCount,
-    ] = await prisma.$transaction([
-      // Current period revenue
-      prisma.order.aggregate({
-        where: {
-          storeId,
-          createdAt: { gte: from, lte: to },
-          status: { in: [OrderStatus.PAID, OrderStatus.PROCESSING, OrderStatus.SHIPPED, OrderStatus.DELIVERED] },
-          deletedAt: null,
-        },
-        _sum: { totalAmount: true },
-      }),
-      // Current period orders
-      prisma.order.count({
-        where: {
-          storeId,
-          createdAt: { gte: from, lte: to },
-          deletedAt: null,
-        },
-      }),
-      // Current period new customers
-      prisma.customer.count({
-        where: {
-          storeId,
-          createdAt: { gte: from, lte: to },
-          deletedAt: null,
-        },
-      }),
-      // Total active products (not period-specific)
-      prisma.product.count({
-        where: {
-          storeId,
-          deletedAt: null,
-          status: 'ACTIVE',
-        },
-      }),
-      // Previous period revenue
-      prisma.order.aggregate({
-        where: {
-          storeId,
-          createdAt: { gte: previousFrom, lte: previousTo },
-          status: { in: [OrderStatus.PAID, OrderStatus.PROCESSING, OrderStatus.SHIPPED, OrderStatus.DELIVERED] },
-          deletedAt: null,
-        },
-        _sum: { totalAmount: true },
-      }),
-      // Previous period orders
-      prisma.order.count({
-        where: {
-          storeId,
-          createdAt: { gte: previousFrom, lte: previousTo },
-          deletedAt: null,
-        },
-      }),
-      // Previous period new customers
-      prisma.customer.count({
-        where: {
-          storeId,
-          createdAt: { gte: previousFrom, lte: previousTo },
-          deletedAt: null,
-        },
-      }),
-    ]);
+    let currentRevenueResult;
+    let currentOrdersCount;
+    let currentCustomersCount;
+    let productsCount;
+    let previousRevenueResult;
+    let previousOrdersCount;
+    let previousCustomersCount;
+
+    try {
+      // Use $transaction to batch all queries - reduces DB round-trips from 7 to 1
+      [
+        currentRevenueResult,
+        currentOrdersCount,
+        currentCustomersCount,
+        productsCount,
+        previousRevenueResult,
+        previousOrdersCount,
+        previousCustomersCount,
+      ] = await prisma.$transaction([
+        // Current period revenue
+        prisma.order.aggregate({
+          where: {
+            storeId,
+            createdAt: { gte: from, lte: to },
+            status: { in: [OrderStatus.PAID, OrderStatus.PROCESSING, OrderStatus.SHIPPED, OrderStatus.DELIVERED] },
+            deletedAt: null,
+          },
+          _sum: { totalAmount: true },
+        }),
+        // Current period orders
+        prisma.order.count({
+          where: {
+            storeId,
+            createdAt: { gte: from, lte: to },
+            deletedAt: null,
+          },
+        }),
+        // Current period new customers
+        prisma.customer.count({
+          where: {
+            storeId,
+            createdAt: { gte: from, lte: to },
+            deletedAt: null,
+          },
+        }),
+        // Total active products (not period-specific)
+        prisma.product.count({
+          where: {
+            storeId,
+            deletedAt: null,
+            status: 'ACTIVE',
+          },
+        }),
+        // Previous period revenue
+        prisma.order.aggregate({
+          where: {
+            storeId,
+            createdAt: { gte: previousFrom, lte: previousTo },
+            status: { in: [OrderStatus.PAID, OrderStatus.PROCESSING, OrderStatus.SHIPPED, OrderStatus.DELIVERED] },
+            deletedAt: null,
+          },
+          _sum: { totalAmount: true },
+        }),
+        // Previous period orders
+        prisma.order.count({
+          where: {
+            storeId,
+            createdAt: { gte: previousFrom, lte: previousTo },
+            deletedAt: null,
+          },
+        }),
+        // Previous period new customers
+        prisma.customer.count({
+          where: {
+            storeId,
+            createdAt: { gte: previousFrom, lte: previousTo },
+            deletedAt: null,
+          },
+        }),
+      ]);
+    } catch (error) {
+      // Provide contextual information for transaction failures
+      // while allowing upstream handlers to decide how to respond.
+      console.error('Failed to fetch dashboard stats via Prisma transaction', {
+        storeId,
+        from: from.toISOString(),
+        to: to.toISOString(),
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
 
     const currentRevenue = Number(currentRevenueResult._sum.totalAmount ?? 0);
     const previousRevenue = Number(previousRevenueResult._sum.totalAmount ?? 0);
