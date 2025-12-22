@@ -5,7 +5,10 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   
   // Turbopack is default in Next.js 16+ for faster builds
-  // File system caching is automatic in stable releases
+  // Enable persistent file system cache for faster dev rebuilds
+  experimental: {
+    turbopackFileSystemCacheForDev: true,
+  },
   
   images: {
     remotePatterns: [

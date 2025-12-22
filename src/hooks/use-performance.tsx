@@ -85,11 +85,11 @@ export function usePagePerformance(pageName?: string) {
  * Hook to track component render performance
  */
 export function useRenderPerformance(componentName: string) {
-  const renderCountRef = React.useRef(0);
+  const [renderCount, setRenderCount] = React.useState(0);
   const renderStartRef = React.useRef(0);
 
   React.useEffect(() => {
-    renderCountRef.current++;
+    setRenderCount(c => c + 1);
 
     if (renderStartRef.current > 0) {
       const renderTime = performance.now() - renderStartRef.current;
@@ -98,17 +98,17 @@ export function useRenderPerformance(componentName: string) {
         value: renderTime,
         tags: {
           component: componentName,
-          render_count: renderCountRef.current.toString(),
+          render_count: (renderCount + 1).toString(),
         },
       });
     }
+    
+    // Set render start for next render
+    renderStartRef.current = performance.now();
   });
 
-  // Set render start before each render
-  renderStartRef.current = performance.now();
-
   return {
-    renderCount: renderCountRef.current,
+    renderCount,
   };
 }
 

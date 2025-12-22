@@ -7,6 +7,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { ORG_ROLE_PRIORITY, STORE_ROLE_PRIORITY } from "@/lib/constants";
+import type { Role, AccountStatus } from "@prisma/client";
 
 const fromEmail = process.env.EMAIL_FROM ?? "no-reply@example.com";
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -102,39 +103,62 @@ export const authOptions: NextAuthOptions = {
   },
   secret: process.env.NEXTAUTH_SECRET,
   callbacks: {
-    async session({ session, token }) {
-      if (session.user && token?.sub) {
+    async jwt({ token, user, trigger }) {
+      // Initial sign-in: Enrich token with user context
+      if (user) {
+        token.sub = user.id;
+        token.isSuperAdmin = (user as { isSuperAdmin?: boolean }).isSuperAdmin || false;
+      }
+      
+      // Fetch user context only when:
+      // 1. Initial sign-in (user exists)
+      // 2. Explicit update trigger (role change, etc.)
+      // 3. Token doesn't have context yet (backward compatibility)
+      const needsFetch = user || trigger === "update" || !token.contextLoaded;
+      
+      if (needsFetch && token.sub) {
         const userId = token.sub;
-        (session.user as typeof session.user & { id: string }).id = userId;
-
-        // Fetch user roles and permissions
-        const user = await prisma.user.findUnique({
+        const dbUser = await prisma.user.findUnique({
           where: { id: userId },
-          include: {
+          select: {
+            id: true,
+            isSuperAdmin: true,
+            accountStatus: true,
             memberships: {
-              include: {
+              select: {
+                role: true,
+                organizationId: true,
+                createdAt: true,
                 organization: {
-                  include: { store: true },
+                  select: {
+                    store: {
+                      select: { id: true },
+                    },
+                  },
                 },
               },
             },
             storeStaff: {
               where: { isActive: true },
-              include: { store: true },
+              select: {
+                role: true,
+                storeId: true,
+                createdAt: true,
+              },
             },
           },
         });
 
-        if (user) {
+        if (dbUser) {
           // Prioritize memberships using shared priority constants
-          const sortedMemberships = [...user.memberships].sort((a, b) => {
+          const sortedMemberships = [...dbUser.memberships].sort((a, b) => {
             const priorityDiff = (ORG_ROLE_PRIORITY[b.role] || 0) - (ORG_ROLE_PRIORITY[a.role] || 0);
             if (priorityDiff !== 0) return priorityDiff;
             return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
           });
 
           // Prioritize store staff using shared priority constants
-          const sortedStoreStaff = [...user.storeStaff].sort((a, b) => {
+          const sortedStoreStaff = [...dbUser.storeStaff].sort((a, b) => {
             const priorityDiff = (STORE_ROLE_PRIORITY[b.role || ''] || 0) - (STORE_ROLE_PRIORITY[a.role || ''] || 0);
             if (priorityDiff !== 0) return priorityDiff;
             return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -143,18 +167,19 @@ export const authOptions: NextAuthOptions = {
           const membership = sortedMemberships[0];
           const storeStaff = sortedStoreStaff[0];
 
-          session.user.isSuperAdmin = user.isSuperAdmin;
-          session.user.accountStatus = user.accountStatus;
-          session.user.organizationRole = membership?.role ?? undefined;
-          session.user.organizationId = membership?.organizationId ?? undefined;
-          session.user.storeRole = storeStaff?.role ?? undefined;
-          session.user.storeId = storeStaff?.storeId || membership?.organization?.store?.id;
+          // Store essential context in JWT token
+          token.isSuperAdmin = dbUser.isSuperAdmin;
+          token.accountStatus = dbUser.accountStatus;
+          token.organizationRole = membership?.role ?? undefined;
+          token.organizationId = membership?.organizationId ?? undefined;
+          token.storeRole = storeStaff?.role ?? undefined;
+          token.storeId = storeStaff?.storeId || membership?.organization?.store?.id;
 
-          // Compute permissions
+          // Compute permissions and cache in token
           const { getPermissions } = await import('./permissions');
           let permissions: string[] = [];
           
-          if (user.isSuperAdmin) {
+          if (dbUser.isSuperAdmin) {
             permissions = ['*'];
           } else {
             const effectiveRole = storeStaff?.role || membership?.role;
@@ -163,8 +188,24 @@ export const authOptions: NextAuthOptions = {
             }
           }
           
-          session.user.permissions = permissions;
+          token.permissions = permissions;
+          token.contextLoaded = true; // Mark that context has been loaded
         }
+      }
+      
+      return token;
+    },
+    async session({ session, token }) {
+      // Session callback now ONLY reads from token - NO DATABASE QUERIES
+      if (session.user && token?.sub) {
+        (session.user as typeof session.user & { id: string }).id = token.sub;
+        session.user.isSuperAdmin = (token.isSuperAdmin as boolean) ?? false;
+        session.user.accountStatus = token.accountStatus as AccountStatus | undefined;
+        session.user.organizationRole = token.organizationRole as Role | undefined;
+        session.user.organizationId = token.organizationId as string | undefined;
+        session.user.storeRole = token.storeRole as Role | undefined;
+        session.user.storeId = token.storeId as string | undefined;
+        session.user.permissions = (token.permissions as string[]) ?? [];
       }
       return session;
     },

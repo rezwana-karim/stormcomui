@@ -263,3 +263,248 @@ export function getRevalidateTime(entity: keyof typeof ENTITY_CACHE_CONFIG): num
       return 3600; // Default to 1 hour
   }
 }
+
+// ============================================================================
+// UNSTABLE_CACHE WRAPPERS FOR PERSISTENT CACHING
+// ============================================================================
+
+/**
+ * Import unstable_cache from Next.js for persistent caching across requests
+ * This is the recommended way to cache data in Next.js 16 for:
+ * - Dashboard statistics
+ * - Product listings
+ * - Category/brand lists
+ * - Analytics data
+ */
+import { unstable_cache } from 'next/cache';
+
+/**
+ * Simple cache duration presets (in seconds)
+ * Use these for unstable_cache revalidate parameter
+ */
+export const SIMPLE_CACHE_DURATIONS = {
+  /** Real-time data - 30 seconds */
+  realTime: 30,
+  /** Dynamic data - 5 minutes */
+  dynamic: 300,
+  /** Semi-static data - 1 hour */
+  semiStatic: 3600,
+  /** Static data - 1 day */
+  static: 86400,
+  /** Long-term static - 1 week */
+  longTerm: 604800,
+} as const;
+
+/**
+ * Create a cached function with proper tags for invalidation
+ * 
+ * @example
+ * const getDashboardStats = createCachedQuery(
+ *   async (storeId: string) => {
+ *     return prisma.order.aggregate({ ... });
+ *   },
+ *   ['dashboard-stats'],
+ *   { revalidate: SIMPLE_CACHE_DURATIONS.dynamic }
+ * );
+ */
+export function createCachedQuery<TArgs extends unknown[], TResult>(
+  fn: (...args: TArgs) => Promise<TResult>,
+  tags: string[],
+  options: {
+    revalidate?: number;
+    keyParts?: string[];
+  } = {}
+): (...args: TArgs) => Promise<TResult> {
+  const { revalidate = SIMPLE_CACHE_DURATIONS.dynamic, keyParts = [] } = options;
+  
+  return unstable_cache(fn, keyParts.length > 0 ? keyParts : undefined, {
+    tags,
+    revalidate,
+  });
+}
+
+/**
+ * Create a store-scoped cached query with automatic tag management
+ * 
+ * @example
+ * const getStoreProducts = createStoreCachedQuery(
+ *   'productList',
+ *   async (storeId: string, filters?: ProductFilters) => {
+ *     return prisma.product.findMany({ where: { storeId, ...filters } });
+ *   }
+ * );
+ */
+export function createStoreCachedQuery<TResult, TFilters = unknown>(
+  entity: keyof typeof ENTITY_CACHE_CONFIG,
+  fn: (storeId: string, filters?: TFilters) => Promise<TResult>
+): (storeId: string, filters?: TFilters) => Promise<TResult> {
+  const config = ENTITY_CACHE_CONFIG[entity];
+  const revalidate = getRevalidateTime(entity);
+  
+  // Wrap with unstable_cache
+  return async (storeId: string, filters?: TFilters) => {
+    const tags = getCacheTags(entity, storeId);
+    
+    // Create cache key from storeId and filters
+    const cacheKey = [entity, storeId, JSON.stringify(filters ?? {})];
+    
+    const cachedFn = unstable_cache(
+      () => fn(storeId, filters),
+      cacheKey,
+      {
+        tags,
+        revalidate,
+      }
+    );
+    
+    return cachedFn();
+  };
+}
+
+/**
+ * Dashboard statistics cache wrapper
+ * Cached for 5 minutes (dynamic profile)
+ * 
+ * @example
+ * const stats = await cachedDashboardStats(storeId, async () => {
+ *   return { totalOrders, totalRevenue, ... };
+ * });
+ */
+export async function cachedDashboardStats<T>(
+  storeId: string,
+  fetchFn: () => Promise<T>
+): Promise<T> {
+  const tags = [...getCacheTags('analytics', storeId), `dashboard:${storeId}`];
+  
+  const cachedFn = unstable_cache(
+    fetchFn,
+    ['dashboard-stats', storeId],
+    {
+      tags,
+      revalidate: SIMPLE_CACHE_DURATIONS.dynamic,
+    }
+  );
+  
+  return cachedFn();
+}
+
+/**
+ * Product listing cache wrapper
+ * Cached for 5 minutes with proper tag invalidation
+ * 
+ * @example
+ * const products = await cachedProductList(storeId, categoryId, async () => {
+ *   return prisma.product.findMany({ ... });
+ * });
+ */
+export async function cachedProductList<T>(
+  storeId: string,
+  categoryId: string | undefined,
+  fetchFn: () => Promise<T>
+): Promise<T> {
+  const tags = getCacheTags('productList', storeId, categoryId ?? '');
+  
+  const cachedFn = unstable_cache(
+    fetchFn,
+    ['product-list', storeId, categoryId ?? 'all'],
+    {
+      tags,
+      revalidate: SIMPLE_CACHE_DURATIONS.dynamic,
+    }
+  );
+  
+  return cachedFn();
+}
+
+/**
+ * Category tree cache wrapper
+ * Cached for 1 hour (semi-static profile)
+ * 
+ * @example
+ * const categories = await cachedCategoryTree(storeId, async () => {
+ *   return prisma.category.findMany({ ... });
+ * });
+ */
+export async function cachedCategoryTree<T>(
+  storeId: string,
+  fetchFn: () => Promise<T>
+): Promise<T> {
+  const tags = getCacheTags('category', storeId);
+  
+  const cachedFn = unstable_cache(
+    fetchFn,
+    ['category-tree', storeId],
+    {
+      tags,
+      revalidate: SIMPLE_CACHE_DURATIONS.semiStatic,
+    }
+  );
+  
+  return cachedFn();
+}
+
+/**
+ * Store settings cache wrapper
+ * Cached for 1 hour (semi-static profile)
+ */
+export async function cachedStoreSettings<T>(
+  storeId: string,
+  fetchFn: () => Promise<T>
+): Promise<T> {
+  const tags = getCacheTags('storeSettings', storeId);
+  
+  const cachedFn = unstable_cache(
+    fetchFn,
+    ['store-settings', storeId],
+    {
+      tags,
+      revalidate: SIMPLE_CACHE_DURATIONS.semiStatic,
+    }
+  );
+  
+  return cachedFn();
+}
+
+/**
+ * Customer list cache wrapper
+ * Cached for 5 minutes (dynamic profile)
+ */
+export async function cachedCustomerList<T>(
+  storeId: string,
+  fetchFn: () => Promise<T>
+): Promise<T> {
+  const tags = getCacheTags('customer', storeId);
+  
+  const cachedFn = unstable_cache(
+    fetchFn,
+    ['customer-list', storeId],
+    {
+      tags,
+      revalidate: SIMPLE_CACHE_DURATIONS.dynamic,
+    }
+  );
+  
+  return cachedFn();
+}
+
+/**
+ * Order statistics cache wrapper
+ * Cached for 30 seconds (real-time profile)
+ */
+export async function cachedOrderStats<T>(
+  storeId: string,
+  fetchFn: () => Promise<T>
+): Promise<T> {
+  const tags = getCacheTags('orderList', storeId);
+  
+  const cachedFn = unstable_cache(
+    fetchFn,
+    ['order-stats', storeId],
+    {
+      tags,
+      revalidate: SIMPLE_CACHE_DURATIONS.realTime,
+    }
+  );
+  
+  return cachedFn();
+}
