@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { getPathaoService, ITEM_TYPE, DELIVERY_TYPE } from '@/lib/services/pathao.service';
+import { getPathaoService, getPathaoServiceByStoreId, ITEM_TYPE, DELIVERY_TYPE } from '@/lib/services/pathao.service';
 import { prisma } from '@/lib/prisma';
 
 /**
@@ -10,7 +10,8 @@ import { prisma } from '@/lib/prisma';
  * Calculate shipping price for a Pathao delivery
  * 
  * Body:
- * - organizationId: The store/organization ID for credentials
+ * - storeId: The store ID for credentials (preferred)
+ * - organizationId: The organization ID for credentials (fallback)
  * - recipientCityId: Destination city ID
  * - recipientZoneId: Destination zone ID
  * - itemWeight: Weight in kg
@@ -26,6 +27,7 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const {
+      storeId,
       organizationId,
       recipientCityId,
       recipientZoneId,
@@ -34,9 +36,9 @@ export async function POST(request: NextRequest) {
       itemType = ITEM_TYPE.PARCEL,
     } = body;
 
-    if (!organizationId) {
+    if (!storeId && !organizationId) {
       return NextResponse.json(
-        { error: 'Organization ID is required' },
+        { error: 'Store ID or Organization ID is required' },
         { status: 400 }
       );
     }
@@ -55,41 +57,83 @@ export async function POST(request: NextRequest) {
     });
     const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
 
-    // Verify user has access to this organization
-    const membership = await prisma.membership.findFirst({
-      where: {
-        userId: session.user.id,
-        organizationId,
-      },
-    });
+    let pathaoService;
+    let pathaoStoreId: number | null = null;
 
-    // Super admins can access any organization; regular users need membership
-    if (!isSuperAdmin && !membership) {
-      return NextResponse.json(
-        { error: 'Access denied to this organization' },
-        { status: 403 }
-      );
+    if (storeId) {
+      // Verify user has access to this store
+      const store = await prisma.store.findUnique({
+        where: { id: storeId },
+        select: { organizationId: true, pathaoStoreId: true },
+      });
+
+      if (!store) {
+        return NextResponse.json({ error: 'Store not found' }, { status: 404 });
+      }
+
+      if (!store.pathaoStoreId) {
+        return NextResponse.json(
+          { error: 'Pathao pickup store not configured' },
+          { status: 400 }
+        );
+      }
+
+      if (!isSuperAdmin) {
+        const membership = await prisma.membership.findFirst({
+          where: {
+            userId: session.user.id,
+            organizationId: store.organizationId,
+          },
+        });
+
+        if (!membership) {
+          return NextResponse.json({ error: 'Access denied to this store' }, { status: 403 });
+        }
+      }
+
+      pathaoService = await getPathaoServiceByStoreId(storeId);
+      pathaoStoreId = store.pathaoStoreId;
+    } else if (organizationId) {
+      if (!isSuperAdmin) {
+        const membership = await prisma.membership.findFirst({
+          where: {
+            userId: session.user.id,
+            organizationId,
+          },
+        });
+
+        if (!membership) {
+          return NextResponse.json(
+            { error: 'Access denied to this organization' },
+            { status: 403 }
+          );
+        }
+      }
+
+      // Get the store to check if it has pathaoStoreId
+      const store = await prisma.store.findFirst({
+        where: { organizationId },
+        select: { pathaoStoreId: true },
+      });
+
+      if (!store?.pathaoStoreId) {
+        return NextResponse.json(
+          { error: 'Pathao pickup store not configured' },
+          { status: 400 }
+        );
+      }
+
+      pathaoService = await getPathaoService(organizationId);
+      pathaoStoreId = store.pathaoStoreId;
     }
 
-    // Get the store to check if it has pathaoStoreId
-    const store = await prisma.store.findFirst({
-      where: { organizationId },
-      select: { pathaoStoreId: true },
-    });
-
-    if (!store?.pathaoStoreId) {
-      return NextResponse.json(
-        { error: 'Pathao pickup store not configured' },
-        { status: 400 }
-      );
+    if (!pathaoService || !pathaoStoreId) {
+      return NextResponse.json({ error: 'Failed to initialize Pathao service' }, { status: 500 });
     }
-
-    // Get Pathao service (handles configuration internally)
-    const pathaoService = await getPathaoService(organizationId);
 
     // Calculate price
     const priceInfo = await pathaoService.calculatePrice({
-      store_id: store.pathaoStoreId,
+      store_id: pathaoStoreId,
       recipient_city: recipientCityId,
       recipient_zone: recipientZoneId,
       item_weight: itemWeight,

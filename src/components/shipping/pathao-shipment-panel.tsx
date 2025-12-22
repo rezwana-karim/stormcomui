@@ -128,7 +128,8 @@ interface TrackingInfo {
 
 interface PathaoShipmentPanelProps {
   order: Order;
-  organizationId: string;
+  storeId: string;
+  organizationId?: string;
   onShipmentCreated?: (trackingCode: string) => void;
   onStatusUpdated?: (status: string) => void;
 }
@@ -158,6 +159,7 @@ function formatDateTime(dateString: string): string {
 
 export function PathaoShipmentPanel({
   order,
+  storeId,
   organizationId,
   onShipmentCreated,
   onStatusUpdated,
@@ -172,6 +174,9 @@ export function PathaoShipmentPanel({
   const [selectedCityId, setSelectedCityId] = useState<number | null>(order.pathaoCityId || null);
   const [selectedZoneId, setSelectedZoneId] = useState<number | null>(order.pathaoZoneId || null);
   const [selectedAreaId, setSelectedAreaId] = useState<number | null>(order.pathaoAreaId || null);
+  const [selectedCityName, setSelectedCityName] = useState<string>('');
+  const [selectedZoneName, setSelectedZoneName] = useState<string>('');
+  const [selectedAreaName, setSelectedAreaName] = useState<string>('');
   const [priceInfo, setPriceInfo] = useState<{ price: number; discount: number; promo_discount: number } | null>(null);
   const [calculatingPrice, setCalculatingPrice] = useState(false);
 
@@ -189,7 +194,7 @@ export function PathaoShipmentPanel({
 
     setTrackingLoading(true);
     try {
-      const res = await fetch(`/api/shipping/pathao/track?consignmentId=${order.pathaoConsignmentId}&organizationId=${organizationId}`);
+      const res = await fetch(`/api/shipping/pathao/track?consignmentId=${order.pathaoConsignmentId}&storeId=${storeId}`);
       if (res.ok) {
         const data = await res.json();
         setTracking(data.tracking);
@@ -221,6 +226,7 @@ export function PathaoShipmentPanel({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          storeId,
           organizationId,
           recipientCityId: selectedCityId,
           recipientZoneId: selectedZoneId,
@@ -251,36 +257,25 @@ export function PathaoShipmentPanel({
 
     setCreating(true);
     try {
-      const totalWeight = order.items?.reduce((sum, item) => sum + (item.weight || 0.5) * item.quantity, 0) || 0.5;
-      const itemDescription = order.items?.map(item => `${item.productName} x${item.quantity}`).join(', ') || 'Order items';
-
       const res = await fetch('/api/shipping/pathao/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          organizationId,
           orderId: order.id,
-          recipientName: order.customer?.name || 'Customer',
-          recipientPhone: order.shippingPhone || order.customer?.phone || '',
-          recipientAddress: order.shippingAddress || '',
           recipientCityId: selectedCityId,
           recipientZoneId: selectedZoneId,
           recipientAreaId: selectedAreaId || undefined,
-          deliveryType: 48, // Normal delivery
-          itemType: 2, // Parcel
-          itemWeight: totalWeight,
-          itemQuantity: order.items?.reduce((sum, item) => sum + item.quantity, 0) || 1,
-          itemDescription,
-          amountToCollect: order.totalAmount, // COD amount
-          specialInstruction: `Order #${order.orderNumber}`,
+          cityName: selectedCityName,
+          zoneName: selectedZoneName,
+          areaName: selectedAreaName,
         }),
       });
 
       if (res.ok) {
         const data = await res.json();
-        toast.success(`Shipment created! Tracking: ${data.tracking_code}`);
+        toast.success(`Shipment created! Tracking: ${data.consignment_id}`);
         setCreateDialogOpen(false);
-        onShipmentCreated?.(data.tracking_code);
+        onShipmentCreated?.(data.consignment_id);
         // Refresh to show new shipment
         window.location.reload();
       } else {
@@ -370,19 +365,23 @@ export function PathaoShipmentPanel({
                     Delivery Location
                   </h4>
                   <PathaoAddressSelector
+                    storeId={storeId}
                     organizationId={organizationId}
                     value={{
                       cityId: selectedCityId,
-                      cityName: '',
+                      cityName: selectedCityName,
                       zoneId: selectedZoneId,
-                      zoneName: '',
+                      zoneName: selectedZoneName,
                       areaId: selectedAreaId,
-                      areaName: '',
+                      areaName: selectedAreaName,
                     }}
                     onChange={(value) => {
                       setSelectedCityId(value.cityId);
+                      setSelectedCityName(value.cityName);
                       setSelectedZoneId(value.zoneId);
+                      setSelectedZoneName(value.zoneName);
                       setSelectedAreaId(value.areaId);
+                      setSelectedAreaName(value.areaName);
                       setPriceInfo(null);
                     }}
                   />

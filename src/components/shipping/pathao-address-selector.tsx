@@ -32,7 +32,8 @@ interface PathaoAddressValue {
 }
 
 interface PathaoAddressSelectorProps {
-  organizationId: string;
+  storeId?: string;
+  organizationId?: string;
   value?: PathaoAddressValue;
   onChange: (value: PathaoAddressValue) => void;
   disabled?: boolean;
@@ -41,6 +42,7 @@ interface PathaoAddressSelectorProps {
 }
 
 export function PathaoAddressSelector({
+  storeId,
   organizationId,
   value,
   onChange,
@@ -58,16 +60,24 @@ export function PathaoAddressSelector({
   
   const [error, setError] = useState<string | null>(null);
 
+  // Build query params for API calls
+  const getQueryParams = useCallback(() => {
+    const params = new URLSearchParams();
+    if (storeId) params.set('storeId', storeId);
+    if (organizationId) params.set('organizationId', organizationId);
+    return params.toString();
+  }, [storeId, organizationId]);
+
   // Fetch cities on mount
   useEffect(() => {
     fetchCities();
-  }, [organizationId]);
+  }, [storeId, organizationId]);
 
   const fetchCities = async () => {
     setLoadingCities(true);
     setError(null);
     try {
-      const res = await fetch(`/api/shipping/pathao/cities?organizationId=${organizationId}`);
+      const res = await fetch(`/api/shipping/pathao/cities?${getQueryParams()}`);
       if (res.ok) {
         const data = await res.json();
         setCities(data.cities || []);
@@ -87,7 +97,7 @@ export function PathaoAddressSelector({
     setZones([]);
     setAreas([]);
     try {
-      const res = await fetch(`/api/shipping/pathao/zones/${cityId}?organizationId=${organizationId}`);
+      const res = await fetch(`/api/shipping/pathao/zones/${cityId}?${getQueryParams()}`);
       if (res.ok) {
         const data = await res.json();
         setZones(data.zones || []);
@@ -97,13 +107,13 @@ export function PathaoAddressSelector({
     } finally {
       setLoadingZones(false);
     }
-  }, [organizationId]);
+  }, [getQueryParams]);
 
   const fetchAreas = useCallback(async (zoneId: number) => {
     setLoadingAreas(true);
     setAreas([]);
     try {
-      const res = await fetch(`/api/shipping/pathao/areas/${zoneId}?organizationId=${organizationId}`);
+      const res = await fetch(`/api/shipping/pathao/areas/${zoneId}?${getQueryParams()}`);
       if (res.ok) {
         const data = await res.json();
         setAreas(data.areas || []);
@@ -113,7 +123,7 @@ export function PathaoAddressSelector({
     } finally {
       setLoadingAreas(false);
     }
-  }, [organizationId]);
+  }, [getQueryParams]);
 
   const handleCityChange = (cityId: string) => {
     const city = cities.find(c => c.city_id.toString() === cityId);

@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { getPathaoService } from '@/lib/services/pathao.service';
+import { getPathaoServiceByStoreId } from '@/lib/services/pathao.service';
 import { ShippingStatus } from '@prisma/client';
 
 export async function POST(req: NextRequest) {
@@ -16,7 +16,16 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { orderId } = body;
+    const { 
+      orderId, 
+      // Allow admin to provide Pathao location IDs directly (optional)
+      recipientCityId, 
+      recipientZoneId, 
+      recipientAreaId,
+      cityName,
+      zoneName,
+      areaName,
+    } = body;
 
     if (!orderId) {
       return NextResponse.json({ error: 'Order ID required' }, { status: 400 });
@@ -37,6 +46,14 @@ export async function POST(req: NextRequest) {
             id: true,
             organizationId: true,
             pathaoStoreId: true,
+          },
+        },
+        customer: {
+          select: {
+            firstName: true,
+            lastName: true,
+            phone: true,
+            email: true,
           },
         },
       },
@@ -111,9 +128,15 @@ export async function POST(req: NextRequest) {
     // Validate required Pathao address fields with type guards
     const getAddressField = (field: string): unknown => address[field];
     
-    if (!getAddressField('pathao_city_id') || !getAddressField('pathao_zone_id') || !getAddressField('pathao_area_id')) {
+    // Use request body values if provided, otherwise fallback to stored address
+    const pathaoCityId = recipientCityId ?? getAddressField('pathao_city_id');
+    const pathaoZoneId = recipientZoneId ?? getAddressField('pathao_zone_id');
+    const pathaoAreaId = recipientAreaId ?? getAddressField('pathao_area_id');
+    
+    // City and Zone are required; Area is optional for Pathao
+    if (!pathaoCityId || !pathaoZoneId) {
       return NextResponse.json(
-        { error: 'Shipping address missing Pathao zone information. Please update the address with city, zone, and area IDs.' },
+        { error: 'Shipping address missing Pathao zone information. Please select city and zone.' },
         { status: 400 }
       );
     }
@@ -134,36 +157,82 @@ export async function POST(req: NextRequest) {
     // Helper to safely get address string fields
     const getString = (field: string): string => String(getAddressField(field) || '');
     const getName = (): string => {
+      // First check shipping address for name
       const name = getString('name');
       if (name) return name;
       const firstName = getString('firstName');
       const lastName = getString('lastName');
       if (firstName || lastName) return `${firstName} ${lastName}`.trim();
+      // Fallback to customer data if available
+      if (order.customer?.firstName || order.customer?.lastName) {
+        return `${order.customer.firstName || ''} ${order.customer.lastName || ''}`.trim();
+      }
       return order.customerName || 'Customer';
     };
     
-    // Create order via Pathao API
-    const pathaoService = await getPathaoService(order.store.organizationId);
+    // Get phone number - try multiple sources and normalize for Pathao
+    const getPhone = (): string => {
+      // First check shipping address
+      let phone = getString('phone');
+      if (!phone && order.customerPhone) phone = order.customerPhone;
+      if (!phone && order.customer?.phone) phone = order.customer.phone;
+      
+      // Normalize phone for Pathao (Bangladesh format: 11 digits starting with 01)
+      if (phone) {
+        // Remove all non-digit characters
+        phone = phone.replace(/\D/g, '');
+        // If starts with country code 880, remove it
+        if (phone.startsWith('880')) {
+          phone = '0' + phone.slice(3);
+        }
+        // If doesn't start with 0, add it
+        if (!phone.startsWith('0')) {
+          phone = '0' + phone;
+        }
+      }
+      return phone || '';
+    };
+    
+    // Create order via Pathao API using the specific store's configuration
+    const pathaoService = await getPathaoServiceByStoreId(order.storeId);
+    
+    // Calculate COD amount (convert Decimal to number if needed)
+    const totalAmount = typeof order.totalAmount === 'object' && 'toNumber' in order.totalAmount
+      ? (order.totalAmount as { toNumber: () => number }).toNumber()
+      : Number(order.totalAmount);
+    const codAmount = order.paymentMethod === 'CASH_ON_DELIVERY' ? totalAmount : 0;
+    
     const consignment = await pathaoService.createOrder({
       merchant_order_id: order.orderNumber,
       recipient_name: getName(),
-      recipient_phone: getString('phone') || order.customerPhone || '',
-      recipient_address: `${getString('address') || getString('line1')}, ${getString('line2')}, ${getString('city')}`.replace(/,\s*,/g, ',').trim(),
-      recipient_city: Number(getAddressField('pathao_city_id')),
-      recipient_zone: Number(getAddressField('pathao_zone_id')),
-      recipient_area: Number(getAddressField('pathao_area_id')),
+      recipient_phone: getPhone(),
+      recipient_address: `${getString('address') || getString('line1')}, ${getString('line2')}, ${getString('city')}`.replace(/,\s*,/g, ',').replace(/^,\s*|,\s*$/g, '').trim() || 'N/A',
+      recipient_city: Number(pathaoCityId),
+      recipient_zone: Number(pathaoZoneId),
+      recipient_area: pathaoAreaId ? Number(pathaoAreaId) : undefined,
       delivery_type: 48, // Normal delivery
       item_type: 2, // Parcel
       item_quantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
       item_weight: Math.max(totalWeight, 0.5), // Minimum 0.5 kg per Pathao requirements
-      amount_to_collect: order.paymentMethod === 'CASH_ON_DELIVERY' ? order.totalAmount : 0,
+      amount_to_collect: Math.round(codAmount), // Must be integer per Pathao API
       item_description: order.items
         .map((item) => `${item.productName}${item.variantName ? ` (${item.variantName})` : ''}`)
         .join(', ')
         .substring(0, 200), // Limit description length
     });
 
-    // Update order with tracking information
+    // Update the shipping address with Pathao IDs if they were provided in the request
+    const updatedAddress = {
+      ...address,
+      pathao_city_id: Number(pathaoCityId),
+      pathao_zone_id: Number(pathaoZoneId),
+      ...(pathaoAreaId && { pathao_area_id: Number(pathaoAreaId) }),
+      ...(cityName && { pathao_city_name: cityName }),
+      ...(zoneName && { pathao_zone_name: zoneName }),
+      ...(areaName && { pathao_area_name: areaName }),
+    };
+
+    // Update order with tracking information and updated shipping address
     const updatedOrder = await prisma.order.update({
       where: { id: orderId },
       data: {
@@ -172,6 +241,7 @@ export async function POST(req: NextRequest) {
         shippingMethod: 'Pathao',
         shippingStatus: ShippingStatus.PROCESSING,
         shippedAt: new Date(),
+        shippingAddress: JSON.stringify(updatedAddress), // Stringify since it's a String column
       },
     });
 

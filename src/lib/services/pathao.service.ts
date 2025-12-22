@@ -507,10 +507,17 @@ export class PathaoService {
       throw new Error('Pathao store ID not configured');
     }
 
+    // Filter out undefined values to avoid sending them to API
+    const filteredParams = Object.fromEntries(
+      Object.entries(params).filter(([, value]) => value !== undefined)
+    );
+
     const orderData = {
       store_id: this.config.storeId,
-      ...params,
+      ...filteredParams,
     };
+
+    console.log('Pathao order data:', JSON.stringify(orderData, null, 2));
 
     const response = await fetch(`${this.config.baseUrl}/aladdin/api/v1/orders`, {
       method: 'POST',
@@ -524,11 +531,20 @@ export class PathaoService {
 
     if (!response.ok) {
       const errorText = await response.text();
+      console.error('Pathao API error response:', errorText);
       let errorMessage = 'Failed to create order';
       
       try {
         const error = JSON.parse(errorText);
-        errorMessage = error.message || error.errors?.[0]?.message || errorMessage;
+        // Extract detailed error messages from Pathao validation errors
+        if (error.errors && typeof error.errors === 'object') {
+          const fieldErrors = Object.entries(error.errors)
+            .map(([field, messages]) => `${field}: ${Array.isArray(messages) ? messages.join(', ') : messages}`)
+            .join('; ');
+          errorMessage = fieldErrors || error.message || errorMessage;
+        } else {
+          errorMessage = error.message || error.errors?.[0]?.message || errorMessage;
+        }
       } catch {
         errorMessage = `${errorMessage}: ${response.status} - ${errorText}`;
       }
@@ -712,18 +728,79 @@ export async function getPathaoService(organizationId: string): Promise<PathaoSe
 
 /**
  * Get Pathao service by store ID
+ * This properly loads the specific store's Pathao configuration
  */
 export async function getPathaoServiceByStoreId(storeId: string): Promise<PathaoService> {
+  // Check if we have a cached instance for this store
+  const cacheKey = `store_${storeId}`;
+  if (pathaoInstances.has(cacheKey)) {
+    return pathaoInstances.get(cacheKey)!;
+  }
+
+  // Fetch store configuration from database
   const store = await prisma.store.findUnique({
     where: { id: storeId },
-    select: { organizationId: true },
+    select: {
+      id: true,
+      organizationId: true,
+      pathaoClientId: true,
+      pathaoClientSecret: true,
+      pathaoUsername: true,
+      pathaoPassword: true,
+      pathaoRefreshToken: true,
+      pathaoAccessToken: true,
+      pathaoTokenExpiry: true,
+      pathaoStoreId: true,
+      pathaoStoreName: true,
+      pathaoMode: true,
+      pathaoEnabled: true,
+    },
   });
 
   if (!store) {
     throw new Error('Store not found');
   }
 
-  return getPathaoService(store.organizationId);
+  if (!store.pathaoEnabled) {
+    throw new Error('Pathao integration is not enabled for this store');
+  }
+
+  if (!store.pathaoClientId || !store.pathaoClientSecret) {
+    throw new Error('Pathao credentials not configured for this store');
+  }
+
+  if (!store.pathaoUsername || !store.pathaoPassword) {
+    throw new Error('Pathao username/password not configured for this store');
+  }
+
+  const config: PathaoConfig = {
+    clientId: store.pathaoClientId,
+    clientSecret: store.pathaoClientSecret,
+    username: store.pathaoUsername,
+    password: store.pathaoPassword,
+    baseUrl: store.pathaoMode === 'production' ? PATHAO_PRODUCTION_URL : PATHAO_SANDBOX_URL,
+    storeId: store.pathaoStoreId || undefined,
+    storeName: store.pathaoStoreName || undefined,
+    accessToken: store.pathaoAccessToken,
+    refreshToken: store.pathaoRefreshToken,
+    tokenExpiry: store.pathaoTokenExpiry,
+    // Token persistence callback
+    onTokenRefresh: async (tokens) => {
+      await prisma.store.update({
+        where: { id: storeId },
+        data: {
+          pathaoAccessToken: tokens.accessToken,
+          pathaoRefreshToken: tokens.refreshToken,
+          pathaoTokenExpiry: tokens.expiresAt,
+        },
+      });
+    },
+  };
+
+  const service = new PathaoService(config);
+  pathaoInstances.set(cacheKey, service);
+
+  return service;
 }
 
 /**

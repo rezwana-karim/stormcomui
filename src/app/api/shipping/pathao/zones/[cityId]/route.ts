@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { getPathaoService } from '@/lib/services/pathao.service';
+import { getPathaoService, getPathaoServiceByStoreId } from '@/lib/services/pathao.service';
 
 export async function GET(
   req: NextRequest,
@@ -25,10 +25,11 @@ export async function GET(
     }
 
     const { searchParams } = new URL(req.url);
+    const storeId = searchParams.get('storeId');
     const organizationId = searchParams.get('organizationId');
 
-    if (!organizationId) {
-      return NextResponse.json({ error: 'Organization ID required' }, { status: 400 });
+    if (!storeId && !organizationId) {
+      return NextResponse.json({ error: 'Store ID or Organization ID required' }, { status: 400 });
     }
 
     // Check if user is a Super Admin
@@ -38,22 +39,54 @@ export async function GET(
     });
     const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
 
-    // Verify user has access to this organization
-    const membership = await prisma.membership.findUnique({
-      where: {
-        userId_organizationId: {
-          userId: session.user.id,
-          organizationId,
-        },
-      },
-    });
+    let pathaoService;
 
-    // Super admins can access any organization; regular users need membership
-    if (!isSuperAdmin && !membership) {
-      return NextResponse.json({ error: 'Access denied to this organization' }, { status: 403 });
+    if (storeId) {
+      // Verify user has access to this store
+      const store = await prisma.store.findUnique({
+        where: { id: storeId },
+        select: { organizationId: true },
+      });
+
+      if (!store) {
+        return NextResponse.json({ error: 'Store not found' }, { status: 404 });
+      }
+
+      if (!isSuperAdmin) {
+        const membership = await prisma.membership.findFirst({
+          where: {
+            userId: session.user.id,
+            organizationId: store.organizationId,
+          },
+        });
+
+        if (!membership) {
+          return NextResponse.json({ error: 'Access denied to this store' }, { status: 403 });
+        }
+      }
+
+      pathaoService = await getPathaoServiceByStoreId(storeId);
+    } else if (organizationId) {
+      if (!isSuperAdmin) {
+        const membership = await prisma.membership.findFirst({
+          where: {
+            userId: session.user.id,
+            organizationId,
+          },
+        });
+
+        if (!membership) {
+          return NextResponse.json({ error: 'Access denied to this organization' }, { status: 403 });
+        }
+      }
+
+      pathaoService = await getPathaoService(organizationId);
     }
 
-    const pathaoService = await getPathaoService(organizationId);
+    if (!pathaoService) {
+      return NextResponse.json({ error: 'Failed to initialize Pathao service' }, { status: 500 });
+    }
+
     const zones = await pathaoService.getZones(cityId);
 
     return NextResponse.json({ success: true, zones });

@@ -21,6 +21,13 @@ const addressSchema = z.object({
   state: z.string().optional(),
   postalCode: z.string().min(1, 'Postal code is required'),
   country: z.string().min(1, 'Country is required'),
+  // Pathao delivery location fields (optional)
+  pathao_city_id: z.number().nullable().optional(),
+  pathao_city_name: z.string().optional(),
+  pathao_zone_id: z.number().nullable().optional(),
+  pathao_zone_name: z.string().optional(),
+  pathao_area_id: z.number().nullable().optional(),
+  pathao_area_name: z.string().optional(),
 });
 
 const customerSchema = z.object({
@@ -390,6 +397,16 @@ async function createOrderHandler(
               request.headers.get('x-forwarded-for') ||
               request.headers.get('x-real-ip') ||
               undefined,
+            // Customer info for quick access (also linked via customerId)
+            customerName: `${validatedData.customer.firstName} ${validatedData.customer.lastName}`,
+            customerEmail: normalizedCustomerEmail,
+            customerPhone: validatedData.customer.phone,
+            // Pathao delivery location IDs (for shipping integration)
+            pathaoCityId: validatedData.shippingAddress.pathao_city_id ?? null,
+            pathaoZoneId: validatedData.shippingAddress.pathao_zone_id ?? null,
+            pathaoAreaId: validatedData.shippingAddress.pathao_area_id ?? null,
+            // Shipping method - set to PATHAO if Pathao location is selected
+            shippingMethod: validatedData.shippingAddress.pathao_area_id ? 'PATHAO' : null,
             items: {
               create: validatedData.items.map((item) => {
                 const product = productMap.get(item.productId)!;

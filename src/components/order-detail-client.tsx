@@ -684,9 +684,10 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
           </Card>
 
           {/* Pathao Courier Integration */}
-          {organizationId && (
+          {storeId && (
             <PathaoShipmentPanel
               order={order}
+              storeId={storeId}
               organizationId={organizationId}
               onShipmentCreated={() => fetchOrder()}
             />
