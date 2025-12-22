@@ -19,6 +19,9 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Zap,
+  Battery,
 } from 'lucide-react';
 import {
   ColumnDef,
@@ -50,8 +53,38 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal } from 'lucide-react';
+
+// Polling interval options (in milliseconds)
+const POLLING_INTERVALS = {
+  realtime: { value: 15000, label: 'Real-time (15s)', icon: Zap, description: 'Fastest updates, higher DB load' },
+  balanced: { value: 60000, label: 'Balanced (60s)', icon: Clock, description: 'Good balance of updates and performance' },
+  battery: { value: 300000, label: 'Battery Saver (5m)', icon: Battery, description: 'Minimal updates, lowest DB load' },
+  disabled: { value: 0, label: 'Disabled', icon: XCircle, description: 'Manual refresh only' },
+} as const;
+
+type PollingMode = keyof typeof POLLING_INTERVALS;
+
+// Get saved polling preference from localStorage
+function getStoredPollingMode(): PollingMode {
+  if (typeof window === 'undefined') return 'balanced';
+  const stored = localStorage.getItem('ordersPollingMode');
+  if (stored && stored in POLLING_INTERVALS) {
+    return stored as PollingMode;
+  }
+  return 'balanced';
+}
+
+// Save polling preference to localStorage
+function setStoredPollingMode(mode: PollingMode) {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('ordersPollingMode', mode);
+  }
+}
 
 // Order type based on API response
 interface Order {
@@ -146,6 +179,21 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
 
   // Smart polling state - tracks when we last checked for updates
   const [lastCheckedAt, setLastCheckedAt] = useState<string>(new Date().toISOString());
+  
+  // Configurable polling interval - persisted to localStorage
+  const [pollingMode, setPollingMode] = useState<PollingMode>('balanced');
+  
+  // Load saved polling preference on mount
+  useEffect(() => {
+    setPollingMode(getStoredPollingMode());
+  }, []);
+  
+  // Handle polling mode change
+  const handlePollingModeChange = useCallback((mode: PollingMode) => {
+    setPollingMode(mode);
+    setStoredPollingMode(mode);
+    toast.success(`Refresh interval set to ${POLLING_INTERVALS[mode].label}`);
+  }, []);
 
   // Fetch orders
   // Extract page from searchParams to avoid dependency on the entire object
@@ -258,40 +306,30 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
   }, [checkForUpdates]);
 
   /**
-   * Smart polling: Check for updates every 60 seconds
+   * Configurable smart polling: Check for updates based on user preference
    * 
-   * PERFORMANCE NOTE: Increased from 30s to 60s to minimize database queries.
-   * This is a trade-off between real-time responsiveness and database load.
+   * Available modes:
+   * - Real-time (15s): Fastest updates, higher DB load - for busy stores
+   * - Balanced (60s): Good balance of updates and performance - default
+   * - Battery Saver (5m): Minimal updates, lowest DB load - for low-traffic stores
+   * - Disabled: Manual refresh only - for stores that don't need auto-updates
    * 
-   * FUTURE ENHANCEMENT: For truly real-time order updates without polling overhead,
-   * consider implementing one of these alternatives:
-   * 
-   * 1. WebSocket connection - Bi-directional, maintains open connection
-   *    - Use libraries like Socket.io or native WebSocket API
-   *    - Server pushes order updates immediately
-   *    - Best for dashboards that need instant updates
-   * 
-   * 2. Server-Sent Events (SSE) - One-way, lighter than WebSocket
-   *    - Native browser support via EventSource API
-   *    - Good for server-to-client notifications
-   *    - Next.js API routes can return text/event-stream
-   * 
-   * 3. Configurable polling interval - User preference
-   *    - Let users choose: "Real-time" (30s), "Balanced" (60s), "Battery Saver" (5min)
-   *    - Store preference in localStorage or user settings
-   * 
-   * The current polling approach is database-efficient but may miss time-sensitive
-   * order updates within the 60-second window.
+   * User preference is persisted to localStorage and restored on page load.
    */
   useEffect(() => {
     if (!storeId) return;
+    
+    const intervalMs = POLLING_INTERVALS[pollingMode].value;
+    
+    // If polling is disabled, don't set up interval
+    if (intervalMs === 0) return;
 
     const intervalId = setInterval(() => {
       checkForUpdatesRef.current(); // Use ref to prevent interval restart
-    }, 60000); // 60 seconds
+    }, intervalMs);
 
     return () => clearInterval(intervalId);
-  }, [storeId]); // Only depend on storeId to prevent unnecessary interval restarts
+  }, [storeId, pollingMode]); // Re-create interval when polling mode changes
 
   // Fetch on mount and when dependencies change
   useEffect(() => {
@@ -597,6 +635,8 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
     return <OrdersTableSkeleton />;
   }
 
+  const CurrentPollingIcon = POLLING_INTERVALS[pollingMode].icon;
+
   return (
     <>
       <div className="flex flex-col gap-6">
@@ -608,6 +648,35 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
               <span>Updating...</span>
             </div>
           )}
+          
+          {/* Polling Interval Selector */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2">
+                <CurrentPollingIcon className="h-4 w-4" />
+                <span className="hidden sm:inline">{POLLING_INTERVALS[pollingMode].label}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuLabel>Auto-refresh Interval</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup value={pollingMode} onValueChange={(v) => handlePollingModeChange(v as PollingMode)}>
+                {(Object.entries(POLLING_INTERVALS) as [PollingMode, typeof POLLING_INTERVALS[PollingMode]][]).map(([key, config]) => {
+                  const Icon = config.icon;
+                  return (
+                    <DropdownMenuRadioItem key={key} value={key} className="flex items-start gap-2 py-2">
+                      <Icon className="h-4 w-4 mt-0.5 shrink-0" />
+                      <div className="flex flex-col">
+                        <span className="font-medium">{config.label}</span>
+                        <span className="text-xs text-muted-foreground">{config.description}</span>
+                      </div>
+                    </DropdownMenuRadioItem>
+                  );
+                })}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          
           <Button variant="outline" size="sm" onClick={() => fetchOrders()} disabled={loading}>
             <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
             Refresh

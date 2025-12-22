@@ -115,9 +115,23 @@ function cleanupExpiredEntries() {
   }
 }
 
-// Run cleanup every 60 seconds
+// Cleanup interval ID for potential teardown in test environments
+let cleanupIntervalId: ReturnType<typeof setInterval> | null = null;
+
+// Run cleanup every 60 seconds (client-side only)
 if (typeof window !== 'undefined') {
-  setInterval(cleanupExpiredEntries, 60 * 1000);
+  cleanupIntervalId = setInterval(cleanupExpiredEntries, 60 * 1000);
+}
+
+/**
+ * Stop the automatic cache cleanup interval.
+ * Useful for test environments to prevent memory leaks.
+ */
+export function stopCacheCleanup() {
+  if (cleanupIntervalId !== null) {
+    clearInterval(cleanupIntervalId);
+    cleanupIntervalId = null;
+  }
 }
 
 function notifySubscribers() {
@@ -460,6 +474,25 @@ export function useApiQuery<T = unknown>(config: ApiQueryConfig): ApiQueryResult
 // GLOBAL CACHE UTILITIES
 // ============================================
 
+// Memoized regex cache to avoid recompiling on every invalidateQueries call
+const regexCache = new Map<string, RegExp>();
+
+function getPathRegex(pattern: string): RegExp {
+  let regex = regexCache.get(pattern);
+  if (!regex) {
+    const escapedPattern = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    regex = new RegExp(`^${escapedPattern}(?:\\?|/|$)`);
+    regexCache.set(pattern, regex);
+    
+    // Limit regex cache size to prevent unbounded growth
+    if (regexCache.size > 50) {
+      const firstKey = regexCache.keys().next().value;
+      if (firstKey) regexCache.delete(firstKey);
+    }
+  }
+  return regex;
+}
+
 /**
  * Invalidate cached queries matching a pattern
  * 
@@ -499,10 +532,9 @@ export function invalidateQueries(pattern?: string | RegExp) {
     inFlightRequests.clear();
   } else if (typeof pattern === 'string') {
     // Invalidate exact match, query param variants, and sub-paths
-    // Uses regex to ensure we only match exact path segments, not similar prefixes
+    // Uses memoized regex to ensure we only match exact path segments
     // e.g., '/api/stores' should NOT match '/api/stores-backup'
-    const escapedPattern = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const pathRegex = new RegExp(`^${escapedPattern}(?:\\?|/|$)`);
+    const pathRegex = getPathRegex(pattern);
     
     for (const key of cache.keys()) {
       if (key === pattern || pathRegex.test(key)) {

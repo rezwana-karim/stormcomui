@@ -71,10 +71,6 @@ export class AnalyticsService {
   /**
    * Get dashboard statistics with period-over-period comparison
    * OPTIMIZED: Uses $transaction to batch all queries into a single round-trip
-   */
-  /**
-   * Get dashboard statistics with period-over-period comparison
-   * OPTIMIZED: Uses $transaction to batch all queries into a single round-trip
    * 
    * Transaction Error Handling:
    * If any single query in the transaction fails, all queries are rolled back.
