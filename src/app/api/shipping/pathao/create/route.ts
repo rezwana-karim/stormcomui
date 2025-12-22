@@ -211,8 +211,8 @@ export async function POST(req: NextRequest) {
       recipient_city: Number(pathaoCityId),
       recipient_zone: Number(pathaoZoneId),
       recipient_area: pathaoAreaId ? Number(pathaoAreaId) : undefined,
-      delivery_type: 48, // Normal delivery
-      item_type: 2, // Parcel
+      delivery_type: 48 as const, // Normal delivery
+      item_type: 2 as const, // Parcel
       item_quantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
       item_weight: Math.max(totalWeight, 0.5), // Minimum 0.5 kg per Pathao requirements
       amount_to_collect: Math.round(codAmount), // Must be integer per Pathao API
