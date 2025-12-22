@@ -257,13 +257,14 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
     checkForUpdatesRef.current = checkForUpdates;
   }, [checkForUpdates]);
 
-  // Smart polling: Check for updates every 30 seconds, only refresh if new orders exist
+  // Smart polling: Check for updates every 60 seconds (reduced from 30s to minimize DB queries)
+  // Only refresh if new orders exist
   useEffect(() => {
     if (!storeId) return;
 
     const intervalId = setInterval(() => {
       checkForUpdatesRef.current(); // Use ref to prevent interval restart
-    }, 30000); // 30 seconds
+    }, 60000); // 60 seconds
 
     return () => clearInterval(intervalId);
   }, [storeId]); // Only depend on storeId to prevent unnecessary interval restarts
