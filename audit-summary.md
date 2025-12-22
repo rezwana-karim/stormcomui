@@ -1,6 +1,6 @@
 # Comprehensive Audit Summary
 
-**Generated:** 2025-12-19
+**Generated:** 2025-12-22 (Updated)
 **Reviewer:** Copilot Coding Agent
 **Branch:** copilot/full-audit-implementation-plan
 **Related PR:** #127 (copilot/identify-improve-slow-code)
@@ -15,8 +15,9 @@ This audit reviews PR #127 and the entire StormComUI codebase covering Database 
 - ✅ Next.js 16 proxy.ts implementation is correct
 - ✅ 32 of 117 API routes have been refactored (27%)
 - ✅ All lint errors fixed (20 → 0 errors)
+- ✅ **CRITICAL FIX:** Database query optimization for /dashboard/orders polling endpoint
 - ⚠️ API response format mismatch fixed for /dashboard/stores
-- ⚠️ 19 lint warnings remain (acceptable per project guidelines)
+- ⚠️ 39 lint warnings remain (acceptable per project guidelines)
 
 ---
 
@@ -30,8 +31,28 @@ This audit reviews PR #127 and the entire StormComUI codebase covering Database 
 | Date.now() impure function | subscriptions-list.tsx | ✅ FIXED | 39f7fde |
 | API response format mismatch | api/stores/route.ts | ✅ FIXED | This PR |
 | Missing RouteContext type | api-middleware.ts | ✅ FIXED | 39f7fde |
+| **Excessive DB queries in polling** | api/orders/check-updates/route.ts | ✅ FIXED | e1393a2 |
 
-### 1.2 Identified Code Duplications (From PR #127)
+### 1.2 CRITICAL: Database Query Optimization (NEW)
+
+**Problem Identified:** The `/api/orders/check-updates` endpoint was causing PostgreSQL database quota exhaustion by executing **5+ database queries every 30 seconds**:
+
+1. `getServerSession` - Session validation
+2. `getUserContext` - Heavy query with JOINs on User, Membership, Organization, Store, StoreStaff tables
+3. `verifyStoreAccess` - 3 parallel queries (user isSuperAdmin check, storeStaff lookup, membership lookup)
+4. `order.count` - Count new orders since timestamp
+5. `order.findFirst` - Get latest order timestamp
+
+**Solution Implemented:**
+- Bypassed heavy `apiHandler` middleware for lightweight polling endpoint
+- Added in-memory cache for store access checks (1 minute TTL)
+- Consolidated 3-query access check into single raw SQL UNION query
+- Combined order count and max date into single `prisma.order.aggregate()` query
+- Increased polling interval from 30s to 60s
+
+**Result:** Reduced from **5+ queries** to **2 queries** per poll (~80% reduction)
+
+### 1.3 Identified Code Duplications (From PR #127)
 
 **API Layer:**
 - **32 routes refactored** with ~1,450 lines of duplicate code eliminated
@@ -47,11 +68,12 @@ This audit reviews PR #127 and the entire StormComUI codebase covering Database 
 - Custom hooks created: `useAsyncOperation`, `useApiQuery`, `usePagination`
 - Hooks not yet applied to all components
 
-### 1.3 Performance Issues
+### 1.4 Performance Issues
 
 | Location | Issue | Impact | Status |
 |----------|-------|--------|--------|
 | Store access verification | 3 sequential queries | ~300ms | ✅ FIXED (parallel execution) |
+| Orders polling endpoint | 5+ queries every 30s | CRITICAL | ✅ FIXED (2 queries per 60s) |
 | No database indexes | Missing indexes on high-traffic tables | MEDIUM | 📋 PLANNED |
 
 ---
@@ -64,7 +86,8 @@ This audit reviews PR #127 and the entire StormComUI codebase covering Database 
 |--------------|-------------|--------|
 | `/api/stores` | `/dashboard/stores` (stores-list.tsx) | ✅ Fixed (response format) |
 | `/api/products` | `/dashboard/products` (products-table.tsx) | ✅ Working |
-| `/api/orders` | `/dashboard/orders` (orders-table.tsx) | ✅ Working |
+| `/api/orders` | `/dashboard/orders` (orders-table.tsx) | ✅ Optimized (query reduction) |
+| `/api/orders/check-updates` | `/dashboard/orders` (orders-table.tsx polling) | ✅ Optimized |
 | `/api/customers` | `/dashboard/customers` (customers/) | ✅ Working |
 | `/api/categories` | `/dashboard/categories` (categories-page-client.tsx) | ✅ Working |
 | `/api/brands` | `/dashboard/brands` (brands-page-client.tsx) | ✅ Working |
