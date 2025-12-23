@@ -12,6 +12,13 @@ import type { Role, AccountStatus } from "@prisma/client";
 const fromEmail = process.env.EMAIL_FROM ?? "no-reply@example.com";
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+/**
+ * Maximum number of memberships and store staff records to fetch during JWT token creation.
+ * We only need the highest-priority record, but fetch a few extras for proper sorting.
+ * Configurable via environment variable for different deployment scenarios.
+ */
+const MAX_JWT_MEMBERSHIP_FETCH = parseInt(process.env.MAX_JWT_MEMBERSHIP_FETCH || '10', 10);
+
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma) as Adapter,
   session: { strategy: "jwt" },
@@ -146,6 +153,9 @@ export const authOptions: NextAuthOptions = {
       
       if (needsFetch && token.sub) {
         const userId = token.sub;
+        // Limit memberships and storeStaff queries to prevent expensive queries
+        // for users with many memberships. We only need the highest-priority
+        // membership/staff record, but fetch a few extras for sorting.
         const dbUser = await prisma.user.findUnique({
           where: { id: userId },
           select: {
@@ -165,6 +175,8 @@ export const authOptions: NextAuthOptions = {
                   },
                 },
               },
+              orderBy: { createdAt: 'desc' },
+              take: MAX_JWT_MEMBERSHIP_FETCH,
             },
             storeStaff: {
               where: { isActive: true },
@@ -173,6 +185,8 @@ export const authOptions: NextAuthOptions = {
                 storeId: true,
                 createdAt: true,
               },
+              orderBy: { createdAt: 'desc' },
+              take: MAX_JWT_MEMBERSHIP_FETCH,
             },
           },
         });

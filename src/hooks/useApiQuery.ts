@@ -118,9 +118,18 @@ function cleanupExpiredEntries() {
 // Cleanup interval ID for potential teardown in test environments
 let cleanupIntervalId: ReturnType<typeof setInterval> | null = null;
 
-// Run cleanup every 60 seconds (client-side only)
+// Use a more conservative cleanup interval in production to reduce CPU overhead.
+// Keep the original 60s interval in non-production for faster feedback during development.
+// Note: The defensive check for `process` is needed because this code runs in the browser
+// where `process` is not defined natively (Next.js polyfills it during build).
+const CLEANUP_INTERVAL_MS =
+  typeof process !== 'undefined' && process.env?.NODE_ENV === 'production'
+    ? 5 * 60 * 1000 // 5 minutes in production
+    : 60 * 1000;    // 60 seconds in development/test
+
+// Run cleanup on a fixed interval (client-side only)
 if (typeof window !== 'undefined') {
-  cleanupIntervalId = setInterval(cleanupExpiredEntries, 60 * 1000);
+  cleanupIntervalId = setInterval(cleanupExpiredEntries, CLEANUP_INTERVAL_MS);
 }
 
 /**

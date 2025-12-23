@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useAsyncOperation } from '@/hooks/useAsyncOperation';
 import { Button } from '@/components/ui/button';
@@ -98,9 +98,19 @@ function getMockSubscriptions(): Subscription[] {
 
 export function SubscriptionsList() {
   const [selectedSub, setSelectedSub] = useState<Subscription | null>(null);
-  // Cache the initial timestamp when the component mounts (for pure date calculations)
-  const [currentTimestamp] = useState(() => Date.now());
+  // Track current timestamp with periodic updates to ensure accurate "days until renewal"
+  // calculations even if the component stays mounted for extended periods.
+  // Updates every hour to balance accuracy with React Compiler purity requirements.
+  const [currentTimestamp, setCurrentTimestamp] = useState(() => Date.now());
   const { execute, loading: canceling } = useAsyncOperation();
+
+  // Update timestamp periodically (every hour) to keep renewal calculations accurate
+  useEffect(() => {
+    const intervalId = setInterval(() => {
+      setCurrentTimestamp(Date.now());
+    }, 60 * 60 * 1000); // Update every hour
+    return () => clearInterval(intervalId);
+  }, []);
 
   const { data, loading, refetch } = useApiQuery<{ data?: Subscription[]; subscriptions?: Subscription[] }>({
     url: '/api/subscriptions',
@@ -161,6 +171,12 @@ export function SubscriptionsList() {
     });
   };
 
+  /**
+   * Calculate days until renewal.
+   * Uses currentTimestamp state which updates hourly to ensure accurate calculations
+   * even if the component stays mounted for extended periods.
+   * This approach satisfies React Compiler purity requirements while maintaining accuracy.
+   */
   const getDaysUntilRenewal = (endDate: string) => {
     const days = Math.ceil((new Date(endDate).getTime() - currentTimestamp) / (1000 * 60 * 60 * 24));
     return days;
