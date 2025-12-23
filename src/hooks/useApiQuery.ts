@@ -142,8 +142,10 @@ function getCacheSnapshot() {
   return cache;
 }
 
+// Memoize server snapshot to prevent infinite loop in useSyncExternalStore
+const serverSnapshot = new Map<string, CacheEntry<unknown>>();
 function getServerSnapshot() {
-  return new Map<string, CacheEntry<unknown>>();
+  return serverSnapshot;
 }
 
 // ============================================
