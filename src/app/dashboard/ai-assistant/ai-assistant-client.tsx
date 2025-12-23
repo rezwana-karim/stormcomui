@@ -203,6 +203,23 @@ export function AIAssistantClient() {
 
       const data = await response.json();
 
+      // Check if this is the "not implemented" response
+      if (response.status === 501) {
+        // Show informational message about image generation not being available
+        const infoMessage: Message = {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: `${data.message}\n\n"${data.description}"\n\n${data.note}`,
+          timestamp: new Date(),
+          type: "text",
+        };
+        
+        setGeneratedImages((prev) => [...prev, infoMessage]);
+        toast.info("Image generation requires additional setup");
+        setImagePrompt(""); // Clear prompt
+        return;
+      }
+
       if (!response.ok) {
         throw new Error(data.error || "Failed to generate image");
       }

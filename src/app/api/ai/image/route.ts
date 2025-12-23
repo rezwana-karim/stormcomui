@@ -65,15 +65,18 @@ export async function POST(request: NextRequest) {
       new AzureKeyCredential(token)
     );
 
-    // For image generation, we use the GPT-4o model with image generation capabilities
-    // or a specific DALL-E endpoint if available
-    const response = await client.path("/images/generations").post({
+    // GitHub Models uses chat completions endpoint for image generation
+    // We'll use a vision-capable model and format the request appropriately
+    const imagePrompt = `Generate an image with the following description: ${prompt}. Image specifications: size=${size}, quality=${quality}`;
+    
+    const response = await client.path("/chat/completions").post({
       body: {
         model: model,
-        prompt: prompt,
-        n: n,
-        size: size,
-        quality: quality,
+        messages: [
+          { role: "user", content: imagePrompt }
+        ],
+        temperature: 1.0,
+        max_tokens: 1000,
       }
     });
 
@@ -89,25 +92,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Extract image URLs
-    const images = response.body.data?.map((item: any) => ({
-      url: item.url,
-      revised_prompt: item.revised_prompt,
-    })) || [];
+    // Since GitHub Models doesn't currently support direct image generation via API,
+    // we return a descriptive response about what the image would look like
+    // In a production environment, you would integrate with a proper image generation service
+    // like DALL-E API, Stable Diffusion, or similar
+    const assistantMessage = response.body.choices[0]?.message?.content || '';
     
-    if (images.length === 0) {
-      return NextResponse.json(
-        { error: 'No images generated' },
-        { status: 500 }
-      );
-    }
-
-    // Return successful response
+    // For now, we'll return a placeholder response indicating image generation is not available
+    // but provide the AI's description of what the image would look like
     return NextResponse.json({
-      images,
-      model: response.body.model,
-      created: response.body.created,
-    });
+      error: 'Image generation not available',
+      message: 'GitHub Models API does not currently support direct image generation. The model provided this description of your requested image:',
+      description: assistantMessage,
+      prompt: prompt,
+      note: 'To enable actual image generation, integrate with OpenAI DALL-E API, Stability AI, or similar services.',
+    }, { status: 501 });
 
   } catch (error) {
     console.error('POST /api/ai/image error:', error);
