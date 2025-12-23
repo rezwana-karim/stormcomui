@@ -32,9 +32,50 @@ export interface ApiHandlerOptions {
   skipAuth?: boolean;
 }
 
+/**
+ * Route context type for dynamic API routes in Next.js 16+ App Router
+ * 
+ * In Next.js 16+, dynamic route segment parameters are now async. This interface
+ * types the context object passed to API route handlers, where `params` is a Promise
+ * that resolves to the dynamic route segments (e.g., { id: string } for /api/[id]).
+ * 
+ * This async behavior allows Next.js to optimize route resolution and enables
+ * streaming and partial rendering patterns. Always await the params before using them.
+ * 
+ * @see https://nextjs.org/docs/app/building-your-application/routing/dynamic-routes
+ * @example
+ * ```typescript
+ * export async function GET(req: NextRequest, context: RouteContext<{ id: string }>) {
+ *   const params = await context.params; // Await the Promise
+ *   const id = params.id; // Now you have the id
+ * }
+ * ```
+ */
+export interface RouteContext<T extends Record<string, string> = Record<string, string>> {
+  params: Promise<T>;
+}
+
+/**
+ * Helper to safely extract params from route context
+ * 
+ * @template T - The expected params shape (e.g., { id: string })
+ * @param context - The route context from Next.js containing a params Promise
+ * @returns The resolved params object, or null if context/params is undefined
+ * 
+ * @example
+ * const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+ * const id = params?.id || '';
+ */
+export async function extractParams<T extends Record<string, string>>(
+  context: RouteContext<T> | undefined
+): Promise<T | null> {
+  if (!context?.params) return null;
+  return await context.params;
+}
+
 export type ApiHandler<T = unknown> = (
   request: NextRequest,
-  context?: unknown
+  context?: RouteContext
 ) => Promise<NextResponse<T>>;
 
 // ============================================================================
@@ -114,7 +155,7 @@ export async function requireStoreAccessCheck(storeId: string): Promise<NextResp
  * Usage: export const GET = withAuth(async (request) => { ... });
  */
 export function withAuth(handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: unknown) => {
+  return async (request: NextRequest, context?: RouteContext) => {
     const { error } = await requireAuthentication();
     
     if (error) {
@@ -130,7 +171,7 @@ export function withAuth(handler: ApiHandler): ApiHandler {
  * Usage: export const GET = withPermission('products:read', async (request) => { ... });
  */
 export function withPermission(permission: Permission, handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: unknown) => {
+  return async (request: NextRequest, context?: RouteContext) => {
     // Check authentication first
     const { error: authError } = await requireAuthentication();
     if (authError) {
@@ -153,7 +194,7 @@ export function withPermission(permission: Permission, handler: ApiHandler): Api
  * Usage: export const GET = withStoreAccess(async (request) => { ... });
  */
 export function withStoreAccess(handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: unknown) => {
+  return async (request: NextRequest, context?: RouteContext) => {
     // Check authentication first
     const { error: authError } = await requireAuthentication();
     if (authError) {
@@ -183,7 +224,7 @@ export function withStoreAccess(handler: ApiHandler): ApiHandler {
  * Usage: export const GET = withApiMiddleware({ permission: 'products:read', requireStore: true }, handler);
  */
 export function withApiMiddleware(options: ApiHandlerOptions, handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: unknown) => {
+  return async (request: NextRequest, context?: RouteContext) => {
     // Skip auth if specified
     if (!options.skipAuth) {
       const { error: authError } = await requireAuthentication();
@@ -237,6 +278,52 @@ export function parsePaginationParams(searchParams: URLSearchParams, defaultPerP
 }
 
 /**
+ * Standard pagination structure from service layer
+ */
+export interface ServicePagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNext?: boolean;
+  hasPrev?: boolean;
+}
+
+/**
+ * Standard pagination structure for UI layer
+ */
+export interface UIPagination {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+/**
+ * Transform service pagination to UI-expected format
+ * Use this when service returns { items: [...], pagination: {...} }
+ * but UI expects { data: [...], meta: {...} }
+ * 
+ * @example
+ * const result = await service.list(options);
+ * return createSuccessResponse(transformPaginatedResponse(result.items, result.pagination));
+ */
+export function transformPaginatedResponse<T>(
+  data: T[],
+  pagination: ServicePagination
+): { data: T[]; meta: UIPagination } {
+  return {
+    data,
+    meta: {
+      total: pagination.total,
+      page: pagination.page,
+      limit: pagination.limit,
+      totalPages: pagination.totalPages,
+    },
+  };
+}
+
+/**
  * Parse common filter parameters
  */
 export function parseCommonFilters(searchParams: URLSearchParams) {
@@ -255,7 +342,7 @@ export function parseCommonFilters(searchParams: URLSearchParams) {
  * Wrap handler with try-catch and standardized error response
  */
 export function withErrorHandling(handler: ApiHandler, errorMessage: string = 'An error occurred'): ApiHandler {
-  return async (request: NextRequest, context?: unknown) => {
+  return async (request: NextRequest, context?: RouteContext) => {
     try {
       return await handler(request, context);
     } catch (error) {

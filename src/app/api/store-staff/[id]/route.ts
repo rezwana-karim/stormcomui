@@ -2,7 +2,7 @@
 // Store Staff Detail API Routes - Get, Update, Delete
 
 import { NextRequest, NextResponse } from 'next/server';
-import { apiHandler } from '@/lib/api-middleware';
+import { apiHandler, RouteContext, extractParams } from '@/lib/api-middleware';
 import { requirePermission } from '@/lib/auth-helpers';
 import { prisma } from '@/lib/prisma';
 import { cuidSchema } from '@/lib/validation-utils';
@@ -11,10 +11,6 @@ import { z } from 'zod';
 import { AuditLogService } from '@/lib/services/audit-log.service';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
-
-type RouteContext = {
-  params: Promise<{ id: string }>;
-};
 
 const UpdateStoreStaffSchema = z.object({
   role: z.nativeEnum(Role).optional(),
@@ -29,8 +25,8 @@ export const GET = apiHandler({}, async (
   await requirePermission('staff:read');
 
   const session = await getServerSession(authOptions);
-  const params = await (context as any)?.params || Promise.resolve({ id: '' });
-  const validId = cuidSchema.parse(params.id);
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const validId = cuidSchema.parse(params?.id || '');
   
   const storeStaff = await prisma.storeStaff.findUnique({
     where: { id: validId },
@@ -86,8 +82,8 @@ export const PATCH = apiHandler({}, async (
   await requirePermission('staff:update');
 
   const session = await getServerSession(authOptions);
-  const params = await (context as any)?.params || Promise.resolve({ id: '' });
-  const validId = cuidSchema.parse(params.id);
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const validId = cuidSchema.parse(params?.id || '');
   const body = await request.json();
   const validatedData = UpdateStoreStaffSchema.parse(body);
 
@@ -153,8 +149,8 @@ export const DELETE = apiHandler({}, async (
 ) => {
   await requirePermission('staff:delete');
 
-  const params = await (context as any)?.params || Promise.resolve({ id: '' });
-  const staffId = cuidSchema.parse(params.id);
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const staffId = cuidSchema.parse(params?.id || '');
   
   // Get staff data before deletion for audit log
   const staffData = await prisma.storeStaff.findUnique({

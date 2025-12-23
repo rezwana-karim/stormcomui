@@ -525,6 +525,9 @@ model Product {
   @@index([brandId, status])
   @@index([storeId, categoryId, status]) // Filtered product lists
   @@index([storeId, createdAt]) // Sorted product lists (newest first)
+  @@index([storeId, isFeatured, status]) // Featured products query
+  @@index([storeId, price, status]) // Price range filtering
+  @@index([name]) // Full-text search preparation
 }
 
 model ProductVariant {
@@ -682,6 +685,9 @@ model Customer {
   @@index([storeId, userId])
   // Note: @@unique([storeId, email]) already creates an implicit index
   // Removed redundant @@index([storeId, email]) and @@index([email, storeId])
+  @@index([storeId, totalSpent]) // High-value customer queries
+  @@index([storeId, lastOrderAt, totalOrders]) // Active customer segmentation
+  @@index([storeId, createdAt]) // Recent customers
 }
 
 // Discount/Coupon codes
@@ -804,6 +810,7 @@ model Order {
   // Note: Removed @@index([paymentStatus]) to prevent cross-tenant queries
   @@index([storeId, customerId, createdAt]) // Customer order history (tenant-isolated)
   @@index([storeId, status, createdAt]) // Admin dashboard filters
+  @@index([storeId, paymentStatus, createdAt]) // Payment dashboards and reporting
 }
 
 model OrderItem {

@@ -2,6 +2,7 @@
 
 // src/components/orders-table.tsx
 // Comprehensive production-ready orders table with TanStack Table, filtering, sorting, and pagination
+// Now with Server-Sent Events (SSE) for real-time updates with polling fallback
 
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -9,6 +10,7 @@ import Link from 'next/link';
 import { format } from 'date-fns';
 import { usePagination } from '@/hooks/usePagination';
 import { useAsyncOperation } from '@/hooks/useAsyncOperation';
+import { useOrderStream, ConnectionStatus } from '@/hooks/useOrderStream';
 import {
   Package,
   Eye,
@@ -19,6 +21,12 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Zap,
+  Battery,
+  Radio,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
 import {
   ColumnDef,
@@ -50,8 +58,45 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal } from 'lucide-react';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+
+// Update mode options - SSE (real-time) or polling fallback
+const UPDATE_MODES = {
+  sse: { value: 'sse', label: 'Live (SSE)', icon: Radio, description: 'Real-time Server-Sent Events - instant updates' },
+  realtime: { value: 15000, label: 'Poll (15s)', icon: Zap, description: 'Polling every 15 seconds' },
+  balanced: { value: 60000, label: 'Poll (60s)', icon: Clock, description: 'Polling every 60 seconds' },
+  battery: { value: 300000, label: 'Poll (5m)', icon: Battery, description: 'Polling every 5 minutes' },
+  disabled: { value: 0, label: 'Manual', icon: XCircle, description: 'Manual refresh only' },
+} as const;
+
+type UpdateMode = keyof typeof UPDATE_MODES;
+
+// Get saved update mode preference from localStorage
+function getStoredUpdateMode(): UpdateMode {
+  if (typeof window === 'undefined') return 'sse';
+  const stored = localStorage.getItem('ordersUpdateMode');
+  if (stored && stored in UPDATE_MODES) {
+    return stored as UpdateMode;
+  }
+  return 'sse'; // Default to SSE for best experience
+}
+
+// Save update mode preference to localStorage
+function setStoredUpdateMode(mode: UpdateMode) {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('ordersUpdateMode', mode);
+  }
+}
 
 // Order type based on API response
 interface Order {
@@ -146,6 +191,76 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
 
   // Smart polling state - tracks when we last checked for updates
   const [lastCheckedAt, setLastCheckedAt] = useState<string>(new Date().toISOString());
+  
+  // Update mode: SSE (real-time) or polling intervals
+  const [updateMode, setUpdateMode] = useState<UpdateMode>('sse');
+  
+  // Check SSE support (must be before useOrderStream)
+  const sseSupported = typeof window !== 'undefined' && 'EventSource' in window;
+  
+  // Load saved update mode preference on mount
+  useEffect(() => {
+    setUpdateMode(getStoredUpdateMode());
+  }, []);
+
+  // Ref to fetchOrders for SSE callback
+  const fetchOrdersRef = useRef<(silent?: boolean) => Promise<void>>(() => Promise.resolve());
+  
+  // Handle update mode change
+  const handleUpdateModeChange = useCallback((mode: UpdateMode) => {
+    setUpdateMode(mode);
+    setStoredUpdateMode(mode);
+    const modeConfig = UPDATE_MODES[mode];
+    toast.success(`Update mode: ${modeConfig.label}`);
+  }, []);
+
+  // SSE hook for real-time updates
+  const {
+    status: sseStatus,
+    reconnect: sseReconnect,
+  } = useOrderStream({
+    storeId,
+    enabled: updateMode === 'sse' && sseSupported,
+    onNewOrders: (event) => {
+      // Show notification for new orders
+      const count = event.data?.newOrdersCount || 0;
+      if (count > 0) {
+        toast.info(`${count} new order${count > 1 ? 's' : ''} received!`, {
+          action: {
+            label: 'View',
+            onClick: () => fetchOrdersRef.current?.(false),
+          },
+        });
+        // Refresh the orders list
+        fetchOrdersRef.current?.(true);
+      }
+    },
+    onStatusChange: (status) => {
+      if (status === 'error') {
+        toast.error('Real-time connection lost. Falling back to polling.');
+        // Auto-fallback to polling if SSE fails
+        setUpdateMode('balanced');
+        setStoredUpdateMode('balanced');
+      }
+    },
+  });
+
+  // Connection status indicator helper
+  const getConnectionIndicator = useCallback((): { icon: typeof Wifi; color: string; label: string } => {
+    if (updateMode !== 'sse') {
+      return { icon: Clock, color: 'text-muted-foreground', label: 'Polling' };
+    }
+    switch (sseStatus) {
+      case 'connected':
+        return { icon: Wifi, color: 'text-green-500', label: 'Live' };
+      case 'connecting':
+        return { icon: Wifi, color: 'text-yellow-500 animate-pulse', label: 'Connecting...' };
+      case 'error':
+        return { icon: WifiOff, color: 'text-red-500', label: 'Disconnected' };
+      default:
+        return { icon: WifiOff, color: 'text-muted-foreground', label: 'Offline' };
+    }
+  }, [updateMode, sseStatus]);
 
   // Fetch orders
   // Extract page from searchParams to avoid dependency on the entire object
@@ -208,9 +323,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeId, currentPageParam, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
 
-  // Use ref to store the latest fetchOrders function without causing re-renders
-  const fetchOrdersRef = useRef(fetchOrders);
-  
+  // Update the ref for SSE callback
   useEffect(() => {
     fetchOrdersRef.current = fetchOrders;
   }, [fetchOrders]);
@@ -222,7 +335,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
     lastCheckedAtRef.current = lastCheckedAt;
   }, [lastCheckedAt]);
 
-  // Check for new orders without fetching full list
+  // Check for new orders without fetching full list (used for polling fallback)
   const checkForUpdates = useCallback(async () => {
     try {
       const params = new URLSearchParams({
@@ -242,13 +355,13 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
       // Only fetch full orders if there are new orders
       if (data.hasNewOrders) {
         console.log(`Found ${data.newOrdersCount} new order(s), refreshing...`);
-        await fetchOrdersRef.current(true); // Silent refresh using ref
+        await fetchOrders(true); // Silent refresh
       }
     } catch (error) {
       console.error('Error checking for order updates:', error);
       // Silently fail - don't disrupt user experience
     }
-  }, [storeId]); // Only depend on storeId, not lastCheckedAt
+  }, [storeId, fetchOrders]);
 
   // Use ref for checkForUpdates to prevent interval restart
   const checkForUpdatesRef = useRef(checkForUpdates);
@@ -257,16 +370,30 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
     checkForUpdatesRef.current = checkForUpdates;
   }, [checkForUpdates]);
 
-  // Smart polling: Check for updates every 30 seconds, only refresh if new orders exist
+  /**
+   * Polling fallback: Only active when updateMode is NOT 'sse'
+   * 
+   * When SSE is enabled, this effect does nothing.
+   * When polling mode is selected, this checks for updates at the configured interval.
+   */
   useEffect(() => {
     if (!storeId) return;
+    
+    // SSE mode uses real-time streaming, no polling needed
+    if (updateMode === 'sse') return;
+    
+    const modeConfig = UPDATE_MODES[updateMode];
+    const intervalMs = typeof modeConfig.value === 'number' ? modeConfig.value : 0;
+    
+    // If polling is disabled, don't set up interval
+    if (intervalMs === 0) return;
 
     const intervalId = setInterval(() => {
       checkForUpdatesRef.current(); // Use ref to prevent interval restart
-    }, 30000); // 30 seconds
+    }, intervalMs);
 
     return () => clearInterval(intervalId);
-  }, [storeId]); // Only depend on storeId to prevent unnecessary interval restarts
+  }, [storeId, updateMode]); // Re-create interval when update mode changes
 
   // Fetch on mount and when dependencies change
   useEffect(() => {
@@ -572,6 +699,10 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
     return <OrdersTableSkeleton />;
   }
 
+  const connectionIndicator = getConnectionIndicator();
+  const ConnectionIcon = connectionIndicator.icon;
+  const CurrentModeIcon = UPDATE_MODES[updateMode].icon;
+
   return (
     <>
       <div className="flex flex-col gap-6">
@@ -583,6 +714,72 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
               <span>Updating...</span>
             </div>
           )}
+          
+          {/* Connection Status Indicator */}
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-sm ${connectionIndicator.color}`}>
+                  <ConnectionIcon className="h-4 w-4" />
+                  <span className="hidden sm:inline">{connectionIndicator.label}</span>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{updateMode === 'sse' ? 'Server-Sent Events connection' : 'Polling for updates'}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          
+          {/* Update Mode Selector */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2">
+                <CurrentModeIcon className="h-4 w-4" />
+                <span className="hidden sm:inline">{UPDATE_MODES[updateMode].label}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72">
+              <DropdownMenuLabel>Update Mode</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup value={updateMode} onValueChange={(v) => handleUpdateModeChange(v as UpdateMode)}>
+                {(Object.entries(UPDATE_MODES) as [UpdateMode, typeof UPDATE_MODES[UpdateMode]][]).map(([key, config]) => {
+                  const Icon = config.icon;
+                  const isSSE = key === 'sse';
+                  const isDisabled = isSSE && !sseSupported;
+                  return (
+                    <DropdownMenuRadioItem 
+                      key={key} 
+                      value={key} 
+                      className="flex items-start gap-2 py-2"
+                      disabled={isDisabled}
+                    >
+                      <Icon className="h-4 w-4 mt-0.5 shrink-0" />
+                      <div className="flex flex-col">
+                        <span className="font-medium">
+                          {config.label}
+                          {isSSE && <Badge variant="secondary" className="ml-2 text-[10px]">Recommended</Badge>}
+                        </span>
+                        <span className="text-xs text-muted-foreground">{config.description}</span>
+                        {isDisabled && (
+                          <span className="text-xs text-red-500">Not supported in this browser</span>
+                        )}
+                      </div>
+                    </DropdownMenuRadioItem>
+                  );
+                })}
+              </DropdownMenuRadioGroup>
+              {updateMode === 'sse' && sseStatus === 'error' && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={sseReconnect} className="text-blue-500">
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Reconnect SSE
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          
           <Button variant="outline" size="sm" onClick={() => fetchOrders()} disabled={loading}>
             <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
             Refresh

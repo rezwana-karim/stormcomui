@@ -5,7 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { apiHandler } from '@/lib/api-middleware';
+import { apiHandler, RouteContext, extractParams } from '@/lib/api-middleware';
 import { ReviewService } from '@/lib/services/review.service';
 import { cuidSchema } from '@/lib/validation-utils';
 import { z } from 'zod';
@@ -26,8 +26,8 @@ export const GET = apiHandler({}, async (
   request: NextRequest,
   context
 ) => {
-  const params = await (context as any)?.params || Promise.resolve({ id: '' });
-  const productId = cuidSchema.parse(params.id);
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const productId = cuidSchema.parse(params?.id || '');
   const { searchParams } = new URL(request.url);
   const queryParams = Object.fromEntries(searchParams.entries());
 

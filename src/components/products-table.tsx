@@ -51,6 +51,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { BulkActionBar, createDeleteAction, createArchiveAction, createPublishAction } from '@/components/ui/bulk-action-bar';
 
 interface Product {
   id: string;
@@ -243,6 +244,87 @@ export function ProductsTable({
     });
   };
 
+  // ============================================================================
+  // Bulk Actions
+  // ============================================================================
+
+  const selectedIds = Object.keys(selectedProducts).filter((id) => selectedProducts[id]);
+
+  const handleBulkDelete = async (ids: string[]) => {
+    const results = await Promise.allSettled(
+      ids.map(async (id) => {
+        const response = await fetch(`/api/products/${id}?storeId=${storeId}`, {
+          method: 'DELETE',
+        });
+        if (!response.ok) throw new Error(`Failed to delete product ${id}`);
+        return id;
+      })
+    );
+
+    const succeeded = results.filter((r) => r.status === 'fulfilled').length;
+    const failed = results.filter((r) => r.status === 'rejected').length;
+
+    if (failed > 0) {
+      toast.warning(`Deleted ${succeeded} products, ${failed} failed`);
+    }
+
+    await refetch();
+  };
+
+  const handleBulkArchive = async (ids: string[]) => {
+    const results = await Promise.allSettled(
+      ids.map(async (id) => {
+        const response = await fetch(`/api/products/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ storeId, status: 'ARCHIVED' }),
+        });
+        if (!response.ok) throw new Error(`Failed to archive product ${id}`);
+        return id;
+      })
+    );
+
+    const failed = results.filter((r) => r.status === 'rejected').length;
+    if (failed > 0) {
+      toast.warning(`Some products could not be archived`);
+    }
+
+    await refetch();
+  };
+
+  const handleBulkPublish = async (ids: string[]) => {
+    const results = await Promise.allSettled(
+      ids.map(async (id) => {
+        const response = await fetch(`/api/products/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ storeId, status: 'ACTIVE' }),
+        });
+        if (!response.ok) throw new Error(`Failed to publish product ${id}`);
+        return id;
+      })
+    );
+
+    const failed = results.filter((r) => r.status === 'rejected').length;
+    if (failed > 0) {
+      toast.warning(`Some products could not be published`);
+    }
+
+    await refetch();
+  };
+
+  const clearSelection = () => {
+    if (onSelectionChange) {
+      onSelectionChange({});
+    }
+  };
+
+  const bulkActions = [
+    createPublishAction(handleBulkPublish),
+    createArchiveAction(handleBulkArchive),
+    createDeleteAction(handleBulkDelete, 'products'),
+  ];
+
   // Get product image URL with fallback to placeholder
   const getProductImage = (product: Product): string => {
     if (product.thumbnailUrl) return product.thumbnailUrl;
@@ -376,6 +458,19 @@ export function ProductsTable({
 
   return (
     <div className="space-y-4">
+      {/* Bulk Action Bar */}
+      {onSelectionChange && (
+        <BulkActionBar
+          selectedCount={selectedIds.length}
+          totalCount={total}
+          selectedIds={selectedIds}
+          actions={bulkActions}
+          onClearSelection={clearSelection}
+          onActionComplete={refetch}
+          position="floating"
+        />
+      )}
+
       <div className={`rounded-lg border bg-card shadow-sm ${isPending ? 'opacity-60' : ''}`}>
         <div className="overflow-x-auto">
           <Table>
