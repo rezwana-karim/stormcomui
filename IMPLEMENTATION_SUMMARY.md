@@ -77,7 +77,7 @@ Successfully integrated GitHub Models AI Assistant into StormCom, a Next.js 16 m
 ## 🎯 Features Implemented
 
 ### Core Features
-- [x] GitHub Models API integration (Meta Llama-3.2-11B-Vision-Instruct)
+- [x] GitHub Models API integration (GPT-4o)
 - [x] Real-time chat interface
 - [x] Conversation context maintenance
 - [x] Message history display
