@@ -9,7 +9,7 @@ The AI Assistant feature integrates GitHub Models into the StormCom multi-tenant
 ### ✅ Implemented Features
 
 - **Real-time Chat Interface** - Interactive chat UI with message history
-- **GitHub Models Integration** - Powered by GPT-4o model
+- **GitHub Models Integration** - Powered by GPT-4o-mini model
 - **Authentication Required** - Secure access with NextAuth integration
 - **Conversation Context** - Maintains conversation history for better responses
 - **Error Handling** - Graceful error messages and fallbacks
@@ -75,7 +75,7 @@ Send a message to the AI assistant.
 ```typescript
 {
   message: string;              // User message (required, 1-4000 chars)
-  model?: string;               // AI model (optional, default: "gpt-4o")
+  model?: string;               // AI model (optional, default: "gpt-4o-mini")
   temperature?: number;         // Response randomness (optional, 0-2, default: 1.0)
   maxTokens?: number;          // Max response length (optional, 1-4000, default: 1000)
   conversationHistory?: Array<{ // Previous messages for context
@@ -191,7 +191,7 @@ Using Zod schema for type-safe validation:
 ```typescript
 const chatRequestSchema = z.object({
   message: z.string().min(1).max(4000),
-  model: z.string().optional().default("gpt-4o"),
+  model: z.string().optional().default("gpt-4o-mini"),
   temperature: z.number().min(0).max(2).optional().default(1.0),
   maxTokens: z.number().min(1).max(4000).optional().default(1000),
   conversationHistory: z.array(z.object({

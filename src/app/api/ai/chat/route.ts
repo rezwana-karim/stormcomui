@@ -11,7 +11,7 @@ import { AzureKeyCredential } from "@azure/core-auth";
 // Request validation schema
 const chatRequestSchema = z.object({
   message: z.string().min(1, "Message is required").max(4000, "Message too long"),
-  model: z.string().optional().default("gpt-4o"),
+  model: z.string().optional().default("gpt-4o-mini"),
   temperature: z.number().min(0).max(2).optional().default(1.0),
   maxTokens: z.number().min(1).max(4000).optional().default(1000),
   conversationHistory: z.array(z.object({
@@ -153,7 +153,7 @@ export async function GET() {
       configured: !!token,
       available: !!token,
       endpoint: "https://models.github.ai/inference",
-      defaultModel: "gpt-4o",
+      defaultModel: "gpt-4o-mini",
     });
   } catch (error) {
     console.error('GET /api/ai/chat error:', error);
