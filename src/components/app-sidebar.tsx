@@ -125,6 +125,12 @@ const getNavConfig = (session: { user?: { name?: string | null; email?: string |
       permission: "analytics:read",
     },
     {
+      title: "AI Assistant",
+      url: "/dashboard/ai-assistant",
+      icon: IconFileAi,
+      permission: undefined, // Everyone can access AI Assistant
+    },
+    {
       title: "Stores",
       url: "/dashboard/stores",
       icon: IconDatabase,

@@ -19,6 +19,9 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().min(1, "RESEND_API_KEY is required"),
   EMAIL_FROM: z.string().email("EMAIL_FROM must be a valid email"),
 
+  // GitHub Models AI (optional)
+  COPILOT_GITHUB_TOKEN: z.string().optional(),
+
   // Node Environment
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 });
@@ -34,6 +37,7 @@ export function validateEnv(): Env {
       NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
       RESEND_API_KEY: process.env.RESEND_API_KEY,
       EMAIL_FROM: process.env.EMAIL_FROM,
+      COPILOT_GITHUB_TOKEN: process.env.COPILOT_GITHUB_TOKEN,
       NODE_ENV: process.env.NODE_ENV,
     });
   } catch (error) {
