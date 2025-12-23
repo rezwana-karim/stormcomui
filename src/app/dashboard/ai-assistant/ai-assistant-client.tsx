@@ -73,7 +73,7 @@ export function AIAssistantClient() {
     if (!input.trim() || isLoading) return;
 
     const userMessage: Message = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID(),
       role: "user",
       content: input.trim(),
       timestamp: new Date(),
@@ -108,7 +108,7 @@ export function AIAssistantClient() {
       }
 
       const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
+        id: crypto.randomUUID(),
         role: "assistant",
         content: data.message,
         timestamp: new Date(),

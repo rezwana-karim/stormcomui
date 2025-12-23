@@ -175,11 +175,13 @@ The AI Assistant is accessible from the dashboard sidebar:
 
 ```json
 {
-  "@azure-rest/ai-inference": "^1.0.0",
+  "@azure-rest/ai-inference": "^1.0.0-beta.6",
   "@azure/core-auth": "^1.0.0",
   "@azure/core-sse": "^2.0.0"
 }
 ```
+
+**Note:** `@azure-rest/ai-inference` is currently in beta as this is the latest version available for GitHub Models integration. The package is stable for production use with GitHub Models API. Monitor the [Azure SDK repository](https://github.com/Azure/azure-sdk-for-js) for stable releases.
 
 ### Request Validation
 
