@@ -146,3 +146,31 @@ See [VERCEL_DEPLOYMENT.md](./docs/VERCEL_DEPLOYMENT.md) for detailed instruction
 For Next.js 16 specifics, see official documentation at https://nextjs.org/docs
 
 Built with Next.js 16 and shadcn/ui
+
+
+
+npm run prisma:generate  # Generate Prisma Client
+npm run prisma:migrate   # Run migrations (dev)
+npm run prisma:reset     # Reset database
+npm run prisma:push      # Push schema changes
+npm run prisma:seed      # Seed database
+npm run prisma:studio    # Open Prisma Studio
+npm run db:seed          # Alias for prisma:seed
+
+🔑 Super Admin Credentials:
+   Email: superadmin@example.com
+   Password: SuperAdmin123!@#
+
+🔑 Test User Credentials (Password: Test123!@#):     
+   Owner: owner@example.com
+   Admin: admin@example.com
+   Member: member@example.com
+   Primary Store ID: cmiz4k6ad000dfmrcpwawd3by       
+   Secondary Store ID: cmiz4k6ae000ffmrco99lczvs   
+
+   "buildCommand": "node scripts/migrate-postgres.js && node scripts/conditional-seed.js && npm run build",
+  "outputDirectory": ".next",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "npm install"
+  "buildCommand": "npm run vercel-build",

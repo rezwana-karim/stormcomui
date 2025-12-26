@@ -9,10 +9,14 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Plus, Search, Download, MoreHorizontal, Mail, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { getCustomerDisplayName } from '@/lib/utils/customer';
+import { useApiQuery } from '@/hooks/useApiQuery';
+import { usePagination } from '@/hooks/usePagination';
+import { useAsyncOperation } from '@/hooks/useAsyncOperation';
 import {
   Table,
   TableBody,
@@ -38,12 +42,13 @@ import { DeleteCustomerDialog } from './delete-customer-dialog';
 
 interface Customer {
   id: string;
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   phone?: string;
   totalOrders: number;
   totalSpent: number;
-  joinedAt: string;
+  createdAt: string;
   lastOrderAt?: string;
   status: 'active' | 'inactive';
 }
@@ -58,16 +63,53 @@ interface ListResponse {
   };
 }
 
-export function CustomersList() {
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [loading, setLoading] = useState(true);
+interface CustomersListProps {
+  storeId: string;
+}
+
+export function CustomersList({ storeId }: CustomersListProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [pagination, setPagination] = useState({
-    page: 1,
-    limit: 10,
-    total: 0,
-    totalPages: 0,
+  
+  // Use custom pagination hook
+  const {
+    page,
+    perPage: limit,
+    updatePagination,
+    setPage,
+    hasPreviousPage,
+    hasNextPage,
+    previousPage,
+    nextPage,
+    getDisplayRange,
+    total,
+    totalPages,
+  } = usePagination({ initialPerPage: 10 });
+
+  // Use custom API query hook
+  const { data, loading, refetch } = useApiQuery<ListResponse>({
+    url: '/api/customers',
+    params: {
+      storeId,
+      page: page.toString(),
+      perPage: limit.toString(),
+      ...(searchQuery && { search: searchQuery }),
+    },
+    enabled: !!storeId,
+    dependencies: [page, searchQuery, storeId],
+    onSuccess: (result) => {
+      const listResponse = result as ListResponse;
+      updatePagination({
+        total: listResponse.meta?.total || 0,
+        totalPages: listResponse.meta?.totalPages || 0,
+      });
+    },
+    onError: (error) => {
+      toast.error('Failed to load customers');
+      console.error('Customers fetch error:', error);
+    },
   });
+
+  const customers = data?.data || [];
 
   // Dialog states
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -75,45 +117,21 @@ export function CustomersList() {
   const [viewingCustomer, setViewingCustomer] = useState<Customer | null>(null);
   const [deletingCustomer, setDeletingCustomer] = useState<Customer | null>(null);
 
-  const fetchCustomers = async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        page: pagination.page.toString(),
-        limit: pagination.limit.toString(),
-        ...(searchQuery && { search: searchQuery }),
-      });
-
-      const response = await fetch(`/api/customers?${params}`);
-      if (!response.ok) throw new Error('Failed to fetch customers');
-
-      const result: ListResponse = await response.json();
-      setCustomers(result.data);
-      setPagination((prev) => ({
-        ...prev,
-        total: result.meta.total,
-        totalPages: result.meta.totalPages,
-      }));
-    } catch (error) {
-      toast.error('Failed to load customers');
-      console.error('Customers fetch error:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchCustomers();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pagination.page, searchQuery]);
-
   const refreshCustomers = () => {
-    fetchCustomers();
+    refetch();
   };
+
+  // Use async operation hook for export
+  const { execute: executeExport, loading: exporting } = useAsyncOperation();
 
   const handleExport = async () => {
-    try {
-      const response = await fetch('/api/customers/export');
+    if (!storeId) {
+      toast.error('Please select a store first');
+      return;
+    }
+
+    await executeExport(async () => {
+      const response = await fetch(`/api/customers/export?storeId=${storeId}`);
       if (!response.ok) throw new Error('Failed to export customers');
 
       const blob = await response.blob();
@@ -127,10 +145,8 @@ export function CustomersList() {
       document.body.removeChild(a);
 
       toast.success('Customers exported successfully');
-    } catch (error) {
-      toast.error('Failed to export customers');
-      console.error('Export error:', error);
-    }
+      return true;
+    });
   };
 
   const formatCurrency = (value: number) => {
@@ -150,33 +166,41 @@ export function CustomersList() {
 
   return (
     <div className="space-y-4">
-      {/* Header Actions */}
-      <Card className="p-4">
-        <div className="flex flex-col sm:flex-row gap-4 items-center">
-          <div className="relative flex-1 w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search customers by name or email..."
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setPagination((prev) => ({ ...prev, page: 1 }));
-              }}
-              className="pl-9"
-            />
+      {!storeId ? (
+        <Card className="p-8">
+          <div className="text-center text-muted-foreground">
+            Select a store to view customers
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={handleExport}>
-              <Download className="h-4 w-4 mr-2" />
-              Export
-            </Button>
-            <Button size="sm" onClick={() => setCreateDialogOpen(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Customer
-            </Button>
-          </div>
-        </div>
-      </Card>
+        </Card>
+      ) : (
+        <>
+          {/* Header Actions */}
+          <Card className="p-4">
+            <div className="flex flex-col sm:flex-row gap-4 items-center">
+              <div className="relative flex-1 w-full">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search customers by name or email..."
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setPage(1);
+                  }}
+                  className="pl-9"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting}>
+                  <Download className="h-4 w-4 mr-2" />
+                  {exporting ? 'Exporting...' : 'Export'}
+                </Button>
+                <Button size="sm" onClick={() => setCreateDialogOpen(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Customer
+                </Button>
+              </div>
+            </div>
+          </Card>
 
       {/* Customers Table */}
       <Card>
@@ -202,7 +226,9 @@ export function CustomersList() {
                 <TableRow key={customer.id}>
                   <TableCell>
                     <div>
-                      <p className="font-medium">{customer.name}</p>
+                      <p className="font-medium">
+                        {getCustomerDisplayName(customer)}
+                      </p>
                       {customer.lastOrderAt && (
                         <p className="text-xs text-muted-foreground">
                           Last order: {formatDate(customer.lastOrderAt)}
@@ -229,7 +255,7 @@ export function CustomersList() {
                     {formatCurrency(customer.totalSpent)}
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
-                    {formatDate(customer.joinedAt)}
+                    {customer.createdAt ? formatDate(customer.createdAt) : '-'}
                   </TableCell>
                   <TableCell>
                     <Badge variant={customer.status === 'active' ? 'default' : 'secondary'}>
@@ -269,32 +295,32 @@ export function CustomersList() {
       </Card>
 
       {/* Pagination */}
-      {pagination.totalPages > 1 && (
+      {totalPages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            Showing {((pagination.page - 1) * pagination.limit) + 1} to{' '}
-            {Math.min(pagination.page * pagination.limit, pagination.total)} of{' '}
-            {pagination.total} customers
+            Showing {getDisplayRange().start} to {getDisplayRange().end} of {total} customers
           </p>
           <div className="flex gap-2">
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setPagination((prev) => ({ ...prev, page: prev.page - 1 }))}
-              disabled={pagination.page === 1}
+              onClick={previousPage}
+              disabled={!hasPreviousPage}
             >
               Previous
             </Button>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setPagination((prev) => ({ ...prev, page: prev.page + 1 }))}
-              disabled={pagination.page >= pagination.totalPages}
+              onClick={nextPage}
+              disabled={!hasNextPage}
             >
               Next
             </Button>
           </div>
         </div>
+      )}
+        </>
       )}
 
       {/* Dialogs */}
@@ -302,6 +328,7 @@ export function CustomersList() {
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
         onSuccess={refreshCustomers}
+        storeId={storeId}
       />
 
       {editingCustomer && (
@@ -310,6 +337,7 @@ export function CustomersList() {
           onOpenChange={(open: boolean) => !open && setEditingCustomer(null)}
           customer={editingCustomer}
           onSuccess={refreshCustomers}
+          storeId={storeId}
         />
       )}
 

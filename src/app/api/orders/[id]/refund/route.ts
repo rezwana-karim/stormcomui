@@ -6,10 +6,13 @@
  * @module app/api/orders/[id]/refund/route
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
+import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
+import { OrderService } from '@/lib/services/order.service';
+import { OrderProcessingService } from '@/lib/services/order-processing.service';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
-import { OrderService } from '@/lib/services/order.service';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
@@ -22,8 +25,8 @@ type RouteContext = {
  * Refund order schema
  */
 const RefundOrderSchema = z.object({
-  storeId: z.string().cuid(),
-  refundAmount: z.number().min(0).optional(),
+  storeId: cuidSchema,
+  refundAmount: z.number().positive().optional(),
   reason: z.string().optional(),
 });
 
@@ -38,66 +41,48 @@ const RefundOrderSchema = z.object({
  * @returns 404 - Order not found
  * @returns 500 - Internal Server Error
  */
-export async function POST(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
-
-    const params = await context.params;
+export const POST = apiHandler(
+  {
+    permission: 'orders:update',
+  },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
     const body = await request.json();
 
-    const validationResult = RefundOrderSchema.safeParse(body);
-    if (!validationResult.success) {
-      return NextResponse.json(
-        {
-          error: 'Invalid request data',
-          details: validationResult.error.flatten().fieldErrors,
-        },
-        { status: 400 }
-      );
+    // Validate request body
+    const { storeId, refundAmount, reason } = RefundOrderSchema.parse(body);
+
+    // Get session for userId
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return createErrorResponse('Unauthorized', 401);
     }
 
-    const { storeId, refundAmount, reason } = validationResult.data;
-
+    const orderProcessingService = new OrderProcessingService();
     const orderService = OrderService.getInstance();
-    const order = await orderService.refundOrder(params.id, storeId, refundAmount, reason);
-
-    return NextResponse.json(
-      {
-        data: order,
-        message: 'Order refunded successfully',
-      },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error('Error refunding order:', error);
-
-    if (error instanceof Error) {
-      if (error.message.includes('not found')) {
-        return NextResponse.json(
-          { error: error.message },
-          { status: 404 }
-        );
-      }
-      if (error.message.includes('Cannot refund')) {
-        return NextResponse.json(
-          { error: error.message },
-          { status: 400 }
-        );
-      }
+    
+    // Get order to determine refund amount
+    const order = await orderService.getOrderById(params.id, storeId);
+    if (!order) {
+      return createErrorResponse('Order not found', 404);
     }
 
-    return NextResponse.json(
-      { error: 'Failed to refund order' },
-      { status: 500 }
+    const actualRefundAmount = refundAmount || order.totalAmount;
+    
+    // Process refund with Stripe integration (validation happens in service)
+    await orderProcessingService.processRefund(
+      params.id,
+      storeId,
+      actualRefundAmount,
+      reason || 'Refund requested',
+      session.user.id
+    );
+    
+    // Get updated order
+    const updatedOrder = await orderService.getOrderById(params.id, storeId);
+
+    return createSuccessResponse(
+      { data: updatedOrder, message: 'Order refunded successfully' }
     );
   }
-}
+);

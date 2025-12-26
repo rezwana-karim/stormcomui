@@ -1,9 +1,10 @@
 // src/app/api/products/[id]/route.ts
 // Product Detail API Routes - Get, Update, Delete
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
+import { verifyStoreAccess } from '@/lib/get-current-user';
 import { ProductService } from '@/lib/services/product.service';
 import { z } from 'zod';
 
@@ -12,150 +13,131 @@ type RouteContext = {
 };
 
 // GET /api/products/[id] - Get product by ID
-export async function GET(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+export const GET = apiHandler(
+  { permission: 'products:read' },
+  async (request, context) => {
+    const params = await (context as RouteContext).params;
+    const { id } = z.object({ id: cuidSchema }).parse(params);
 
-    const params = await context.params;
     const { searchParams } = new URL(request.url);
     const storeId = searchParams.get('storeId');
     
     if (!storeId) {
-      return NextResponse.json(
-        { error: 'storeId is required' },
-        { status: 400 }
-      );
+      throw new Error('storeId is required');
+    }
+
+    // Verify user has access to this store
+    const hasStoreAccess = await verifyStoreAccess(storeId);
+    if (!hasStoreAccess) {
+      throw new Error('Access denied. You do not have permission to access this store.');
     }
 
     const productService = ProductService.getInstance();
-    const product = await productService.getProductById(params.id, storeId);
+    const product = await productService.getProductById(id, storeId);
 
     if (!product) {
-      return NextResponse.json(
-        { error: 'Product not found' },
-        { status: 404 }
-      );
+      throw new Error('Product not found');
     }
 
-    return NextResponse.json(product);
-  } catch (error) {
-    console.error('GET /api/products/[id] error:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch product' },
-      { status: 500 }
-    );
+    return createSuccessResponse(product);
   }
-}
+);
 
 // PATCH /api/products/[id] - Update product
-export async function PATCH(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+export const PATCH = apiHandler(
+  { permission: 'products:update' },
+  async (request, context) => {
+    const params = await (context as RouteContext).params;
+    const { id } = z.object({ id: cuidSchema }).parse(params);
 
-    const params = await context.params;
     const body = await request.json();
     
-    if (!body.storeId) {
-      return NextResponse.json(
-        { error: 'storeId is required' },
-        { status: 400 }
-      );
+    // Get storeId from request body
+    const storeId = body.storeId;
+    
+    if (!storeId) {
+      throw new Error('storeId is required');
+    }
+
+    // Verify user has access to this store
+    const hasStoreAccess = await verifyStoreAccess(storeId);
+    if (!hasStoreAccess) {
+      throw new Error('Access denied. You do not have permission to modify products in this store.');
     }
 
     const productService = ProductService.getInstance();
     const product = await productService.updateProduct(
-      params.id,
-      body.storeId,
+      id,
+      storeId,
       body
     );
 
-    return NextResponse.json(product);
-  } catch (error) {
-    console.error('PATCH /api/products/[id] error:', error);
-    
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Validation error', details: error.issues },
-        { status: 400 }
-      );
-    }
-    
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      );
-    }
-
-    return NextResponse.json(
-      { error: 'Failed to update product' },
-      { status: 500 }
-    );
+    return createSuccessResponse(product);
   }
-}
+);
 
 // DELETE /api/products/[id] - Delete product (soft delete)
-export async function DELETE(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+export const DELETE = apiHandler(
+  { permission: 'products:delete' },
+  async (request, context) => {
+    const params = await (context as RouteContext).params;
+    const { id } = z.object({ id: cuidSchema }).parse(params);
 
-    const params = await context.params;
     const { searchParams } = new URL(request.url);
     const storeId = searchParams.get('storeId');
     
     if (!storeId) {
-      return NextResponse.json(
-        { error: 'storeId is required' },
-        { status: 400 }
-      );
+      throw new Error('storeId is required');
+    }
+
+    // Verify user has access to this store
+    const hasStoreAccess = await verifyStoreAccess(storeId);
+    if (!hasStoreAccess) {
+      throw new Error('Access denied. You do not have permission to delete products in this store.');
     }
 
     const productService = ProductService.getInstance();
     
-    // Soft delete (permanent delete not implemented in current service)
-    await productService.deleteProduct(params.id, storeId);
+    // Soft delete (sets deletedAt timestamp)
+    await productService.deleteProduct(id, storeId);
 
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error('DELETE /api/products/[id] error:', error);
+    return createSuccessResponse({ 
+      success: true,
+      message: 'Product deleted successfully',
+      deletedAt: new Date().toISOString()
+    });
+  }
+);
+
+// PUT /api/products/[id] - Full product update (replaces all fields)
+export const PUT = apiHandler(
+  { permission: 'products:update' },
+  async (request, context) => {
+    const params = await (context as RouteContext).params;
+    const { id } = z.object({ id: cuidSchema }).parse(params);
+
+    const body = await request.json();
     
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      );
+    // Get storeId from request body
+    const storeId = body.storeId;
+    
+    if (!storeId) {
+      throw new Error('storeId is required');
     }
 
-    return NextResponse.json(
-      { error: 'Failed to delete product' },
-      { status: 500 }
+    // Verify user has access to this store
+    const hasStoreAccess = await verifyStoreAccess(storeId);
+    if (!hasStoreAccess) {
+      throw new Error('Access denied. You do not have permission to modify products in this store.');
+    }
+
+    const productService = ProductService.getInstance();
+    const product = await productService.updateProduct(
+      id,
+      storeId,
+      body
     );
+
+    return createSuccessResponse(product);
   }
-}
+);

@@ -1,29 +1,28 @@
 // src/app/api/brands/route.ts
 // Brands API Routes - List and Create
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { BrandService } from '@/lib/services/brand.service';
 import { getCurrentStoreId } from '@/lib/get-current-user';
 import { z } from 'zod';
+import { 
+  apiHandler, 
+  parsePaginationParams,
+  createErrorResponse,
+  createSuccessResponse,
+} from '@/lib/api-middleware';
 
 // GET /api/brands - List brands
-export async function GET(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+export const GET = apiHandler(
+  { permission: 'brands:read' },
+  async (request: NextRequest) => {
     const storeId = await getCurrentStoreId();
     if (!storeId) {
-      return NextResponse.json({ error: 'No store found for user' }, { status: 400 });
+      return createErrorResponse('No store found for user', 400);
     }
 
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page') || '1');
-    const perPage = Math.min(parseInt(searchParams.get('perPage') || '20'), 100);
+    const { page, perPage } = parsePaginationParams(searchParams, 20, 100);
 
     const brandService = BrandService.getInstance();
     const result = await brandService.getBrands(
@@ -40,45 +39,36 @@ export async function GET(request: NextRequest) {
       perPage
     );
 
-    return NextResponse.json(result);
-  } catch (error) {
-    console.error('GET /api/brands error:', error);
-    return NextResponse.json({ error: 'Failed to fetch brands' }, { status: 500 });
+    return createSuccessResponse(result);
   }
-}
+);
 
 // POST /api/brands - Create brand
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+export const POST = apiHandler(
+  { permission: 'brands:create' },
+  async (request: NextRequest) => {
     const storeId = await getCurrentStoreId();
     if (!storeId) {
-      return NextResponse.json({ error: 'No store found for user' }, { status: 400 });
+      return createErrorResponse('No store found for user', 400);
     }
 
     const body = await request.json();
-    const brandService = BrandService.getInstance();
-    const brand = await brandService.createBrand(storeId, body);
-
-    return NextResponse.json(brand, { status: 201 });
-  } catch (error) {
-    console.error('POST /api/brands error:', error);
     
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Validation error', details: error.issues },
-        { status: 400 }
-      );
-    }
-    
-    if (error instanceof Error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
+    try {
+      const brandService = BrandService.getInstance();
+      const brand = await brandService.createBrand(storeId, body);
 
-    return NextResponse.json({ error: 'Failed to create brand' }, { status: 500 });
+      return createSuccessResponse(brand, 201);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return createErrorResponse('Validation error', 400);
+      }
+      
+      if (error instanceof Error) {
+        return createErrorResponse(error.message, 400);
+      }
+
+      throw error; // Let apiHandler catch and log
+    }
   }
-}
+);

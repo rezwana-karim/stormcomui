@@ -8,7 +8,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useAsyncOperation } from '@/hooks/useAsyncOperation';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,11 +35,10 @@ interface DeleteStoreDialogProps {
 }
 
 export function DeleteStoreDialog({ open, onOpenChange, store, onSuccess }: DeleteStoreDialogProps) {
-  const [loading, setLoading] = useState(false);
+  const { execute: deleteStore, loading } = useAsyncOperation();
 
   const handleDelete = async () => {
-    setLoading(true);
-    try {
+    const result = await deleteStore(async () => {
       const response = await fetch(`/api/stores/${store.id}`, {
         method: 'DELETE',
       });
@@ -49,13 +48,12 @@ export function DeleteStoreDialog({ open, onOpenChange, store, onSuccess }: Dele
         throw new Error(error.error || 'Failed to delete store');
       }
 
-      toast.success(`${store.name} has been deleted successfully`);
+      return true;
+    });
 
+    if (result) {
+      toast.success(`${store.name} has been deleted successfully`);
       onSuccess();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to delete store');
-    } finally {
-      setLoading(false);
     }
   };
 

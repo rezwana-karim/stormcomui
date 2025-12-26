@@ -9,6 +9,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useAsyncOperation } from '@/hooks/useAsyncOperation';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -41,6 +42,12 @@ const AVAILABLE_EVENTS = [
   'customer.updated',
 ];
 
+interface WebhookResponse {
+  webhook: {
+    secret: string;
+  };
+}
+
 export function CreateWebhookDialog({
   open,
   onOpenChange,
@@ -48,7 +55,7 @@ export function CreateWebhookDialog({
 }: CreateWebhookDialogProps) {
   const [url, setUrl] = useState('');
   const [selectedEvents, setSelectedEvents] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
+  const { execute: createWebhook, loading } = useAsyncOperation<WebhookResponse>();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,8 +65,7 @@ export function CreateWebhookDialog({
       return;
     }
 
-    setLoading(true);
-    try {
+    const result = await createWebhook(async () => {
       const response = await fetch('/api/webhooks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -68,19 +74,17 @@ export function CreateWebhookDialog({
 
       if (!response.ok) throw new Error('Failed to create webhook');
 
-      const data = await response.json();
+      return response.json();
+    });
+
+    if (result) {
       toast.success('Webhook created successfully');
-      toast.info(`Webhook secret: ${data.webhook.secret}`, { duration: 10000 });
+      toast.info(`Webhook secret: ${result.webhook.secret}`, { duration: 10000 });
 
       setUrl('');
       setSelectedEvents([]);
       onOpenChange(false);
       onSuccess();
-    } catch (error) {
-      toast.error('Failed to create webhook');
-      console.error('Create webhook error:', error);
-    } finally {
-      setLoading(false);
     }
   };
 

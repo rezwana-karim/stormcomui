@@ -22,6 +22,8 @@ export interface OrganizationWithMemberships {
 
 /**
  * Get current user's session or redirect to login
+ * @deprecated Use requireAuth from @/lib/get-current-user instead for consistency
+ * This function is kept for backwards compatibility but will be removed in future
  */
 export async function requireAuth() {
   const session = await getServerSession(authOptions);

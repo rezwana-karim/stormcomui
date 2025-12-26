@@ -1,13 +1,10 @@
 /**
  * Admin Reports API
- * 
- * Generate and manage system reports (admin only).
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 
 const generateReportSchema = z.object({
   type: z.enum(['sales', 'users', 'products', 'revenue', 'custom']),
@@ -17,21 +14,9 @@ const generateReportSchema = z.object({
   filters: z.record(z.string(), z.unknown()).optional(),
 });
 
-/**
- * GET /api/admin/reports
- * List available reports
- */
-export async function GET(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
-    // Mock reports list
+export const GET = apiHandler(
+  { permission: 'admin:reports:read' },
+  async (_request: NextRequest) => {
     const reports = [
       {
         id: 'report_1',
@@ -65,70 +50,25 @@ export async function GET(request: NextRequest) {
       },
     ];
 
-    return NextResponse.json({ reports }, { status: 200 });
-  } catch (error) {
-    console.error('Get reports error:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch reports' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ reports });
   }
-}
+);
 
-/**
- * POST /api/admin/reports
- * Generate a new report
- */
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const POST = apiHandler(
+  { permission: 'admin:reports:create' },
+  async (request: NextRequest) => {
     const body = await request.json();
-    const validation = generateReportSchema.safeParse(body);
+    const data = generateReportSchema.parse(body);
 
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid request data', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
-
-    const data = validation.data;
-
-    // Mock report generation - In production, queue background job
     const report = {
       id: `report_${Date.now()}`,
-      name: `${data.type.charAt(0).toUpperCase() + data.type.slice(1)} Report`,
-      type: data.type,
-      format: data.format,
+      ...data,
       status: 'processing',
-      startDate: data.startDate,
-      endDate: data.endDate,
-      filters: data.filters,
-      requestedBy: session.user.id,
       generatedAt: new Date().toISOString(),
+      fileSize: null,
+      downloadUrl: null,
     };
 
-    console.log('Report generation queued (mock):', report);
-
-    return NextResponse.json({ report, message: 'Report generation started' }, { status: 202 });
-  } catch (error) {
-    console.error('Generate report error:', error);
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      );
-    }
-    return NextResponse.json(
-      { error: 'Failed to generate report' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ report }, 201);
   }
-}
+);

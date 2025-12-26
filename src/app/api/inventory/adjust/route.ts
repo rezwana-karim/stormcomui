@@ -1,67 +1,45 @@
 // src/app/api/inventory/adjust/route.ts
 // Inventory Adjustment API Endpoint
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
-import { InventoryService } from '@/lib/services/inventory.service';
+import { InventoryService, InventoryAdjustmentReason } from '@/lib/services/inventory.service';
 import { z } from 'zod';
+import {
+  apiHandler,
+  createSuccessResponse,
+} from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 
 const adjustStockSchema = z.object({
-  storeId: z.string(),
-  productId: z.string(),
+  storeId: cuidSchema,
+  productId: cuidSchema,
+  variantId: cuidSchema.optional(),
   quantity: z.number().int().nonnegative(),
   type: z.enum(['ADD', 'REMOVE', 'SET']),
-  reason: z.string().min(1),
+  reason: z.nativeEnum(InventoryAdjustmentReason),
   note: z.string().optional(),
+  orderId: cuidSchema.optional(),
 });
 
 // POST /api/inventory/adjust - Adjust product stock levels
-export async function POST(request: NextRequest) {
-  try {
+export const POST = apiHandler(
+  { permission: 'inventory:update' },
+  async (request: NextRequest) => {
     const session = await getServerSession(authOptions);
-
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
-    const validatedData = adjustStockSchema.parse(body);
-
-    const { storeId, ...adjustment } = validatedData;
+    const { storeId, ...adjustment } = adjustStockSchema.parse(body);
 
     const inventoryService = InventoryService.getInstance();
     const updatedItem = await inventoryService.adjustStock(storeId, {
       ...adjustment,
-      userId: session.user.id,
+      userId: session!.user!.id,
     });
 
-    return NextResponse.json({
+    return createSuccessResponse({
       data: updatedItem,
       message: 'Stock adjusted successfully',
     });
-  } catch (error) {
-    console.error('POST /api/inventory/adjust error:', error);
-
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        {
-          error: 'Validation error',
-          details: error.issues,
-        },
-        { status: 400 }
-      );
-    }
-
-    return NextResponse.json(
-      {
-        error: 'Failed to adjust stock',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      },
-      { status: 500 }
-    );
   }
-}
+);

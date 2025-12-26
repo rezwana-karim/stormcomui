@@ -1,7 +1,11 @@
+"use client";
+
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { UserNotificationBell } from "@/components/user-notification-bell"
+import { SearchDialog } from "@/components/search-dialog"
 
 export function SiteHeader() {
   return (
@@ -32,6 +36,9 @@ export function SiteHeader() {
         </DropdownMenu>
         <h1 className="text-base font-medium ml-2">Documents</h1>
         <div className="ml-auto flex items-center gap-2">
+          {/* Global Search Dialog - Press ⌘K to open */}
+          <SearchDialog />
+          <UserNotificationBell />
           <Button variant="ghost" asChild size="sm" className="hidden sm:flex">
             <a
               href="https://github.com/shadcn-ui/ui/tree/main/apps/v4/app/(examples)/dashboard"

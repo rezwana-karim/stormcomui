@@ -15,7 +15,25 @@ const eslintConfig = defineConfig([
     // Custom ignores:
     "scripts/**/*.js",
     "scripts/**/*.sh",
+    // Root-level utility scripts
+    "check-store-requests.js",
+    "check-user-roles.js",
+    "fix-user-roles.js",
   ]),
+  // Custom rules
+  {
+    rules: {
+      // Allow unused variables prefixed with underscore
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          caughtErrorsIgnorePattern: "^_",
+        },
+      ],
+    },
+  },
 ]);
 
 export default eslintConfig;

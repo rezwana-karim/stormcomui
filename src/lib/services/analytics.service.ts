@@ -1,8 +1,11 @@
 // src/lib/services/analytics.service.ts
 // Analytics Service - Dashboard stats, revenue, sales, top products
+// Optimized with $transaction batch queries and unstable_cache
 
 import { prisma } from '@/lib/prisma';
 import { OrderStatus } from '@prisma/client';
+import { unstable_cache } from 'next/cache';
+import { CACHE_DURATIONS, getCacheTags } from '@/lib/cache-config';
 
 interface DashboardStats {
   revenue: {
@@ -67,6 +70,12 @@ export class AnalyticsService {
 
   /**
    * Get dashboard statistics with period-over-period comparison
+   * OPTIMIZED: Uses $transaction to batch all queries into a single round-trip
+   * 
+   * Transaction Error Handling:
+   * If any single query in the transaction fails, all queries are rolled back.
+   * The error is logged with contextual information and re-thrown for upstream handling.
+   * Callers should implement appropriate error handling (e.g., show fallback UI).
    */
   async getDashboardStats(
     storeId: string,
@@ -77,20 +86,100 @@ export class AnalyticsService {
     const previousFrom = new Date(from.getTime() - periodLength);
     const previousTo = from;
 
-    // Current period stats
-    const [currentRevenue, currentOrders, currentCustomers, currentProducts] = await Promise.all([
-      this.getRevenueTotal(storeId, from, to),
-      this.getOrdersCount(storeId, from, to),
-      this.getCustomersCount(storeId, from, to),
-      this.getProductsCount(storeId),
-    ]);
+    let currentRevenueResult;
+    let currentOrdersCount;
+    let currentCustomersCount;
+    let productsCount;
+    let previousRevenueResult;
+    let previousOrdersCount;
+    let previousCustomersCount;
 
-    // Previous period stats for comparison
-    const [previousRevenue, previousOrders, previousCustomers] = await Promise.all([
-      this.getRevenueTotal(storeId, previousFrom, previousTo),
-      this.getOrdersCount(storeId, previousFrom, previousTo),
-      this.getCustomersCount(storeId, previousFrom, previousTo),
-    ]);
+    try {
+      // Use $transaction to batch all queries - reduces DB round-trips from 7 to 1
+      [
+        currentRevenueResult,
+        currentOrdersCount,
+        currentCustomersCount,
+        productsCount,
+        previousRevenueResult,
+        previousOrdersCount,
+        previousCustomersCount,
+      ] = await prisma.$transaction([
+        // Current period revenue
+        prisma.order.aggregate({
+          where: {
+            storeId,
+            createdAt: { gte: from, lte: to },
+            status: { in: [OrderStatus.PAID, OrderStatus.PROCESSING, OrderStatus.SHIPPED, OrderStatus.DELIVERED] },
+            deletedAt: null,
+          },
+          _sum: { totalAmount: true },
+        }),
+        // Current period orders
+        prisma.order.count({
+          where: {
+            storeId,
+            createdAt: { gte: from, lte: to },
+            deletedAt: null,
+          },
+        }),
+        // Current period new customers
+        prisma.customer.count({
+          where: {
+            storeId,
+            createdAt: { gte: from, lte: to },
+            deletedAt: null,
+          },
+        }),
+        // Total active products (not period-specific)
+        prisma.product.count({
+          where: {
+            storeId,
+            deletedAt: null,
+            status: 'ACTIVE',
+          },
+        }),
+        // Previous period revenue
+        prisma.order.aggregate({
+          where: {
+            storeId,
+            createdAt: { gte: previousFrom, lte: previousTo },
+            status: { in: [OrderStatus.PAID, OrderStatus.PROCESSING, OrderStatus.SHIPPED, OrderStatus.DELIVERED] },
+            deletedAt: null,
+          },
+          _sum: { totalAmount: true },
+        }),
+        // Previous period orders
+        prisma.order.count({
+          where: {
+            storeId,
+            createdAt: { gte: previousFrom, lte: previousTo },
+            deletedAt: null,
+          },
+        }),
+        // Previous period new customers
+        prisma.customer.count({
+          where: {
+            storeId,
+            createdAt: { gte: previousFrom, lte: previousTo },
+            deletedAt: null,
+          },
+        }),
+      ]);
+    } catch (error) {
+      // Provide contextual information for transaction failures
+      // while allowing upstream handlers to decide how to respond.
+      console.error('Failed to fetch dashboard stats via Prisma transaction', {
+        storeId,
+        from: from.toISOString(),
+        to: to.toISOString(),
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
+
+    const currentRevenue = Number(currentRevenueResult._sum.totalAmount ?? 0);
+    const previousRevenue = Number(previousRevenueResult._sum.totalAmount ?? 0);
 
     return {
       revenue: {
@@ -99,21 +188,44 @@ export class AnalyticsService {
         trend: currentRevenue >= previousRevenue ? 'up' : 'down',
       },
       orders: {
-        total: currentOrders,
-        change: this.calculateChange(currentOrders, previousOrders),
-        trend: currentOrders >= previousOrders ? 'up' : 'down',
+        total: currentOrdersCount,
+        change: this.calculateChange(currentOrdersCount, previousOrdersCount),
+        trend: currentOrdersCount >= previousOrdersCount ? 'up' : 'down',
       },
       customers: {
-        total: currentCustomers,
-        change: this.calculateChange(currentCustomers, previousCustomers),
-        trend: currentCustomers >= previousCustomers ? 'up' : 'down',
+        total: currentCustomersCount,
+        change: this.calculateChange(currentCustomersCount, previousCustomersCount),
+        trend: currentCustomersCount >= previousCustomersCount ? 'up' : 'down',
       },
       products: {
-        total: currentProducts,
+        total: productsCount,
         change: 0, // Products don't have period comparison
         trend: 'up',
       },
     };
+  }
+
+  /**
+   * Get dashboard statistics with caching
+   * Uses unstable_cache for 5-minute persistent caching across requests
+   */
+  async getDashboardStatsCached(
+    storeId: string,
+    dateRange: DateRange
+  ): Promise<DashboardStats> {
+    const cacheKey = `dashboard-stats-${storeId}-${dateRange.from.getTime()}-${dateRange.to.getTime()}`;
+    const tags = getCacheTags('analytics', storeId);
+    
+    const cachedFn = unstable_cache(
+      () => this.getDashboardStats(storeId, dateRange),
+      [cacheKey],
+      {
+        tags,
+        revalidate: CACHE_DURATIONS.dynamic.revalidate, // 5 minutes
+      }
+    );
+    
+    return cachedFn();
   }
 
   /**

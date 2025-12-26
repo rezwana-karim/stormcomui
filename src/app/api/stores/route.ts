@@ -1,139 +1,82 @@
 // src/app/api/stores/route.ts
-// Stores API Endpoints - Multi-tenant store management
-
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { StoreService, CreateStoreSchema } from '@/lib/services/store.service';
 import { SubscriptionPlan, SubscriptionStatus } from '@prisma/client';
-import { z } from 'zod';
+import { apiHandler, parsePaginationParams, createSuccessResponse, transformPaginatedResponse } from '@/lib/api-middleware';
+import { getUserContext } from '@/lib/auth-helpers';
 
-// GET /api/stores - List stores with pagination and filtering
-export async function GET(request: NextRequest) {
-  try {
+export const GET = apiHandler(
+  { permission: 'stores:read' },
+  async (request: NextRequest) => {
+    const { getServerSession } = await import('next-auth/next');
+    const { authOptions } = await import('@/lib/auth');
     const session = await getServerSession(authOptions);
-
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+    
     const { searchParams } = new URL(request.url);
+    const { page, perPage } = parsePaginationParams(searchParams, 20, 100);
+    
     const queryInput = {
-      page: parseInt(searchParams.get('page') || '1'),
-      limit: Math.min(parseInt(searchParams.get('limit') || '20'), 100),
+      page,
+      limit: perPage,
       search: searchParams.get('search') || undefined,
-      subscriptionPlan: searchParams.get('subscriptionPlan') || undefined,
-      subscriptionStatus: searchParams.get('subscriptionStatus') || undefined,
+      subscriptionPlan: searchParams.get('subscriptionPlan') as SubscriptionPlan | undefined,
+      subscriptionStatus: searchParams.get('subscriptionStatus') as SubscriptionStatus | undefined,
       sortBy: (searchParams.get('sortBy') || 'createdAt') as 'name' | 'createdAt' | 'updatedAt',
       sortOrder: (searchParams.get('sortOrder') || 'desc') as 'asc' | 'desc',
     };
 
-    // Validate query parameters
-    if (queryInput.page < 1) {
-      return NextResponse.json(
-        { error: 'Page number must be greater than 0' },
-        { status: 400 }
-      );
-    }
-
-    if (queryInput.limit < 1) {
-      return NextResponse.json(
-        { error: 'Limit must be greater than 0' },
-        { status: 400 }
-      );
+    const userContext = await getUserContext();
+    
+    let effectiveRole: string | undefined;
+    let userStoreId: string | undefined;
+    let userOrganizationId: string | undefined;
+    
+    if (userContext) {
+      if (userContext.isSuperAdmin) {
+        effectiveRole = 'SUPER_ADMIN';
+      } else if (userContext.storeRole) {
+        effectiveRole = userContext.storeRole;
+        userStoreId = userContext.storeId;
+      } else if (userContext.organizationRole) {
+        effectiveRole = userContext.organizationRole;
+        userOrganizationId = userContext.organizationId;
+        userStoreId = userContext.storeId;
+      }
     }
 
     const storeService = StoreService.getInstance();
     const result = await storeService.list(
-      {
-        ...queryInput,
-        subscriptionPlan: queryInput.subscriptionPlan as SubscriptionPlan | undefined,
-        subscriptionStatus: queryInput.subscriptionStatus as SubscriptionStatus | undefined,
-      },
-      session.user.id,
-      undefined, // TODO: Add role from session
-      undefined  // TODO: Add storeId from session
+      queryInput,
+      session!.user!.id,
+      effectiveRole,
+      userStoreId,
+      userOrganizationId
     );
 
-    return NextResponse.json({
-      data: result.stores,
-      meta: result.pagination,
-    });
-  } catch (error) {
-    console.error('GET /api/stores error:', error);
-    return NextResponse.json(
-      {
-        error: 'Failed to list stores',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      },
-      { status: 500 }
-    );
+    // Transform response to match UI's expected format using helper
+    return createSuccessResponse(transformPaginatedResponse(result.stores, result.pagination));
   }
-}
+);
 
-// POST /api/stores - Create a new store
-export async function POST(request: NextRequest) {
-  try {
+export const POST = apiHandler(
+  { permission: 'stores:create' },
+  async (request: NextRequest) => {
+    const { getServerSession } = await import('next-auth');
+    const { authOptions } = await import('@/lib/auth');
+    const { requireOrganizationId } = await import('@/lib/get-current-user');
+    
     const session = await getServerSession(authOptions);
-
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+    const organizationId = await requireOrganizationId();
+    
     const body = await request.json();
     const validatedData = CreateStoreSchema.parse(body);
 
     const storeService = StoreService.getInstance();
-    
-    // Check slug availability
-    const isSlugAvailable = await storeService.validateSlug(validatedData.slug);
-    if (!isSlugAvailable) {
-      return NextResponse.json(
-        { error: `Store with slug '${validatedData.slug}' already exists` },
-        { status: 409 }
-      );
-    }
+    const store = await storeService.create({
+      ...validatedData,
+      organizationId,
+    }, session!.user!.id);
 
-    const store = await storeService.create(validatedData, session.user.id);
-
-    return NextResponse.json(
-      {
-        data: {
-          id: store.id,
-          name: store.name,
-          slug: store.slug,
-          email: store.email,
-          createdAt: store.createdAt,
-        },
-        message: 'Store created successfully',
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error('POST /api/stores error:', error);
-
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        {
-          error: 'Validation error',
-          details: error.issues,
-        },
-        { status: 400 }
-      );
-    }
-
-    return NextResponse.json(
-      {
-        error: 'Failed to create store',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      },
-      { status: 500 }
-    );
+    return createSuccessResponse({ data: store }, 201);
   }
-}
+);

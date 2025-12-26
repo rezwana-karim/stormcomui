@@ -4,8 +4,12 @@
  */
 
 import { getServerSession } from "next-auth";
+import { cookies } from 'next/headers';
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+
+// Cookie name for storing selected store ID
+export const SELECTED_STORE_COOKIE = 'selected_store_id';
 
 /**
  * Get current authenticated user from session
@@ -29,7 +33,8 @@ export async function getCurrentUser() {
 
 /**
  * Get current user's default store ID
- * Looks up user's first organization membership and returns its store
+ * First checks for a cookie with selected store ID (for multi-store users),
+ * then falls back to user's first organization membership store
  * @returns Store ID or null if user has no store
  */
 export async function getCurrentStoreId(): Promise<string | null> {
@@ -37,6 +42,19 @@ export async function getCurrentStoreId(): Promise<string | null> {
   
   if (!session?.user?.id) {
     return null;
+  }
+
+  // First, check if user has a selected store in cookie
+  const cookieStore = await cookies();
+  const selectedStoreId = cookieStore.get(SELECTED_STORE_COOKIE)?.value;
+  
+  if (selectedStoreId) {
+    // Verify user has access to this store before using it
+    const hasAccess = await verifyStoreAccessInternal(session.user.id, selectedStoreId);
+    if (hasAccess) {
+      return selectedStoreId;
+    }
+    // If no access, fall through to default behavior
   }
 
   // Find user's first membership
@@ -58,6 +76,50 @@ export async function getCurrentStoreId(): Promise<string | null> {
 
   // Return store ID if organization has a store
   return membership?.organization?.store?.id || null;
+}
+
+/**
+ * Internal helper to verify store access without checking session again
+ * Consolidated logic to prevent code duplication
+ * @param userId - User ID
+ * @param storeId - Store ID to check
+ * @returns True if user has access
+ */
+async function verifyStoreAccessInternal(userId: string, storeId: string): Promise<boolean> {
+  // Single query with all checks to reduce database round-trips
+  const [user, storeStaff, membership] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { isSuperAdmin: true },
+    }),
+    prisma.storeStaff.findFirst({
+      where: {
+        userId: userId,
+        storeId: storeId,
+        isActive: true,
+      },
+      select: { id: true },
+    }),
+    prisma.membership.findFirst({
+      where: {
+        userId: userId,
+        organization: {
+          store: {
+            id: storeId,
+          },
+        },
+      },
+      select: { id: true },
+    }),
+  ]);
+
+  // Check if user is super admin
+  if (user?.isSuperAdmin) {
+    return true;
+  }
+
+  // Check if user is store staff or organization member
+  return storeStaff !== null || membership !== null;
 }
 
 /**
@@ -121,4 +183,79 @@ export async function requireStoreId(): Promise<string> {
   }
   
   return storeId;
+}
+
+/**
+ * Verify user has access to a specific store
+ * Checks if the user is a member of the organization that owns the store
+ * OR if the user is directly assigned as store staff
+ * @param storeId - The store ID to verify access for
+ * @returns True if user has access, false otherwise
+ */
+export async function verifyStoreAccess(storeId: string): Promise<boolean> {
+  const session = await getServerSession(authOptions);
+  
+  if (!session?.user?.id) {
+    return false;
+  }
+
+  // Reuse internal helper to avoid code duplication
+  return verifyStoreAccessInternal(session.user.id, storeId);
+}
+
+/**
+ * Require verified store access - verifies user has access to specific store
+ * Use this when you need to verify access to a client-provided storeId
+ * @param storeId - The store ID to verify access for
+ * @throws Error if user doesn't have access to the store
+ * @returns Store ID (the same one passed in, for convenience)
+ */
+export async function requireVerifiedStoreAccess(storeId: string): Promise<string> {
+  const hasAccess = await verifyStoreAccess(storeId);
+  
+  if (!hasAccess) {
+    throw new Error('Access denied. You do not have permission to access this store.');
+  }
+  
+  return storeId;
+}
+
+/**
+ * Get current user's default organization ID
+ * Returns the first organization membership
+ * @returns Organization ID or null if user has no memberships
+ */
+export async function getCurrentOrganizationId(): Promise<string | null> {
+  const session = await getServerSession(authOptions);
+  
+  if (!session?.user?.id) {
+    return null;
+  }
+
+  // Find user's first membership
+  const membership = await prisma.membership.findFirst({
+    where: {
+      userId: session.user.id,
+    },
+    orderBy: {
+      createdAt: 'asc', // Get the oldest/first membership
+    },
+  });
+
+  return membership?.organizationId || null;
+}
+
+/**
+ * Require organization access - throws error if user has no organization
+ * @throws Error if no organization found
+ * @returns Organization ID
+ */
+export async function requireOrganizationId(): Promise<string> {
+  const organizationId = await getCurrentOrganizationId();
+  
+  if (!organizationId) {
+    throw new Error('Organization access required. Please create or join an organization.');
+  }
+  
+  return organizationId;
 }
