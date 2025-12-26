@@ -327,6 +327,9 @@ model Store {
   platformActivities PlatformActivity[]
   createdFromRequest StoreRequest? @relation("CreatedFromRequest")
   
+  // Facebook Shop Integration
+  facebookIntegration FacebookIntegration? @relation("FacebookIntegration")
+  
   // Storefront customization settings (JSON)
   storefrontConfig   String?  // JSON field for all storefront settings
   
@@ -511,6 +514,7 @@ model Product {
   reviews     Review[]
   inventoryLogs InventoryLog[] @relation("InventoryLogs")
   inventoryReservations InventoryReservation[]
+  facebookProducts FacebookProduct[] @relation("FacebookProductMapping")
   
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
@@ -795,6 +799,7 @@ model Order {
   paymentAttempts   PaymentAttempt[]
   inventoryReservations InventoryReservation[]
   fulfillments      Fulfillment[]
+  facebookOrders    FacebookOrder[] @relation("FacebookOrderMapping")
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1264,4 +1269,220 @@ model StoreRequest {
   @@index([status, createdAt])
   @@index([reviewedBy])
   @@map("store_requests")
+}
+
+// ============================================================================
+// FACEBOOK SHOP INTEGRATION MODELS
+// ============================================================================
+
+// Facebook Integration - stores Facebook connection for a store
+model FacebookIntegration {
+  id        String   @id @default(cuid())
+  storeId   String   @unique
+  store     Store    @relation("FacebookIntegration", fields: [storeId], references: [id], onDelete: Cascade)
+  
+  // Facebook Page connection
+  pageId            String   @unique // Facebook Page ID
+  pageName          String
+  pageAccessToken   String   // Encrypted long-lived page access token (60 days)
+  tokenExpiresAt    DateTime?
+  
+  // Facebook Catalog
+  catalogId         String?  @unique // Facebook Product Catalog ID
+  catalogName       String?
+  
+  // Instagram connection (optional)
+  instagramAccountId String?  @unique
+  instagramUsername  String?
+  
+  // Facebook Pixel
+  pixelId           String?
+  
+  // Connection status
+  isActive          Boolean  @default(true)
+  lastSyncAt        DateTime?
+  
+  // OAuth state
+  oauthState        String?  // Random state for OAuth flow
+  
+  // Webhook verification
+  webhookVerifyToken String? // Token for webhook verification
+  
+  // Relations
+  products          FacebookProduct[]
+  orders            FacebookOrder[]
+  messages          FacebookMessage[]
+  syncLogs          FacebookSyncLog[]
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  @@index([storeId])
+  @@index([pageId])
+  @@index([catalogId])
+  @@map("facebook_integrations")
+}
+
+// Facebook Product Mapping - maps StormCom products to Facebook catalog products
+model FacebookProduct {
+  id                  String   @id @default(cuid())
+  integrationId       String
+  integration         FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // StormCom Product reference
+  productId           String
+  product             Product  @relation("FacebookProductMapping", fields: [productId], references: [id], onDelete: Cascade)
+  
+  // Facebook Product reference
+  facebookProductId   String   // Facebook Product ID (e.g., "123456789")
+  retailerId          String   // Our unique identifier (stormcom_{productId})
+  
+  // Sync status
+  syncStatus          String   @default("PENDING") // PENDING, SYNCED, FAILED, OUT_OF_SYNC
+  lastSyncedAt        DateTime?
+  syncError           String?
+  
+  // Facebook-specific fields
+  availabilityStatus  String   @default("in stock") // "in stock", "out of stock", "preorder", etc.
+  condition           String   @default("new") // "new", "refurbished", "used"
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  @@unique([integrationId, productId])
+  @@unique([integrationId, facebookProductId])
+  @@unique([integrationId, retailerId])
+  @@index([productId])
+  @@index([syncStatus])
+  @@map("facebook_products")
+}
+
+// Facebook Order - stores orders received from Facebook Shop
+model FacebookOrder {
+  id                  String   @id @default(cuid())
+  integrationId       String
+  integration         FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // Facebook Order reference
+  facebookOrderId     String   @unique // Facebook Order ID
+  merchantOrderId     String?  // Facebook's merchant order ID
+  
+  // StormCom Order reference (created after mapping)
+  orderId             String?  @unique
+  order               Order?   @relation("FacebookOrderMapping", fields: [orderId], references: [id], onDelete: SetNull)
+  
+  // Order details (stored from webhook)
+  buyerName           String
+  buyerEmail          String?
+  buyerPhone          String?
+  
+  // Shipping address
+  shippingStreet1     String?
+  shippingStreet2     String?
+  shippingCity        String?
+  shippingState       String?
+  shippingPostalCode  String?
+  shippingCountry     String?
+  
+  // Order status
+  facebookStatus      String   // Facebook order status (CREATED, PROCESSING, SHIPPED, etc.)
+  paymentStatus       String   // PENDING, PAID, REFUNDED
+  
+  // Tracking
+  trackingNumber      String?
+  trackingCarrier     String?
+  
+  // Financial
+  totalAmount         Float
+  currency            String   @default("BDT")
+  
+  // Raw webhook payload (for debugging)
+  rawPayload          String?  // JSON
+  
+  // Processing status
+  processingStatus    String   @default("PENDING") // PENDING, PROCESSED, FAILED
+  processingError     String?
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  @@index([integrationId])
+  @@index([facebookOrderId])
+  @@index([orderId])
+  @@index([processingStatus])
+  @@index([createdAt])
+  @@map("facebook_orders")
+}
+
+// Facebook Message - stores customer messages from Facebook Messenger
+model FacebookMessage {
+  id                  String   @id @default(cuid())
+  integrationId       String
+  integration         FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // Facebook Message reference
+  facebookMessageId   String   @unique // Facebook Message ID
+  conversationId      String   // Facebook Conversation/Thread ID
+  
+  // Sender information
+  senderId            String   // Facebook User ID
+  senderName          String?
+  
+  // Message content
+  messageText         String?
+  attachments         String?  // JSON array of attachment URLs
+  
+  // Message metadata
+  timestamp           DateTime
+  isFromCustomer      Boolean  @default(true) // true = customer to store, false = store to customer
+  
+  // Processing status
+  isRead              Boolean  @default(false)
+  isReplied           Boolean  @default(false)
+  
+  // Store staff who handled message
+  handledBy           String?
+  handledAt           DateTime?
+  
+  createdAt           DateTime @default(now())
+  
+  @@index([integrationId])
+  @@index([conversationId])
+  @@index([senderId])
+  @@index([isRead])
+  @@index([timestamp])
+  @@map("facebook_messages")
+}
+
+// Facebook Sync Log - tracks sync operations
+model FacebookSyncLog {
+  id                  String   @id @default(cuid())
+  integrationId       String
+  integration         FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // Sync operation details
+  operation           String   // CREATE_PRODUCT, UPDATE_PRODUCT, DELETE_PRODUCT, SYNC_INVENTORY, etc.
+  entityType          String   // PRODUCT, ORDER, INVENTORY
+  entityId            String?  // StormCom entity ID
+  externalId          String?  // Facebook entity ID
+  
+  // Status
+  status              String   // SUCCESS, FAILED, PENDING
+  errorMessage        String?
+  errorCode           String?
+  
+  // Request/Response data (for debugging)
+  requestData         String?  // JSON
+  responseData        String?  // JSON
+  
+  // Timing
+  duration            Int?     // Duration in milliseconds
+  
+  createdAt           DateTime @default(now())
+  
+  @@index([integrationId, createdAt])
+  @@index([status])
+  @@index([operation])
+  @@index([createdAt])
+  @@map("facebook_sync_logs")
 }
