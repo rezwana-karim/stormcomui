@@ -107,7 +107,7 @@ export class FacebookGraphAPI {
    * Make a request to Facebook Graph API
    */
   private async request<T = any>(
-    method: 'GET' | 'POST' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     endpoint: string,
     data?: any,
     options?: { params?: Record<string, string> }
