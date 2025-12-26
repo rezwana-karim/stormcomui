@@ -8,8 +8,10 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Search, Star, CheckCircle, XCircle, MoreHorizontal } from 'lucide-react';
+import { useApiQuery } from '@/hooks/useApiQuery';
+import { usePagination } from '@/hooks/usePagination';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -64,59 +66,41 @@ interface ListResponse {
 }
 
 export function ReviewsList() {
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { page, perPage, updatePagination, setPage } = usePagination({ initialPerPage: 10 });
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [ratingFilter, setRatingFilter] = useState<string>('all');
-  const [pagination, setPagination] = useState({
-    page: 1,
-    limit: 10,
-    total: 0,
-    totalPages: 0,
-  });
 
   // Dialog states
   const [viewingReview, setViewingReview] = useState<Review | null>(null);
   const [deletingReview, setDeletingReview] = useState<Review | null>(null);
 
-  const fetchReviews = async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        storeId: 'default-store', // TODO: Get from user's selected store
-        page: pagination.page.toString(),
-        limit: pagination.limit.toString(),
-        ...(searchQuery && { search: searchQuery }),
-        ...(statusFilter !== 'all' && { status: statusFilter }),
-        ...(ratingFilter !== 'all' && { rating: ratingFilter }),
-      });
-
-      const response = await fetch(`/api/reviews?${params}`);
-      if (!response.ok) throw new Error('Failed to fetch reviews');
-
-      const result: ListResponse = await response.json();
-      setReviews(result.data);
-      setPagination((prev) => ({
-        ...prev,
-        total: result.meta.total,
-        totalPages: result.meta.totalPages,
-      }));
-    } catch (error) {
+  const { data, loading, refetch } = useApiQuery<ListResponse>({
+    url: '/api/reviews',
+    params: {
+      storeId: 'default-store',
+      page,
+      limit: perPage,
+      search: searchQuery || undefined,
+      status: statusFilter !== 'all' ? statusFilter : undefined,
+      rating: ratingFilter !== 'all' ? ratingFilter : undefined,
+    },
+    dependencies: [page, searchQuery, statusFilter, ratingFilter],
+    onSuccess: (result) => {
+      const data = result as ListResponse | null;
+      if (data?.meta) {
+        updatePagination({ total: data.meta.total, totalPages: data.meta.totalPages });
+      }
+    },
+    onError: () => {
       toast.error('Failed to load reviews');
-      console.error('Reviews fetch error:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+  });
 
-  useEffect(() => {
-    fetchReviews();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pagination.page, searchQuery, statusFilter, ratingFilter]);
+  const reviews = data?.data || [];
 
   const refreshReviews = () => {
-    fetchReviews();
+    refetch();
   };
 
   const handleApprove = async (reviewId: string) => {
@@ -205,7 +189,7 @@ export function ReviewsList() {
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
-                  setPagination((prev) => ({ ...prev, page: 1 }));
+                  setPage(1);
                 }}
                 className="pl-9"
               />
@@ -217,7 +201,7 @@ export function ReviewsList() {
               value={statusFilter}
               onValueChange={(value) => {
                 setStatusFilter(value);
-                setPagination((prev) => ({ ...prev, page: 1 }));
+                setPage(1);
               }}
             >
               <SelectTrigger className="w-[180px]">
@@ -235,7 +219,7 @@ export function ReviewsList() {
               value={ratingFilter}
               onValueChange={(value) => {
                 setRatingFilter(value);
-                setPagination((prev) => ({ ...prev, page: 1 }));
+                setPage(1);
               }}
             >
               <SelectTrigger className="w-[180px]">
@@ -331,27 +315,27 @@ export function ReviewsList() {
       </Card>
 
       {/* Pagination */}
-      {pagination.totalPages > 1 && (
+      {data && data.meta.totalPages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
-            Showing {((pagination.page - 1) * pagination.limit) + 1} to{' '}
-            {Math.min(pagination.page * pagination.limit, pagination.total)} of{' '}
-            {pagination.total} reviews
+            Showing {((page - 1) * perPage) + 1} to{' '}
+            {Math.min(page * perPage, data.meta.total)} of{' '}
+            {data.meta.total} reviews
           </p>
           <div className="flex gap-2">
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setPagination((prev) => ({ ...prev, page: prev.page - 1 }))}
-              disabled={pagination.page === 1}
+              onClick={() => setPage(page - 1)}
+              disabled={page === 1}
             >
               Previous
             </Button>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setPagination((prev) => ({ ...prev, page: prev.page + 1 }))}
-              disabled={pagination.page >= pagination.totalPages}
+              onClick={() => setPage(page + 1)}
+              disabled={!data || page >= data.meta.totalPages}
             >
               Next
             </Button>

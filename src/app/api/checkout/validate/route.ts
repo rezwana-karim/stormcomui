@@ -1,36 +1,25 @@
 // src/app/api/checkout/validate/route.ts
-// Checkout Validate API - Validates cart items and checks stock availability
-
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { CheckoutService } from '@/lib/services/checkout.service';
 import { z } from 'zod';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 
-// Validation schema for cart validation request
 const validateCartSchema = z.object({
-  storeId: z.string().cuid(),
+  storeId: cuidSchema,
   items: z.array(
     z.object({
-      productId: z.string().cuid(),
-      variantId: z.string().cuid().optional(),
+      productId: cuidSchema,
+      variantId: cuidSchema.optional(),
       quantity: z.number().int().positive(),
       price: z.number().min(0),
     })
   ).min(1),
 });
 
-// POST /api/checkout/validate - Validate cart items
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const POST = apiHandler(
+  { permission: 'checkout:validate' },
+  async (request: NextRequest) => {
     const body = await request.json();
     const validatedInput = validateCartSchema.parse(body);
 
@@ -40,20 +29,6 @@ export async function POST(request: NextRequest) {
       validatedInput.items
     );
 
-    return NextResponse.json(result);
-  } catch (error) {
-    console.error('POST /api/checkout/validate error:', error);
-    
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Validation error', details: error.issues },
-        { status: 400 }
-      );
-    }
-
-    return NextResponse.json(
-      { error: 'Failed to validate cart' },
-      { status: 500 }
-    );
+    return createSuccessResponse(result);
   }
-}
+);

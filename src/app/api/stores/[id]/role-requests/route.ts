@@ -8,11 +8,11 @@
  * for their store.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import prisma from '@/lib/prisma';
 import { z } from 'zod';
+import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 import { validatePermissions } from '@/lib/custom-role-permissions';
 
 // Validation schema for creating role request
@@ -26,9 +26,13 @@ const createRoleRequestSchema = z.object({
   justification: z.string().max(1000).optional(),
 });
 
-interface RouteContext {
+type RouteContext = {
   params: Promise<{ id: string }>;
-}
+};
+
+const getParamsSchema = z.object({
+  storeId: cuidSchema,
+});
 
 // Type for request with relations
 interface RoleRequestWithRelations {
@@ -73,30 +77,11 @@ interface CustomRoleWithCount {
  * 
  * Get all custom role requests for a store
  */
-export async function GET(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-    
-    const { id: storeId } = await context.params;
-    
-    // Check user has access to this store
-    const hasAccess = await checkStoreAccess(session.user.id, storeId);
-    if (!hasAccess) {
-      return NextResponse.json(
-        { error: 'Forbidden - You do not have access to this store' },
-        { status: 403 }
-      );
-    }
+export const GET = apiHandler(
+  { permission: 'staff:read' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { storeId } = getParamsSchema.parse({ storeId: params.id });
     
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status');
@@ -156,7 +141,7 @@ export async function GET(
       statusCounts[c.status] = c._count;
     });
     
-    return NextResponse.json({
+    return createSuccessResponse({
       requests: (requests as RoleRequestWithRelations[]).map((r: RoleRequestWithRelations) => ({
         ...r,
         permissions: JSON.parse(r.permissions),
@@ -169,69 +154,38 @@ export async function GET(
       })),
       counts: statusCounts,
     });
-    
-  } catch (error) {
-    console.error('Get role requests error:', error);
-    return NextResponse.json(
-      { error: 'Failed to get role requests' },
-      { status: 500 }
-    );
   }
-}
+);
 
 /**
  * POST /api/stores/[id]/role-requests
  * 
  * Submit a new custom role request
  */
-export async function POST(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
-    const session = await getServerSession(authOptions);
+export const POST = apiHandler(
+  { permission: 'staff:manage' },
+  async (request: NextRequest, context) => {
+    const { getServerSession } = await import('next-auth');
+    const { authOptions } = await import('@/lib/auth');
+    const session = (await getServerSession(authOptions))!;
     
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-    
-    const { id: storeId } = await context.params;
-    
-    // Check user has Store Admin access
-    const hasAdminAccess = await checkStoreAdminAccess(session.user.id, storeId);
-    if (!hasAdminAccess) {
-      return NextResponse.json(
-        { error: 'Forbidden - Store Admin access required to create custom roles' },
-        { status: 403 }
-      );
-    }
+    const params = await (context as RouteContext).params;
+    const { storeId } = getParamsSchema.parse({ storeId: params.id });
     
     // Parse and validate request body
     const body = await request.json();
-    const validation = createRoleRequestSchema.safeParse(body);
-    
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation error', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
-    
-    const { roleName, roleDescription, permissions, justification } = validation.data;
+    const { roleName, roleDescription, permissions, justification } = createRoleRequestSchema.parse(body);
     
     // Validate permissions are allowed
     const permissionValidation = validatePermissions(permissions);
     if (!permissionValidation.valid) {
-      return NextResponse.json(
-        { 
+      return createErrorResponse(
+        JSON.stringify({ 
           error: 'Invalid permissions', 
           details: permissionValidation.errors,
           invalidPermissions: permissionValidation.invalidPermissions,
-        },
-        { status: 400 }
+        }),
+        400
       );
     }
     
@@ -243,10 +197,7 @@ export async function POST(
     });
     
     if (existingRole) {
-      return NextResponse.json(
-        { error: 'A custom role with this name already exists' },
-        { status: 400 }
-      );
+      return createErrorResponse('A custom role with this name already exists', 400);
     }
     
     // Check for pending request with same name
@@ -259,10 +210,7 @@ export async function POST(
     });
     
     if (pendingRequest) {
-      return NextResponse.json(
-        { error: 'A pending request for this role name already exists' },
-        { status: 400 }
-      );
+      return createErrorResponse('A pending request for this role name already exists', 400);
     }
     
     // Check rate limits (max 5 pending requests per store)
@@ -274,16 +222,16 @@ export async function POST(
     });
     
     if (pendingCount >= 5) {
-      return NextResponse.json(
-        { error: 'Maximum pending role requests reached (5). Please wait for existing requests to be processed.' },
-        { status: 429 }
+      return createErrorResponse(
+        'Maximum pending role requests reached (5). Please wait for existing requests to be processed.',
+        429
       );
     }
     
     // Create the role request
     const roleRequest = await prisma.customRoleRequest.create({
       data: {
-        userId: session.user.id,
+        userId: session.user!.id,
         storeId,
         roleName,
         roleDescription,
@@ -321,7 +269,7 @@ export async function POST(
     // Log platform activity
     await prisma.platformActivity.create({
       data: {
-        actorId: session.user.id,
+        actorId: session.user!.id,
         storeId,
         action: 'ROLE_REQUEST_CREATED',
         entityType: 'CustomRoleRequest',
@@ -330,82 +278,17 @@ export async function POST(
       },
     });
     
-    return NextResponse.json({
-      request: {
-        ...roleRequest,
-        permissions,
+    return createSuccessResponse(
+      {
+        request: {
+          ...roleRequest,
+          permissions,
+        },
+        message: 'Custom role request submitted successfully. Awaiting Super Admin approval.',
       },
-      message: 'Custom role request submitted successfully. Awaiting Super Admin approval.',
-    }, { status: 201 });
-    
-  } catch (error) {
-    console.error('Create role request error:', error);
-    return NextResponse.json(
-      { error: 'Failed to create role request' },
-      { status: 500 }
+      201
     );
   }
-}
+);
 
-/**
- * Check if user has any access to the store
- */
-async function checkStoreAccess(userId: string, storeId: string): Promise<boolean> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      isSuperAdmin: true,
-      storeStaff: {
-        where: { storeId, isActive: true },
-        select: { id: true },
-      },
-      memberships: {
-        where: {
-          organization: { store: { id: storeId } },
-        },
-        select: { id: true },
-      },
-    },
-  });
-  
-  if (!user) return false;
-  if (user.isSuperAdmin) return true;
-  if (user.storeStaff.length > 0) return true;
-  if (user.memberships.length > 0) return true;
-  
-  return false;
-}
 
-/**
- * Check if user has Store Admin access (can create custom roles)
- */
-async function checkStoreAdminAccess(userId: string, storeId: string): Promise<boolean> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      isSuperAdmin: true,
-      storeStaff: {
-        where: { 
-          storeId, 
-          isActive: true,
-          role: 'STORE_ADMIN',
-        },
-        select: { id: true },
-      },
-      memberships: {
-        where: {
-          organization: { store: { id: storeId } },
-          role: { in: ['OWNER', 'ADMIN'] },
-        },
-        select: { id: true },
-      },
-    },
-  });
-  
-  if (!user) return false;
-  if (user.isSuperAdmin) return true;
-  if (user.storeStaff.length > 0) return true;
-  if (user.memberships.length > 0) return true;
-  
-  return false;
-}

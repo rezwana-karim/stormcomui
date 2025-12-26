@@ -8,8 +8,9 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Plus, MoreHorizontal, CheckCircle, XCircle, Copy } from 'lucide-react';
+import { useApiQuery } from '@/hooks/useApiQuery';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -77,30 +78,16 @@ const mockWebhooks: Webhook[] = [
 ];
 
 export function WebhooksList() {
-  const [webhooks, setWebhooks] = useState<Webhook[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
-  const fetchWebhooks = async () => {
-    setLoading(true);
-    try {
-      const response = await fetch('/api/webhooks');
-      if (!response.ok) throw new Error('Failed to fetch webhooks');
-
-      const result = await response.json();
-      setWebhooks(result.data || result.webhooks || []);
-    } catch {
-      // Use mock data on error
-      setWebhooks(mockWebhooks);
+  const { data, loading, refetch } = useApiQuery<{ data?: Webhook[]; webhooks?: Webhook[] }>({
+    url: '/api/webhooks',
+    onError: () => {
       console.log('Using mock webhooks data');
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+  });
 
-  useEffect(() => {
-    fetchWebhooks();
-  }, []);
+  const webhooks = data?.data || data?.webhooks || mockWebhooks;
 
   const handleToggleActive = async (webhookId: string, currentActive: boolean) => {
     try {
@@ -113,7 +100,7 @@ export function WebhooksList() {
       if (!response.ok) throw new Error('Failed to update webhook');
 
       toast.success(currentActive ? 'Webhook disabled' : 'Webhook enabled');
-      fetchWebhooks();
+      refetch();
     } catch (error) {
       toast.error('Failed to update webhook');
       console.error('Update webhook error:', error);
@@ -131,7 +118,7 @@ export function WebhooksList() {
       if (!response.ok) throw new Error('Failed to delete webhook');
 
       toast.success('Webhook deleted');
-      fetchWebhooks();
+      refetch();
     } catch (error) {
       toast.error('Failed to delete webhook');
       console.error('Delete webhook error:', error);
@@ -267,7 +254,7 @@ export function WebhooksList() {
       <CreateWebhookDialog
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
-        onSuccess={fetchWebhooks}
+        onSuccess={refetch}
       />
     </div>
   );

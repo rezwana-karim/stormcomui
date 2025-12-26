@@ -80,47 +80,46 @@ export async function getCurrentStoreId(): Promise<string | null> {
 
 /**
  * Internal helper to verify store access without checking session again
+ * Consolidated logic to prevent code duplication
  * @param userId - User ID
  * @param storeId - Store ID to check
  * @returns True if user has access
  */
 async function verifyStoreAccessInternal(userId: string, storeId: string): Promise<boolean> {
-  // Check if user is super admin
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { isSuperAdmin: true },
-  });
+  // Single query with all checks to reduce database round-trips
+  const [user, storeStaff, membership] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { isSuperAdmin: true },
+    }),
+    prisma.storeStaff.findFirst({
+      where: {
+        userId: userId,
+        storeId: storeId,
+        isActive: true,
+      },
+      select: { id: true },
+    }),
+    prisma.membership.findFirst({
+      where: {
+        userId: userId,
+        organization: {
+          store: {
+            id: storeId,
+          },
+        },
+      },
+      select: { id: true },
+    }),
+  ]);
 
+  // Check if user is super admin
   if (user?.isSuperAdmin) {
     return true;
   }
 
-  // Check if user is store staff (direct assignment)
-  const storeStaff = await prisma.storeStaff.findFirst({
-    where: {
-      userId: userId,
-      storeId: storeId,
-      isActive: true,
-    },
-  });
-
-  if (storeStaff) {
-    return true;
-  }
-
-  // Check if user is member of organization that owns this store
-  const membership = await prisma.membership.findFirst({
-    where: {
-      userId: userId,
-      organization: {
-        store: {
-          id: storeId,
-        },
-      },
-    },
-  });
-
-  return membership !== null;
+  // Check if user is store staff or organization member
+  return storeStaff !== null || membership !== null;
 }
 
 /**
@@ -200,42 +199,8 @@ export async function verifyStoreAccess(storeId: string): Promise<boolean> {
     return false;
   }
 
-  // Check if user is super admin
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { isSuperAdmin: true },
-  });
-
-  if (user?.isSuperAdmin) {
-    return true;
-  }
-
-  // Check if user is store staff (direct assignment)
-  const storeStaff = await prisma.storeStaff.findFirst({
-    where: {
-      userId: session.user.id,
-      storeId: storeId,
-      isActive: true,
-    },
-  });
-
-  if (storeStaff) {
-    return true;
-  }
-
-  // Check if user is member of organization that owns this store
-  const membership = await prisma.membership.findFirst({
-    where: {
-      userId: session.user.id,
-      organization: {
-        store: {
-          id: storeId,
-        },
-      },
-    },
-  });
-
-  return membership !== null;
+  // Reuse internal helper to avoid code duplication
+  return verifyStoreAccessInternal(session.user.id, storeId);
 }
 
 /**

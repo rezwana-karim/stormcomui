@@ -6,17 +6,27 @@
  * For full storefront customization, use /api/stores/[id]/storefront
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { z } from 'zod';
+import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 import { 
   parseStorefrontConfig, 
   stringifyStorefrontConfig,
 } from '@/lib/storefront/defaults';
 import { getThemeTemplate } from '@/lib/storefront/theme-templates';
 import type { ThemeTemplateId } from '@/lib/storefront/types';
+
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+const getThemeQuerySchema = z.object({
+  storeId: cuidSchema,
+});
 
 const themeSchema = z.object({
   templateId: z.enum(['modern', 'classic', 'bold', 'elegant']).optional(),
@@ -62,31 +72,24 @@ async function checkStorePermission(userId: string, storeId: string): Promise<bo
  * GET /api/stores/[id]/theme
  * Get store theme settings
  */
-export async function GET(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  try {
-    const params = await props.params;
+export const GET = apiHandler(
+  { permission: 'stores:read' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { storeId } = getThemeQuerySchema.parse({ storeId: params.id });
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+      return createErrorResponse('Unauthorized', 401);
     }
 
-    const hasPermission = await checkStorePermission(session.user.id, params.id);
+    const hasPermission = await checkStorePermission(session.user.id, storeId);
     if (!hasPermission) {
-      return NextResponse.json(
-        { error: 'Forbidden' },
-        { status: 403 }
-      );
+      return createErrorResponse('Forbidden', 403);
     }
 
     // Get store with storefront config
     const store = await prisma.store.findUnique({
-      where: { id: params.id },
+      where: { id: storeId },
       select: {
         id: true,
         name: true,
@@ -96,10 +99,7 @@ export async function GET(
     });
 
     if (!store) {
-      return NextResponse.json(
-        { error: 'Store not found' },
-        { status: 404 }
-      );
+      return createErrorResponse('Store not found', 404);
     }
 
     // Parse config to get theme
@@ -107,7 +107,7 @@ export async function GET(
 
     // Return simplified theme object
     const theme = {
-      storeId: params.id,
+      storeId,
       templateId: config.theme.templateId,
       primaryColor: config.theme.colors.primary,
       secondaryColor: config.theme.colors.secondary,
@@ -118,51 +118,32 @@ export async function GET(
       updatedAt: store.updatedAt.toISOString(),
     };
 
-    return NextResponse.json({ theme }, { status: 200 });
-  } catch (error) {
-    console.error('Get theme error:', error);
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      );
-    }
-    return NextResponse.json(
-      { error: 'Failed to get theme' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ theme });
   }
-}
+);
 
 /**
  * PATCH /api/stores/[id]/theme
  * Update store theme settings
  */
-export async function PATCH(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  try {
-    const params = await props.params;
+export const PATCH = apiHandler(
+  { permission: 'stores:update' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { storeId } = getThemeQuerySchema.parse({ storeId: params.id });
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+      return createErrorResponse('Unauthorized', 401);
     }
 
-    const hasPermission = await checkStorePermission(session.user.id, params.id);
+    const hasPermission = await checkStorePermission(session.user.id, storeId);
     if (!hasPermission) {
-      return NextResponse.json(
-        { error: 'Forbidden' },
-        { status: 403 }
-      );
+      return createErrorResponse('Forbidden', 403);
     }
 
     // Get current store config
     const store = await prisma.store.findUnique({
-      where: { id: params.id },
+      where: { id: storeId },
       select: {
         id: true,
         name: true,
@@ -171,23 +152,11 @@ export async function PATCH(
     });
 
     if (!store) {
-      return NextResponse.json(
-        { error: 'Store not found' },
-        { status: 404 }
-      );
+      return createErrorResponse('Store not found', 404);
     }
 
     const body = await request.json();
-    const validation = themeSchema.safeParse(body);
-
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid request data', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
-
-    const data = validation.data;
+    const data = themeSchema.parse(body);
 
     // Parse current config
     const currentConfig = parseStorefrontConfig(store.storefrontConfig, store.name);
@@ -223,14 +192,14 @@ export async function PATCH(
 
     // Save updated config
     await prisma.store.update({
-      where: { id: params.id },
+      where: { id: storeId },
       data: {
         storefrontConfig: stringifyStorefrontConfig(currentConfig),
       },
     });
 
     const updatedTheme = {
-      storeId: params.id,
+      storeId,
       templateId: currentConfig.theme.templateId,
       primaryColor: currentConfig.theme.colors.primary,
       secondaryColor: currentConfig.theme.colors.secondary,
@@ -239,21 +208,11 @@ export async function PATCH(
       layout: currentConfig.theme.layout,
       borderRadius: currentConfig.theme.borderRadius,
       updatedAt: new Date().toISOString(),
-      updatedBy: session.user.id,
     };
 
-    return NextResponse.json({ theme: updatedTheme, message: 'Theme updated successfully' }, { status: 200 });
-  } catch (error) {
-    console.error('Update theme error:', error);
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      );
-    }
-    return NextResponse.json(
-      { error: 'Failed to update theme' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ 
+      theme: updatedTheme, 
+      message: 'Theme updated successfully' 
+    });
   }
-}
+);

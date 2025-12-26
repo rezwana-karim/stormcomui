@@ -4,34 +4,35 @@
  * Manage user wishlist operations.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
+import {
+  apiHandler,
+  createErrorResponse,
+  createSuccessResponse,
+} from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 
 const addToWishlistSchema = z.object({
-  productId: z.string().min(1),
-  variantId: z.string().optional(),
+  productId: cuidSchema,
+  variantId: cuidSchema.optional(),
 });
 
 /**
  * GET /api/wishlist
  * Get current user's wishlist
  */
-export async function GET() {
-  try {
+export const GET = apiHandler(
+  { permission: 'wishlist:read' },
+  async () => {
+    const { getServerSession } = await import('next-auth');
+    const { authOptions } = await import('@/lib/auth');
     const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
 
     // Mock wishlist data
     const wishlist = {
-      id: `wishlist_${session.user.id}`,
-      userId: session.user.id,
+      id: `wishlist_${session?.user?.id}`,
+      userId: session?.user?.id,
       items: [
         {
           id: 'wish1',
@@ -56,38 +57,22 @@ export async function GET() {
       updatedAt: new Date().toISOString(),
     };
 
-    return NextResponse.json({ wishlist }, { status: 200 });
-  } catch (error) {
-    console.error('Get wishlist error:', error);
-    return NextResponse.json(
-      { error: 'Failed to get wishlist' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ wishlist });
   }
-}
+);
 
 /**
  * POST /api/wishlist
  * Add item to wishlist
  */
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const POST = apiHandler(
+  { permission: 'wishlist:create' },
+  async (request: NextRequest) => {
     const body = await request.json();
     const validation = addToWishlistSchema.safeParse(body);
 
     if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid request data', details: validation.error.issues },
-        { status: 400 }
-      );
+      return createErrorResponse('Invalid request data', 400);
     }
 
     const data = validation.data;
@@ -100,17 +85,12 @@ export async function POST(request: NextRequest) {
       addedAt: new Date().toISOString(),
     };
 
-    console.log('Item added to wishlist (mock):', wishlistItem);
-
-    return NextResponse.json({ 
-      wishlistItem, 
-      message: 'Item added to wishlist' 
-    }, { status: 201 });
-  } catch (error) {
-    console.error('Add to wishlist error:', error);
-    return NextResponse.json(
-      { error: 'Failed to add item to wishlist' },
-      { status: 500 }
+    return createSuccessResponse(
+      {
+        message: 'Item added to wishlist',
+        item: wishlistItem,
+      },
+      201
     );
   }
-}
+);

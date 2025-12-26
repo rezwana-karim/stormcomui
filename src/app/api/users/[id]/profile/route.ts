@@ -4,10 +4,20 @@
  * Get and update user profile information.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { z } from 'zod';
+import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
+
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+const getUserQuerySchema = z.object({
+  userId: cuidSchema,
+});
 
 const profileSchema = z.object({
   name: z.string().min(1).max(100).optional(),
@@ -24,126 +34,57 @@ const profileSchema = z.object({
   }).optional(),
 });
 
-/**
- * GET /api/users/[id]/profile
- * Get user profile
- */
-export async function GET(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  try {
-    const params = await props.params;
+export const GET = apiHandler(
+  {},
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { userId } = getUserQuerySchema.parse({ userId: params.id });
+    
     const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+    if (session?.user?.id !== userId) {
+      return createErrorResponse('Forbidden - You can only view your own profile', 403);
     }
 
-    // Check if user can access this profile
-    if (session.user.id !== params.id) {
-      return NextResponse.json(
-        { error: 'Forbidden - You can only view your own profile' },
-        { status: 403 }
-      );
-    }
-
-    // Mock profile data - In production, fetch from database
     const profile = {
-      id: params.id,
+      id: userId,
       name: 'John Doe',
       email: session.user.email,
-      avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + params.id,
+      avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${userId}`,
       bio: 'Product Manager passionate about building great e-commerce experiences',
       phone: '+1 (555) 123-4567',
       timezone: 'America/New_York',
-      language: 'en',
-      notifications: {
-        email: true,
-        push: true,
-        sms: false,
-      },
+      language: 'en' as const,
+      notifications: { email: true, push: true, sms: false },
       createdAt: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString(),
       updatedAt: new Date().toISOString(),
     };
 
-    return NextResponse.json({ profile }, { status: 200 });
-  } catch (error) {
-    console.error('Get profile error:', error);
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      );
-    }
-    return NextResponse.json(
-      { error: 'Failed to get profile' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ profile });
   }
-}
+);
 
-/**
- * PATCH /api/users/[id]/profile
- * Update user profile
- */
-export async function PATCH(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  try {
-    const params = await props.params;
+export const PATCH = apiHandler(
+  {},
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { userId } = getUserQuerySchema.parse({ userId: params.id });
+    
     const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
-    // Check if user can update this profile
-    if (session.user.id !== params.id) {
-      return NextResponse.json(
-        { error: 'Forbidden - You can only update your own profile' },
-        { status: 403 }
-      );
+    if (session?.user?.id !== userId) {
+      return createErrorResponse('Forbidden - You can only update your own profile', 403);
     }
 
     const body = await request.json();
-    const validation = profileSchema.safeParse(body);
+    const data = profileSchema.parse(body);
 
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid request data', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
-
-    const data = validation.data;
-
-    // Mock profile update - In production, save to database
     const updatedProfile = {
-      id: params.id,
+      id: userId,
       ...data,
       updatedAt: new Date().toISOString(),
     };
 
     console.log('Profile updated (mock):', updatedProfile);
 
-    return NextResponse.json({ profile: updatedProfile, message: 'Profile updated successfully' }, { status: 200 });
-  } catch (error) {
-    console.error('Update profile error:', error);
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      );
-    }
-    return NextResponse.json(
-      { error: 'Failed to update profile' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ profile: updatedProfile, message: 'Profile updated successfully' });
   }
-}
+);

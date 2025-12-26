@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ import {
 import { formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
 import { DEFAULT_NOTIFICATION_LIMIT } from "@/lib/constants";
+import { useApiQuery, invalidateQueries } from "@/hooks/useApiQuery";
 
 interface Notification {
   id: string;
@@ -38,6 +39,11 @@ interface Notification {
   createdAt: Date;
   actionUrl: string | null;
   actionLabel: string | null;
+}
+
+interface NotificationResponse {
+  data?: Notification[];
+  notifications?: Notification[];
 }
 
 const typeIcons: Record<string, React.ElementType> = {
@@ -97,45 +103,45 @@ const typeColors: Record<string, string> = {
 export function UserNotificationBell() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-
-  const fetchNotifications = async () => {
-    try {
-      const response = await fetch(`/api/notifications?limit=${DEFAULT_NOTIFICATION_LIMIT}`);
-      if (response.ok) {
-        const data = await response.json();
-        setNotifications(data.data || []);
-        setUnreadCount(data.data?.filter((n: Notification) => !n.read).length || 0);
-      }
-    } catch (error) {
-      console.error("Failed to fetch notifications:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  
+  // Use the deduplication-enabled API query hook
+  const { data, loading, refetch } = useApiQuery<NotificationResponse>({
+    url: '/api/notifications',
+    params: { limit: DEFAULT_NOTIFICATION_LIMIT },
+    staleTime: 30000, // 30 seconds before considering stale
+    cacheTime: 5 * 60 * 1000, // Keep in cache for 5 minutes
+  });
+  
+  const notifications = data?.data || data?.notifications || [];
+  const unreadCount = notifications.filter((n: Notification) => !n.read).length;
+  
+  // Poll interval ref to avoid recreating interval on every render
+  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // Set up polling every 60 seconds
   useEffect(() => {
-    fetchNotifications();
-    // Poll for new notifications every 30 seconds
-    const interval = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(interval);
-  }, []);
+    pollIntervalRef.current = setInterval(() => {
+      refetch();
+    }, 60000);
+    
+    return () => {
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+      }
+    };
+  }, [refetch]);
 
-  const markAsRead = async (id: string) => {
+  const markAsRead = useCallback(async (id: string) => {
     try {
       await fetch(`/api/notifications/${id}/read`, {
         method: "POST",
       });
-      setNotifications((prev) =>
-        prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-      );
-      setUnreadCount((prev) => Math.max(0, prev - 1));
+      // Invalidate cache to refetch with updated read status
+      invalidateQueries('/api/notifications');
     } catch (error) {
       console.error("Failed to mark notification as read:", error);
     }
-  };
+  }, []);
 
   const handleNotificationClick = async (notification: Notification) => {
     if (!notification.read) {
@@ -152,8 +158,8 @@ export function UserNotificationBell() {
       await fetch("/api/notifications/mark-all-read", {
         method: "POST",
       });
-      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-      setUnreadCount(0);
+      // Invalidate cache to refetch with all read
+      invalidateQueries('/api/notifications');
     } catch (error) {
       console.error("Failed to mark all as read:", error);
     }

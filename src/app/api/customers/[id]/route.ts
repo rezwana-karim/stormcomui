@@ -7,11 +7,15 @@
  * @module app/api/customers/[id]/route
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { CustomerService } from '@/lib/services/customer.service';
 import { z } from 'zod';
+import {
+  apiHandler,
+  createErrorResponse,
+  createSuccessResponse,
+} from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,10 +24,17 @@ type RouteContext = {
 };
 
 /**
+ * Query schema for GET/DELETE
+ */
+const QuerySchema = z.object({
+  storeId: cuidSchema,
+});
+
+/**
  * Update customer schema
  */
 const UpdateCustomerSchema = z.object({
-  storeId: z.string().cuid(),
+  storeId: cuidSchema,
   email: z.string().email().optional(),
   firstName: z.string().min(1).optional(),
   lastName: z.string().min(1).optional(),
@@ -41,52 +52,25 @@ const UpdateCustomerSchema = z.object({
  * @returns 404 - Customer not found
  * @returns 500 - Internal Server Error
  */
-export async function GET(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
-
-    const params = await context.params;
+export const GET = apiHandler(
+  { permission: 'customers:read' },
+  async (request: NextRequest, context: unknown) => {
+    const params = await (context as RouteContext).params;
     const { searchParams } = new URL(request.url);
     const storeId = searchParams.get('storeId');
 
-    if (!storeId) {
-      return NextResponse.json(
-        { error: 'storeId is required' },
-        { status: 400 }
-      );
-    }
+    const { storeId: validatedStoreId } = QuerySchema.parse({ storeId });
 
     const customerService = CustomerService.getInstance();
-    const customer = await customerService.getById(params.id, storeId);
+    const customer = await customerService.getById(params.id, validatedStoreId);
 
     if (!customer) {
-      return NextResponse.json(
-        { error: 'Customer not found' },
-        { status: 404 }
-      );
+      return createErrorResponse('Customer not found', 404);
     }
 
-    return NextResponse.json(
-      { data: customer },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error('Error retrieving customer:', error);
-    return NextResponse.json(
-      { error: 'Failed to retrieve customer' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ data: customer });
   }
-}
+);
 
 /**
  * PUT /api/customers/[id]
@@ -99,69 +83,23 @@ export async function GET(
  * @returns 404 - Customer not found
  * @returns 500 - Internal Server Error
  */
-export async function PUT(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
-
-    const params = await context.params;
+export const PUT = apiHandler(
+  { permission: 'customers:update' },
+  async (request: NextRequest, context: unknown) => {
+    const params = await (context as RouteContext).params;
     const body = await request.json();
 
-    const validationResult = UpdateCustomerSchema.safeParse(body);
-    if (!validationResult.success) {
-      return NextResponse.json(
-        {
-          error: 'Invalid request data',
-          details: validationResult.error.flatten().fieldErrors,
-        },
-        { status: 400 }
-      );
-    }
-
-    const { storeId, ...updateData } = validationResult.data;
+    const { storeId, ...updateData } = UpdateCustomerSchema.parse(body);
 
     const customerService = CustomerService.getInstance();
     const customer = await customerService.update(params.id, storeId, updateData);
 
-    return NextResponse.json(
-      {
-        data: customer,
-        message: 'Customer updated successfully',
-      },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error('Error updating customer:', error);
-
-    if (error instanceof Error) {
-      if (error.message.includes('not found')) {
-        return NextResponse.json(
-          { error: error.message },
-          { status: 404 }
-        );
-      }
-      if (error.message.includes('already in use')) {
-        return NextResponse.json(
-          { error: error.message },
-          { status: 409 }
-        );
-      }
-    }
-
-    return NextResponse.json(
-      { error: 'Failed to update customer' },
-      { status: 500 }
-    );
+    return createSuccessResponse({
+      data: customer,
+      message: 'Customer updated successfully',
+    });
   }
-}
+);
 
 /**
  * DELETE /api/customers/[id]
@@ -173,50 +111,18 @@ export async function PUT(
  * @returns 404 - Customer not found
  * @returns 500 - Internal Server Error
  */
-export async function DELETE(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
-
-    const params = await context.params;
+export const DELETE = apiHandler(
+  { permission: 'customers:delete' },
+  async (request: NextRequest, context: unknown) => {
+    const params = await (context as RouteContext).params;
     const { searchParams } = new URL(request.url);
     const storeId = searchParams.get('storeId');
 
-    if (!storeId) {
-      return NextResponse.json(
-        { error: 'storeId is required' },
-        { status: 400 }
-      );
-    }
+    const { storeId: validatedStoreId } = QuerySchema.parse({ storeId });
 
     const customerService = CustomerService.getInstance();
-    await customerService.delete(params.id, storeId);
+    await customerService.delete(params.id, validatedStoreId);
 
-    return NextResponse.json(
-      { message: 'Customer deleted successfully' },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error('Error deleting customer:', error);
-
-    if (error instanceof Error && error.message.includes('not found')) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 404 }
-      );
-    }
-
-    return NextResponse.json(
-      { error: 'Failed to delete customer' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ message: 'Customer deleted successfully' });
   }
-}
+);
