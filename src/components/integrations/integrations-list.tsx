@@ -24,6 +24,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { ConnectIntegrationDialog } from './connect-integration-dialog';
+import { FacebookConnectionDialog } from './facebook-connection-dialog';
 
 interface Integration {
   id: string;
@@ -88,10 +89,19 @@ const mockIntegrations: Integration[] = [
     icon: '📦',
     connected: false,
   },
+  {
+    id: 'int7',
+    type: 'facebook_shop',
+    name: 'Facebook Shop',
+    description: 'Sell products on Facebook and Instagram',
+    icon: '📘',
+    connected: false,
+  },
 ];
 
 export function IntegrationsList() {
   const [connectingIntegration, setConnectingIntegration] = useState<Integration | null>(null);
+  const [showFacebookDialog, setShowFacebookDialog] = useState(false);
 
   const { data, loading, refetch } = useApiQuery<{ data?: Integration[]; integrations?: Integration[] }>({
     url: '/api/integrations',
@@ -222,7 +232,13 @@ export function IntegrationsList() {
               <CardFooter>
                 <Button
                   className="w-full"
-                  onClick={() => setConnectingIntegration(integration)}
+                  onClick={() => {
+                    if (integration.type === 'facebook_shop') {
+                      setShowFacebookDialog(true);
+                    } else {
+                      setConnectingIntegration(integration);
+                    }
+                  }}
                 >
                   Connect
                 </Button>
@@ -236,6 +252,13 @@ export function IntegrationsList() {
         <ConnectIntegrationDialog
           integration={connectingIntegration}
           onClose={() => setConnectingIntegration(null)}
+          onSuccess={refetch}
+        />
+      )}
+
+      {showFacebookDialog && (
+        <FacebookConnectionDialog
+          onClose={() => setShowFacebookDialog(false)}
           onSuccess={refetch}
         />
       )}
