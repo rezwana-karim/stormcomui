@@ -41,6 +41,9 @@ function getFacebookOAuthScopes(): string[] {
       'pages_show_list',            // List Pages (works for role holders)
       'pages_manage_metadata',      // Manage Page settings (works for role holders)
       'pages_read_engagement',      // Read Page engagement (works for role holders)
+      'business_management',        // ⚠️ CRITICAL: Required for Business Manager pages (2023+ requirement)
+      //                            // Without this, /me/accounts returns empty array for Pages owned by Business
+      //                            // See: https://developers.facebook.com/docs/graph-api/changelog/non-versioned-changes/nvc-2023#user-accounts
     ];
   }
   

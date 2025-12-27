@@ -8,7 +8,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { FacebookGraphAPI } from '@/lib/facebook/graph-api';
+import { FacebookGraphAPI, FacebookAPIError } from '@/lib/facebook/graph-api';
 
 export async function GET(req: NextRequest) {
   try {
@@ -91,67 +91,70 @@ export async function GET(req: NextRequest) {
     // Get long-lived user access token (60 days)
     const longLivedTokenData = await FacebookGraphAPI.getLongLivedToken(tokenData.access_token);
 
-    // Get user's Facebook pages
-    const pagesUrl = new URL('https://graph.facebook.com/v21.0/me/accounts');
-    pagesUrl.searchParams.append('access_token', longLivedTokenData.access_token);
-    pagesUrl.searchParams.append('fields', 'id,name,access_token,tasks,category');
-    pagesUrl.searchParams.append('debug', 'all'); // Enable debug mode
-    pagesUrl.searchParams.append('limit', '100'); // Get up to 100 pages
+    // Debug token to verify permissions (helps diagnose /me/accounts issues)
+    try {
+      const tokenDebug = await FacebookGraphAPI.debugAccessToken(longLivedTokenData.access_token);
+      console.log('[Facebook Callback] Token debug:', {
+        isValid: tokenDebug.isValid,
+        hasBusinessManagement: tokenDebug.hasBusinessManagement,
+        hasPagesShowList: tokenDebug.hasPagesShowList,
+        scopes: tokenDebug.scopes,
+      });
 
-    console.log('[Facebook Callback] Fetching pages from Graph API...');
-    const pagesResponse = await fetch(pagesUrl.toString());
-    const pagesData = await pagesResponse.json();
+      // Check for critical missing permissions
+      if (!tokenDebug.hasPagesShowList) {
+        return NextResponse.redirect(
+          new URL(
+            `/dashboard/integrations?error=${encodeURIComponent('Missing pages_show_list permission. Please try again and grant all requested permissions.')}`,
+            process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+          )
+        );
+      }
 
-    // Detailed logging for debugging
-    console.log('[Facebook Callback] Pages API Response:', JSON.stringify({
-      ok: pagesResponse.ok,
-      status: pagesResponse.status,
-      dataLength: pagesData.data?.length || 0,
-      hasError: !!pagesData.error,
-      error: pagesData.error,
-      debugMessages: pagesData.__debug__?.messages,
-      firstPage: pagesData.data?.[0]
-    }, null, 2));
-
-    // Check if we got an error from Facebook
-    if (!pagesResponse.ok || pagesData.error) {
-      const errorMessage = pagesData.error?.message || 'Failed to fetch Facebook Pages';
-      console.error('[Facebook Callback] Facebook API error:', pagesData.error);
-      
-      return NextResponse.redirect(
-        new URL(
-          `/dashboard/integrations?error=${encodeURIComponent(errorMessage)}&action=check_permissions`,
-          process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-        )
-      );
+      if (!tokenDebug.hasBusinessManagement) {
+        console.warn('[Facebook Callback] Missing business_management permission. Pages owned by Business Manager may not be visible.');
+      }
+    } catch (debugError) {
+      console.error('[Facebook Callback] Token debug failed:', debugError);
+      // Continue anyway - debug is not critical
     }
 
-    // Check if Pages array is empty
-    if (!pagesData.data || pagesData.data.length === 0) {
-      // Check debug messages for specific guidance
-      const debugMessages = pagesData.__debug__?.messages || [];
-      const debugInfo = debugMessages.map((m: any) => m.message).join('; ');
+    // Get user's Facebook pages using improved helper method
+    let pages: Array<{ id: string; name: string; access_token?: string; category?: string; tasks?: string[] }>;
+    
+    try {
+      pages = await FacebookGraphAPI.getUserPages(longLivedTokenData.access_token);
+      console.log(`[Facebook Callback] Successfully fetched ${pages.length} pages`);
+    } catch (error) {
+      console.error('[Facebook Callback] Failed to fetch pages:', error);
       
-      console.warn('[Facebook Callback] No pages found. Debug info:', debugInfo);
+      // Provide specific error guidance
+      if (error instanceof FacebookAPIError) {
+        let errorUrl = `/dashboard/integrations?error=${encodeURIComponent(error.message)}`;
+        
+        // Add action hint for missing business_management
+        if (error.code === 1349048) {
+          errorUrl += '&action=missing_business_management';
+        } else {
+          errorUrl += '&action=manual_page_id';
+        }
+        
+        return NextResponse.redirect(
+          new URL(errorUrl, process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000')
+        );
+      }
       
-      // Provide detailed guidance based on Standard vs Advanced Access
-      const guidance = encodeURIComponent(
-        'No Facebook Pages found. ' +
-        'For Standard Access, you must be: (1) Admin on the Facebook Page, ' +
-        '(2) Listed as Admin/Developer/Tester in the Facebook App settings. ' +
-        'Alternative: Enter your Page ID manually (e.g., 345870211942784).'
-      );
-      
+      // Generic error fallback
       return NextResponse.redirect(
         new URL(
-          `/dashboard/integrations?error=${guidance}&action=manual_page_id`,
+          `/dashboard/integrations?error=${encodeURIComponent('Failed to fetch Facebook Pages. Please try manual Page ID entry.')}&action=manual_page_id`,
           process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
         )
       );
     }
 
     // Use the first page (or let user select in future enhancement)
-    const page = pagesData.data[0];
+    const page = pages[0];
 
     // Get page access token (never expires for some permission levels)
     const pageTokenData = await FacebookGraphAPI.getPageAccessToken(

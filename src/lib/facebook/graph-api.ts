@@ -307,6 +307,159 @@ export class FacebookGraphAPI {
 
     return data;
   }
+
+  /**
+   * Debug access token to check validity and permissions
+   * 
+   * @param accessToken - Token to debug
+   * @returns Token debug information including scopes and validity
+   */
+  static async debugAccessToken(accessToken: string): Promise<{
+    isValid: boolean;
+    scopes: string[];
+    userId: string;
+    appId: string;
+    expiresAt: Date | null;
+    hasBusinessManagement: boolean;
+    hasPagesShowList: boolean;
+  }> {
+    const url = new URL(`${FACEBOOK_GRAPH_API_BASE_URL}/debug_token`);
+    url.searchParams.append('input_token', accessToken);
+    url.searchParams.append(
+      'access_token',
+      `${process.env.FACEBOOK_APP_ID}|${process.env.FACEBOOK_APP_SECRET}`
+    );
+
+    const response = await fetch(url.toString());
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new FacebookAPIError(
+        data.error?.message || 'Failed to debug token',
+        data.error?.code,
+        data.error?.type
+      );
+    }
+
+    const tokenData = data.data;
+    const scopes = tokenData.scopes || [];
+
+    return {
+      isValid: tokenData.is_valid || false,
+      scopes,
+      userId: tokenData.user_id,
+      appId: tokenData.app_id,
+      expiresAt: tokenData.expires_at ? new Date(tokenData.expires_at * 1000) : null,
+      hasBusinessManagement: scopes.includes('business_management'),
+      hasPagesShowList: scopes.includes('pages_show_list'),
+    };
+  }
+
+  /**
+   * Get user's granted permissions
+   * 
+   * @param accessToken - User access token
+   * @returns List of granted permissions
+   */
+  static async getUserPermissions(accessToken: string): Promise<{
+    granted: string[];
+    declined: string[];
+    expired: string[];
+  }> {
+    const url = new URL(`${FACEBOOK_GRAPH_API_BASE_URL}/me/permissions`);
+    url.searchParams.append('access_token', accessToken);
+
+    const response = await fetch(url.toString());
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new FacebookAPIError(
+        data.error?.message || 'Failed to get user permissions',
+        data.error?.code,
+        data.error?.type
+      );
+    }
+
+    const granted: string[] = [];
+    const declined: string[] = [];
+    const expired: string[] = [];
+
+    for (const perm of data.data || []) {
+      if (perm.status === 'granted') {
+        granted.push(perm.permission);
+      } else if (perm.status === 'declined') {
+        declined.push(perm.permission);
+      } else if (perm.status === 'expired') {
+        expired.push(perm.permission);
+      }
+    }
+
+    return { granted, declined, expired };
+  }
+
+  /**
+   * Fetch user's Facebook Pages with comprehensive error handling
+   * 
+   * ⚠️ IMPORTANT: Requires business_management permission for Business Manager pages (2023+ requirement)
+   * See: https://developers.facebook.com/docs/graph-api/changelog/non-versioned-changes/nvc-2023#user-accounts
+   * 
+   * @param accessToken - User access token (must have pages_show_list + business_management)
+   * @returns Array of pages with metadata
+   */
+  static async getUserPages(accessToken: string): Promise<Array<{
+    id: string;
+    name: string;
+    access_token?: string;
+    category?: string;
+    tasks?: string[];
+  }>> {
+    const url = new URL(`${FACEBOOK_GRAPH_API_BASE_URL}/me/accounts`);
+    url.searchParams.append('access_token', accessToken);
+    url.searchParams.append('fields', 'id,name,access_token,category,tasks');
+    url.searchParams.append('limit', '100');
+
+    const response = await fetch(url.toString());
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new FacebookAPIError(
+        data.error?.message || 'Failed to fetch user pages',
+        data.error?.code,
+        data.error?.type
+      );
+    }
+
+    // Check if pages array is empty (common issue)
+    if (!data.data || data.data.length === 0) {
+      // Verify token has required permissions
+      const permissions = await this.getUserPermissions(accessToken);
+      
+      if (!permissions.granted.includes('business_management')) {
+        throw new FacebookAPIError(
+          'Missing business_management permission. This is required for Pages owned by Business Manager. Please re-authenticate with business_management scope.',
+          1349048,
+          'OAuthException'
+        );
+      }
+
+      if (!permissions.granted.includes('pages_show_list')) {
+        throw new FacebookAPIError(
+          'Missing pages_show_list permission. Please re-authenticate with required permissions.',
+          1349048,
+          'OAuthException'
+        );
+      }
+
+      // If permissions are granted but no pages returned, provide guidance
+      throw new FacebookAPIError(
+        'No Facebook Pages found. Possible causes: (1) User is not Admin on any Pages, (2) User is not listed in App Roles (Admin/Developer/Tester), (3) Pages not migrated to New Pages Experience. Try using manual Page ID entry.',
+        10,
+        'OAuthException'
+      );
+    }
+
+    return data.data;
+  }
 }
 
 /**
