@@ -10,6 +10,7 @@
 import { Suspense } from 'react';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { getCurrentOrganizationId } from '@/lib/get-current-user';
 import { redirect } from 'next/navigation';
 import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
@@ -40,6 +41,13 @@ async function FacebookIntegrationContent() {
     redirect('/login');
   }
 
+  // Get current organization context (REQUIRED for multi-tenant queries)
+  const organizationId = await getCurrentOrganizationId();
+  
+  if (!organizationId) {
+    redirect('/onboarding');
+  }
+
   // Fetch real Facebook integration data
   let integration = null;
   let products: any[] = [];
@@ -48,9 +56,9 @@ async function FacebookIntegrationContent() {
   let logs: any[] = [];
 
   try {
-    // Fetch integration status
+    // Fetch integration status with organizationId parameter
     const integrationResponse = await fetch(
-      `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/facebook/integration/status`,
+      `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/facebook/integration/status?organizationId=${organizationId}`,
       {
         cache: 'no-store',
         headers: {

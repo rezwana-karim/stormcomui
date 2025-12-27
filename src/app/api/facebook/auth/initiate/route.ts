@@ -94,9 +94,23 @@ async function initiateOAuth(req: NextRequest, isPost: boolean = false) {
       );
     }
 
-    // Get user's store
+    // Parse request body for organizationId/slug (POST only)
+    let body: { organizationId?: string; slug?: string } = {};
+    if (isPost) {
+      try {
+        body = await req.json();
+      } catch {
+        // Body is optional, will use first store if not provided
+      }
+    }
+
+    const { organizationId, slug } = body;
+
+    // Get user's store for the SPECIFIC organization
     const store = await prisma.store.findFirst({
       where: {
+        ...(organizationId ? { organizationId } : {}),
+        ...(slug ? { organization: { slug } } : {}),
         organization: {
           memberships: {
             some: {
@@ -157,10 +171,10 @@ async function initiateOAuth(req: NextRequest, isPost: boolean = false) {
     oauthUrl.searchParams.append('scope', scopes.join(','));
     oauthUrl.searchParams.append('response_type', 'code');
 
-    // For POST requests, return JSON with authUrl; for GET, redirect
+    // For POST requests, return JSON with url; for GET, redirect
     if (isPost) {
       return NextResponse.json({ 
-        authUrl: oauthUrl.toString(),
+        url: oauthUrl.toString(),
         accessLevel,
         redirectUri,
         scopes,

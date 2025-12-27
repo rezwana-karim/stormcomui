@@ -9,7 +9,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { CheckCircle, AlertCircle, Facebook } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 
 interface FacebookConnectionDialogProps {
   onClose: () => void;
@@ -48,15 +49,63 @@ export function FacebookConnectionDialog({
   onSuccess,
 }: FacebookConnectionDialogProps) {
   const router = useRouter();
+  const { data: session } = useSession();
   const [currentStep, setCurrentStep] = useState<Step>('welcome');
   const [loading, setLoading] = useState(false);
   const [connectedPageName, setConnectedPageName] = useState<string>('');
+  const [organizationId, setOrganizationId] = useState<string | null>(null);
 
-  const handleOAuthConnect = () => {
+  // Get organizationId from session or fetch on mount
+  useEffect(() => {
+    async function fetchOrganizationId() {
+      try {
+        const response = await fetch('/api/organizations');
+        if (response.ok) {
+          const data = await response.json();
+          const orgs = data.organizations || data;
+          if (orgs.length > 0) {
+            setOrganizationId(orgs[0].id);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch organizationId:', error);
+      }
+    }
+    fetchOrganizationId();
+  }, []);
+
+  const handleOAuthConnect = async () => {
+    if (!organizationId) {
+      toast.error('Organization context not found. Please refresh and try again.');
+      return;
+    }
+    
     setLoading(true);
-    // Direct browser navigation to OAuth endpoint (avoids fetch() errors)
-    // The API route will handle authentication check and redirect to Facebook
-    window.location.href = '/api/facebook/auth/initiate';
+    try {
+      // POST to initiate endpoint with organizationId
+      const response = await fetch('/api/facebook/auth/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ organizationId }),
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        toast.error(error.error || 'Failed to start OAuth flow');
+        setLoading(false);
+        return;
+      }
+      
+      const data = await response.json();
+      // Redirect to Facebook OAuth URL
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch (error) {
+      console.error('OAuth initiate error:', error);
+      toast.error('Failed to connect to Facebook');
+      setLoading(false);
+    }
   };
 
   const handleGoToSettings = () => {
