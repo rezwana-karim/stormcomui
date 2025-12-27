@@ -1,38 +1,88 @@
 ﻿{
     "summary":  {
-                    "totalErrors":  2,
+                    "totalErrors":  7,
                     "exitCode":  1,
-                    "timestamp":  "2025-12-27T03:03:04Z",
+                    "timestamp":  "2025-12-27T15:06:25Z",
                     "command":  "npm run type-check",
                     "totalWarnings":  0,
-                    "totalLines":  6
+                    "totalLines":  11
                 },
     "rawOutput":  [
                       "",
                       "\u003e stormcom@0.1.0 type-check",
                       "\u003e tsc --noEmit --incremental",
                       "",
-                      "src/app/api/webhooks/facebook/route.ts(219,9): error TS2561: Object literal may only specify known properties, but \u0027customerFirstName\u0027 does not exist in type \u0027(Without\u003cOrderCreateInput, OrderUncheckedCreateInput\u003e \u0026 OrderUncheckedCreateInput) | (Without\u003c...\u003e \u0026 OrderCreateInput)\u0027. Did you mean to write \u0027customerName\u0027?",
-                      "src/lib/facebook/graph-api.ts(134,39): error TS2367: This comparison appears to be unintentional because the types \u0027\"GET\" | \"DELETE\"\u0027 and \u0027\"PUT\"\u0027 have no overlap."
+                      "src/app/api/facebook/integration/status/route.ts(75,11): error TS2353: Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookProductWhereInput\u0027.",
+                      "src/app/api/facebook/integration/status/route.ts(80,18): error TS2353: Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookOrderWhereInput\u0027.",
+                      "src/app/api/facebook/integration/status/route.ts(84,11): error TS2353: Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookMessageWhereInput\u0027.",
+                      "src/app/api/facebook/logs/route.ts(87,31): error TS2339: Property \u0027facebookEntityId\u0027 does not exist on type \u0027{ id: string; createdAt: Date; status: string; entityType: string; entityId: string | null; integrationId: string; operation: string; externalId: string | null; errorMessage: string | null; errorCode: string | null; requestData: string | null; responseData: string | null; duration: number | null; }\u0027.",
+                      "src/app/api/facebook/orders/route.ts(75,15): error TS2353: Object literal may only specify known properties, and \u0027total\u0027 does not exist in type \u0027OrderSelect\u003cDefaultArgs\u003e\u0027.",
+                      "src/app/api/facebook/orders/route.ts(93,24): error TS2339: Property \u0027orderStatus\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; orderId: string | null; integrationId: string; ... 15 more ...; processingError: string | null; }\u0027.",
+                      "src/app/api/facebook/orders/route.ts(98,18): error TS2551: Property \u0027order\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; orderId: string | null; integrationId: string; ... 15 more ...; processingError: string | null; }\u0027. Did you mean \u0027orderId\u0027?"
                   ],
     "errors":  [
                    {
-                       "message":  "Object literal may only specify known properties, but \u0027customerFirstName\u0027 does not exist in type \u0027(Without\u003cOrderCreateInput, OrderUncheckedCreateInput\u003e \u0026 OrderUncheckedCreateInput) | (Without\u003c...\u003e \u0026 OrderCreateInput)\u0027. Did you mean to write \u0027customerName\u0027?",
-                       "column":  9,
-                       "line":  219,
-                       "fullText":  "src/app/api/webhooks/facebook/route.ts(219,9): error TS2561: Object literal may only specify known properties, but \u0027customerFirstName\u0027 does not exist in type \u0027(Without\u003cOrderCreateInput, OrderUncheckedCreateInput\u003e \u0026 OrderUncheckedCreateInput) | (Without\u003c...\u003e \u0026 OrderCreateInput)\u0027. Did you mean to write \u0027customerName\u0027?",
-                       "code":  "TS2561",
+                       "message":  "Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookProductWhereInput\u0027.",
+                       "column":  11,
+                       "line":  75,
+                       "fullText":  "src/app/api/facebook/integration/status/route.ts(75,11): error TS2353: Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookProductWhereInput\u0027.",
+                       "code":  "TS2353",
                        "severity":  "error",
-                       "file":  "src/app/api/webhooks/facebook/route.ts"
+                       "file":  "src/app/api/facebook/integration/status/route.ts"
                    },
                    {
-                       "message":  "This comparison appears to be unintentional because the types \u0027\"GET\" | \"DELETE\"\u0027 and \u0027\"PUT\"\u0027 have no overlap.",
-                       "column":  39,
-                       "line":  134,
-                       "fullText":  "src/lib/facebook/graph-api.ts(134,39): error TS2367: This comparison appears to be unintentional because the types \u0027\"GET\" | \"DELETE\"\u0027 and \u0027\"PUT\"\u0027 have no overlap.",
-                       "code":  "TS2367",
+                       "message":  "Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookOrderWhereInput\u0027.",
+                       "column":  18,
+                       "line":  80,
+                       "fullText":  "src/app/api/facebook/integration/status/route.ts(80,18): error TS2353: Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookOrderWhereInput\u0027.",
+                       "code":  "TS2353",
                        "severity":  "error",
-                       "file":  "src/lib/facebook/graph-api.ts"
+                       "file":  "src/app/api/facebook/integration/status/route.ts"
+                   },
+                   {
+                       "message":  "Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookMessageWhereInput\u0027.",
+                       "column":  11,
+                       "line":  84,
+                       "fullText":  "src/app/api/facebook/integration/status/route.ts(84,11): error TS2353: Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookMessageWhereInput\u0027.",
+                       "code":  "TS2353",
+                       "severity":  "error",
+                       "file":  "src/app/api/facebook/integration/status/route.ts"
+                   },
+                   {
+                       "message":  "Property \u0027facebookEntityId\u0027 does not exist on type \u0027{ id: string; createdAt: Date; status: string; entityType: string; entityId: string | null; integrationId: string; operation: string; externalId: string | null; errorMessage: string | null; errorCode: string | null; requestData: string | null; responseData: string | null; duration: number | null; }\u0027.",
+                       "column":  31,
+                       "line":  87,
+                       "fullText":  "src/app/api/facebook/logs/route.ts(87,31): error TS2339: Property \u0027facebookEntityId\u0027 does not exist on type \u0027{ id: string; createdAt: Date; status: string; entityType: string; entityId: string | null; integrationId: string; operation: string; externalId: string | null; errorMessage: string | null; errorCode: string | null; requestData: string | null; responseData: string | null; duration: number | null; }\u0027.",
+                       "code":  "TS2339",
+                       "severity":  "error",
+                       "file":  "src/app/api/facebook/logs/route.ts"
+                   },
+                   {
+                       "message":  "Object literal may only specify known properties, and \u0027total\u0027 does not exist in type \u0027OrderSelect\u003cDefaultArgs\u003e\u0027.",
+                       "column":  15,
+                       "line":  75,
+                       "fullText":  "src/app/api/facebook/orders/route.ts(75,15): error TS2353: Object literal may only specify known properties, and \u0027total\u0027 does not exist in type \u0027OrderSelect\u003cDefaultArgs\u003e\u0027.",
+                       "code":  "TS2353",
+                       "severity":  "error",
+                       "file":  "src/app/api/facebook/orders/route.ts"
+                   },
+                   {
+                       "message":  "Property \u0027orderStatus\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; orderId: string | null; integrationId: string; ... 15 more ...; processingError: string | null; }\u0027.",
+                       "column":  24,
+                       "line":  93,
+                       "fullText":  "src/app/api/facebook/orders/route.ts(93,24): error TS2339: Property \u0027orderStatus\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; orderId: string | null; integrationId: string; ... 15 more ...; processingError: string | null; }\u0027.",
+                       "code":  "TS2339",
+                       "severity":  "error",
+                       "file":  "src/app/api/facebook/orders/route.ts"
+                   },
+                   {
+                       "message":  "Property \u0027order\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; orderId: string | null; integrationId: string; ... 15 more ...; processingError: string | null; }\u0027. Did you mean \u0027orderId\u0027?",
+                       "column":  18,
+                       "line":  98,
+                       "fullText":  "src/app/api/facebook/orders/route.ts(98,18): error TS2551: Property \u0027order\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; orderId: string | null; integrationId: string; ... 15 more ...; processingError: string | null; }\u0027. Did you mean \u0027orderId\u0027?",
+                       "code":  "TS2551",
+                       "severity":  "error",
+                       "file":  "src/app/api/facebook/orders/route.ts"
                    }
                ]
 }

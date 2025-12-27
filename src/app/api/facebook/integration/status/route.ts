@@ -72,16 +72,16 @@ export async function GET(request: NextRequest) {
     const [productCount, orderCount, unreadMessageCount] = await Promise.all([
       prisma.facebookProduct.count({
         where: { 
-          facebookIntegrationId: integration.id,
+          integrationId: integration.id,
           syncStatus: 'SYNCED',
         },
       }),
       prisma.facebookOrder.count({
-        where: { facebookIntegrationId: integration.id },
+        where: { integrationId: integration.id },
       }),
       prisma.facebookMessage.count({
         where: { 
-          facebookIntegrationId: integration.id,
+          integrationId: integration.id,
           isRead: false,
         },
       }),

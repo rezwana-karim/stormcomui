@@ -55,11 +55,11 @@ export async function GET(request: NextRequest) {
 
     // Build where clause
     const where: any = {
-      facebookIntegrationId: integration.id,
+      integrationId: integration.id,
     };
 
     if (orderStatus && orderStatus !== 'ALL') {
-      where.orderStatus = orderStatus;
+      where.facebookStatus = orderStatus;
     }
 
     // Fetch orders with pagination
@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
               id: true,
               orderNumber: true,
               status: true,
-              total: true,
+              totalAmount: true,
             },
           },
         },
@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
         merchantOrderId: o.merchantOrderId,
         buyerName: o.buyerName,
         buyerEmail: o.buyerEmail,
-        orderStatus: o.orderStatus,
+        facebookStatus: o.facebookStatus,
         paymentStatus: o.paymentStatus,
         totalAmount: o.totalAmount,
         currency: o.currency,

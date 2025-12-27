@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
 
     // Build where clause
     const where: any = {
-      facebookIntegrationId: integration.id,
+      integrationId: integration.id,
     };
 
     if (operation && operation !== 'ALL') {
@@ -84,7 +84,7 @@ export async function GET(request: NextRequest) {
         operation: log.operation,
         entityType: log.entityType,
         entityId: log.entityId,
-        facebookEntityId: log.facebookEntityId,
+        externalId: log.externalId,
         status: log.status,
         errorMessage: log.errorMessage,
         errorCode: log.errorCode,
