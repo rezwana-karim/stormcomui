@@ -11,6 +11,9 @@ import prisma from "@/lib/prisma";
 // Cookie name for storing selected store ID
 export const SELECTED_STORE_COOKIE = 'selected_store_id';
 
+// Cookie name for storing selected organization ID (for multi-org users)
+export const SELECTED_ORGANIZATION_COOKIE = 'selected_organization_id';
+
 /**
  * Get current authenticated user from session
  * @returns User with id and email, or null if not authenticated
@@ -222,7 +225,8 @@ export async function requireVerifiedStoreAccess(storeId: string): Promise<strin
 
 /**
  * Get current user's default organization ID
- * Returns the first organization membership
+ * First checks for a cookie with selected organization ID (for multi-org users),
+ * then falls back to user's first organization membership
  * @returns Organization ID or null if user has no memberships
  */
 export async function getCurrentOrganizationId(): Promise<string | null> {
@@ -230,6 +234,24 @@ export async function getCurrentOrganizationId(): Promise<string | null> {
   
   if (!session?.user?.id) {
     return null;
+  }
+
+  // First, check if user has a selected organization in cookie
+  const cookieStore = await cookies();
+  const selectedOrgId = cookieStore.get(SELECTED_ORGANIZATION_COOKIE)?.value;
+  
+  if (selectedOrgId) {
+    // Verify user has access to this organization before using it
+    const membership = await prisma.membership.findFirst({
+      where: { 
+        userId: session.user.id,
+        organizationId: selectedOrgId 
+      }
+    });
+    if (membership) {
+      return selectedOrgId;
+    }
+    // If no access, fall through to default behavior
   }
 
   // Find user's first membership

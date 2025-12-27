@@ -44,6 +44,21 @@ const REQUIRED_SCOPES = [
   'business_management',
 ];
 
+/**
+ * Get the selected organization ID from cookie
+ * Must match the constant in lib/get-current-user.ts
+ */
+function getOrganizationCookie(): string | null {
+  const cookies = document.cookie.split(';');
+  for (const cookie of cookies) {
+    const [name, value] = cookie.trim().split('=');
+    if (name === 'selected_organization_id') {
+      return value;
+    }
+  }
+  return null;
+}
+
 export function FacebookConnectionDialog({
   onClose,
   onSuccess,
@@ -55,9 +70,17 @@ export function FacebookConnectionDialog({
   const [connectedPageName, setConnectedPageName] = useState<string>('');
   const [organizationId, setOrganizationId] = useState<string | null>(null);
 
-  // Get organizationId from session or fetch on mount
+  // Get organizationId from cookie (set by OrganizationSelector) or fetch on mount
   useEffect(() => {
     async function fetchOrganizationId() {
+      // First, check cookie (preferred - set by OrganizationSelector)
+      const cookieOrgId = getOrganizationCookie();
+      if (cookieOrgId) {
+        setOrganizationId(cookieOrgId);
+        return;
+      }
+
+      // Fallback: fetch from API if cookie not set
       try {
         const response = await fetch('/api/organizations');
         if (response.ok) {

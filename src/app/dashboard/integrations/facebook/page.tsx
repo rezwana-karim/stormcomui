@@ -27,6 +27,7 @@ import { ProductSyncStatus } from "@/components/integrations/facebook/product-sy
 import { FacebookOrdersList } from "@/components/integrations/facebook/facebook-orders-list";
 import { FacebookMessagesList } from "@/components/integrations/facebook/facebook-messages-list";
 import { SyncLogsTable } from "@/components/integrations/facebook/sync-logs-table";
+import { OrganizationSelector } from "@/components/organization-selector";
 import Link from "next/link";
 
 export const metadata = {
@@ -274,17 +275,25 @@ export default async function FacebookIntegrationPage() {
             <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
               <div className="px-4 lg:px-6">
                 <div className="space-y-6">
-                  <div className="flex items-center gap-4">
-                    <Button variant="ghost" size="icon" asChild>
-                      <Link href="/dashboard/integrations">
-                        <ArrowLeft className="h-4 w-4" />
-                      </Link>
-                    </Button>
-                    <div>
-                      <h1 className="text-3xl font-bold tracking-tight">Facebook Shop</h1>
-                      <p className="text-muted-foreground">
-                        Manage your Facebook and Instagram shop integration
-                      </p>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <Button variant="ghost" size="icon" asChild>
+                        <Link href="/dashboard/integrations">
+                          <ArrowLeft className="h-4 w-4" />
+                        </Link>
+                      </Button>
+                      <div>
+                        <h1 className="text-3xl font-bold tracking-tight">Facebook Shop</h1>
+                        <p className="text-muted-foreground">
+                          Manage your Facebook and Instagram shop integration
+                        </p>
+                      </div>
+                    </div>
+                    
+                    {/* Organization Selector - reload page when changed for fresh Server Component data */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-muted-foreground">Organization:</span>
+                      <OrganizationSelector reloadOnChange={true} />
                     </div>
                   </div>
 
