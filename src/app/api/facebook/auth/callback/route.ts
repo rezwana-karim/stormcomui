@@ -94,14 +94,57 @@ export async function GET(req: NextRequest) {
     // Get user's Facebook pages
     const pagesUrl = new URL('https://graph.facebook.com/v21.0/me/accounts');
     pagesUrl.searchParams.append('access_token', longLivedTokenData.access_token);
-    
+    pagesUrl.searchParams.append('fields', 'id,name,access_token,tasks,category');
+    pagesUrl.searchParams.append('debug', 'all'); // Enable debug mode
+    pagesUrl.searchParams.append('limit', '100'); // Get up to 100 pages
+
+    console.log('[Facebook Callback] Fetching pages from Graph API...');
     const pagesResponse = await fetch(pagesUrl.toString());
     const pagesData = await pagesResponse.json();
 
-    if (!pagesResponse.ok || !pagesData.data || pagesData.data.length === 0) {
+    // Detailed logging for debugging
+    console.log('[Facebook Callback] Pages API Response:', JSON.stringify({
+      ok: pagesResponse.ok,
+      status: pagesResponse.status,
+      dataLength: pagesData.data?.length || 0,
+      hasError: !!pagesData.error,
+      error: pagesData.error,
+      debugMessages: pagesData.__debug__?.messages,
+      firstPage: pagesData.data?.[0]
+    }, null, 2));
+
+    // Check if we got an error from Facebook
+    if (!pagesResponse.ok || pagesData.error) {
+      const errorMessage = pagesData.error?.message || 'Failed to fetch Facebook Pages';
+      console.error('[Facebook Callback] Facebook API error:', pagesData.error);
+      
       return NextResponse.redirect(
         new URL(
-          '/dashboard/integrations?error=No Facebook Pages found. Please create a Facebook Page first.',
+          `/dashboard/integrations?error=${encodeURIComponent(errorMessage)}&action=check_permissions`,
+          process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+        )
+      );
+    }
+
+    // Check if Pages array is empty
+    if (!pagesData.data || pagesData.data.length === 0) {
+      // Check debug messages for specific guidance
+      const debugMessages = pagesData.__debug__?.messages || [];
+      const debugInfo = debugMessages.map((m: any) => m.message).join('; ');
+      
+      console.warn('[Facebook Callback] No pages found. Debug info:', debugInfo);
+      
+      // Provide detailed guidance based on Standard vs Advanced Access
+      const guidance = encodeURIComponent(
+        'No Facebook Pages found. ' +
+        'For Standard Access, you must be: (1) Admin on the Facebook Page, ' +
+        '(2) Listed as Admin/Developer/Tester in the Facebook App settings. ' +
+        'Alternative: Enter your Page ID manually (e.g., 345870211942784).'
+      );
+      
+      return NextResponse.redirect(
+        new URL(
+          `/dashboard/integrations?error=${guidance}&action=manual_page_id`,
           process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
         )
       );
