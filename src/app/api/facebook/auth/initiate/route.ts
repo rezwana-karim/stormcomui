@@ -14,6 +14,72 @@ import { randomBytes } from 'crypto';
 
 const FACEBOOK_OAUTH_URL = 'https://www.facebook.com/v21.0/dialog/oauth';
 
+/**
+ * Get Facebook OAuth scopes based on access level
+ * 
+ * STANDARD ACCESS (default):
+ * - Works immediately with no app review
+ * - Only for users with Role on app (admin, developer, tester)
+ * - Perfect for development and testing
+ * 
+ * ADVANCED ACCESS:
+ * - Requires Facebook App Review (3-7 days) + Business Verification (1-3 weeks)
+ * - Works with any user
+ * - Required for production
+ * 
+ * Set FACEBOOK_ACCESS_LEVEL="STANDARD" or "ADVANCED" in environment variables
+ */
+function getFacebookOAuthScopes(): string[] {
+  const accessLevel = process.env.FACEBOOK_ACCESS_LEVEL || 'STANDARD';
+  
+  if (accessLevel === 'STANDARD') {
+    // Standard Access - Works immediately for team members only
+    // Perfect for development, testing, and internal tools
+    return [
+      'email',                      // Auto-granted in Standard Access
+      'public_profile',             // Auto-granted in Standard Access
+      'pages_show_list',            // List Pages (works for role holders)
+      'pages_manage_metadata',      // Manage Page settings (works for role holders)
+      'pages_read_engagement',      // Read Page engagement (works for role holders)
+    ];
+  }
+  
+  // Advanced Access - Requires App Review + Business Verification
+  // Required for production with external users and commerce features
+  return [
+    'email',                              // User email (basic info)
+    'business_management',                // REQUIRED gateway permission for commerce
+    'catalog_management',                 // Manage product catalogs
+    'commerce_account_read_orders',       // Read commerce orders
+    'commerce_account_manage_orders',     // Manage commerce orders
+    'pages_show_list',                    // List Facebook Pages
+    'pages_read_engagement',              // Read Page engagement
+    'pages_manage_metadata',              // Manage Page settings
+    'pages_messaging',                    // Send/receive Messenger messages
+    'instagram_business_basic',           // Instagram Business account access (replaces deprecated instagram_basic)
+    'instagram_content_publish',          // Publish Instagram content
+  ];
+}
+
+/**
+ * Get OAuth redirect URI with proper fallback
+ * Prioritizes: NEXT_PUBLIC_APP_URL > NEXTAUTH_URL > localhost
+ */
+function getRedirectUri(): string {
+  // Try NEXT_PUBLIC_APP_URL first (production)
+  if (process.env.NEXT_PUBLIC_APP_URL) {
+    return `${process.env.NEXT_PUBLIC_APP_URL}/api/facebook/auth/callback`;
+  }
+  
+  // Fallback to NEXTAUTH_URL (might include port)
+  if (process.env.NEXTAUTH_URL) {
+    return `${process.env.NEXTAUTH_URL}/api/facebook/auth/callback`;
+  }
+  
+  // Last resort: localhost (development)
+  return 'http://localhost:3000/api/facebook/auth/callback';
+}
+
 async function initiateOAuth(req: NextRequest, isPost: boolean = false) {
   try {
     // Check authentication
@@ -72,24 +138,14 @@ async function initiateOAuth(req: NextRequest, isPost: boolean = false) {
       },
     });
 
-    // Build OAuth URL
-    const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/facebook/auth/callback`;
+    // Build OAuth URL with improved environment variable handling
+    const redirectUri = getRedirectUri();
+    const scopes = getFacebookOAuthScopes();
+    const accessLevel = process.env.FACEBOOK_ACCESS_LEVEL || 'STANDARD';
     
-    // Facebook Graph API v21.0 OAuth Scopes
-    // See: https://developers.facebook.com/docs/permissions/reference
-    const scopes = [
-      'email',                              // User email (basic info)
-      'business_management',                // Required dependency for catalog_management
-      'catalog_management',                 // ✅ Correct: Manage product catalogs (was commerce_manage_catalog)
-      'commerce_account_read_orders',       // Read commerce orders
-      'commerce_account_manage_orders',     // ✅ Correct: Manage orders (was commerce_manage_orders)
-      'pages_show_list',                    // List Facebook Pages
-      'pages_read_engagement',              // Read Page engagement (required for Instagram)
-      'pages_manage_metadata',              // Manage Page settings
-      'pages_messaging',                    // Send/receive Messenger messages
-      'instagram_basic',                    // Instagram basic access
-      'instagram_content_publish',          // Publish Instagram content (requires pages_* scopes)
-    ];
+    console.log(`[Facebook OAuth] Initiating with ${accessLevel} access level`);
+    console.log(`[Facebook OAuth] Redirect URI: ${redirectUri}`);
+    console.log(`[Facebook OAuth] Scopes: ${scopes.join(', ')}`);
 
     const oauthUrl = new URL(FACEBOOK_OAUTH_URL);
     oauthUrl.searchParams.append('client_id', process.env.FACEBOOK_APP_ID);
@@ -100,13 +156,32 @@ async function initiateOAuth(req: NextRequest, isPost: boolean = false) {
 
     // For POST requests, return JSON with authUrl; for GET, redirect
     if (isPost) {
-      return NextResponse.json({ authUrl: oauthUrl.toString() });
+      return NextResponse.json({ 
+        authUrl: oauthUrl.toString(),
+        accessLevel,
+        redirectUri,
+        scopes,
+      });
     }
     return NextResponse.redirect(oauthUrl.toString());
   } catch (error) {
     console.error('Facebook OAuth initiation error:', error);
+    
+    // Check if it's a scope-related error
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    if (errorMessage.includes('scope') || errorMessage.includes('permission')) {
+      return NextResponse.json(
+        { 
+          error: `Facebook OAuth scope error: ${errorMessage}`,
+          hint: 'Your Facebook app may need Advanced Access approval. Set FACEBOOK_ACCESS_LEVEL=STANDARD for testing with team members only.',
+          docs: 'https://developers.facebook.com/docs/graph-api/overview/access-levels/'
+        },
+        { status: 500 }
+      );
+    }
+    
     return NextResponse.json(
-      { error: `Failed to initiate Facebook OAuth: ${error instanceof Error ? error.message : 'Unknown error'}` },
+      { error: `Failed to initiate Facebook OAuth: ${errorMessage}` },
       { status: 500 }
     );
   }
