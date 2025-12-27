@@ -1294,6 +1294,8 @@ model FacebookIntegration {
   // Instagram connection (optional)
   instagramAccountId String?  @unique
   instagramUsername  String?
+  instagramShoppingEnabled Boolean @default(false)
+  instagramProductTagging  Boolean @default(false)
   
   // Facebook Pixel
   pixelId           String?

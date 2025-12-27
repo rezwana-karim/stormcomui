@@ -191,7 +191,7 @@ export function IntegrationsList() {
                     {integration.description}
                   </p>
                   {integration.lastSync && (
-                    <p className="text-xs text-muted-foreground mt-2">
+                    <p className="text-xs text-muted-foreground mt-2" suppressHydrationWarning>
                       Last synced: {new Date(integration.lastSync).toLocaleString()}
                     </p>
                   )}

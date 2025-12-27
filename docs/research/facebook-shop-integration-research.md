@@ -55,15 +55,16 @@ GET https://www.facebook.com/v21.0/dialog/oauth?
   client_id={app-id}
   &redirect_uri={redirect-uri}
   &state={state-param}
-  &scope=pages_show_list,pages_read_engagement,pages_manage_metadata,commerce_manage_catalog,commerce_manage_orders,pages_messaging
+  &scope=business_management,catalog_management,commerce_account_manage_orders,pages_show_list,pages_read_engagement,pages_manage_metadata,pages_messaging
 ```
 
 **Required Scopes**:
 - `pages_show_list` - List Facebook Pages
 - `pages_read_engagement` - Read Page engagement data
 - `pages_manage_metadata` - Manage Page settings
-- `commerce_manage_catalog` - Create and manage product catalogs
-- `commerce_manage_orders` - Access and manage orders
+- `business_management` - Required dependency for catalog_management
+- `catalog_management` - Create and manage product catalogs
+- `commerce_account_manage_orders` - Access and manage orders
 - `pages_messaging` - Send and receive messages
 - `instagram_basic` - (Optional) Instagram Shopping
 - `instagram_shopping_tag_products` - (Optional) Tag products on Instagram

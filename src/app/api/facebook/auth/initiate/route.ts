@@ -14,7 +14,7 @@ import { randomBytes } from 'crypto';
 
 const FACEBOOK_OAUTH_URL = 'https://www.facebook.com/v21.0/dialog/oauth';
 
-export async function GET(req: NextRequest) {
+async function initiateOAuth(req: NextRequest, isPost: boolean = false) {
   try {
     // Check authentication
     const session = await getServerSession(authOptions);
@@ -75,15 +75,20 @@ export async function GET(req: NextRequest) {
     // Build OAuth URL
     const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/facebook/auth/callback`;
     
+    // Facebook Graph API v21.0 OAuth Scopes
+    // See: https://developers.facebook.com/docs/permissions/reference
     const scopes = [
-      'pages_show_list',
-      'pages_read_engagement',
-      'pages_manage_metadata',
-      'commerce_manage_catalog',
-      'commerce_manage_orders',
-      'pages_messaging',
-      'instagram_basic',
-      'instagram_shopping_tag_products',
+      'email',                              // User email (basic info)
+      'business_management',                // Required dependency for catalog_management
+      'catalog_management',                 // ✅ Correct: Manage product catalogs (was commerce_manage_catalog)
+      'commerce_account_read_orders',       // Read commerce orders
+      'commerce_account_manage_orders',     // ✅ Correct: Manage orders (was commerce_manage_orders)
+      'pages_show_list',                    // List Facebook Pages
+      'pages_read_engagement',              // Read Page engagement (required for Instagram)
+      'pages_manage_metadata',              // Manage Page settings
+      'pages_messaging',                    // Send/receive Messenger messages
+      'instagram_basic',                    // Instagram basic access
+      'instagram_content_publish',          // Publish Instagram content (requires pages_* scopes)
     ];
 
     const oauthUrl = new URL(FACEBOOK_OAUTH_URL);
@@ -93,13 +98,24 @@ export async function GET(req: NextRequest) {
     oauthUrl.searchParams.append('scope', scopes.join(','));
     oauthUrl.searchParams.append('response_type', 'code');
 
-    // Redirect to Facebook OAuth
+    // For POST requests, return JSON with authUrl; for GET, redirect
+    if (isPost) {
+      return NextResponse.json({ authUrl: oauthUrl.toString() });
+    }
     return NextResponse.redirect(oauthUrl.toString());
   } catch (error) {
     console.error('Facebook OAuth initiation error:', error);
     return NextResponse.json(
-      { error: 'Failed to initiate Facebook OAuth' },
+      { error: `Failed to initiate Facebook OAuth: ${error instanceof Error ? error.message : 'Unknown error'}` },
       { status: 500 }
     );
   }
+}
+
+export async function GET(req: NextRequest) {
+  return initiateOAuth(req, false);
+}
+
+export async function POST(req: NextRequest) {
+  return initiateOAuth(req, true);
 }

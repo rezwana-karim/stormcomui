@@ -52,32 +52,11 @@ export function FacebookConnectionDialog({
   const [loading, setLoading] = useState(false);
   const [connectedPageName, setConnectedPageName] = useState<string>('');
 
-  const handleOAuthConnect = async () => {
+  const handleOAuthConnect = () => {
     setLoading(true);
-    try {
-      // Initiate OAuth flow
-      const response = await fetch('/api/facebook/auth/initiate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to initiate Facebook OAuth');
-      }
-
-      const data = await response.json();
-      
-      if (data.authUrl) {
-        // Redirect to Facebook OAuth
-        window.location.href = data.authUrl;
-      } else {
-        throw new Error('No auth URL returned');
-      }
-    } catch (error) {
-      toast.error('Failed to connect to Facebook');
-      console.error('Facebook OAuth error:', error);
-      setLoading(false);
-    }
+    // Direct browser navigation to OAuth endpoint (avoids fetch() errors)
+    // The API route will handle authentication check and redirect to Facebook
+    window.location.href = '/api/facebook/auth/initiate';
   };
 
   const handleGoToSettings = () => {

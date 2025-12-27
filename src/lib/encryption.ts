@@ -18,15 +18,16 @@ const AUTH_TAG_LENGTH = 16;
  * Key must be 32 bytes (256 bits) for AES-256.
  */
 function getEncryptionKey(): Buffer {
-  const key = process.env.ENCRYPTION_KEY;
+  // Check both TOKEN_ENCRYPTION_KEY and ENCRYPTION_KEY for flexibility
+  const key = process.env.TOKEN_ENCRYPTION_KEY || process.env.ENCRYPTION_KEY;
   
   if (!key) {
     // In development, use a fallback key (NOT for production!)
     if (process.env.NODE_ENV === 'development') {
-      console.warn('⚠️ ENCRYPTION_KEY not set, using development fallback');
+      console.warn('⚠️ TOKEN_ENCRYPTION_KEY/ENCRYPTION_KEY not set, using development fallback');
       return crypto.scryptSync('dev-secret-key', 'salt', 32);
     }
-    throw new Error('ENCRYPTION_KEY environment variable is required');
+    throw new Error('TOKEN_ENCRYPTION_KEY environment variable is required');
   }
   
   // Key can be provided as hex string (64 chars) or raw (32 chars)

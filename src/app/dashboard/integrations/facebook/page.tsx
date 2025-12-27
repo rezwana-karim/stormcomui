@@ -33,130 +33,100 @@ export const metadata = {
   description: 'Manage your Facebook Shop integration',
 };
 
-// Mock data - In production, fetch from API with proper multi-tenancy
-const mockIntegration = {
-  id: 'fb-int-1',
-  pageName: 'StormCom Demo Store',
-  pageId: '123456789',
-  status: 'active' as const,
-  lastSyncedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-  syncStats: {
-    products: 42,
-    orders: 18,
-    messages: 5,
-  },
-};
-
-const mockProducts = [
-  {
-    id: 'prod-1',
-    name: 'Premium Wireless Headphones',
-    sku: 'WH-001',
-    thumbnail: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=100&h=100&fit=crop',
-    facebookSyncStatus: 'synced' as const,
-    lastSyncedAt: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(),
-    facebookProductId: 'fb-prod-001',
-  },
-  {
-    id: 'prod-2',
-    name: 'Smart Watch Pro',
-    sku: 'SW-002',
-    thumbnail: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=100&h=100&fit=crop',
-    facebookSyncStatus: 'pending' as const,
-  },
-  {
-    id: 'prod-3',
-    name: 'Bluetooth Speaker',
-    sku: 'BS-003',
-    facebookSyncStatus: 'failed' as const,
-  },
-  {
-    id: 'prod-4',
-    name: 'USB-C Cable 6ft',
-    sku: 'UC-004',
-    facebookSyncStatus: 'not_synced' as const,
-  },
-];
-
-const mockOrders = [
-  {
-    id: 'order-1',
-    facebookOrderId: 'FB-2024-001',
-    customerName: 'John Doe',
-    totalAmount: 149.99,
-    currency: 'USD',
-    status: 'processing' as const,
-    createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'order-2',
-    facebookOrderId: 'FB-2024-002',
-    customerName: 'Jane Smith',
-    totalAmount: 89.50,
-    currency: 'USD',
-    status: 'completed' as const,
-    createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-  },
-];
-
-const mockMessages = [
-  {
-    id: 'msg-1',
-    facebookUserId: 'fb-user-123',
-    customerName: 'Sarah Johnson',
-    message: 'Hi! Is this product still available? I\'d like to order 2 units.',
-    createdAt: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-    isRead: false,
-    hasReplied: false,
-  },
-  {
-    id: 'msg-2',
-    facebookUserId: 'fb-user-456',
-    customerName: 'Mike Wilson',
-    message: 'What are the shipping options for international orders?',
-    createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-    isRead: true,
-    hasReplied: true,
-  },
-];
-
-const mockLogs = [
-  {
-    id: 'log-1',
-    operation: 'CREATE_PRODUCT' as const,
-    entityType: 'Product',
-    entityName: 'Premium Wireless Headphones',
-    status: 'success' as const,
-    createdAt: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'log-2',
-    operation: 'SYNC_ORDER' as const,
-    entityType: 'Order',
-    entityName: 'FB-2024-001',
-    status: 'success' as const,
-    createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'log-3',
-    operation: 'UPDATE_PRODUCT' as const,
-    entityType: 'Product',
-    entityName: 'Bluetooth Speaker',
-    status: 'failed' as const,
-    error: 'Facebook API Error: Invalid product category. Please select a valid category from the catalog.',
-    createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
-  },
-];
-
 async function FacebookIntegrationContent() {
-  // In production, fetch data with proper multi-tenancy filtering
-  // const integration = await fetchFacebookIntegration(storeId);
-  // const products = await fetchProducts(storeId);
-  // etc.
+  const session = await getServerSession(authOptions);
+  
+  if (!session?.user) {
+    redirect('/login');
+  }
+
+  // Fetch real Facebook integration data
+  let integration = null;
+  let products: any[] = [];
+  let orders: any[] = [];
+  let messages: any[] = [];
+  let logs: any[] = [];
+
+  try {
+    // Fetch integration status
+    const integrationResponse = await fetch(
+      `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/facebook/integration/status`,
+      {
+        cache: 'no-store',
+        headers: {
+          Cookie: `next-auth.session-token=${session.user.id}`, // Pass session
+        },
+      }
+    );
+
+    if (integrationResponse.ok) {
+      const data = await integrationResponse.json();
+      if (data.connected) {
+        integration = data.integration;
+
+        // Fetch products, orders, messages, logs in parallel
+        const [productsRes, ordersRes, messagesRes, logsRes] = await Promise.all([
+          fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/facebook/products?pageSize=50`, {
+            cache: 'no-store',
+          }),
+          fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/facebook/orders?pageSize=20`, {
+            cache: 'no-store',
+          }),
+          fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/facebook/messages?pageSize=20`, {
+            cache: 'no-store',
+          }),
+          fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/facebook/logs?pageSize=50`, {
+            cache: 'no-store',
+          }),
+        ]);
+
+        if (productsRes.ok) {
+          const productsData = await productsRes.json();
+          products = productsData.products || [];
+        }
+
+        if (ordersRes.ok) {
+          const ordersData = await ordersRes.json();
+          orders = ordersData.orders || [];
+        }
+
+        if (messagesRes.ok) {
+          const messagesData = await messagesRes.json();
+          messages = messagesData.messages || [];
+        }
+
+        if (logsRes.ok) {
+          const logsData = await logsRes.json();
+          logs = logsData.logs || [];
+        }
+      }
+    }
+  } catch (error) {
+    console.error('Error fetching Facebook integration data:', error);
+  }
+
+  // If no integration, show not connected message
+  if (!integration) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
+        <AlertCircle className="h-12 w-12 text-muted-foreground" />
+        <h2 className="text-2xl font-semibold">Facebook Shop Not Connected</h2>
+        <p className="text-muted-foreground text-center max-w-md">
+          Connect your Facebook Business Page to start selling on Facebook and Instagram.
+        </p>
+        <Link href="/dashboard/integrations">
+          <Button>
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Integrations
+          </Button>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <ConnectionStatus integration={mockIntegration} />
+      <ConnectionStatus integration={integration} />
 
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="grid w-full grid-cols-5">
@@ -171,14 +141,15 @@ async function FacebookIntegrationContent() {
           <Alert>
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
-              Your Facebook Shop is connected and syncing. Last sync was 2 hours ago.
+              Your Facebook Shop is {integration.isActive ? 'connected and syncing' : 'connected but inactive'}. 
+              {integration.lastSyncAt && ` Last sync was ${new Date(integration.lastSyncAt).toLocaleString()}.`}
             </AlertDescription>
           </Alert>
 
           <div className="space-y-4">
             <div>
               <h3 className="text-lg font-semibold mb-2">Recent Activity</h3>
-              <SyncLogsTable logs={mockLogs.slice(0, 5)} />
+              <SyncLogsTable logs={logs.slice(0, 10)} />
             </div>
           </div>
         </TabsContent>
@@ -189,7 +160,7 @@ async function FacebookIntegrationContent() {
             <p className="text-sm text-muted-foreground mb-4">
               Manage which products are synced to your Facebook Shop. Products marked as synced are visible to customers on Facebook and Instagram.
             </p>
-            <ProductSyncStatus products={mockProducts} />
+            <ProductSyncStatus products={products} />
           </div>
         </TabsContent>
 
@@ -199,7 +170,7 @@ async function FacebookIntegrationContent() {
             <p className="text-sm text-muted-foreground mb-4">
               View and manage orders placed through Facebook and Instagram shops.
             </p>
-            <FacebookOrdersList orders={mockOrders} />
+            <FacebookOrdersList orders={orders} />
           </div>
         </TabsContent>
 
@@ -209,7 +180,7 @@ async function FacebookIntegrationContent() {
             <p className="text-sm text-muted-foreground mb-4">
               Respond to customer inquiries from Facebook Messenger.
             </p>
-            <FacebookMessagesList messages={mockMessages} />
+            <FacebookMessagesList messages={messages} />
           </div>
         </TabsContent>
 
@@ -224,20 +195,34 @@ async function FacebookIntegrationContent() {
               <div className="border rounded-lg p-4">
                 <h4 className="font-medium mb-2">Connected Page</h4>
                 <p className="text-sm text-muted-foreground mb-4">
-                  {mockIntegration.pageName}
+                  {integration.pageName}
                 </p>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" disabled>
                   Change Page
                 </Button>
               </div>
 
               <div className="border rounded-lg p-4">
+                <h4 className="font-medium mb-2">Catalog Information</h4>
+                <p className="text-sm text-muted-foreground mb-2">
+                  {integration.catalogName || 'Not configured'}
+                </p>
+                {integration.catalogId && (
+                  <p className="text-xs text-muted-foreground">
+                    Catalog ID: {integration.catalogId}
+                  </p>
+                )}
+              </div>
+
+              <div className="border rounded-lg p-4">
                 <h4 className="font-medium mb-2">Webhook Status</h4>
                 <div className="flex items-center gap-2 mb-4">
-                  <div className="h-2 w-2 rounded-full bg-green-500" />
-                  <p className="text-sm text-muted-foreground">Active and receiving events</p>
+                  <div className={`h-2 w-2 rounded-full ${integration.isActive ? 'bg-green-500' : 'bg-yellow-500'}`} />
+                  <p className="text-sm text-muted-foreground">
+                    {integration.isActive ? 'Active and receiving events' : 'Inactive'}
+                  </p>
                 </div>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" disabled>
                   Test Webhook
                 </Button>
               </div>
@@ -247,7 +232,7 @@ async function FacebookIntegrationContent() {
                 <p className="text-sm text-muted-foreground mb-4">
                   This will stop syncing products and orders. Your Facebook Shop will remain active but won&apos;t be managed from StormCom.
                 </p>
-                <Button variant="destructive" size="sm">
+                <Button variant="destructive" size="sm" disabled>
                   Disconnect Integration
                 </Button>
               </div>

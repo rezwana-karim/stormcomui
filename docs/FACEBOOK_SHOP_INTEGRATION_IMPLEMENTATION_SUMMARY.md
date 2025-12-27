@@ -120,8 +120,9 @@ Comprehensive TypeScript client for Facebook Graph API v21.0:
 - `pages_show_list` - List Facebook Pages
 - `pages_read_engagement` - Read Page engagement
 - `pages_manage_metadata` - Manage Page settings
-- `commerce_manage_catalog` - Manage product catalogs
-- `commerce_manage_orders` - Access and manage orders
+- `business_management` - Required for catalog_management
+- `catalog_management` - Manage product catalogs
+- `commerce_account_manage_orders` - Access and manage orders
 - `pages_messaging` - Send/receive Messenger messages
 - `instagram_basic` - Instagram Shopping (optional)
 - `instagram_shopping_tag_products` - Tag products (optional)
@@ -403,8 +404,9 @@ Comprehensive research document covering:
    - messaging_postbacks
 9. Request permissions (App Review):
    - pages_manage_metadata
-   - commerce_manage_catalog
-   - commerce_manage_orders
+   - business_management
+   - catalog_management
+   - commerce_account_manage_orders
    - pages_messaging
 
 ### 2. Environment Variables

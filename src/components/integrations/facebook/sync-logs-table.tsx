@@ -145,10 +145,13 @@ export function SyncLogsTable({ logs }: SyncLogsTableProps) {
       header: 'Timestamp',
       cell: ({ row }) => {
         const date = new Date(row.original.createdAt);
+        // Use ISO format to avoid SSR/CSR hydration mismatch
+        const dateStr = date.toISOString().split('T')[0]; // YYYY-MM-DD
+        const timeStr = date.toISOString().split('T')[1].split('.')[0]; // HH:MM:SS
         return (
           <div className="text-sm">
-            <div>{date.toLocaleDateString()}</div>
-            <div className="text-xs text-muted-foreground">{date.toLocaleTimeString()}</div>
+            <div>{dateStr}</div>
+            <div className="text-xs text-muted-foreground">{timeStr}</div>
           </div>
         );
       },

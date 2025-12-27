@@ -69,6 +69,56 @@ export function hashValue(value: string): string {
 }
 
 /**
+ * Generate a deterministic event ID for deduplication between Pixel and CAPI.
+ * Uses a combination of event name, timestamp, and unique identifiers.
+ * 
+ * @param eventName - The event type (e.g., 'Purchase', 'AddToCart')
+ * @param uniqueId - A unique identifier (order ID, product ID + user ID, etc.)
+ * @param timestamp - Event timestamp (optional, uses current time if not provided)
+ * @returns A deterministic event ID string
+ */
+export function generateEventId(
+  eventName: string,
+  uniqueId: string,
+  timestamp?: number
+): string {
+  const ts = timestamp || Math.floor(Date.now() / 1000);
+  // Round to nearest minute for reasonable deduplication window
+  const roundedTs = Math.floor(ts / 60) * 60;
+  const input = `${eventName}:${uniqueId}:${roundedTs}`;
+  return crypto.createHash('sha256').update(input).digest('hex').substring(0, 32);
+}
+
+/**
+ * Generate event ID for purchase events
+ */
+export function generatePurchaseEventId(orderId: string, timestamp?: number): string {
+  return generateEventId('Purchase', orderId, timestamp);
+}
+
+/**
+ * Generate event ID for add-to-cart events
+ */
+export function generateAddToCartEventId(
+  productId: string,
+  userId: string,
+  timestamp?: number
+): string {
+  return generateEventId('AddToCart', `${productId}:${userId}`, timestamp);
+}
+
+/**
+ * Generate event ID for view content events
+ */
+export function generateViewContentEventId(
+  productId: string,
+  sessionId: string,
+  timestamp?: number
+): string {
+  return generateEventId('ViewContent', `${productId}:${sessionId}`, timestamp);
+}
+
+/**
  * Hash user data fields for CAPI
  */
 export function hashUserData(data: {
