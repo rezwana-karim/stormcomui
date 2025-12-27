@@ -15,20 +15,40 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const code = searchParams.get('code');
     const state = searchParams.get('state');
-    const error = searchParams.get('error');
-    const errorDescription = searchParams.get('error_description');
+    
+    // Handle OAuth errors (Facebook sends both formats)
+    const error = searchParams.get('error') || searchParams.get('error_code');
+    const errorDescription = searchParams.get('error_description') || searchParams.get('error_message');
 
-    // Handle OAuth errors
     if (error) {
-      console.error('Facebook OAuth error:', error, errorDescription);
+      console.error('Facebook OAuth error:', { error, errorDescription });
+      
+      // Special handling for domain configuration error (1349048)
+      if (error === '1349048' || errorDescription?.includes("domain")) {
+        return NextResponse.redirect(
+          new URL(
+            `/dashboard/integrations?error=${encodeURIComponent(
+              'Domain Configuration Error: Please add "codestormhub.live" to your Facebook App Domains in Settings → Basic. See documentation for details.'
+            )}`,
+            process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+          )
+        );
+      }
+      
       return NextResponse.redirect(
-        `/dashboard/integrations?error=${encodeURIComponent(errorDescription || error)}`
+        new URL(
+          `/dashboard/integrations?error=${encodeURIComponent(errorDescription || error)}`,
+          process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+        )
       );
     }
 
     if (!code || !state) {
       return NextResponse.redirect(
-        '/dashboard/integrations?error=Invalid OAuth callback parameters'
+        new URL(
+          '/dashboard/integrations?error=Invalid OAuth callback parameters',
+          process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+        )
       );
     }
 
@@ -40,12 +60,15 @@ export async function GET(req: NextRequest) {
 
     if (!integration) {
       return NextResponse.redirect(
-        '/dashboard/integrations?error=Invalid OAuth state. Please try again.'
+        new URL(
+          '/dashboard/integrations?error=Invalid OAuth state. Please try again.',
+          process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+        )
       );
     }
 
     // Exchange code for access token
-    const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/facebook/auth/callback`;
+    const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || 'http://localhost:3000'}/api/facebook/auth/callback`;
     const tokenUrl = new URL('https://graph.facebook.com/v21.0/oauth/access_token');
     tokenUrl.searchParams.append('client_id', process.env.FACEBOOK_APP_ID!);
     tokenUrl.searchParams.append('client_secret', process.env.FACEBOOK_APP_SECRET!);
@@ -58,7 +81,10 @@ export async function GET(req: NextRequest) {
     if (!tokenResponse.ok || !tokenData.access_token) {
       console.error('Failed to exchange code for token:', tokenData);
       return NextResponse.redirect(
-        `/dashboard/integrations?error=${encodeURIComponent(tokenData.error?.message || 'Failed to get access token')}`
+        new URL(
+          `/dashboard/integrations?error=${encodeURIComponent(tokenData.error?.message || 'Failed to get access token')}`,
+          process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+        )
       );
     }
 
@@ -74,7 +100,10 @@ export async function GET(req: NextRequest) {
 
     if (!pagesResponse.ok || !pagesData.data || pagesData.data.length === 0) {
       return NextResponse.redirect(
-        '/dashboard/integrations?error=No Facebook Pages found. Please create a Facebook Page first.'
+        new URL(
+          '/dashboard/integrations?error=No Facebook Pages found. Please create a Facebook Page first.',
+          process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+        )
       );
     }
 
@@ -129,12 +158,18 @@ export async function GET(req: NextRequest) {
 
     // Redirect to success page
     return NextResponse.redirect(
-      '/dashboard/integrations/facebook?success=true'
+      new URL(
+        '/dashboard/integrations/facebook?success=true',
+        process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+      )
     );
   } catch (error) {
     console.error('Facebook OAuth callback error:', error);
     return NextResponse.redirect(
-      `/dashboard/integrations?error=${encodeURIComponent('Failed to complete Facebook connection')}`
+      new URL(
+        `/dashboard/integrations?error=${encodeURIComponent('Failed to complete Facebook connection')}`,
+        process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+      )
     );
   }
 }
