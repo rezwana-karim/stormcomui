@@ -61,7 +61,7 @@ export async function syncProductInventoryToFacebook(
     // Update Facebook product
     await fbApi.updateProduct(fbProduct.facebookProductId, {
       inventory: newQuantity,
-      availability: availability as any,
+      availability: availability as 'in stock' | 'out of stock' | 'preorder' | 'available for order' | 'discontinued',
     });
 
     // Update local record

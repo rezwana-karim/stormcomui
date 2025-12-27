@@ -120,7 +120,7 @@ export function FacebookMessagesList({ messages, onRefresh }: FacebookMessagesLi
               </Badge>
             )}
           </div>
-          <Select value={filter} onValueChange={(value: any) => setFilter(value)}>
+          <Select value={filter} onValueChange={(value) => setFilter(value as 'all' | 'unread' | 'replied')}>
             <SelectTrigger className="w-[140px]">
               <SelectValue />
             </SelectTrigger>
@@ -169,7 +169,7 @@ export function FacebookMessagesList({ messages, onRefresh }: FacebookMessagesLi
                       size="sm"
                       variant="outline"
                       onClick={() => setReplyingTo(message)}
-                      className="gap-1 flex-shrink-0"
+                      className="gap-1 shrink-0"
                     >
                       <Reply className="h-3 w-3" />
                       Reply

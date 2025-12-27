@@ -28,6 +28,13 @@ export class FacebookAPIError extends Error {
 }
 
 /**
+ * Generic Facebook API Response
+ */
+export interface FacebookAPIResponse {
+  [key: string]: unknown;
+}
+
+/**
  * Facebook Graph API Client Options
  */
 interface GraphAPIOptions {
@@ -80,7 +87,7 @@ export interface FacebookMessageData {
   };
   message: {
     text?: string;
-    attachment?: any;
+    attachment?: Record<string, unknown>;
     quick_replies?: Array<{
       content_type: string;
       title: string;
@@ -106,10 +113,10 @@ export class FacebookGraphAPI {
   /**
    * Make a request to Facebook Graph API
    */
-  private async request<T = any>(
+  private async request<T = FacebookAPIResponse>(
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     endpoint: string,
-    data?: any,
+    data?: Record<string, unknown>,
     options?: { params?: Record<string, string> }
   ): Promise<T> {
     const url = new URL(`${FACEBOOK_GRAPH_API_BASE_URL}${endpoint}`);
@@ -177,7 +184,7 @@ export class FacebookGraphAPI {
    * Add a product to catalog
    */
   async createProduct(catalogId: string, product: FacebookProductData): Promise<{ id: string }> {
-    return this.request<{ id: string }>('POST', `/${catalogId}/products`, product);
+    return this.request<{ id: string }>('POST', `/${catalogId}/products`, product as unknown as Record<string, unknown>);
   }
 
   /**
@@ -201,7 +208,7 @@ export class FacebookGraphAPI {
     method: 'POST' | 'DELETE';
     relative_url: string;
     body?: string;
-  }>): Promise<any> {
+  }>): Promise<FacebookAPIResponse> {
     return this.request('POST', '/', {
       batch: updates,
     });
@@ -210,7 +217,7 @@ export class FacebookGraphAPI {
   /**
    * Get order details
    */
-  async getOrder(orderId: string): Promise<any> {
+  async getOrder(orderId: string): Promise<FacebookAPIResponse> {
     return this.request(
       'GET',
       `/${orderId}`,
@@ -227,14 +234,14 @@ export class FacebookGraphAPI {
    * Update order status
    */
   async updateOrderStatus(orderId: string, update: OrderStatusUpdate): Promise<{ success: boolean }> {
-    return this.request<{ success: boolean }>('POST', `/${orderId}/order_status`, update);
+    return this.request<{ success: boolean }>('POST', `/${orderId}/order_status`, update as unknown as Record<string, unknown>);
   }
 
   /**
    * Send a message via Messenger
    */
   async sendMessage(message: FacebookMessageData): Promise<{ message_id: string }> {
-    return this.request<{ message_id: string }>('POST', '/me/messages', message);
+    return this.request<{ message_id: string }>('POST', '/me/messages', message as unknown as Record<string, unknown>);
   }
 
   /**
@@ -339,8 +346,8 @@ export async function logFacebookSync(params: {
   status: 'SUCCESS' | 'FAILED' | 'PENDING';
   errorMessage?: string;
   errorCode?: string;
-  requestData?: any;
-  responseData?: any;
+  requestData?: Record<string, unknown>;
+  responseData?: Record<string, unknown>;
   duration?: number;
 }): Promise<void> {
   await prisma.facebookSyncLog.create({

@@ -245,7 +245,7 @@ async function FacebookIntegrationContent() {
               <div className="border border-destructive rounded-lg p-4">
                 <h4 className="font-medium mb-2 text-destructive">Disconnect Facebook Shop</h4>
                 <p className="text-sm text-muted-foreground mb-4">
-                  This will stop syncing products and orders. Your Facebook Shop will remain active but won't be managed from StormCom.
+                  This will stop syncing products and orders. Your Facebook Shop will remain active but won&apos;t be managed from StormCom.
                 </p>
                 <Button variant="destructive" size="sm">
                   Disconnect Integration

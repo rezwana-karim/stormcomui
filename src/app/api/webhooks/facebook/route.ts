@@ -100,7 +100,7 @@ function verifyWebhookSignature(payload: string, signature: string | null): bool
       Buffer.from(signatureHash, 'hex'),
       Buffer.from(expectedSignature, 'hex')
     );
-  } catch (error) {
+  } catch (_error) {
     return false;
   }
 }
@@ -108,7 +108,7 @@ function verifyWebhookSignature(payload: string, signature: string | null): bool
 /**
  * Handle commerce order webhook
  */
-async function handleOrderWebhook(pageId: string, value: any) {
+async function handleOrderWebhook(pageId: string, value: Record<string, unknown>) {
   try {
     // Find integration for this page
     const integration = await prisma.facebookIntegration.findUnique({
@@ -121,12 +121,12 @@ async function handleOrderWebhook(pageId: string, value: any) {
       return;
     }
 
-    const { order_id, event } = value;
+    const { order_id, event } = value as { order_id: string; event: string };
 
     if (event === 'ORDER_CREATED') {
-      await handleOrderCreated(integration, order_id);
+      await handleOrderCreated(integration, order_id as string);
     } else if (event === 'ORDER_UPDATED') {
-      await handleOrderUpdated(integration, order_id);
+      await handleOrderUpdated(integration, order_id as string);
     }
   } catch (error) {
     console.error('Order webhook error:', error);
@@ -136,7 +136,10 @@ async function handleOrderWebhook(pageId: string, value: any) {
 /**
  * Handle new order created on Facebook
  */
-async function handleOrderCreated(integration: any, facebookOrderId: string) {
+async function handleOrderCreated(
+  integration: { id: string; storeId: string; pageAccessToken: string; pageId: string },
+  facebookOrderId: string
+) {
   try {
     // Check if order already exists
     const existingOrder = await prisma.facebookOrder.findUnique({
@@ -154,23 +157,39 @@ async function handleOrderCreated(integration: any, facebookOrderId: string) {
       pageId: integration.pageId,
     });
 
-    const orderData = await fbApi.getOrder(facebookOrderId);
+    const orderData = (await fbApi.getOrder(facebookOrderId)) as {
+      merchant_order_id?: string;
+      buyer_details?: { name?: string; email?: string; phone?: string };
+      shipping_address?: {
+        street1?: string;
+        street2?: string;
+        city?: string;
+        state?: string;
+        postal_code?: string;
+        country?: string;
+      };
+      order_status?: { state?: string };
+      payment_status?: string;
+      total_price?: { amount?: string };
+      currency?: string;
+      items?: { data?: Array<{ retailer_id?: string; quantity?: number; price_per_unit?: { amount?: string }; product_name?: string }> };
+    };
 
     // Store Facebook order
     const facebookOrder = await prisma.facebookOrder.create({
       data: {
         integrationId: integration.id,
         facebookOrderId,
-        merchantOrderId: orderData.merchant_order_id,
+        merchantOrderId: orderData.merchant_order_id || null,
         buyerName: orderData.buyer_details?.name || 'Unknown',
-        buyerEmail: orderData.buyer_details?.email,
-        buyerPhone: orderData.buyer_details?.phone,
-        shippingStreet1: orderData.shipping_address?.street1,
-        shippingStreet2: orderData.shipping_address?.street2,
-        shippingCity: orderData.shipping_address?.city,
-        shippingState: orderData.shipping_address?.state,
-        shippingPostalCode: orderData.shipping_address?.postal_code,
-        shippingCountry: orderData.shipping_address?.country,
+        buyerEmail: orderData.buyer_details?.email || null,
+        buyerPhone: orderData.buyer_details?.phone || null,
+        shippingStreet1: orderData.shipping_address?.street1 || null,
+        shippingStreet2: orderData.shipping_address?.street2 || null,
+        shippingCity: orderData.shipping_address?.city || null,
+        shippingState: orderData.shipping_address?.state || null,
+        shippingPostalCode: orderData.shipping_address?.postal_code || null,
+        shippingCountry: orderData.shipping_address?.country || null,
         facebookStatus: orderData.order_status?.state || 'CREATED',
         paymentStatus: orderData.payment_status || 'PENDING',
         totalAmount: parseFloat(orderData.total_price?.amount || '0') / 100, // Convert from minor units
@@ -190,23 +209,26 @@ async function handleOrderCreated(integration: any, facebookOrderId: string) {
         where: {
           integrationId_retailerId: {
             integrationId: integration.id,
-            retailerId: item.retailer_id,
+            retailerId: item.retailer_id || '',
           },
         },
         include: { product: true },
       });
 
       if (facebookProduct) {
+        const itemQuantity = item.quantity || 0;
+        const itemPrice = parseFloat(item.price_per_unit?.amount || '0') / 100;
+        
         orderItems.push({
           productId: facebookProduct.productId,
-          productName: item.product_name,
+          productName: item.product_name || 'Unknown Product',
           sku: facebookProduct.product.sku,
-          price: parseFloat(item.price_per_unit?.amount || '0') / 100,
-          quantity: item.quantity,
-          subtotal: (parseFloat(item.price_per_unit?.amount || '0') / 100) * item.quantity,
+          price: itemPrice,
+          quantity: itemQuantity,
+          subtotal: itemPrice * itemQuantity,
           taxAmount: 0,
           discountAmount: 0,
-          totalAmount: (parseFloat(item.price_per_unit?.amount || '0') / 100) * item.quantity,
+          totalAmount: itemPrice * itemQuantity,
         });
       }
     }
@@ -274,7 +296,10 @@ async function handleOrderCreated(integration: any, facebookOrderId: string) {
 /**
  * Handle order update from Facebook
  */
-async function handleOrderUpdated(integration: any, facebookOrderId: string) {
+async function handleOrderUpdated(
+  integration: { id: string; pageAccessToken: string; pageId: string },
+  facebookOrderId: string
+) {
   try {
     const facebookOrder = await prisma.facebookOrder.findUnique({
       where: { facebookOrderId },
@@ -292,7 +317,10 @@ async function handleOrderUpdated(integration: any, facebookOrderId: string) {
       pageId: integration.pageId,
     });
 
-    const orderData = await fbApi.getOrder(facebookOrderId);
+    const orderData = (await fbApi.getOrder(facebookOrderId)) as {
+      order_status?: { state?: string };
+      payment_status?: string;
+    };
 
     // Update Facebook order
     await prisma.facebookOrder.update({
@@ -315,11 +343,11 @@ async function handleOrderUpdated(integration: any, facebookOrderId: string) {
         REFUNDED: 'REFUNDED',
       };
 
-      const newStatus = statusMap[orderData.order_status?.state] || 'PENDING';
+      const newStatus = statusMap[orderData.order_status?.state || 'CREATED'] || 'PENDING';
 
       await prisma.order.update({
         where: { id: facebookOrder.orderId },
-        data: { status: newStatus as any },
+        data: { status: newStatus as 'PENDING' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELED' },
       });
     }
 
@@ -332,7 +360,10 @@ async function handleOrderUpdated(integration: any, facebookOrderId: string) {
 /**
  * Handle Facebook Messenger webhook
  */
-async function handleMessengerWebhook(pageId: string, messagingEvent: any) {
+async function handleMessengerWebhook(
+  pageId: string,
+  messagingEvent: Record<string, unknown>
+) {
   try {
     // Find integration for this page
     const integration = await prisma.facebookIntegration.findUnique({
@@ -344,7 +375,15 @@ async function handleMessengerWebhook(pageId: string, messagingEvent: any) {
       return;
     }
 
-    const { sender, recipient, timestamp, message } = messagingEvent;
+    const { sender, timestamp, message } = messagingEvent as {
+      sender: { id: string };
+      timestamp: number;
+      message?: {
+        mid: string;
+        text?: string;
+        attachments?: Array<unknown>;
+      };
+    };
 
     if (!message) {
       return; // Skip non-message events

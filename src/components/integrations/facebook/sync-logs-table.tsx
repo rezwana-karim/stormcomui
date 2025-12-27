@@ -199,7 +199,7 @@ export function SyncLogsTable({ logs }: SyncLogsTableProps) {
             table.getColumn('status')?.setFilterValue(value === 'all' ? '' : value)
           }
         >
-          <SelectTrigger className="w-full sm:w-[160px]">
+          <SelectTrigger className="w-full sm:w-40">
             <SelectValue placeholder="Filter by status" />
           </SelectTrigger>
           <SelectContent>

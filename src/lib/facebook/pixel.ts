@@ -89,7 +89,7 @@ export function generateEventId(): string {
  * Check if Facebook Pixel (fbq) is available
  */
 export function isPixelAvailable(): boolean {
-  return typeof window !== 'undefined' && typeof (window as any).fbq === 'function';
+  return typeof window !== 'undefined' && typeof (window as unknown as Record<string, unknown>).fbq === 'function';
 }
 
 /**
@@ -101,7 +101,7 @@ export function isPixelAvailable(): boolean {
  */
 export function trackPixelEvent(
   event: PixelEvent,
-  data?: Record<string, any>,
+  data?: Record<string, unknown> | ViewContentData | AddToCartData | InitiateCheckoutData | PurchaseData,
   eventId?: string
 ): void {
   if (!isPixelAvailable()) {
@@ -109,12 +109,12 @@ export function trackPixelEvent(
     return;
   }
 
-  const fbq = (window as any).fbq;
+  const fbq = (window as unknown as Record<string, unknown>).fbq as (action: string, eventName: string, data?: Record<string, unknown>, options?: Record<string, unknown>) => void;
   
   if (eventId) {
-    fbq('track', event, data, { eventID: eventId });
+    fbq('track', event, data as Record<string, unknown>, { eventID: eventId });
   } else {
-    fbq('track', event, data);
+    fbq('track', event, data as Record<string, unknown>);
   }
 }
 
@@ -165,12 +165,12 @@ export function trackSearch(searchString: string, eventId?: string): void {
  */
 export function trackCustomEvent(
   eventName: string,
-  data?: Record<string, any>,
+  data?: Record<string, unknown>,
   eventId?: string
 ): void {
   if (!isPixelAvailable()) return;
   
-  const fbq = (window as any).fbq;
+  const fbq = (window as unknown as Record<string, unknown>).fbq as (action: string, eventName: string, data?: Record<string, unknown>, options?: Record<string, unknown>) => void;
   
   if (eventId) {
     fbq('trackCustom', eventName, data, { eventID: eventId });

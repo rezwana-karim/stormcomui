@@ -102,19 +102,19 @@ export function FacebookConnectionDialog({
           <h4 className="font-medium mb-2">Prerequisites</h4>
           <div className="space-y-2">
             <div className="flex items-start gap-2">
-              <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+              <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 shrink-0" />
               <div className="text-sm text-muted-foreground">
                 A Facebook Business Page (required)
               </div>
             </div>
             <div className="flex items-start gap-2">
-              <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+              <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 shrink-0" />
               <div className="text-sm text-muted-foreground">
                 Admin access to your Facebook Business Page
               </div>
             </div>
             <div className="flex items-start gap-2">
-              <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+              <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 shrink-0" />
               <div className="text-sm text-muted-foreground">
                 Verified business (recommended for full features)
               </div>
@@ -124,9 +124,9 @@ export function FacebookConnectionDialog({
 
         <div className="bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
           <div className="flex items-start gap-2">
-            <AlertCircle className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+            <AlertCircle className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
             <div className="text-sm text-blue-900 dark:text-blue-100">
-              <p className="font-medium mb-1">What you'll be able to do:</p>
+              <p className="font-medium mb-1">What you&apos;ll be able to do:</p>
               <ul className="list-disc list-inside space-y-1 ml-2">
                 <li>Sync products to Facebook Shop automatically</li>
                 <li>Receive orders from Facebook and Instagram</li>
@@ -162,7 +162,7 @@ export function FacebookConnectionDialog({
         <div className="bg-muted rounded-lg p-4">
           <h4 className="font-medium mb-2">Required Permissions</h4>
           <p className="text-sm text-muted-foreground mb-3">
-            We'll request these permissions to manage your Facebook Shop:
+            We&apos;ll request these permissions to manage your Facebook Shop:
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {REQUIRED_SCOPES.map((scope) => (
@@ -175,11 +175,11 @@ export function FacebookConnectionDialog({
 
         <div className="bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
           <div className="flex items-start gap-2">
-            <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
+            <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
             <div className="text-sm text-amber-900 dark:text-amber-100">
               <p className="font-medium mb-1">Important:</p>
               <p>
-                You'll be redirected to Facebook. Make sure to grant all requested permissions 
+                You&apos;ll be redirected to Facebook. Make sure to grant all requested permissions 
                 for the integration to work properly.
               </p>
             </div>
@@ -235,19 +235,19 @@ export function FacebookConnectionDialog({
           <h4 className="font-medium">Next Steps:</h4>
           <div className="space-y-2">
             <div className="flex items-start gap-2">
-              <CheckCircle className="h-5 w-5 text-muted-foreground mt-0.5 flex-shrink-0" />
+              <CheckCircle className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
               <div className="text-sm text-muted-foreground">
                 Sync your products to Facebook Shop
               </div>
             </div>
             <div className="flex items-start gap-2">
-              <CheckCircle className="h-5 w-5 text-muted-foreground mt-0.5 flex-shrink-0" />
+              <CheckCircle className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
               <div className="text-sm text-muted-foreground">
                 Configure your shop settings and preferences
               </div>
             </div>
             <div className="flex items-start gap-2">
-              <CheckCircle className="h-5 w-5 text-muted-foreground mt-0.5 flex-shrink-0" />
+              <CheckCircle className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
               <div className="text-sm text-muted-foreground">
                 Start receiving orders from Facebook and Instagram
               </div>
