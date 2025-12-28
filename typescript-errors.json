@@ -1,88 +1,84 @@
 ﻿{
     "summary":  {
-                    "totalErrors":  7,
+                    "totalErrors":  5,
                     "exitCode":  1,
-                    "timestamp":  "2025-12-27T15:06:25Z",
+                    "timestamp":  "2025-12-28T19:09:58Z",
                     "command":  "npm run type-check",
                     "totalWarnings":  0,
-                    "totalLines":  11
+                    "totalLines":  25
                 },
     "rawOutput":  [
                       "",
                       "\u003e stormcom@0.1.0 type-check",
                       "\u003e tsc --noEmit --incremental",
                       "",
-                      "src/app/api/facebook/integration/status/route.ts(75,11): error TS2353: Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookProductWhereInput\u0027.",
-                      "src/app/api/facebook/integration/status/route.ts(80,18): error TS2353: Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookOrderWhereInput\u0027.",
-                      "src/app/api/facebook/integration/status/route.ts(84,11): error TS2353: Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookMessageWhereInput\u0027.",
-                      "src/app/api/facebook/logs/route.ts(87,31): error TS2339: Property \u0027facebookEntityId\u0027 does not exist on type \u0027{ id: string; createdAt: Date; status: string; entityType: string; entityId: string | null; integrationId: string; operation: string; externalId: string | null; errorMessage: string | null; errorCode: string | null; requestData: string | null; responseData: string | null; duration: number | null; }\u0027.",
-                      "src/app/api/facebook/orders/route.ts(75,15): error TS2353: Object literal may only specify known properties, and \u0027total\u0027 does not exist in type \u0027OrderSelect\u003cDefaultArgs\u003e\u0027.",
-                      "src/app/api/facebook/orders/route.ts(93,24): error TS2339: Property \u0027orderStatus\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; orderId: string | null; integrationId: string; ... 15 more ...; processingError: string | null; }\u0027.",
-                      "src/app/api/facebook/orders/route.ts(98,18): error TS2551: Property \u0027order\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; orderId: string | null; integrationId: string; ... 15 more ...; processingError: string | null; }\u0027. Did you mean \u0027orderId\u0027?"
+                      "src/app/api/facebook/debug/fetch-pages/route.ts(202,15): error TS2769: No overload matches this call.",
+                      "  Overload 1 of 2, \u0027(predicate: (value: [string, unknown], index: number, array: [string, unknown][]) =\u003e value is [string, unknown], thisArg?: any): [string, unknown][]\u0027, gave the following error.",
+                      "    Argument of type \u0027([_, value]: [string, { success: boolean; data?: unknown; error?: string; }]) =\u003e boolean\u0027 is not assignable to parameter of type \u0027(value: [string, unknown], index: number, array: [string, unknown][]) =\u003e value is [string, unknown]\u0027.",
+                      "      Types of parameters \u0027__0\u0027 and \u0027value\u0027 are incompatible.",
+                      "        Type \u0027[string, unknown]\u0027 is not assignable to type \u0027[string, { success: boolean; data?: unknown; error?: string | undefined; }]\u0027.",
+                      "          Type at position 1 in source is not compatible with type at position 1 in target.",
+                      "            Type \u0027unknown\u0027 is not assignable to type \u0027{ success: boolean; data?: unknown; error?: string | undefined; }\u0027.",
+                      "  Overload 2 of 2, \u0027(predicate: (value: [string, unknown], index: number, array: [string, unknown][]) =\u003e unknown, thisArg?: any): [string, unknown][]\u0027, gave the following error.",
+                      "    Argument of type \u0027([_, value]: [string, { success: boolean; data?: unknown; error?: string; }]) =\u003e boolean\u0027 is not assignable to parameter of type \u0027(value: [string, unknown], index: number, array: [string, unknown][]) =\u003e unknown\u0027.",
+                      "      Types of parameters \u0027__0\u0027 and \u0027value\u0027 are incompatible.",
+                      "        Type \u0027[string, unknown]\u0027 is not assignable to type \u0027[string, { success: boolean; data?: unknown; error?: string | undefined; }]\u0027.",
+                      "          Type at position 1 in source is not compatible with type at position 1 in target.",
+                      "            Type \u0027unknown\u0027 is not assignable to type \u0027{ success: boolean; data?: unknown; error?: string | undefined; }\u0027.",
+                      "src/app/dashboard/integrations/facebook/page.tsx(162,30): error TS2322: Type \u0027{ status: string; integrationId: string; id: string; createdAt: Date; entityType: string; entityId: string | null; operation: string; externalId: string | null; errorMessage: string | null; errorCode: string | null; requestData: string | null; responseData: string | null; duration: number | null; }[]\u0027 is not assignable to type \u0027SyncLog[]\u0027.",
+                      "  Property \u0027entityName\u0027 is missing in type \u0027{ status: string; integrationId: string; id: string; createdAt: Date; entityType: string; entityId: string | null; operation: string; externalId: string | null; errorMessage: string | null; errorCode: string | null; requestData: string | null; responseData: string | null; duration: number | null; }\u0027 but required in type \u0027SyncLog\u0027.",
+                      "src/app/dashboard/integrations/facebook/page.tsx(173,32): error TS2322: Type \u0027{ integrationId: string; id: string; createdAt: Date; updatedAt: Date; productId: string; facebookProductId: string; retailerId: string; syncStatus: string; lastSyncedAt: Date | null; syncError: string | null; availabilityStatus: string; condition: string; }[]\u0027 is not assignable to type \u0027Product[]\u0027.",
+                      "  Type \u0027{ integrationId: string; id: string; createdAt: Date; updatedAt: Date; productId: string; facebookProductId: string; retailerId: string; syncStatus: string; lastSyncedAt: Date | null; syncError: string | null; availabilityStatus: string; condition: string; }\u0027 is missing the following properties from type \u0027Product\u0027: name, sku, facebookSyncStatus",
+                      "src/app/dashboard/integrations/facebook/page.tsx(183,33): error TS2322: Type \u0027{ integrationId: string; id: string; createdAt: Date; updatedAt: Date; orderId: string | null; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; ... 15 more ...; processingError: string | null; }[]\u0027 is not assignable to type \u0027FacebookOrder[]\u0027.",
+                      "  Type \u0027{ integrationId: string; id: string; createdAt: Date; updatedAt: Date; orderId: string | null; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; ... 15 more ...; processingError: string | null; }\u0027 is missing the following properties from type \u0027FacebookOrder\u0027: customerName, status",
+                      "src/app/dashboard/integrations/facebook/page.tsx(193,35): error TS2322: Type \u0027{ integrationId: string; id: string; createdAt: Date; facebookMessageId: string; conversationId: string; senderId: string; senderName: string | null; messageText: string | null; attachments: string | null; ... 5 more ...; handledAt: Date | null; }[]\u0027 is not assignable to type \u0027FacebookMessage[]\u0027.",
+                      "  Type \u0027{ integrationId: string; id: string; createdAt: Date; facebookMessageId: string; conversationId: string; senderId: string; senderName: string | null; messageText: string | null; attachments: string | null; ... 5 more ...; handledAt: Date | null; }\u0027 is missing the following properties from type \u0027FacebookMessage\u0027: facebookUserId, message, hasReplied"
                   ],
     "errors":  [
                    {
-                       "message":  "Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookProductWhereInput\u0027.",
-                       "column":  11,
-                       "line":  75,
-                       "fullText":  "src/app/api/facebook/integration/status/route.ts(75,11): error TS2353: Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookProductWhereInput\u0027.",
-                       "code":  "TS2353",
+                       "fullText":  "src/app/api/facebook/debug/fetch-pages/route.ts(202,15): error TS2769: No overload matches this call.",
+                       "file":  "src/app/api/facebook/debug/fetch-pages/route.ts",
+                       "code":  "TS2769",
+                       "line":  202,
                        "severity":  "error",
-                       "file":  "src/app/api/facebook/integration/status/route.ts"
+                       "message":  "No overload matches this call. Overload 1 of 2, \u0027(predicate: (value: [string, unknown], index: number, array: [string, unknown][]) =\u003e value is [string, unknown], thisArg?: any): [string, unknown][]\u0027, gave the following error. Argument of type \u0027([_, value]: [string, { success: boolean; data?: unknown; error?: string; }]) =\u003e boolean\u0027 is not assignable to parameter of type \u0027(value: [string, unknown], index: number, array: [string, unknown][]) =\u003e value is [string, unknown]\u0027. Types of parameters \u0027__0\u0027 and \u0027value\u0027 are incompatible. Type \u0027[string, unknown]\u0027 is not assignable to type \u0027[string, { success: boolean; data?: unknown; error?: string | undefined; }]\u0027. Type at position 1 in source is not compatible with type at position 1 in target. Type \u0027unknown\u0027 is not assignable to type \u0027{ success: boolean; data?: unknown; error?: string | undefined; }\u0027. Overload 2 of 2, \u0027(predicate: (value: [string, unknown], index: number, array: [string, unknown][]) =\u003e unknown, thisArg?: any): [string, unknown][]\u0027, gave the following error. Argument of type \u0027([_, value]: [string, { success: boolean; data?: unknown; error?: string; }]) =\u003e boolean\u0027 is not assignable to parameter of type \u0027(value: [string, unknown], index: number, array: [string, unknown][]) =\u003e unknown\u0027. Types of parameters \u0027__0\u0027 and \u0027value\u0027 are incompatible. Type \u0027[string, unknown]\u0027 is not assignable to type \u0027[string, { success: boolean; data?: unknown; error?: string | undefined; }]\u0027. Type at position 1 in source is not compatible with type at position 1 in target. Type \u0027unknown\u0027 is not assignable to type \u0027{ success: boolean; data?: unknown; error?: string | undefined; }\u0027.",
+                       "column":  15
                    },
                    {
-                       "message":  "Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookOrderWhereInput\u0027.",
-                       "column":  18,
-                       "line":  80,
-                       "fullText":  "src/app/api/facebook/integration/status/route.ts(80,18): error TS2353: Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookOrderWhereInput\u0027.",
-                       "code":  "TS2353",
+                       "fullText":  "src/app/dashboard/integrations/facebook/page.tsx(162,30): error TS2322: Type \u0027{ status: string; integrationId: string; id: string; createdAt: Date; entityType: string; entityId: string | null; operation: string; externalId: string | null; errorMessage: string | null; errorCode: string | null; requestData: string | null; responseData: string | null; duration: number | null; }[]\u0027 is not assignable to type \u0027SyncLog[]\u0027.",
+                       "file":  "src/app/dashboard/integrations/facebook/page.tsx",
+                       "code":  "TS2322",
+                       "line":  162,
                        "severity":  "error",
-                       "file":  "src/app/api/facebook/integration/status/route.ts"
+                       "message":  "Type \u0027{ status: string; integrationId: string; id: string; createdAt: Date; entityType: string; entityId: string | null; operation: string; externalId: string | null; errorMessage: string | null; errorCode: string | null; requestData: string | null; responseData: string | null; duration: number | null; }[]\u0027 is not assignable to type \u0027SyncLog[]\u0027. Property \u0027entityName\u0027 is missing in type \u0027{ status: string; integrationId: string; id: string; createdAt: Date; entityType: string; entityId: string | null; operation: string; externalId: string | null; errorMessage: string | null; errorCode: string | null; requestData: string | null; responseData: string | null; duration: number | null; }\u0027 but required in type \u0027SyncLog\u0027.",
+                       "column":  30
                    },
                    {
-                       "message":  "Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookMessageWhereInput\u0027.",
-                       "column":  11,
-                       "line":  84,
-                       "fullText":  "src/app/api/facebook/integration/status/route.ts(84,11): error TS2353: Object literal may only specify known properties, and \u0027facebookIntegrationId\u0027 does not exist in type \u0027FacebookMessageWhereInput\u0027.",
-                       "code":  "TS2353",
+                       "fullText":  "src/app/dashboard/integrations/facebook/page.tsx(173,32): error TS2322: Type \u0027{ integrationId: string; id: string; createdAt: Date; updatedAt: Date; productId: string; facebookProductId: string; retailerId: string; syncStatus: string; lastSyncedAt: Date | null; syncError: string | null; availabilityStatus: string; condition: string; }[]\u0027 is not assignable to type \u0027Product[]\u0027.",
+                       "file":  "src/app/dashboard/integrations/facebook/page.tsx",
+                       "code":  "TS2322",
+                       "line":  173,
                        "severity":  "error",
-                       "file":  "src/app/api/facebook/integration/status/route.ts"
+                       "message":  "Type \u0027{ integrationId: string; id: string; createdAt: Date; updatedAt: Date; productId: string; facebookProductId: string; retailerId: string; syncStatus: string; lastSyncedAt: Date | null; syncError: string | null; availabilityStatus: string; condition: string; }[]\u0027 is not assignable to type \u0027Product[]\u0027. Type \u0027{ integrationId: string; id: string; createdAt: Date; updatedAt: Date; productId: string; facebookProductId: string; retailerId: string; syncStatus: string; lastSyncedAt: Date | null; syncError: string | null; availabilityStatus: string; condition: string; }\u0027 is missing the following properties from type \u0027Product\u0027: name, sku, facebookSyncStatus",
+                       "column":  32
                    },
                    {
-                       "message":  "Property \u0027facebookEntityId\u0027 does not exist on type \u0027{ id: string; createdAt: Date; status: string; entityType: string; entityId: string | null; integrationId: string; operation: string; externalId: string | null; errorMessage: string | null; errorCode: string | null; requestData: string | null; responseData: string | null; duration: number | null; }\u0027.",
-                       "column":  31,
-                       "line":  87,
-                       "fullText":  "src/app/api/facebook/logs/route.ts(87,31): error TS2339: Property \u0027facebookEntityId\u0027 does not exist on type \u0027{ id: string; createdAt: Date; status: string; entityType: string; entityId: string | null; integrationId: string; operation: string; externalId: string | null; errorMessage: string | null; errorCode: string | null; requestData: string | null; responseData: string | null; duration: number | null; }\u0027.",
-                       "code":  "TS2339",
+                       "fullText":  "src/app/dashboard/integrations/facebook/page.tsx(183,33): error TS2322: Type \u0027{ integrationId: string; id: string; createdAt: Date; updatedAt: Date; orderId: string | null; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; ... 15 more ...; processingError: string | null; }[]\u0027 is not assignable to type \u0027FacebookOrder[]\u0027.",
+                       "file":  "src/app/dashboard/integrations/facebook/page.tsx",
+                       "code":  "TS2322",
+                       "line":  183,
                        "severity":  "error",
-                       "file":  "src/app/api/facebook/logs/route.ts"
+                       "message":  "Type \u0027{ integrationId: string; id: string; createdAt: Date; updatedAt: Date; orderId: string | null; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; ... 15 more ...; processingError: string | null; }[]\u0027 is not assignable to type \u0027FacebookOrder[]\u0027. Type \u0027{ integrationId: string; id: string; createdAt: Date; updatedAt: Date; orderId: string | null; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; ... 15 more ...; processingError: string | null; }\u0027 is missing the following properties from type \u0027FacebookOrder\u0027: customerName, status",
+                       "column":  33
                    },
                    {
-                       "message":  "Object literal may only specify known properties, and \u0027total\u0027 does not exist in type \u0027OrderSelect\u003cDefaultArgs\u003e\u0027.",
-                       "column":  15,
-                       "line":  75,
-                       "fullText":  "src/app/api/facebook/orders/route.ts(75,15): error TS2353: Object literal may only specify known properties, and \u0027total\u0027 does not exist in type \u0027OrderSelect\u003cDefaultArgs\u003e\u0027.",
-                       "code":  "TS2353",
+                       "fullText":  "src/app/dashboard/integrations/facebook/page.tsx(193,35): error TS2322: Type \u0027{ integrationId: string; id: string; createdAt: Date; facebookMessageId: string; conversationId: string; senderId: string; senderName: string | null; messageText: string | null; attachments: string | null; ... 5 more ...; handledAt: Date | null; }[]\u0027 is not assignable to type \u0027FacebookMessage[]\u0027.",
+                       "file":  "src/app/dashboard/integrations/facebook/page.tsx",
+                       "code":  "TS2322",
+                       "line":  193,
                        "severity":  "error",
-                       "file":  "src/app/api/facebook/orders/route.ts"
-                   },
-                   {
-                       "message":  "Property \u0027orderStatus\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; orderId: string | null; integrationId: string; ... 15 more ...; processingError: string | null; }\u0027.",
-                       "column":  24,
-                       "line":  93,
-                       "fullText":  "src/app/api/facebook/orders/route.ts(93,24): error TS2339: Property \u0027orderStatus\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; orderId: string | null; integrationId: string; ... 15 more ...; processingError: string | null; }\u0027.",
-                       "code":  "TS2339",
-                       "severity":  "error",
-                       "file":  "src/app/api/facebook/orders/route.ts"
-                   },
-                   {
-                       "message":  "Property \u0027order\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; orderId: string | null; integrationId: string; ... 15 more ...; processingError: string | null; }\u0027. Did you mean \u0027orderId\u0027?",
-                       "column":  18,
-                       "line":  98,
-                       "fullText":  "src/app/api/facebook/orders/route.ts(98,18): error TS2551: Property \u0027order\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; currency: string; totalAmount: number; paymentStatus: string; trackingNumber: string | null; orderId: string | null; integrationId: string; ... 15 more ...; processingError: string | null; }\u0027. Did you mean \u0027orderId\u0027?",
-                       "code":  "TS2551",
-                       "severity":  "error",
-                       "file":  "src/app/api/facebook/orders/route.ts"
+                       "message":  "Type \u0027{ integrationId: string; id: string; createdAt: Date; facebookMessageId: string; conversationId: string; senderId: string; senderName: string | null; messageText: string | null; attachments: string | null; ... 5 more ...; handledAt: Date | null; }[]\u0027 is not assignable to type \u0027FacebookMessage[]\u0027. Type \u0027{ integrationId: string; id: string; createdAt: Date; facebookMessageId: string; conversationId: string; senderId: string; senderName: string | null; messageText: string | null; attachments: string | null; ... 5 more ...; handledAt: Date | null; }\u0027 is missing the following properties from type \u0027FacebookMessage\u0027: facebookUserId, message, hasReplied",
+                       "column":  35
                    }
                ]
 }

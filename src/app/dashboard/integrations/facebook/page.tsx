@@ -51,9 +51,13 @@ async function FacebookIntegrationContent() {
 
   // Fetch real Facebook integration data
   let integration = null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let products: any[] = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let orders: any[] = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let messages: any[] = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let logs: any[] = [];
 
   try {

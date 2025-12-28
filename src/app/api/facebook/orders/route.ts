@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { Prisma } from '@prisma/client';
 
 export async function GET(request: NextRequest) {
   try {
@@ -54,7 +55,7 @@ export async function GET(request: NextRequest) {
     const integration = membership.organization.store.facebookIntegration;
 
     // Build where clause
-    const where: any = {
+    const where: Prisma.FacebookOrderWhereInput = {
       integrationId: integration.id,
     };
 
@@ -88,13 +89,15 @@ export async function GET(request: NextRequest) {
         id: o.id,
         facebookOrderId: o.facebookOrderId,
         merchantOrderId: o.merchantOrderId,
+        customerName: o.buyerName,
         buyerName: o.buyerName,
         buyerEmail: o.buyerEmail,
+        status: o.facebookStatus,
         facebookStatus: o.facebookStatus,
         paymentStatus: o.paymentStatus,
         totalAmount: o.totalAmount,
         currency: o.currency,
-        createdAt: o.createdAt,
+        createdAt: o.createdAt.toISOString(),
         order: o.order,
       })),
       pagination: {

@@ -613,3 +613,138 @@ export function getCacheStats() {
     keys: Array.from(cache.keys()),
   };
 }
+
+// ============================================
+// MUTATION HOOK
+// ============================================
+
+/**
+ * Configuration for useApiMutation hook
+ */
+export interface ApiMutationConfig<TData, TVariables> {
+  /** HTTP method for the mutation */
+  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+  /** Callback when mutation succeeds */
+  onSuccess?: (data: TData) => void;
+  /** Callback when mutation fails */
+  onError?: (error: string) => void;
+  /** Additional fetch options */
+  options?: RequestInit;
+}
+
+export interface ApiMutationResult<TData, TVariables> {
+  /** Execute the mutation */
+  mutate: (url: string, variables?: TVariables) => Promise<TData | null>;
+  /** Whether the mutation is currently executing */
+  loading: boolean;
+  /** Error message if mutation failed */
+  error: string | null;
+  /** Response data from successful mutation */
+  data: TData | null;
+  /** Reset the mutation state */
+  reset: () => void;
+}
+
+/**
+ * Hook for performing API mutations (POST, PATCH, PUT, DELETE)
+ * 
+ * @template TData - The expected response data type
+ * @template TVariables - The type of variables to send in the request body
+ * @param config - Configuration for the mutation
+ * @returns Object containing mutate function, loading state, error, and data
+ * 
+ * @example
+ * ```tsx
+ * const updateMutation = useApiMutation<User, { name: string }>({
+ *   method: 'PATCH',
+ *   onSuccess: (user) => {
+ *     toast.success('User updated');
+ *   },
+ *   onError: (error) => {
+ *     toast.error(error);
+ *   },
+ * });
+ * 
+ * // Execute the mutation
+ * updateMutation.mutate('/api/users/123', { name: 'New Name' });
+ * ```
+ */
+export function useApiMutation<TData = unknown, TVariables = unknown>(
+  config: ApiMutationConfig<TData, TVariables>
+): ApiMutationResult<TData, TVariables> {
+  const { method, onSuccess, onError, options = {} } = config;
+  
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState<TData | null>(null);
+  
+  const onSuccessRef = useRef(onSuccess);
+  const onErrorRef = useRef(onError);
+  
+  // Keep callbacks up to date without causing re-renders
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+    onErrorRef.current = onError;
+  }, [onSuccess, onError]);
+  
+  const mutate = useCallback(async (url: string, variables?: TVariables): Promise<TData | null> => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const fetchOptions: RequestInit = {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          ...options.headers,
+        },
+        ...options,
+      };
+      
+      // Only add body for non-DELETE requests or if variables are provided
+      if (variables !== undefined && method !== 'DELETE') {
+        fetchOptions.body = JSON.stringify(variables);
+      }
+      
+      const response = await fetch(url, fetchOptions);
+      
+      // Try to parse response as JSON
+      let responseData: TData | null = null;
+      const contentType = response.headers.get('content-type');
+      if (contentType?.includes('application/json')) {
+        responseData = await response.json();
+      }
+      
+      if (!response.ok) {
+        const errorMessage = (responseData as { error?: string } | null)?.error 
+          || `Request failed with status ${response.status}`;
+        throw new Error(errorMessage);
+      }
+      
+      setData(responseData);
+      onSuccessRef.current?.(responseData as TData);
+      return responseData;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'An error occurred';
+      setError(errorMessage);
+      onErrorRef.current?.(errorMessage);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, [method, options]);
+  
+  const reset = useCallback(() => {
+    setLoading(false);
+    setError(null);
+    setData(null);
+  }, []);
+  
+  return {
+    mutate,
+    loading,
+    error,
+    data,
+    reset,
+  };
+}

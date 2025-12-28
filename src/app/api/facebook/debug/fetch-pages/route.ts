@@ -69,7 +69,8 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const results: Record<string, unknown> = {};
+    type ResultValue = { success: boolean; data?: unknown; error?: string; [key: string]: unknown };
+    const results: Record<string, ResultValue> = {};
 
     // METHOD 1: Standard /me/accounts (likely failing)
     console.log('[Fetch Pages] Method 1: /me/accounts');
@@ -199,7 +200,7 @@ export async function GET(req: NextRequest) {
 
     // SUMMARY: Which method worked?
     const workingMethods = Object.entries(results)
-      .filter(([_, value]: [string, any]) => value.success)
+      .filter(([_, value]) => value.success)
       .map(([key]) => key);
 
     return NextResponse.json({
