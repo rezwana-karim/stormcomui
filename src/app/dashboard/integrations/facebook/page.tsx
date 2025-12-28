@@ -11,6 +11,7 @@ import { Suspense } from 'react';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { getCurrentOrganizationId } from '@/lib/get-current-user';
+import { prisma } from '@/lib/prisma';
 import { redirect } from 'next/navigation';
 import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
@@ -29,6 +30,63 @@ import { FacebookMessagesList } from "@/components/integrations/facebook/faceboo
 import { SyncLogsTable } from "@/components/integrations/facebook/sync-logs-table";
 import { OrganizationSelector } from "@/components/organization-selector";
 import Link from "next/link";
+
+// Type for integration data passed to components
+interface IntegrationData {
+  id: string;
+  pageName: string;
+  pageId: string;
+  catalogId: string | null;
+  catalogName: string | null;
+  isActive: boolean;
+  lastSyncAt: Date | null;
+  createdAt: Date;
+  status: 'active' | 'inactive' | 'error';
+}
+
+interface ProductData {
+  id: string;
+  productId: string;
+  facebookProductId?: string;
+  name: string;
+  sku: string;
+  thumbnail?: string;
+  price: number;
+  facebookSyncStatus: 'synced' | 'pending' | 'failed' | 'not_synced';
+  lastSyncedAt?: string;
+}
+
+interface OrderData {
+  id: string;
+  facebookOrderId: string;
+  customerName: string;
+  totalAmount: number;
+  currency: string;
+  status: 'pending' | 'processing' | 'completed' | 'cancelled' | 'refunded';
+  createdAt: string;
+}
+
+interface MessageData {
+  id: string;
+  facebookUserId: string;
+  customerName?: string;
+  message: string;
+  createdAt: string;
+  isRead: boolean;
+  hasReplied: boolean;
+}
+
+interface LogData {
+  id: string;
+  operation: 'CREATE_PRODUCT' | 'UPDATE_PRODUCT' | 'DELETE_PRODUCT' | 'SYNC_ORDER' | 'SYNC_MESSAGE' | 'WEBHOOK';
+  entityType: string;
+  entityId: string | null;
+  entityName: string;
+  externalId: string | null;
+  status: 'success' | 'failed';
+  error?: string;
+  createdAt: string;
+}
 
 export const metadata = {
   title: 'Facebook Shop Integration | Dashboard',
@@ -49,70 +107,147 @@ async function FacebookIntegrationContent() {
     redirect('/onboarding');
   }
 
-  // Fetch real Facebook integration data
-  let integration = null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let products: any[] = [];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let orders: any[] = [];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let messages: any[] = [];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let logs: any[] = [];
+  // Fetch Facebook integration directly from database (Server Component)
+  let integration: IntegrationData | null = null;
+  let products: ProductData[] = [];
+  let orders: OrderData[] = [];
+  let messages: MessageData[] = [];
+  let logs: LogData[] = [];
 
   try {
-    // Fetch integration status with organizationId parameter
-    const integrationResponse = await fetch(
-      `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/facebook/integration/status?organizationId=${organizationId}`,
-      {
-        cache: 'no-store',
-        headers: {
-          Cookie: `next-auth.session-token=${session.user.id}`, // Pass session
-        },
-      }
-    );
+    // Get store for current organization
+    const store = await prisma.store.findFirst({
+      where: {
+        organizationId,
+      },
+      include: {
+        facebookIntegration: true,
+      },
+    });
 
-    if (integrationResponse.ok) {
-      const data = await integrationResponse.json();
-      if (data.connected) {
-        integration = data.integration;
+    if (!store) {
+      console.error('No store found for organization:', organizationId);
+      // Show not connected message
+    } else if (store.facebookIntegration) {
+      // Integration exists, fetch related data
+      integration = {
+        id: store.facebookIntegration.id,
+        pageName: store.facebookIntegration.pageName,
+        pageId: store.facebookIntegration.pageId,
+        catalogId: store.facebookIntegration.catalogId,
+        catalogName: store.facebookIntegration.catalogName,
+        isActive: store.facebookIntegration.isActive,
+        lastSyncAt: store.facebookIntegration.lastSyncAt,
+        createdAt: store.facebookIntegration.createdAt,
+        status: store.facebookIntegration.isActive ? 'active' : 'inactive',
+      } as IntegrationData;
 
-        // Fetch products, orders, messages, logs in parallel
-        const [productsRes, ordersRes, messagesRes, logsRes] = await Promise.all([
-          fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/facebook/products?pageSize=50`, {
-            cache: 'no-store',
-          }),
-          fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/facebook/orders?pageSize=20`, {
-            cache: 'no-store',
-          }),
-          fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/facebook/messages?pageSize=20`, {
-            cache: 'no-store',
-          }),
-          fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/facebook/logs?pageSize=50`, {
-            cache: 'no-store',
-          }),
-        ]);
+      // Fetch products, orders, messages, logs from database
+      const [
+        productsData,
+        ordersData,
+        messagesData,
+        logsData,
+      ] = await Promise.all([
+        prisma.facebookProduct.findMany({
+          where: { integrationId: store.facebookIntegration.id },
+          take: 50,
+          orderBy: { updatedAt: 'desc' },
+          include: {
+            product: {
+              select: {
+                name: true,
+                sku: true,
+                images: true,
+                price: true,
+              },
+            },
+          },
+        }),
+        prisma.facebookOrder.findMany({
+          where: { integrationId: store.facebookIntegration.id },
+          take: 20,
+          orderBy: { createdAt: 'desc' },
+        }),
+        prisma.facebookMessage.findMany({
+          where: { integrationId: store.facebookIntegration.id },
+          take: 20,
+          orderBy: { timestamp: 'desc' },
+        }),
+        prisma.facebookSyncLog.findMany({
+          where: { integrationId: store.facebookIntegration.id },
+          take: 50,
+          orderBy: { createdAt: 'desc' },
+        }),
+      ]);
 
-        if (productsRes.ok) {
-          const productsData = await productsRes.json();
-          products = productsData.products || [];
-        }
+      // Transform to expected format
+      products = productsData.map((p) => {
+        const images = p.product.images ? JSON.parse(p.product.images as string) : [];
+        const syncStatusMap: Record<string, 'synced' | 'pending' | 'failed' | 'not_synced'> = {
+          'SYNCED': 'synced',
+          'PENDING': 'pending',
+          'FAILED': 'failed',
+          'OUT_OF_SYNC': 'not_synced',
+        };
+        
+        return {
+          id: p.id,
+          productId: p.productId,
+          facebookProductId: p.facebookProductId,
+          name: p.product.name,
+          sku: p.product.sku,
+          thumbnail: images[0] || undefined,
+          price: p.product.price,
+          facebookSyncStatus: syncStatusMap[p.syncStatus] || 'not_synced',
+          lastSyncedAt: p.lastSyncedAt?.toISOString(),
+        };
+      });
 
-        if (ordersRes.ok) {
-          const ordersData = await ordersRes.json();
-          orders = ordersData.orders || [];
-        }
+      orders = ordersData.map((o) => {
+        const statusMap: Record<string, 'pending' | 'processing' | 'completed' | 'cancelled' | 'refunded'> = {
+          'CREATED': 'pending',
+          'PROCESSING': 'processing',
+          'SHIPPED': 'processing',
+          'COMPLETED': 'completed',
+          'DELIVERED': 'completed',
+          'CANCELLED': 'cancelled',
+          'CANCELED': 'cancelled',
+          'REFUNDED': 'refunded',
+        };
+        
+        return {
+          id: o.id,
+          facebookOrderId: o.facebookOrderId,
+          customerName: o.buyerName,
+          totalAmount: o.totalAmount,
+          currency: o.currency,
+          status: statusMap[o.facebookStatus] || 'pending',
+          createdAt: o.createdAt.toISOString(),
+        };
+      });
 
-        if (messagesRes.ok) {
-          const messagesData = await messagesRes.json();
-          messages = messagesData.messages || [];
-        }
+      messages = messagesData.map((m) => ({
+        id: m.id,
+        facebookUserId: m.senderId,
+        customerName: m.senderName || undefined,
+        message: m.messageText || '',
+        createdAt: m.timestamp.toISOString(),
+        isRead: m.isRead,
+        hasReplied: m.isReplied,
+      }));
 
-        if (logsRes.ok) {
-          const logsData = await logsRes.json();
-          logs = logsData.logs || [];
-        }
-      }
+      logs = logsData.map((l) => ({
+        id: l.id,
+        operation: (l.operation || 'WEBHOOK') as 'CREATE_PRODUCT' | 'UPDATE_PRODUCT' | 'DELETE_PRODUCT' | 'SYNC_ORDER' | 'SYNC_MESSAGE' | 'WEBHOOK',
+        entityType: l.entityType,
+        entityId: l.entityId,
+        entityName: l.entityId || l.externalId || 'Unknown',
+        externalId: l.externalId,
+        status: (l.status === 'SUCCESS' ? 'success' : 'failed') as 'success' | 'failed',
+        error: l.errorMessage || undefined,
+        createdAt: l.createdAt.toISOString(),
+      }));
     }
   } catch (error) {
     console.error('Error fetching Facebook integration data:', error);
