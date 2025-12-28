@@ -103,6 +103,12 @@ const typeColors: Record<string, string> = {
 export function UserNotificationBell() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+  
+  // Track hydration state to prevent mismatch
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
   
   // Use the deduplication-enabled API query hook
   const { data, loading, refetch } = useApiQuery<NotificationResponse>({
@@ -110,6 +116,7 @@ export function UserNotificationBell() {
     params: { limit: DEFAULT_NOTIFICATION_LIMIT },
     staleTime: 30000, // 30 seconds before considering stale
     cacheTime: 5 * 60 * 1000, // Keep in cache for 5 minutes
+    enabled: isMounted, // Only fetch after mount to prevent SSR mismatch
   });
   
   const notifications = data?.data || data?.notifications || [];

@@ -68,12 +68,18 @@ export function OrganizationSelector({
 }: OrganizationSelectorProps) {
   const { data: session, status } = useSession();
   const [selectedOrganization, setSelectedOrganization] = useState<string>('');
+  const [isMounted, setIsMounted] = useState(false);
   const onOrganizationChangeRef = useRef(onOrganizationChange);
+  
+  // Track hydration state to prevent mismatch
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
   
   // Use custom API query hook
   const { data: orgsData, loading, error } = useApiQuery<{ data?: Organization[]; organizations?: Organization[] }>({
     url: '/api/organizations',
-    enabled: status !== 'loading' && !!session?.user,
+    enabled: status !== 'loading' && !!session?.user && isMounted,
     onSuccess: (result) => {
       const typedResult = result as { data?: Organization[]; organizations?: Organization[] };
       const orgList: Organization[] = typedResult.data || typedResult.organizations || [];
@@ -111,7 +117,7 @@ export function OrganizationSelector({
     }
   }, [reloadOnChange]);
 
-  if (status === 'loading' || loading) {
+  if (status === 'loading' || loading || !isMounted) {
     return (
       <div className="flex h-10 w-[200px] items-center justify-center rounded-md border bg-muted">
         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />

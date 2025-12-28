@@ -22,6 +22,7 @@ import {
   IconShieldCog,
   IconUsers,
 } from "@tabler/icons-react"
+import { Skeleton } from "@/components/ui/skeleton"
 
 import { usePermissions } from "@/hooks/use-permissions"
 import { NavDocuments } from "@/components/nav-documents"
@@ -288,10 +289,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { data: session } = useSession()
   const navConfig = getNavConfig(session)
   const { can, isSuperAdmin, isLoading } = usePermissions()
+  
+  // Track hydration state to prevent mismatch
+  const [isMounted, setIsMounted] = React.useState(false)
+  
+  React.useEffect(() => {
+    setIsMounted(true)
+  }, [])
 
   // Filter menu items based on permissions
   const filteredNavMain = React.useMemo(() => {
-    if (isLoading) return []
+    if (isLoading || !isMounted) return []
     
     return navConfig.navMain.filter((item) => {
       // If no permission required or user has permission, include
@@ -310,10 +318,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       }
       return false
     }).filter(Boolean)
-  }, [can, isLoading, navConfig.navMain])
+  }, [can, isLoading, isMounted, navConfig.navMain])
 
   const filteredNavSecondary = React.useMemo(() => {
-    if (isLoading) return []
+    if (isLoading || !isMounted) return []
     
     return navConfig.navSecondary.filter((item) => {
       // Check super admin requirement
@@ -323,7 +331,43 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       // Check permission
       return !item.permission || can(item.permission)
     })
-  }, [can, isSuperAdmin, isLoading, navConfig.navSecondary])
+  }, [can, isSuperAdmin, isLoading, isMounted, navConfig.navSecondary])
+
+  // Show skeleton sidebar during SSR/hydration to prevent mismatch
+  if (!isMounted) {
+    return (
+      <Sidebar collapsible="offcanvas" {...props}>
+        <SidebarHeader>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                className="data-[slot=sidebar-menu-button]:p-1.5!"
+              >
+                <Link href="/dashboard">
+                  <IconInnerShadowTop className="size-5!" />
+                  <span className="text-base font-semibold">StormCom</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarHeader>
+        <SidebarContent>
+          <div className="space-y-2 p-4">
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-3/4" />
+          </div>
+        </SidebarContent>
+        <SidebarFooter>
+          <div className="p-4">
+            <Skeleton className="h-10 w-full" />
+          </div>
+        </SidebarFooter>
+      </Sidebar>
+    )
+  }
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
