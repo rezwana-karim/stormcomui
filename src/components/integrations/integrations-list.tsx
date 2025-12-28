@@ -149,14 +149,31 @@ export function IntegrationsList() {
     fetchOrganizationId();
   }, []);
 
-  const { data, loading, refetch } = useApiQuery<{ data?: Integration[]; integrations?: Integration[] }>({
-    url: organizationId ? `/api/integrations?organizationId=${organizationId}` : '/api/integrations',
-    onError: () => {
-      console.log('Using mock integrations data');
+  const { data, loading, error, refetch } = useApiQuery<{ data?: Integration[]; integrations?: Integration[] }>({
+    url: '/api/integrations',
+    params: organizationId ? { organizationId } : undefined,
+    onError: (err) => {
+      console.error('[IntegrationsList] API error:', err);
+    },
+    onSuccess: (result) => {
+      console.log('[IntegrationsList] API success:', result);
     },
   });
 
-  const integrations = data?.data || data?.integrations || mockIntegrations;
+  // Debug logging
+  useEffect(() => {
+    console.log('[IntegrationsList] State:', { 
+      organizationId, 
+      loading, 
+      error,
+      dataExists: !!data,
+      apiData: data?.data || data?.integrations,
+    });
+  }, [organizationId, loading, error, data]);
+
+  // Use API data if available, otherwise fall back to mock data
+  // This allows the UI to show something while loading
+  const integrations = (data?.data || data?.integrations) ?? mockIntegrations;
 
   const handleDisconnect = async (integrationId: string) => {
     if (!confirm('Are you sure you want to disconnect this integration?')) return;

@@ -371,6 +371,7 @@ export function useApiQuery<T = unknown>(config: ApiQueryConfig): ApiQueryResult
           const fetchOptions: RequestInit = { 
             method, 
             signal,
+            credentials: 'include', // Include cookies for session auth
             ...options,
           };
           
