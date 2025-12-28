@@ -8,7 +8,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { MoreHorizontal, CheckCircle, Settings } from 'lucide-react';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { Button } from '@/components/ui/button';
@@ -36,6 +36,22 @@ interface Integration {
   credentials?: Record<string, string>;
   settings?: Record<string, unknown>;
   lastSync?: string;
+  pageName?: string;
+}
+
+/**
+ * Get the selected organization ID from cookie
+ */
+function getOrganizationCookie(): string | null {
+  if (typeof document === 'undefined') return null;
+  const cookies = document.cookie.split(';');
+  for (const cookie of cookies) {
+    const [name, value] = cookie.trim().split('=');
+    if (name === 'selected_organization_id') {
+      return value;
+    }
+  }
+  return null;
 }
 
 const mockIntegrations: Integration[] = [
@@ -102,9 +118,39 @@ const mockIntegrations: Integration[] = [
 export function IntegrationsList() {
   const [connectingIntegration, setConnectingIntegration] = useState<Integration | null>(null);
   const [showFacebookDialog, setShowFacebookDialog] = useState(false);
+  const [organizationId, setOrganizationId] = useState<string | null>(null);
+
+  // Get organizationId from cookie or fetch it on mount
+  useEffect(() => {
+    async function fetchOrganizationId() {
+      // First, check cookie
+      const cookieOrgId = getOrganizationCookie();
+      if (cookieOrgId) {
+        setOrganizationId(cookieOrgId);
+        return;
+      }
+
+      // Fallback: fetch from API
+      try {
+        const response = await fetch('/api/organizations');
+        if (response.ok) {
+          const data = await response.json();
+          const orgs = data.organizations || data;
+          if (orgs.length > 0) {
+            setOrganizationId(orgs[0].id);
+            // Set cookie for future requests
+            document.cookie = `selected_organization_id=${orgs[0].id}; path=/; max-age=31536000`;
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch organizationId:', error);
+      }
+    }
+    fetchOrganizationId();
+  }, []);
 
   const { data, loading, refetch } = useApiQuery<{ data?: Integration[]; integrations?: Integration[] }>({
-    url: '/api/integrations',
+    url: organizationId ? `/api/integrations?organizationId=${organizationId}` : '/api/integrations',
     onError: () => {
       console.log('Using mock integrations data');
     },
