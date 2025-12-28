@@ -44,14 +44,17 @@ export function ConnectionStatus({ integration, onRefresh }: ConnectionStatusPro
         credentials: 'include',
       });
 
+      const data = await response.json();
+
       if (!response.ok) {
-        throw new Error('Sync failed');
+        throw new Error(data.error || 'Sync failed');
       }
 
       toast.success('Sync started successfully');
       onRefresh?.();
     } catch (error) {
-      toast.error('Failed to start sync');
+      const message = error instanceof Error ? error.message : 'Failed to start sync';
+      toast.error(message);
       console.error('Sync error:', error);
     } finally {
       setSyncing(false);

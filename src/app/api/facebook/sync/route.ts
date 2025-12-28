@@ -23,8 +23,11 @@ export async function POST() {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user) {
+      console.log('Facebook sync: No session');
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+
+    console.log('Facebook sync: User ID:', session.user.id);
 
     // Get user's store with Facebook integration
     const store = await prisma.store.findFirst({
@@ -40,25 +43,27 @@ export async function POST() {
       },
     });
 
+    console.log('Facebook sync: Store found:', !!store, 'Integration:', !!store?.facebookIntegration);
+
     if (!store) {
       return NextResponse.json(
-        { error: 'Store not found' },
+        { error: 'Store not found. Please create a store first.' },
         { status: 404 }
       );
     }
 
     if (!store.facebookIntegration) {
       return NextResponse.json(
-        { error: 'Facebook integration not connected' },
+        { error: 'Facebook integration not connected. Please connect your Facebook Shop first.' },
         { status: 400 }
       );
     }
 
-    // Update lastSyncedAt timestamp
+    // Update lastSyncAt timestamp
     const updatedIntegration = await prisma.facebookIntegration.update({
       where: { id: store.facebookIntegration.id },
       data: {
-        lastSyncedAt: new Date(),
+        lastSyncAt: new Date(),
       },
     });
 
@@ -71,7 +76,7 @@ export async function POST() {
     return NextResponse.json({
       success: true,
       message: 'Sync started successfully',
-      lastSyncedAt: updatedIntegration.lastSyncedAt,
+      lastSyncAt: updatedIntegration.lastSyncAt,
     });
   } catch (error) {
     console.error('Facebook sync error:', error);
