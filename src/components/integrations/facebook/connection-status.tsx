@@ -41,6 +41,7 @@ export function ConnectionStatus({ integration, onRefresh }: ConnectionStatusPro
     try {
       const response = await fetch('/api/facebook/sync', {
         method: 'POST',
+        credentials: 'include',
       });
 
       if (!response.ok) {

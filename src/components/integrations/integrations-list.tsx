@@ -152,6 +152,11 @@ export function IntegrationsList() {
   const { data, loading, error, refetch } = useApiQuery<{ data?: Integration[]; integrations?: Integration[] }>({
     url: '/api/integrations',
     params: organizationId ? { organizationId } : undefined,
+    // Disable fetching until we have an organizationId
+    // This prevents race conditions where the cache key changes mid-fetch
+    enabled: !!organizationId,
+    // Refetch when organizationId changes
+    dependencies: [organizationId],
     onError: (err) => {
       console.error('[IntegrationsList] API error:', err);
     },
@@ -181,6 +186,7 @@ export function IntegrationsList() {
     try {
       const response = await fetch(`/api/integrations/${integrationId}`, {
         method: 'DELETE',
+        credentials: 'include',
       });
 
       if (!response.ok) throw new Error('Failed to disconnect integration');
