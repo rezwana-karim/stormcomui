@@ -144,6 +144,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'store:read',
     'store:update',
     'stores:read',
+    'organization:read', // Required for reading organization context (integrations, etc.)
     'products:*',
     'categories:*',
     'brands:*',

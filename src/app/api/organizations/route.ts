@@ -15,7 +15,7 @@ const createOrgSchema = z.object({
 });
 
 export const POST = apiHandler(
-  { permission: 'organizations:create' },
+  { permission: 'organization:create' },
   async (request: NextRequest) => {
     const { getServerSession } = await import('next-auth');
     const { authOptions } = await import('@/lib/auth');
@@ -45,7 +45,7 @@ export const POST = apiHandler(
 );
 
 export const GET = apiHandler(
-  { permission: 'organizations:read' },
+  { permission: 'organization:read' },
   async (_request: NextRequest) => {
     const { getServerSession } = await import('next-auth');
     const { authOptions } = await import('@/lib/auth');
