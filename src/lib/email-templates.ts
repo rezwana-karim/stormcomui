@@ -680,6 +680,9 @@ export function adminNewUserEmail({ userName, userEmail, businessName, businessC
   `.trim();
 }
 
+// Get app URL from environment or use default
+const getDefaultAppUrl = () => process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://stormcom.app';
+
 /**
  * Bilingual Order confirmation email template (Bengali + English)
  * For Bangladesh market with 85% Bengali preference
@@ -691,7 +694,7 @@ export function orderConfirmationEmailBilingual({
   orderItems,
   shippingAddress,
   storeName,
-  appUrl = 'https://stormcom.app',
+  appUrl = getDefaultAppUrl(),
   locale = 'bn',
 }: {
   customerName: string;

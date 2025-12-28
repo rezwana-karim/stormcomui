@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/stores/cart-store";
+import { LanguageSwitcher } from "@/components/language-switcher";
 
 interface Category {
   id: string;
@@ -185,6 +186,9 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
 
           {/* Actions */}
           <div className="flex items-center gap-2">
+            {/* Language Switcher */}
+            <LanguageSwitcher />
+            
             {/* Search Button */}
             <Button
               variant="ghost"

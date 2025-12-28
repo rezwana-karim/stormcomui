@@ -321,16 +321,13 @@ export const SMS_TEMPLATES = {
  * getTemplateSMSCost('otp', 'bn', ['123456', 10])
  * // { charCount: 32, smsCount: 1, costBDT: 1 }
  */
-export function getTemplateSMSCost<
-  T extends keyof typeof SMS_TEMPLATES,
-  L extends keyof typeof SMS_TEMPLATES[T]
->(
-  template: T,
-  locale: L,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  params: Parameters<typeof SMS_TEMPLATES[T][L] extends (...args: any[]) => string ? typeof SMS_TEMPLATES[T][L] : never>
+export function getTemplateSMSCost(
+  template: keyof typeof SMS_TEMPLATES,
+  locale: 'en' | 'bn',
+  params: (string | number)[]
 ): Pick<SMSCalculation, 'charCount' | 'smsCount' | 'costBDT'> {
-  const templateFn = SMS_TEMPLATES[template][locale] as (...args: typeof params) => string;
+  const templateObj = SMS_TEMPLATES[template];
+  const templateFn = templateObj[locale] as (...args: (string | number)[]) => string;
   const text = templateFn(...params);
   const { charCount, smsCount, costBDT } = calculateSMSCost(text);
   
