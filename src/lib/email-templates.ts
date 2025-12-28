@@ -681,6 +681,168 @@ export function adminNewUserEmail({ userName, userEmail, businessName, businessC
 }
 
 /**
+ * Bilingual Order confirmation email template (Bengali + English)
+ * For Bangladesh market with 85% Bengali preference
+ */
+export function orderConfirmationEmailBilingual({
+  customerName,
+  orderNumber,
+  orderTotal,
+  orderItems,
+  shippingAddress,
+  storeName,
+  appUrl = 'https://stormcom.app',
+  locale = 'bn',
+}: {
+  customerName: string;
+  orderNumber: string;
+  orderTotal: string;
+  orderItems: Array<{ name: string; quantity: number; price: string }>;
+  shippingAddress: { address: string; city: string; state?: string; postalCode: string; country: string };
+  storeName: string;
+  appUrl?: string;
+  locale?: 'en' | 'bn';
+}): string {
+  // Escape user-provided content to prevent XSS attacks
+  const safeCustomerName = escapeHtml(customerName);
+  const safeOrderNumber = escapeHtml(orderNumber);
+  const safeStoreName = escapeHtml(storeName);
+  const safeAddress = {
+    address: escapeHtml(shippingAddress.address),
+    city: escapeHtml(shippingAddress.city),
+    state: shippingAddress.state ? escapeHtml(shippingAddress.state) : undefined,
+    postalCode: escapeHtml(shippingAddress.postalCode),
+    country: escapeHtml(shippingAddress.country),
+  };
+
+  const itemsHtml = orderItems
+    .map(
+      (item) => `
+    <tr>
+      <td style="padding: 8px; border-bottom: 1px solid #eee;">${escapeHtml(item.name)}</td>
+      <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: center;">${item.quantity}</td>
+      <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">${escapeHtml(item.price)}</td>
+    </tr>
+  `
+    )
+    .join('');
+
+  // Bengali translations
+  const bn = {
+    title: 'অর্ডার নিশ্চিতকরণ',
+    thankYou: 'আপনার অর্ডারের জন্য ধন্যবাদ! 🎉',
+    greeting: `প্রিয় ${safeCustomerName},`,
+    received: 'আমরা আপনার অর্ডার পেয়েছি এবং এটি প্রক্রিয়া করা হচ্ছে। নিচে বিস্তারিত দেখুন:',
+    orderDetails: 'অর্ডার বিবরণ',
+    orderNumber: 'অর্ডার নম্বর',
+    total: 'মোট',
+    orderItems: 'অর্ডার আইটেম',
+    product: 'পণ্য',
+    quantity: 'পরিমাণ',
+    price: 'দাম',
+    shippingAddress: 'ডেলিভারি ঠিকানা',
+    notification: 'অর্ডার শিপ হলে আমরা আপনাকে ইমেইল করব। কোনো প্রশ্ন থাকলে আমাদের সাপোর্ট টিমে যোগাযোগ করুন।',
+    visitStore: 'স্টোর দেখুন',
+    rights: 'সর্বস্বত্ব সংরক্ষিত।',
+    reason: 'আপনি এই ইমেইল পাচ্ছেন কারণ আপনি আমাদের কাছে অর্ডার করেছেন।',
+  };
+
+  // English translations
+  const en = {
+    title: 'Order Confirmation',
+    thankYou: 'Thank You for Your Order! 🎉',
+    greeting: `Hi ${safeCustomerName},`,
+    received: "We've received your order and it's being processed. Here are the details:",
+    orderDetails: 'Order Details',
+    orderNumber: 'Order Number',
+    total: 'Total',
+    orderItems: 'Order Items',
+    product: 'Product',
+    quantity: 'Quantity',
+    price: 'Price',
+    shippingAddress: 'Shipping Address',
+    notification: "We'll send you another email when your order ships. If you have any questions, please contact our support team.",
+    visitStore: 'Visit Store',
+    rights: 'All rights reserved.',
+    reason: "You're receiving this email because you placed an order with us.",
+  };
+
+  const t = locale === 'bn' ? bn : en;
+  const alt = locale === 'bn' ? en : bn; // Alternative language for bilingual support
+
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${t.title} - ${safeStoreName}</title>
+  <style>${baseStyles}</style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">${safeStoreName}</div>
+    </div>
+    <div class="content">
+      <!-- Primary language -->
+      <h1>${t.thankYou}</h1>
+      <p>${t.greeting}</p>
+      <p>${t.received}</p>
+      
+      <div class="info-box">
+        <h3 style="margin-top: 0;">${t.orderDetails}</h3>
+        <p><strong>${t.orderNumber}:</strong> ${safeOrderNumber}</p>
+        <p style="margin-bottom: 0;"><strong>${t.total}:</strong> ${orderTotal}</p>
+      </div>
+
+      <h3>${t.orderItems}</h3>
+      <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+        <thead>
+          <tr style="background-color: #f8fafc;">
+            <th style="padding: 8px; text-align: left; border-bottom: 2px solid #e2e8f0;">${t.product}</th>
+            <th style="padding: 8px; text-align: center; border-bottom: 2px solid #e2e8f0;">${t.quantity}</th>
+            <th style="padding: 8px; text-align: right; border-bottom: 2px solid #e2e8f0;">${t.price}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${itemsHtml}
+        </tbody>
+      </table>
+
+      <h3>${t.shippingAddress}</h3>
+      <div class="info-box">
+        <p style="margin: 0;">
+          ${safeAddress.address}<br>
+          ${safeAddress.city}${safeAddress.state ? `, ${safeAddress.state}` : ''} ${safeAddress.postalCode}<br>
+          ${safeAddress.country}
+        </p>
+      </div>
+      
+      <p>${t.notification}</p>
+      
+      <p style="text-align: center; margin-top: 30px;">
+        <a href="${appUrl}" class="button">${t.visitStore}</a>
+      </p>
+
+      <!-- Bilingual footer message -->
+      <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;" />
+      <p style="color: #666; font-size: 12px;">
+        ${alt.greeting}<br>
+        ${alt.received}
+      </p>
+    </div>
+    <div class="footer">
+      <p>© ${new Date().getFullYear()} ${safeStoreName}. ${t.rights}</p>
+      <p>${t.reason}</p>
+    </div>
+  </div>
+</body>
+</html>
+  `.trim();
+}
+
+/**
  * Order confirmation email template
  */
 export function orderConfirmationEmail({
