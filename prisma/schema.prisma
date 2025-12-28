@@ -511,11 +511,12 @@ model Product {
   reviews     Review[]
   inventoryLogs InventoryLog[] @relation("InventoryLogs")
   inventoryReservations InventoryReservation[]
-  
+  translations ProductTranslation[]
+
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
   deletedAt   DateTime?
-  
+
   @@unique([storeId, sku])
   @@unique([storeId, slug])
   @@index([storeId, status])
@@ -583,11 +584,12 @@ model Category {
   sortOrder   Int     @default(0)
   
   products    Product[]
-  
+  translations CategoryTranslation[]
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   deletedAt   DateTime?
-  
+
   @@unique([storeId, slug])
   @@index([storeId, parentId])
   @@index([storeId, isPublished])
@@ -1264,4 +1266,60 @@ model StoreRequest {
   @@index([status, createdAt])
   @@index([reviewedBy])
   @@map("store_requests")
+}
+
+// ============================================================================
+// INTERNATIONALIZATION (i18n) MODELS
+// ============================================================================
+
+/**
+ * Product translations for multi-language support
+ * Supports Bengali (bn) and English (en) locales
+ */
+model ProductTranslation {
+  id          String   @id @default(cuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  locale      String   // 'en' or 'bn'
+  name        String   // Translated product name
+  description String?  // Translated description (supports long text)
+  shortDescription String? // Translated short description
+  
+  // SEO translations
+  metaTitle       String?
+  metaDescription String?
+  metaKeywords    String?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([productId, locale])
+  @@index([productId])
+  @@index([locale])
+  @@map("product_translations")
+}
+
+/**
+ * Category translations for multi-language support
+ * Supports Bengali (bn) and English (en) locales
+ */
+model CategoryTranslation {
+  id          String   @id @default(cuid())
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  locale      String   // 'en' or 'bn'
+  name        String   // Translated category name
+  description String?  // Translated description
+  
+  // SEO translations
+  metaTitle       String?
+  metaDescription String?
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([categoryId, locale])
+  @@index([categoryId])
+  @@index([locale])
+  @@map("category_translations")
 }
