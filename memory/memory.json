@@ -1,0 +1,58 @@
+{
+  "session": {
+    "lastUpdated": "2025-12-29",
+    "branch": "copilot/integrate-facebook-shop-again",
+    "pr": "#132"
+  },
+  "superAdmin": {
+    "note": "Super Admin MUST have organization membership to access org-scoped features (Facebook, stores, etc.)",
+    "seedConfig": {
+      "id": "clqm1j4k00000l8dw8z8r8z9a",
+      "email": "superadmin@example.com",
+      "password": "SuperAdmin123!@#",
+      "isSuperAdmin": true,
+      "membership": {
+        "organizationId": "clqm1j4k00000l8dw8z8r8z8b",
+        "role": "OWNER"
+      }
+    },
+    "runtimeFix": {
+      "description": "Added membership for Super Admin user to CodeStorm Hub organization",
+      "userId": "clqm1j4k00000l8dw8z8r8z8s",
+      "organizationId": "cmjo2qxz90000fm7ox2dgw5nw",
+      "membershipId": "cmjq5gvpt0001kao8rpxrfrv7",
+      "role": "OWNER"
+    }
+  },
+  "fixes": [
+    {
+      "date": "2025-12-29",
+      "issue": "Super Admin could not access Facebook Settings tab - showed 'No Organization Selected'",
+      "rootCause": "Super Admin user had no organization membership in database",
+      "solution": "1. Added membership at runtime via Prisma create, 2. Updated prisma/seed.ts to include Super Admin and Store Admin memberships",
+      "files": ["prisma/seed.ts"]
+    },
+    {
+      "date": "2025-12-29",
+      "issue": "Facebook webhook test API failed with accessToken undefined",
+      "rootCause": "Field renamed from accessToken to pageAccessToken in schema",
+      "solution": "Updated integration.accessToken to integration.pageAccessToken",
+      "files": ["src/app/api/facebook/webhook/test/route.ts"]
+    }
+  ],
+  "verifiedWorking": {
+    "facebookIntegration": {
+      "settingsTab": true,
+      "testWebhook": true,
+      "disconnectDialog": true,
+      "overviewTab": true,
+      "productsTab": true,
+      "ordersTab": true,
+      "messagesTab": true
+    }
+  },
+  "knownIssues": {
+    "slowQueries": "Database queries showing 1-3 second latency - likely remote PostgreSQL connection",
+    "superAdminIdMismatch": "Seed uses ID clqm1j4k00000l8dw8z8r8z9a, but runtime has clqm1j4k00000l8dw8z8r8z8s - needs investigation if reseeding"
+  }
+}

@@ -133,8 +133,24 @@ async function main() {
         role: 'MEMBER',
       },
     }),
+    // Super Admin membership - gives access to organization-scoped features (Facebook, stores, etc.)
+    prisma.membership.create({
+      data: {
+        userId: superAdmin.id,
+        organizationId: organizations[0].id,
+        role: 'OWNER',
+      },
+    }),
+    // Store Admin membership
+    prisma.membership.create({
+      data: {
+        userId: storeAdmin.id,
+        organizationId: organizations[0].id,
+        role: 'ADMIN',
+      },
+    }),
   ]);
-  console.log('✅ Created memberships');
+  console.log('✅ Created memberships (including Super Admin and Store Admin)');
 
   // Create 2 stores
   console.log('🏪 Creating stores...');

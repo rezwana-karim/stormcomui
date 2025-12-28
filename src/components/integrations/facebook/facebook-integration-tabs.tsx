@@ -1,15 +1,28 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductSyncStatus } from "@/components/integrations/facebook/product-sync-status";
 import { FacebookOrdersList } from "@/components/integrations/facebook/facebook-orders-list";
 import { FacebookMessagesList } from "@/components/integrations/facebook/facebook-messages-list";
 import { SyncLogsTable } from "@/components/integrations/facebook/sync-logs-table";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface IntegrationData {
   id: string;
@@ -83,10 +96,63 @@ export function FacebookIntegrationTabs({
   logs,
 }: FacebookIntegrationTabsProps) {
   const [isMounted, setIsMounted] = useState(false);
+  const [isDisconnecting, setIsDisconnecting] = useState(false);
+  const [isTestingWebhook, setIsTestingWebhook] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  const handleDisconnect = async () => {
+    setIsDisconnecting(true);
+    try {
+      const response = await fetch('/api/facebook/disconnect', {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to disconnect');
+      }
+
+      toast.success('Facebook Shop disconnected successfully');
+      router.push('/dashboard/integrations');
+      router.refresh();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to disconnect';
+      toast.error(message);
+      console.error('Disconnect error:', error);
+    } finally {
+      setIsDisconnecting(false);
+    }
+  };
+
+  const handleTestWebhook = async () => {
+    setIsTestingWebhook(true);
+    try {
+      const response = await fetch('/api/facebook/webhook/test', {
+        method: 'POST',
+        credentials: 'include',
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Webhook test failed');
+      }
+
+      toast.success('Webhook is working correctly');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Webhook test failed';
+      toast.error(message);
+      console.error('Webhook test error:', error);
+    } finally {
+      setIsTestingWebhook(false);
+    }
+  };
 
   // Show skeleton during SSR/hydration to prevent ID mismatch
   if (!isMounted) {
@@ -168,9 +234,9 @@ export function FacebookIntegrationTabs({
               <p className="text-sm text-muted-foreground mb-4">
                 {integration.pageName}
               </p>
-              <Button variant="outline" size="sm" disabled>
-                Change Page
-              </Button>
+              <p className="text-xs text-muted-foreground mb-2">
+                Page ID: {integration.pageId}
+              </p>
             </div>
 
             <div className="border rounded-lg p-4">
@@ -193,8 +259,20 @@ export function FacebookIntegrationTabs({
                   {integration.isActive ? 'Active and receiving events' : 'Inactive'}
                 </p>
               </div>
-              <Button variant="outline" size="sm" disabled>
-                Test Webhook
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={handleTestWebhook}
+                disabled={isTestingWebhook}
+              >
+                {isTestingWebhook ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Testing...
+                  </>
+                ) : (
+                  'Test Webhook'
+                )}
               </Button>
             </div>
 
@@ -203,9 +281,39 @@ export function FacebookIntegrationTabs({
               <p className="text-sm text-muted-foreground mb-4">
                 This will stop syncing products and orders. Your Facebook Shop will remain active but won&apos;t be managed from StormCom.
               </p>
-              <Button variant="destructive" size="sm" disabled>
-                Disconnect Integration
-              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" size="sm" disabled={isDisconnecting}>
+                    {isDisconnecting ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Disconnecting...
+                      </>
+                    ) : (
+                      'Disconnect Integration'
+                    )}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Disconnect Facebook Shop?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This will disconnect your Facebook Shop integration. Products will no longer sync, 
+                      and you won&apos;t receive order or message notifications. This action can be undone 
+                      by reconnecting your Facebook account.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleDisconnect}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      Disconnect
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </div>
           </div>
         </div>

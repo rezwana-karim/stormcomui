@@ -98,8 +98,26 @@ async function FacebookIntegrationContent() {
   // Get current organization context (REQUIRED for multi-tenant queries)
   const organizationId = await getCurrentOrganizationId();
   
+  console.log('[FacebookPage] organizationId:', organizationId, 'userId:', session.user.id);
+  
+  // If no organization, show a helpful message instead of redirecting to onboarding
   if (!organizationId) {
-    redirect('/onboarding');
+    console.log('[FacebookPage] No organizationId found');
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
+        <AlertCircle className="h-12 w-12 text-muted-foreground" />
+        <h2 className="text-2xl font-semibold">No Organization Selected</h2>
+        <p className="text-muted-foreground text-center max-w-md">
+          Please select an organization from the sidebar to manage Facebook Shop integration.
+        </p>
+        <Link href="/dashboard/integrations">
+          <Button>
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Integrations
+          </Button>
+        </Link>
+      </div>
+    );
   }
 
   // Fetch Facebook integration directly from database (Server Component)
