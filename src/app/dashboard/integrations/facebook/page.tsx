@@ -31,6 +31,63 @@ import { SyncLogsTable } from "@/components/integrations/facebook/sync-logs-tabl
 import { OrganizationSelector } from "@/components/organization-selector";
 import Link from "next/link";
 
+// Type for integration data passed to components
+interface IntegrationData {
+  id: string;
+  pageName: string;
+  pageId: string;
+  catalogId: string | null;
+  catalogName: string | null;
+  isActive: boolean;
+  lastSyncAt: Date | null;
+  createdAt: Date;
+  status: 'active' | 'inactive' | 'error';
+}
+
+interface ProductData {
+  id: string;
+  productId: string;
+  facebookProductId?: string;
+  name: string;
+  sku: string;
+  thumbnail?: string;
+  price: number;
+  facebookSyncStatus: 'synced' | 'pending' | 'failed' | 'not_synced';
+  lastSyncedAt?: string;
+}
+
+interface OrderData {
+  id: string;
+  facebookOrderId: string;
+  customerName: string;
+  totalAmount: number;
+  currency: string;
+  status: 'pending' | 'processing' | 'completed' | 'cancelled' | 'refunded';
+  createdAt: string;
+}
+
+interface MessageData {
+  id: string;
+  facebookUserId: string;
+  customerName?: string;
+  message: string;
+  createdAt: string;
+  isRead: boolean;
+  hasReplied: boolean;
+}
+
+interface LogData {
+  id: string;
+  operation: 'CREATE_PRODUCT' | 'UPDATE_PRODUCT' | 'DELETE_PRODUCT' | 'SYNC_ORDER' | 'SYNC_MESSAGE' | 'WEBHOOK';
+  entityType: string;
+  entityId: string | null;
+  entityName: string;
+  externalId: string | null;
+  status: 'success' | 'failed';
+  error?: string;
+  createdAt: string;
+}
+
 export const metadata = {
   title: 'Facebook Shop Integration | Dashboard',
   description: 'Manage your Facebook Shop integration',
@@ -51,11 +108,11 @@ async function FacebookIntegrationContent() {
   }
 
   // Fetch Facebook integration directly from database (Server Component)
-  let integration = null;
-  let products: any[] = [];
-  let orders: any[] = [];
-  let messages: any[] = [];
-  let logs: any[] = [];
+  let integration: IntegrationData | null = null;
+  let products: ProductData[] = [];
+  let orders: OrderData[] = [];
+  let messages: MessageData[] = [];
+  let logs: LogData[] = [];
 
   try {
     // Get store for current organization
@@ -82,7 +139,8 @@ async function FacebookIntegrationContent() {
         isActive: store.facebookIntegration.isActive,
         lastSyncAt: store.facebookIntegration.lastSyncAt,
         createdAt: store.facebookIntegration.createdAt,
-      };
+        status: store.facebookIntegration.isActive ? 'active' : 'inactive',
+      } as IntegrationData;
 
       // Fetch products, orders, messages, logs from database
       const [
@@ -124,51 +182,71 @@ async function FacebookIntegrationContent() {
       ]);
 
       // Transform to expected format
-      products = productsData.map((p) => ({
-        id: p.id,
-        productId: p.productId,
-        facebookProductId: p.facebookProductId,
-        name: p.product.name,
-        sku: p.product.sku,
-        image: p.product.images ? JSON.parse(p.product.images as string)[0] : null,
-        price: p.product.price,
-        syncStatus: p.syncStatus,
-        lastSyncedAt: p.lastSyncedAt,
-      }));
+      products = productsData.map((p) => {
+        const images = p.product.images ? JSON.parse(p.product.images as string) : [];
+        const syncStatusMap: Record<string, 'synced' | 'pending' | 'failed' | 'not_synced'> = {
+          'SYNCED': 'synced',
+          'PENDING': 'pending',
+          'FAILED': 'failed',
+          'OUT_OF_SYNC': 'not_synced',
+        };
+        
+        return {
+          id: p.id,
+          productId: p.productId,
+          facebookProductId: p.facebookProductId,
+          name: p.product.name,
+          sku: p.product.sku,
+          thumbnail: images[0] || undefined,
+          price: p.product.price,
+          facebookSyncStatus: syncStatusMap[p.syncStatus] || 'not_synced',
+          lastSyncedAt: p.lastSyncedAt?.toISOString(),
+        };
+      });
 
-      orders = ordersData.map((o) => ({
-        id: o.id,
-        facebookOrderId: o.facebookOrderId,
-        buyerName: o.buyerName,
-        buyerEmail: o.buyerEmail,
-        totalAmount: o.totalAmount,
-        currency: o.currency,
-        status: o.facebookStatus,
-        paymentStatus: o.paymentStatus,
-        createdAt: o.createdAt,
-      }));
+      orders = ordersData.map((o) => {
+        const statusMap: Record<string, 'pending' | 'processing' | 'completed' | 'cancelled' | 'refunded'> = {
+          'CREATED': 'pending',
+          'PROCESSING': 'processing',
+          'SHIPPED': 'processing',
+          'COMPLETED': 'completed',
+          'DELIVERED': 'completed',
+          'CANCELLED': 'cancelled',
+          'CANCELED': 'cancelled',
+          'REFUNDED': 'refunded',
+        };
+        
+        return {
+          id: o.id,
+          facebookOrderId: o.facebookOrderId,
+          customerName: o.buyerName,
+          totalAmount: o.totalAmount,
+          currency: o.currency,
+          status: statusMap[o.facebookStatus] || 'pending',
+          createdAt: o.createdAt.toISOString(),
+        };
+      });
 
       messages = messagesData.map((m) => ({
         id: m.id,
-        facebookMessageId: m.facebookMessageId,
-        conversationId: m.conversationId,
-        senderId: m.senderId,
-        senderName: m.senderName,
-        messageText: m.messageText,
-        timestamp: m.timestamp,
+        facebookUserId: m.senderId,
+        customerName: m.senderName || undefined,
+        message: m.messageText || '',
+        createdAt: m.timestamp.toISOString(),
         isRead: m.isRead,
-        isReplied: m.isReplied,
+        hasReplied: m.isReplied,
       }));
 
       logs = logsData.map((l) => ({
         id: l.id,
-        operation: l.operation,
+        operation: (l.operation || 'WEBHOOK') as 'CREATE_PRODUCT' | 'UPDATE_PRODUCT' | 'DELETE_PRODUCT' | 'SYNC_ORDER' | 'SYNC_MESSAGE' | 'WEBHOOK',
         entityType: l.entityType,
         entityId: l.entityId,
+        entityName: l.entityId || l.externalId || 'Unknown',
         externalId: l.externalId,
-        status: l.status,
-        errorMessage: l.errorMessage,
-        createdAt: l.createdAt,
+        status: (l.status === 'SUCCESS' ? 'success' : 'failed') as 'success' | 'failed',
+        error: l.errorMessage || undefined,
+        createdAt: l.createdAt.toISOString(),
       }));
     }
   } catch (error) {
