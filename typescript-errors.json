@@ -1,58 +1,19 @@
 ﻿{
     "summary":  {
-                    "totalErrors":  4,
-                    "exitCode":  1,
-                    "timestamp":  "2025-12-29T12:53:45Z",
+                    "totalErrors":  0,
+                    "exitCode":  0,
+                    "timestamp":  "2025-12-29T14:09:21Z",
                     "command":  "npm run type-check",
                     "totalWarnings":  0,
-                    "totalLines":  8
+                    "totalLines":  4
                 },
     "rawOutput":  [
                       "",
                       "\u003e stormcom@0.1.0 type-check",
                       "\u003e tsc --noEmit --incremental",
-                      "",
-                      "src/app/api/facebook/auth/refresh/route.ts(128,24): error TS2552: Cannot find name \u0027req\u0027. Did you mean \u0027_req\u0027?",
-                      "src/app/api/subscriptions/subscribe/route.ts(25,39): error TS2339: Property \u0027_paymentMethodId\u0027 does not exist on type \u0027{ customerId: string; plan: \"basic\" | \"pro\" | \"enterprise\"; interval: \"monthly\" | \"yearly\"; paymentMethodId?: string | undefined; trialDays?: number | undefined; }\u0027.",
-                      "src/components/integrations/facebook-connection-dialog.tsx(64,3): error TS2339: Property \u0027_onSuccess\u0027 does not exist on type \u0027FacebookConnectionDialogProps\u0027.",
-                      "src/components/stores/store-form-dialog.tsx(119,3): error TS2304: Cannot find name \u0027useEffect\u0027."
+                      ""
                   ],
     "errors":  [
-                   {
-                       "message":  "Cannot find name \u0027req\u0027. Did you mean \u0027_req\u0027?",
-                       "column":  24,
-                       "line":  128,
-                       "fullText":  "src/app/api/facebook/auth/refresh/route.ts(128,24): error TS2552: Cannot find name \u0027req\u0027. Did you mean \u0027_req\u0027?",
-                       "code":  "TS2552",
-                       "severity":  "error",
-                       "file":  "src/app/api/facebook/auth/refresh/route.ts"
-                   },
-                   {
-                       "message":  "Property \u0027_paymentMethodId\u0027 does not exist on type \u0027{ customerId: string; plan: \"basic\" | \"pro\" | \"enterprise\"; interval: \"monthly\" | \"yearly\"; paymentMethodId?: string | undefined; trialDays?: number | undefined; }\u0027.",
-                       "column":  39,
-                       "line":  25,
-                       "fullText":  "src/app/api/subscriptions/subscribe/route.ts(25,39): error TS2339: Property \u0027_paymentMethodId\u0027 does not exist on type \u0027{ customerId: string; plan: \"basic\" | \"pro\" | \"enterprise\"; interval: \"monthly\" | \"yearly\"; paymentMethodId?: string | undefined; trialDays?: number | undefined; }\u0027.",
-                       "code":  "TS2339",
-                       "severity":  "error",
-                       "file":  "src/app/api/subscriptions/subscribe/route.ts"
-                   },
-                   {
-                       "message":  "Property \u0027_onSuccess\u0027 does not exist on type \u0027FacebookConnectionDialogProps\u0027.",
-                       "column":  3,
-                       "line":  64,
-                       "fullText":  "src/components/integrations/facebook-connection-dialog.tsx(64,3): error TS2339: Property \u0027_onSuccess\u0027 does not exist on type \u0027FacebookConnectionDialogProps\u0027.",
-                       "code":  "TS2339",
-                       "severity":  "error",
-                       "file":  "src/components/integrations/facebook-connection-dialog.tsx"
-                   },
-                   {
-                       "message":  "Cannot find name \u0027useEffect\u0027.",
-                       "column":  3,
-                       "line":  119,
-                       "fullText":  "src/components/stores/store-form-dialog.tsx(119,3): error TS2304: Cannot find name \u0027useEffect\u0027.",
-                       "code":  "TS2304",
-                       "severity":  "error",
-                       "file":  "src/components/stores/store-form-dialog.tsx"
-                   }
+
                ]
 }

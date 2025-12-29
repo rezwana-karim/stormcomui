@@ -11,7 +11,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { RefreshCw, Settings, FileText, CheckCircle, AlertCircle } from 'lucide-react';
+import { RefreshCw, Settings, FileText, CheckCircle, AlertCircle, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
 
@@ -158,6 +158,15 @@ export function ConnectionStatus({ integration, onRefresh }: ConnectionStatusPro
           >
             <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
             {syncing ? 'Syncing...' : 'Sync Now'}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-2"
+            onClick={() => window.open(`https://www.facebook.com/${integration.pageId}/shop`, '_blank', 'noopener,noreferrer')}
+          >
+            <ExternalLink className="h-4 w-4" />
+            Preview Shop
           </Button>
           <Button 
             size="sm" 
