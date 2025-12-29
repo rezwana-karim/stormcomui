@@ -36,7 +36,7 @@ export function LanguageSwitcher() {
 
     // Build the new path with the new locale
     // Handle both cases: with locale prefix (/en/page) and without (/page)
-    let newPathname = pathname;
+    let newPathname: string;
     
     // Check if current path has a locale prefix
     const hasLocalePrefix = locales.some(
