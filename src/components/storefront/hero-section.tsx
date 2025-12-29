@@ -22,6 +22,7 @@ import type { HeroSection as HeroSectionConfig } from "@/lib/storefront/types";
 import { GRID_PATTERN_SVG } from "@/lib/storefront/defaults";
 import { ShoppingBag, ArrowRight, Sparkles, Play } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
+import { useTranslations } from "next-intl";
 
 interface HeroSectionProps {
   config: HeroSectionConfig;
@@ -150,6 +151,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
   const [mounted, setMounted] = useState(false);
   const [parallaxOffset, setParallaxOffset] = useState(0);
   const heroRef = useRef<HTMLElement>(null);
+  const t = useTranslations("store");
   
   // Typing effect for dynamic text
   const typingTexts = config.typingTexts?.length ? config.typingTexts : [config.title || "Discover Amazing Products"];
@@ -194,7 +196,25 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
   const videoEmbedUrl = isVideoStyle ? getVideoEmbedUrl(config.videoUrl!) : null;
 
   // Title to display (typed or static)
-  const displayTitle = config.enableTypingEffect ? typedText : (config.title || "Discover Amazing Products");
+  // Check if the title matches default patterns that should be translated
+  const getTranslatedTitle = (): string => {
+    const rawTitle = config.title || "Welcome to {storeName}";
+    
+    // Check for "Welcome to {storeName}" pattern (exact match or containing storeName)
+    if (rawTitle === "Welcome to {storeName}" || rawTitle === `Welcome to ${storeName}`) {
+      return t("welcomeTo", { storeName });
+    }
+    
+    // Check for "Discover Amazing Products" default
+    if (rawTitle === "Discover Amazing Products") {
+      return t("discoverProducts");
+    }
+    
+    // Return original title if it's custom content
+    return rawTitle;
+  };
+  
+  const displayTitle = config.enableTypingEffect ? typedText : getTranslatedTitle();
 
   // Split hero layout
   if (isSplitLayout) {
@@ -236,7 +256,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
                     className="text-sm font-semibold shadow-lg backdrop-blur-sm"
                   >
                     <Sparkles className="w-3 h-3 mr-1.5" />
-                    Welcome to {storeName}
+                    {t("welcomeTo", { storeName })}
                   </Badge>
                 </div>
               )}
@@ -449,7 +469,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
                 className="text-sm font-semibold shadow-lg backdrop-blur-sm"
               >
                 <Sparkles className="w-3 h-3 mr-1.5" />
-                Welcome to {storeName}
+                {t("welcomeTo", { storeName })}
               </Badge>
             </div>
           )}

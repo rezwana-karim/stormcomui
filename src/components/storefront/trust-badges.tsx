@@ -21,6 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { TrustBadge, TrustBadgesSection, TrustBadgeIcon } from "@/lib/storefront/types";
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 
 interface TrustBadgesProps {
   config: TrustBadgesSection;
