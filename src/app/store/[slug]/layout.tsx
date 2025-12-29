@@ -1,9 +1,12 @@
-import { headers } from "next/headers";
+import { headers, cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import prisma from "@/lib/prisma";
 import type { Metadata } from "next";
 import { StoreHeader } from "@/components/storefront/store-header";
 import { StoreFooter } from "@/components/storefront/store-footer";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, setRequestLocale } from "next-intl/server";
+import { LOCALE_COOKIE_NAME, defaultLocale, isValidLocale, type Locale } from "@/i18n";
 
 interface StoreLayoutProps {
   children: React.ReactNode;
@@ -95,37 +98,50 @@ export default async function StoreLayout({
     notFound();
   }
 
+  // Get locale from cookie for Phase 1.5 (without locale URL routing)
+  const cookieStore = await cookies();
+  const localeCookie = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
+  const locale: Locale = (localeCookie && isValidLocale(localeCookie)) ? localeCookie : defaultLocale;
+  
+  // Set the request locale for next-intl to use
+  await setRequestLocale(locale);
+  
+  // Get messages for the determined locale
+  const messages = await getMessages();
+
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Store Header with Navigation Menu */}
-      <StoreHeader
-        store={{
-          name: store.name,
-          slug: store.slug,
-          logo: store.logo,
-          description: store.description,
-        }}
-        categories={store.categories}
-      />
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <div className="min-h-screen flex flex-col">
+        {/* Store Header with Navigation Menu */}
+        <StoreHeader
+          store={{
+            name: store.name,
+            slug: store.slug,
+            logo: store.logo,
+            description: store.description,
+          }}
+          categories={store.categories}
+        />
 
-      {/* Store Content */}
-      <main className="flex-1">{children}</main>
+        {/* Store Content */}
+        <main className="flex-1">{children}</main>
 
-      {/* Store Footer */}
-      <StoreFooter
-        store={{
-          name: store.name,
-          slug: store.slug,
-          description: store.description,
-          email: store.email,
-          phone: store.phone,
-          address: store.address,
-          city: store.city,
-          state: store.state,
-          postalCode: store.postalCode,
-          website: store.website,
-        }}
-      />
-    </div>
+        {/* Store Footer */}
+        <StoreFooter
+          store={{
+            name: store.name,
+            slug: store.slug,
+            description: store.description,
+            email: store.email,
+            phone: store.phone,
+            address: store.address,
+            city: store.city,
+            state: store.state,
+            postalCode: store.postalCode,
+            website: store.website,
+          }}
+        />
+      </div>
+    </NextIntlClientProvider>
   );
 }

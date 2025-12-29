@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale } from 'next-intl';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Languages } from 'lucide-react';
 import {
@@ -12,12 +12,24 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { locales, localeNames, type Locale } from '@/i18n';
 
+// Cookie name used by next-intl for locale preference
+const LOCALE_COOKIE_NAME = 'NEXT_LOCALE';
+
+/**
+ * Set locale cookie and reload the page
+ * This approach works for Phase 1.5 without locale-based routing
+ */
+function setLocaleCookie(locale: Locale) {
+  // Set cookie with 1 year expiry
+  const maxAge = 60 * 60 * 24 * 365; // 1 year in seconds
+  document.cookie = `${LOCALE_COOKIE_NAME}=${locale};path=/;max-age=${maxAge};SameSite=Lax`;
+}
+
 /**
  * Language Switcher Component
  * 
  * Provides a dropdown menu to switch between Bengali (বাংলা) and English locales.
- * Uses next-intl for locale management and updates the URL path accordingly.
- * Preserves query parameters and hash fragments when switching.
+ * Uses cookie-based locale switching for Phase 1.5 (without locale URL routing).
  * 
  * Usage:
  * ```tsx
@@ -27,31 +39,23 @@ import { locales, localeNames, type Locale } from '@/i18n';
 export function LanguageSwitcher() {
   const locale = useLocale() as Locale;
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   /**
-   * Switch to a new locale by updating the pathname
-   * Preserves query parameters and hash fragments
+   * Switch to a new locale by setting cookie and refreshing
+   * This works without URL-based locale routing (Phase 1.5)
    */
   const switchLocale = (newLocale: Locale) => {
     if (newLocale === locale) return;
 
-    // Check if current path has a locale prefix
-    const hasLocalePrefix = locales.some(
-      (l) => pathname.startsWith(`/${l}/`) || pathname === `/${l}`
-    );
-
-    // Build the new path with the new locale
-    const newPathname = hasLocalePrefix
-      ? pathname.replace(new RegExp(`^/(${locales.join('|')})`), `/${newLocale}`)
-      : `/${newLocale}${pathname}`;
+    // Set the locale cookie
+    setLocaleCookie(newLocale);
     
-    // Preserve query parameters
-    const queryString = searchParams.toString();
-    const fullUrl = queryString ? `${newPathname}?${queryString}` : newPathname;
+    // Refresh the page to apply the new locale
+    router.refresh();
     
-    router.push(fullUrl);
+    // Force a full page reload to ensure the new locale is applied
+    // This is needed because router.refresh() may not update the intl context
+    window.location.reload();
   };
 
   const currentLocaleName = localeNames[locale] || localeNames.en;
@@ -92,32 +96,23 @@ export function LanguageSwitcher() {
 /**
  * Compact language toggle button
  * Switches directly between Bengali and English without dropdown
- * Preserves query parameters when switching
+ * Uses cookie-based locale switching for Phase 1.5 (without locale URL routing)
  */
 export function LanguageToggle() {
   const locale = useLocale() as Locale;
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   const toggleLocale = () => {
     const newLocale: Locale = locale === 'bn' ? 'en' : 'bn';
     
-    // Check if current path has a locale prefix
-    const hasLocalePrefix = locales.some(
-      (l) => pathname.startsWith(`/${l}/`) || pathname === `/${l}`
-    );
+    // Set the locale cookie
+    setLocaleCookie(newLocale);
     
-    // Build the new path with the new locale
-    const newPathname = hasLocalePrefix
-      ? pathname.replace(new RegExp(`^/(${locales.join('|')})`), `/${newLocale}`)
-      : `/${newLocale}${pathname}`;
+    // Refresh the page to apply the new locale
+    router.refresh();
     
-    // Preserve query parameters
-    const queryString = searchParams.toString();
-    const fullUrl = queryString ? `${newPathname}?${queryString}` : newPathname;
-    
-    router.push(fullUrl);
+    // Force a full page reload to ensure the new locale is applied
+    window.location.reload();
   };
 
   const currentLocaleName = localeNames[locale];
