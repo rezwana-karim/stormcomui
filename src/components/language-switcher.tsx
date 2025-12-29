@@ -102,7 +102,7 @@ export function LanguageToggle() {
     const newLocale: Locale = locale === 'bn' ? 'en' : 'bn';
     
     // Build the new path with the new locale
-    let newPathname = pathname;
+    let newPathname: string;
     const hasLocalePrefix = locales.some(
       (l) => pathname.startsWith(`/${l}/`) || pathname === `/${l}`
     );
