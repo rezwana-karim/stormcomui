@@ -7,7 +7,7 @@
  * @module app/api/orders/[id]/fulfillments/route
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 import { cuidSchema } from '@/lib/validation-utils';
 import { verifyStoreAccess } from '@/lib/get-current-user';

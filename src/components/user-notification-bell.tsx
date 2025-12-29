@@ -103,12 +103,7 @@ const typeColors: Record<string, string> = {
 export function UserNotificationBell() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
-  
-  // Track hydration state to prevent mismatch
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  const [isMounted] = useState(() => typeof window !== 'undefined');
   
   // Use the deduplication-enabled API query hook
   const { data, loading, refetch } = useApiQuery<NotificationResponse>({

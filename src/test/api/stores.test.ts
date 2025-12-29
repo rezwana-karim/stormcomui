@@ -11,8 +11,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { prismaMock, createMockStore } from '@/test/mocks/prisma';
 import {
   mockAuthenticatedSession,
-  mockAdminAuthentication,
-  mockUnauthenticatedSession,
+  _mockAdminAuthentication,
+  _mockUnauthenticatedSession,
   resetAuthMocks,
 } from '@/test/mocks/next-auth';
 

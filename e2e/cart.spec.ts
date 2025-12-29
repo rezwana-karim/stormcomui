@@ -4,12 +4,12 @@ import { test, expect, CartPage, StorePage } from "./fixtures";
  * Shopping cart tests
  */
 test.describe("Shopping Cart", () => {
-  let cartPage: CartPage;
-  let storePage: StorePage;
+  let _cartPage: CartPage;
+  let _storePage: StorePage;
 
   test.beforeEach(async ({ page }) => {
-    cartPage = new CartPage(page);
-    storePage = new StorePage(page, "test-store");
+    _cartPage = new CartPage(page);
+    _storePage = new StorePage(page, "test-store");
   });
 
   test("should display empty cart message", async ({ page }) => {

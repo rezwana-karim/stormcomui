@@ -68,13 +68,8 @@ export function OrganizationSelector({
 }: OrganizationSelectorProps) {
   const { data: session, status } = useSession();
   const [selectedOrganization, setSelectedOrganization] = useState<string>('');
-  const [isMounted, setIsMounted] = useState(false);
+  const [isMounted] = useState(() => typeof window !== 'undefined');
   const onOrganizationChangeRef = useRef(onOrganizationChange);
-  
-  // Track hydration state to prevent mismatch
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
   
   // Use custom API query hook
   const { data: orgsData, loading, error } = useApiQuery<{ data?: Organization[]; organizations?: Organization[] }>({

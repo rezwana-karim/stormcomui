@@ -4,6 +4,11 @@
  * Provides AES-256-GCM encryption for sensitive data like access tokens.
  * Uses authenticated encryption to prevent tampering.
  * 
+ * SECURITY REQUIREMENTS:
+ * - TOKEN_ENCRYPTION_KEY or ENCRYPTION_KEY must be set in production
+ * - Key should be a cryptographically random 32-byte (256-bit) value
+ * - Generate with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+ * 
  * @module lib/encryption
  */
 
@@ -13,21 +18,41 @@ const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 16;
 const AUTH_TAG_LENGTH = 16;
 
+/** Flag to ensure we only warn once about development fallback */
+let devFallbackWarned = false;
+
 /**
  * Get the encryption key from environment.
  * Key must be 32 bytes (256 bits) for AES-256.
+ * 
+ * @throws Error if key is not set in production environment
  */
 function getEncryptionKey(): Buffer {
   // Check both TOKEN_ENCRYPTION_KEY and ENCRYPTION_KEY for flexibility
   const key = process.env.TOKEN_ENCRYPTION_KEY || process.env.ENCRYPTION_KEY;
   
   if (!key) {
-    // In development, use a fallback key (NOT for production!)
-    if (process.env.NODE_ENV === 'development') {
-      console.warn('⚠️ TOKEN_ENCRYPTION_KEY/ENCRYPTION_KEY not set, using development fallback');
-      return crypto.scryptSync('dev-secret-key', 'salt', 32);
+    // SECURITY: Only allow fallback in development, NEVER in production
+    const isProd = process.env.NODE_ENV === 'production' || 
+                   process.env.VERCEL_ENV === 'production' ||
+                   process.env.RAILWAY_ENVIRONMENT === 'production';
+    
+    if (isProd) {
+      throw new Error(
+        'TOKEN_ENCRYPTION_KEY environment variable is required in production. ' +
+        'Generate with: node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"'
+      );
     }
-    throw new Error('TOKEN_ENCRYPTION_KEY environment variable is required');
+    
+    // Development fallback - warn only once to reduce log noise
+    if (!devFallbackWarned) {
+      console.warn(
+        '⚠️ [Security Warning] TOKEN_ENCRYPTION_KEY/ENCRYPTION_KEY not set. ' +
+        'Using development fallback key. Set a proper key for production deployment.'
+      );
+      devFallbackWarned = true;
+    }
+    return crypto.scryptSync('dev-secret-key', 'salt', 32);
   }
   
   // Key can be provided as hex string (64 chars) or raw (32 chars)

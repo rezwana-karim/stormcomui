@@ -14,7 +14,21 @@ import { logFacebookSync } from '@/lib/facebook/graph-api';
 import crypto from 'crypto';
 
 /**
+ * Sanitize user input for safe logging.
+ * Removes control characters that could be used for log injection attacks.
+ */
+function sanitizeForLog(input: string | null | undefined): string {
+  if (!input) return '';
+  return input.replace(/[\x00-\x1F\x7F\r\n\t]/g, '');
+}
+
+/**
  * Webhook verification (GET request from Facebook)
+ * 
+ * Facebook sends a GET request with hub.mode, hub.verify_token, and hub.challenge
+ * to verify webhook endpoint ownership. The challenge must be returned as-is.
+ * 
+ * @see https://developers.facebook.com/docs/graph-api/webhooks/getting-started
  */
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -24,11 +38,17 @@ export async function GET(req: NextRequest) {
 
   // Check if mode and token are correct
   if (mode === 'subscribe' && token === process.env.FACEBOOK_WEBHOOK_VERIFY_TOKEN) {
-    console.log('Facebook webhook verified');
+    // Validate challenge format to prevent XSS attacks.
+    // Facebook challenges are alphanumeric strings.
+    if (!challenge || !/^[a-zA-Z0-9_-]+$/.test(challenge)) {
+      console.error('[Facebook Webhook] Invalid challenge format received');
+      return new NextResponse('Invalid challenge format', { status: 400 });
+    }
+    console.log('[Facebook Webhook] Verification successful');
     return new NextResponse(challenge, { status: 200 });
   }
 
-  console.log('Facebook webhook verification failed');
+  console.log('[Facebook Webhook] Verification failed - invalid mode or token');
   return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 }
 
@@ -117,7 +137,7 @@ async function handleOrderWebhook(pageId: string, value: Record<string, unknown>
     });
 
     if (!integration) {
-      console.error(`No integration found for page ${pageId}`);
+      console.error(`[Facebook Webhook] No integration found for page ${sanitizeForLog(pageId)}`);
       return;
     }
 
@@ -129,7 +149,7 @@ async function handleOrderWebhook(pageId: string, value: Record<string, unknown>
       await handleOrderUpdated(integration, order_id as string);
     }
   } catch (error) {
-    console.error('Order webhook error:', error);
+    console.error('[Facebook Webhook] Order webhook error:', error);
   }
 }
 
@@ -147,7 +167,7 @@ async function handleOrderCreated(
     });
 
     if (existingOrder) {
-      console.log(`Order ${facebookOrderId} already processed`);
+      console.log(`[Facebook Webhook] Order ${sanitizeForLog(facebookOrderId)} already processed`);
       return;
     }
 
@@ -192,7 +212,18 @@ async function handleOrderCreated(
         shippingCountry: orderData.shipping_address?.country || null,
         facebookStatus: orderData.order_status?.state || 'CREATED',
         paymentStatus: orderData.payment_status || 'PENDING',
-        totalAmount: parseFloat(orderData.total_price?.amount || '0') / 100, // Convert from minor units
+        /**
+         * Facebook sends amounts in smallest currency units (e.g., cents, paise).
+         * Division by 100 assumes 2 decimal places, which is correct for most currencies.
+         * 
+         * Note: Some currencies use different decimal places:
+         * - 0 decimals: JPY (Japanese Yen), KRW (Korean Won)
+         * - 3 decimals: BHD (Bahraini Dinar), KWD (Kuwaiti Dinar)
+         * 
+         * TODO: Consider implementing currency-specific decimal handling for accuracy.
+         * @see https://developers.facebook.com/docs/commerce/commerce-platform-apis
+         */
+        totalAmount: parseFloat(orderData.total_price?.amount || '0') / 100,
         currency: orderData.currency || 'BDT',
         rawPayload: JSON.stringify(orderData),
         processingStatus: 'PENDING',
@@ -277,9 +308,9 @@ async function handleOrderCreated(
       requestData: orderData,
     });
 
-    console.log(`Created order ${orderNumber} from Facebook order ${facebookOrderId}`);
+    console.log(`[Facebook Webhook] Created order ${sanitizeForLog(orderNumber)} from Facebook order ${sanitizeForLog(facebookOrderId)}`);
   } catch (error) {
-    console.error('Order creation error:', error);
+    console.error('[Facebook Webhook] Order creation error:', error);
     
     // Log failed sync
     await logFacebookSync({
@@ -307,7 +338,7 @@ async function handleOrderUpdated(
     });
 
     if (!facebookOrder) {
-      console.error(`Facebook order ${facebookOrderId} not found`);
+      console.error(`[Facebook Webhook] Facebook order ${sanitizeForLog(facebookOrderId)} not found`);
       return;
     }
 
@@ -351,9 +382,9 @@ async function handleOrderUpdated(
       });
     }
 
-    console.log(`Updated order ${facebookOrderId}`);
+    console.log(`[Facebook Webhook] Updated order ${sanitizeForLog(facebookOrderId)}`);
   } catch (error) {
-    console.error('Order update error:', error);
+    console.error('[Facebook Webhook] Order update error:', error);
   }
 }
 
@@ -371,7 +402,7 @@ async function handleMessengerWebhook(
     });
 
     if (!integration) {
-      console.error(`No integration found for page ${pageId}`);
+      console.error(`[Facebook Webhook] No integration found for page ${sanitizeForLog(pageId)}`);
       return;
     }
 
@@ -405,8 +436,8 @@ async function handleMessengerWebhook(
       },
     });
 
-    console.log(`Stored message from ${sender.id}`);
+    console.log(`[Facebook Webhook] Stored message from ${sanitizeForLog(sender.id)}`);
   } catch (error) {
-    console.error('Messenger webhook error:', error);
+    console.error('[Facebook Webhook] Messenger webhook error:', error);
   }
 }

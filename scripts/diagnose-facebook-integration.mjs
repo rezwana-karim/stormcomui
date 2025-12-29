@@ -3,6 +3,14 @@
 /**
  * Diagnostic Script: Facebook Integration Relationship Issue
  * 
+ * ⚠️ SECURITY WARNING: DEVELOPMENT USE ONLY ⚠️
+ * 
+ * This script is intended for local development troubleshooting only.
+ * DO NOT run in production environments. It:
+ * - Accesses sensitive data (tokens, user information)
+ * - Bypasses normal authorization checks
+ * - Logs potentially sensitive information to console
+ * 
  * This script diagnoses why the status API can't find the FacebookIntegration
  * even though the OAuth callback successfully creates it.
  * 
@@ -13,8 +21,29 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
+/**
+ * Mask sensitive data for safe logging.
+ * Shows first 4 and last 4 characters, masks the middle.
+ */
+function maskSensitiveData(data) {
+  if (!data || typeof data !== 'string' || data.length < 12) {
+    return '****';
+  }
+  return `${data.substring(0, 4)}****${data.substring(data.length - 4)}`;
+}
+
 async function diagnose(userId) {
-  console.log('\n🔍 Diagnosing Facebook Integration for userId:', userId);
+  // Security check - warn about development-only use
+  if (process.env.NODE_ENV === 'production') {
+    console.error('❌ ERROR: This script should not be run in production environments');
+    console.error('   It may expose sensitive data. Exiting.');
+    process.exit(1);
+  }
+
+  console.log('\n⚠️  WARNING: This script is for DEVELOPMENT use only');
+  console.log('   Sensitive data may be logged. Do not share output publicly.\n');
+  
+  console.log('🔍 Diagnosing Facebook Integration for userId:', maskSensitiveData(userId));
   console.log('='.repeat(80));
 
   try {

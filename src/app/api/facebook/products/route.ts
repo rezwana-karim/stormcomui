@@ -19,7 +19,7 @@ import { decryptIfNeeded } from '@/lib/encryption';
 /**
  * GET /api/facebook/products - Get product sync status
  */
-export async function GET(req: NextRequest) {
+export async function GET(_req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user) {

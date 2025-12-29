@@ -622,7 +622,7 @@ export function getCacheStats() {
 /**
  * Configuration for useApiMutation hook
  */
-export interface ApiMutationConfig<TData, TVariables> {
+export interface ApiMutationConfig<TData, _TVariables> {
   /** HTTP method for the mutation */
   method: 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   /** Callback when mutation succeeds */

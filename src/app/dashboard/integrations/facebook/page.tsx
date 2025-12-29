@@ -196,7 +196,16 @@ async function FacebookIntegrationContent() {
 
       // Transform to expected format
       products = productsData.map((p) => {
-        const images = p.product.images ? JSON.parse(p.product.images as string) : [];
+        // Safely parse images JSON with error handling
+        let images: string[] = [];
+        if (p.product.images) {
+          try {
+            images = JSON.parse(p.product.images as string);
+          } catch {
+            // Log warning but continue - invalid JSON shouldn't crash the page
+            console.warn(`[Facebook Integration] Failed to parse images for product ${p.productId}`);
+          }
+        }
         const syncStatusMap: Record<string, 'synced' | 'pending' | 'failed' | 'not_synced'> = {
           'SYNCED': 'synced',
           'PENDING': 'pending',

@@ -15,6 +15,26 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
+/**
+ * Sanitize user input for safe logging.
+ * Removes control characters that could be used for log injection attacks.
+ */
+function sanitizeForLog(input: string | null | undefined): string {
+  if (!input) return '';
+  return input.replace(/[\x00-\x1F\x7F\r\n\t]/g, '');
+}
+
+/**
+ * Validate that a Facebook Page ID is in the expected numeric format.
+ * Prevents SSRF attacks through URL manipulation.
+ * 
+ * @param pageId - The page ID to validate
+ * @returns true if the page ID is a valid numeric string
+ */
+function validatePageId(pageId: string): boolean {
+  return /^\d+$/.test(pageId);
+}
+
 export async function POST(req: NextRequest) {
   try {
     // Verify authentication
@@ -33,6 +53,15 @@ export async function POST(req: NextRequest) {
     if (!pageId || !integrationId) {
       return NextResponse.json(
         { error: 'Missing pageId or integrationId' },
+        { status: 400 }
+      );
+    }
+
+    // SSRF Prevention: Validate Page ID format before using in URL
+    if (!validatePageId(pageId)) {
+      console.error(`[Manual Page Connection] Invalid pageId format: ${sanitizeForLog(pageId)}`);
+      return NextResponse.json(
+        { error: 'Invalid Page ID format. Page ID must contain only numbers.' },
         { status: 400 }
       );
     }
@@ -78,7 +107,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    console.log(`[Manual Page Connection] Verifying Page ID ${pageId} for integration ${integrationId}...`);
+    console.log(`[Manual Page Connection] Verifying Page ID ${sanitizeForLog(pageId)} for integration ${sanitizeForLog(integrationId)}...`);
 
     // Verify the Page ID is accessible with the page access token
     try {

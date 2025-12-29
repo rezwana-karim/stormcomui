@@ -87,7 +87,7 @@ export async function syncProductInventoryToFacebook(
     return { success: true };
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    console.error('Facebook inventory sync error:', error);
+    console.error(`[Facebook Inventory Sync] Error syncing product ${productId}:`, error);
 
     // Try to log the error
     try {
@@ -101,14 +101,14 @@ export async function syncProductInventoryToFacebook(
           entityType: 'INVENTORY',
           entityId: productId,
           status: 'FAILED',
-          errorMessage,
+          errorMessage: `Product ${productId}: ${errorMessage}`,
         });
       }
     } catch (logError) {
-      console.error('Failed to log sync error:', logError);
+      console.error('[Facebook Inventory Sync] Failed to log sync error:', logError);
     }
 
-    return { success: false, error: errorMessage };
+    return { success: false, error: `Product ${productId}: ${errorMessage}` };
   }
 }
 

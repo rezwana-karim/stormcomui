@@ -10,11 +10,7 @@ import { SearchDialog } from "@/components/search-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export function SiteHeader() {
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  const [isMounted] = useState(() => typeof window !== 'undefined');
 
   return (
     <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
@@ -44,13 +40,13 @@ export function SiteHeader() {
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
-          <Skeleton className="h-8 w-24" />
+          <Skeleton className="h-8 w-24" aria-label="Loading organization selector" aria-busy="true" />
         )}
         <h1 className="text-base font-medium ml-2">Documents</h1>
         <div className="ml-auto flex items-center gap-2">
           {/* Global Search Dialog - Press ⌘K to open */}
-          {isMounted ? <SearchDialog /> : <Skeleton className="h-8 w-8" />}
-          {isMounted ? <UserNotificationBell /> : <Skeleton className="h-8 w-8" />}
+          {isMounted ? <SearchDialog /> : <Skeleton className="h-8 w-8" aria-label="Loading search" aria-busy="true" />}
+          {isMounted ? <UserNotificationBell /> : <Skeleton className="h-8 w-8" aria-label="Loading notifications" aria-busy="true" />}
           <Button variant="ghost" asChild size="sm" className="hidden sm:flex">
             <a
               href="https://github.com/shadcn-ui/ui/tree/main/apps/v4/app/(examples)/dashboard"

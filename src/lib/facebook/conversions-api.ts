@@ -72,10 +72,30 @@ export function hashValue(value: string): string {
  * Generate a deterministic event ID for deduplication between Pixel and CAPI.
  * Uses a combination of event name, timestamp, and unique identifiers.
  * 
+ * **Deduplication Window: 60 seconds**
+ * 
+ * This function rounds timestamps to the nearest 60-second boundary to create a 
+ * deduplication window. This approach handles:
+ * 
+ * - **Network retries**: If the same event is sent multiple times within 60 seconds,
+ *   it will be deduplicated by Facebook.
+ * - **Client-side duplicates**: Browser refreshes or double-clicks that trigger 
+ *   duplicate Pixel events will match the CAPI event ID.
+ * - **Pixel + CAPI alignment**: Both client (Pixel) and server (CAPI) can generate
+ *   the same event ID independently.
+ * 
+ * **Edge Cases:**
+ * - Events sent at second 59 and second 61 will have different rounded timestamps
+ *   (boundary crossing), generating different event IDs. For high-precision requirements,
+ *   consider passing explicit timestamps from the client.
+ * - For rate-limited scenarios, ensure client and server use synchronized time.
+ * 
  * @param eventName - The event type (e.g., 'Purchase', 'AddToCart')
  * @param uniqueId - A unique identifier (order ID, product ID + user ID, etc.)
- * @param timestamp - Event timestamp (optional, uses current time if not provided)
- * @returns A deterministic event ID string
+ * @param timestamp - Event timestamp in seconds (optional, uses current time if not provided)
+ * @returns A deterministic 32-character hexadecimal event ID
+ * 
+ * @see https://developers.facebook.com/docs/marketing-api/conversions-api/deduplicate-pixel-and-server-events
  */
 export function generateEventId(
   eventName: string,
@@ -83,7 +103,7 @@ export function generateEventId(
   timestamp?: number
 ): string {
   const ts = timestamp || Math.floor(Date.now() / 1000);
-  // Round to nearest minute for reasonable deduplication window
+  // Round to nearest 60-second boundary for deduplication window
   const roundedTs = Math.floor(ts / 60) * 60;
   const input = `${eventName}:${uniqueId}:${roundedTs}`;
   return crypto.createHash('sha256').update(input).digest('hex').substring(0, 32);

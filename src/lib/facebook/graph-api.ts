@@ -13,6 +13,48 @@ const FACEBOOK_GRAPH_API_VERSION = 'v21.0';
 const FACEBOOK_GRAPH_API_BASE_URL = `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}`;
 
 /**
+ * Allowed Facebook API domains for SSRF prevention.
+ * Only these hostnames are allowed for external API calls.
+ */
+const ALLOWED_FACEBOOK_HOSTS = ['graph.facebook.com', 'www.facebook.com'];
+
+/**
+ * Sanitize user input for safe logging.
+ * Removes control characters that could be used for log injection attacks.
+ */
+function sanitizeForLog(input: string | null | undefined): string {
+  if (!input) return '';
+  return input.replace(/[\x00-\x1F\x7F\r\n\t]/g, '');
+}
+
+/**
+ * Validate that a URL only targets allowed Facebook domains.
+ * Prevents SSRF attacks where user input could redirect to internal services.
+ * 
+ * @param url - The URL to validate
+ * @returns true if the URL targets an allowed Facebook domain
+ */
+function validateFacebookUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return ALLOWED_FACEBOOK_HOSTS.includes(parsed.hostname) && parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Validate that a Facebook Page ID is in the expected numeric format.
+ * Prevents injection of malicious values.
+ * 
+ * @param pageId - The page ID to validate
+ * @returns true if the page ID is a valid numeric string
+ */
+export function validatePageId(pageId: string): boolean {
+  return /^\d+$/.test(pageId);
+}
+
+/**
  * Facebook API Error
  */
 export class FacebookAPIError extends Error {
@@ -112,6 +154,12 @@ export class FacebookGraphAPI {
 
   /**
    * Make a request to Facebook Graph API
+   * 
+   * @param method - HTTP method to use
+   * @param endpoint - API endpoint path (e.g., "/me/accounts")
+   * @param data - Request body data for POST/PUT requests
+   * @param options - Additional options including query params
+   * @throws {FacebookAPIError} If the request fails or URL validation fails
    */
   private async request<T = FacebookAPIResponse>(
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
@@ -120,6 +168,12 @@ export class FacebookGraphAPI {
     options?: { params?: Record<string, string> }
   ): Promise<T> {
     const url = new URL(`${FACEBOOK_GRAPH_API_BASE_URL}${endpoint}`);
+    
+    // SSRF Prevention: Validate the constructed URL targets only allowed Facebook domains
+    if (!validateFacebookUrl(url.toString())) {
+      console.error(`[Facebook API] SSRF blocked: Invalid URL target - ${sanitizeForLog(url.hostname)}`);
+      throw new FacebookAPIError('Invalid API endpoint: URL validation failed');
+    }
     
     // Add access token to query params
     url.searchParams.append('access_token', this.accessToken);
@@ -464,6 +518,9 @@ export class FacebookGraphAPI {
 
 /**
  * Get Facebook Graph API client for a store
+ * 
+ * @param storeId - The store ID to get the client for
+ * @returns FacebookGraphAPI client or null if not available/expired
  */
 export async function getFacebookAPIClient(storeId: string): Promise<FacebookGraphAPI | null> {
   const integration = await prisma.facebookIntegration.findUnique({
@@ -476,8 +533,29 @@ export async function getFacebookAPIClient(storeId: string): Promise<FacebookGra
 
   // Check if token is expired
   if (integration.tokenExpiresAt && integration.tokenExpiresAt < new Date()) {
-    // TODO: Implement token refresh logic
-    console.warn(`Facebook token expired for store ${storeId}`);
+    /**
+     * Token has expired. Facebook Page Access Tokens obtained through Graph API
+     * are typically long-lived (60+ days for pages), but can still expire.
+     * 
+     * Current behavior: Return null to prevent failed API calls.
+     * This requires the user to re-authenticate through the OAuth flow.
+     * 
+     * Future enhancement: Implement automatic token refresh using the
+     * long-lived token exchange endpoint:
+     * GET /{page-id}?fields=access_token&access_token={user-access-token}
+     * 
+     * @see https://developers.facebook.com/docs/facebook-login/guides/access-tokens/
+     */
+    console.warn(`[Facebook API] Token expired for store ${sanitizeForLog(storeId)} - re-authentication required`);
+    
+    // Mark integration as needing re-authentication
+    await prisma.facebookIntegration.update({
+      where: { storeId },
+      data: { isActive: false },
+    }).catch((err) => {
+      console.error('[Facebook API] Failed to mark integration as inactive:', err);
+    });
+    
     return null;
   }
 

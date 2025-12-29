@@ -3,7 +3,6 @@
 // Supports file uploads up to 10MB
 // Note: In production, integrate with Vercel Blob Storage or similar service
 
-import { NextRequest } from 'next/server';
 import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 import { verifyStoreAccess } from '@/lib/get-current-user';
 import { writeFile, mkdir } from 'fs/promises';

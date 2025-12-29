@@ -179,7 +179,7 @@ export function FacebookIntegrationTabs({
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
             Your Facebook Shop is {integration.isActive ? 'connected and syncing' : 'connected but inactive'}. 
-            {integration.lastSyncAt && ` Last sync was ${new Date(integration.lastSyncAt).toLocaleString()}.`}
+            {integration.lastSyncAt && ` Last sync was ${new Date(integration.lastSyncAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}.`}
           </AlertDescription>
         </Alert>
 

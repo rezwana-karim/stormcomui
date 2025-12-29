@@ -22,7 +22,7 @@ const FACEBOOK_GRAPH_API_BASE = 'https://graph.facebook.com/v21.0';
 /**
  * Instagram Business Account info
  */
-interface InstagramBusinessAccount {
+interface _InstagramBusinessAccount {
   id: string;
   username: string;
   name?: string;
@@ -37,7 +37,7 @@ interface InstagramBusinessAccount {
  * 
  * Get Instagram account connection status and info.
  */
-export async function GET(req: NextRequest) {
+export async function GET(_req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user) {

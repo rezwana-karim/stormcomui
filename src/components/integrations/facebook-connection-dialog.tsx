@@ -61,13 +61,13 @@ function getOrganizationCookie(): string | null {
 
 export function FacebookConnectionDialog({
   onClose,
-  onSuccess,
+  onSuccess: _onSuccess,
 }: FacebookConnectionDialogProps) {
   const router = useRouter();
-  const { data: session } = useSession();
+  const { data: _session } = useSession();
   const [currentStep, setCurrentStep] = useState<Step>('welcome');
   const [loading, setLoading] = useState(false);
-  const [connectedPageName, setConnectedPageName] = useState<string>('');
+  const [connectedPageName, _setConnectedPageName] = useState<string>('');
   const [organizationId, setOrganizationId] = useState<string | null>(null);
 
   // Get organizationId from cookie (set by OrganizationSelector) or fetch on mount
