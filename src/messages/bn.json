@@ -781,16 +781,16 @@
       "pohelaBoishakh": "পহেলা বৈশাখ",
       "eidUlFitr": "ঈদ উল ফিতর",
       "eidUlAdha": "ঈদ উল আযহা",
-      "durga Puja": "দুর্গা পূজা",
-      "victory Day": "বিজয় দিবস",
-      "independence Day": "স্বাধীনতা দিবস"
+      "durgaPuja": "দুর্গা পূজা",
+      "victoryDay": "বিজয় দিবস",
+      "independenceDay": "স্বাধীনতা দিবস"
     }
   },
   "seasonal": {
     "eidMubarak": "ঈদ মোবারক",
     "eidGreeting": "আপনাকে এবং আপনার পরিবারকে ঈদের শুভেচ্ছা!",
     "pohelaBoishakhGreeting": "শুভ নববর্ষ! বাংলা নববর্ষ শুভ হোক।",
-    "durga PujaGreeting": "শুভ শারদীয়। মা দুর্গার আশীর্বাদ সকলের উপর বর্ষিত হোক।",
+    "durgaPujaGreeting": "শুভ শারদীয়। মা দুর্গার আশীর্বাদ সকলের উপর বর্ষিত হোক।",
     "victoryDayGreeting": "বিজয় দিবসের শুভেচ্ছা! জয় বাংলা!",
     "newYearGreeting": "শুভ নববর্ষ! নতুন বছরে শুভকামনা।"
   }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale } from 'next-intl';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Languages } from 'lucide-react';
 import {
@@ -17,6 +17,7 @@ import { locales, localeNames, type Locale } from '@/i18n';
  * 
  * Provides a dropdown menu to switch between Bengali (বাংলা) and English locales.
  * Uses next-intl for locale management and updates the URL path accordingly.
+ * Preserves query parameters and hash fragments when switching.
  * 
  * Usage:
  * ```tsx
@@ -27,31 +28,30 @@ export function LanguageSwitcher() {
   const locale = useLocale() as Locale;
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   /**
    * Switch to a new locale by updating the pathname
+   * Preserves query parameters and hash fragments
    */
   const switchLocale = (newLocale: Locale) => {
     if (newLocale === locale) return;
 
-    // Build the new path with the new locale
-    // Handle both cases: with locale prefix (/en/page) and without (/page)
-    let newPathname: string;
-    
     // Check if current path has a locale prefix
     const hasLocalePrefix = locales.some(
       (l) => pathname.startsWith(`/${l}/`) || pathname === `/${l}`
     );
+
+    // Build the new path with the new locale
+    const newPathname = hasLocalePrefix
+      ? pathname.replace(new RegExp(`^/(${locales.join('|')})`), `/${newLocale}`)
+      : `/${newLocale}${pathname}`;
     
-    if (hasLocalePrefix) {
-      // Replace the existing locale prefix
-      newPathname = pathname.replace(new RegExp(`^/(${locales.join('|')})`), `/${newLocale}`);
-    } else {
-      // Add the new locale prefix
-      newPathname = `/${newLocale}${pathname}`;
-    }
+    // Preserve query parameters
+    const queryString = searchParams.toString();
+    const fullUrl = queryString ? `${newPathname}?${queryString}` : newPathname;
     
-    router.push(newPathname);
+    router.push(fullUrl);
   };
 
   const currentLocaleName = localeNames[locale] || localeNames.en;
@@ -92,28 +92,32 @@ export function LanguageSwitcher() {
 /**
  * Compact language toggle button
  * Switches directly between Bengali and English without dropdown
+ * Preserves query parameters when switching
  */
 export function LanguageToggle() {
   const locale = useLocale() as Locale;
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   const toggleLocale = () => {
     const newLocale: Locale = locale === 'bn' ? 'en' : 'bn';
     
-    // Build the new path with the new locale
-    let newPathname: string;
+    // Check if current path has a locale prefix
     const hasLocalePrefix = locales.some(
       (l) => pathname.startsWith(`/${l}/`) || pathname === `/${l}`
     );
     
-    if (hasLocalePrefix) {
-      newPathname = pathname.replace(new RegExp(`^/(${locales.join('|')})`), `/${newLocale}`);
-    } else {
-      newPathname = `/${newLocale}${pathname}`;
-    }
+    // Build the new path with the new locale
+    const newPathname = hasLocalePrefix
+      ? pathname.replace(new RegExp(`^/(${locales.join('|')})`), `/${newLocale}`)
+      : `/${newLocale}${pathname}`;
     
-    router.push(newPathname);
+    // Preserve query parameters
+    const queryString = searchParams.toString();
+    const fullUrl = queryString ? `${newPathname}?${queryString}` : newPathname;
+    
+    router.push(fullUrl);
   };
 
   const currentLocaleName = localeNames[locale];

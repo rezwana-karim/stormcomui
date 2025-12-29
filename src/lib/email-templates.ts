@@ -796,7 +796,7 @@ export function orderConfirmationEmailBilingual({
       <div class="info-box">
         <h3 style="margin-top: 0;">${t.orderDetails}</h3>
         <p><strong>${t.orderNumber}:</strong> ${safeOrderNumber}</p>
-        <p style="margin-bottom: 0;"><strong>${t.total}:</strong> ${orderTotal}</p>
+        <p style="margin-bottom: 0;"><strong>${t.total}:</strong> ${escapeHtml(orderTotal)}</p>
       </div>
 
       <h3>${t.orderItems}</h3>

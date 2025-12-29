@@ -110,7 +110,10 @@ export function formatBengaliCurrency(
   let formatted: string;
 
   if (useIndianGrouping) {
-    // Indian/Bangladesh grouping: 12,34,567 (last 3, then 2-digit groups)
+    // Indian/Bangladesh grouping: last 3 digits, then 2-digit groups from right
+    // Examples: 12,34,567 (12 lakh 34 thousand 567)
+    //          1,23,45,678 (1 crore 23 lakh 45 thousand 678)
+    // Note: A single digit at the start is valid and expected for large numbers
     const [integerPart, decimalPart] = amount.toFixed(maximumFractionDigits).split('.');
     const absInteger = integerPart.replace('-', '');
     const isNegative = amount < 0;
@@ -125,7 +128,9 @@ export function formatBengaliCurrency(
       result = absInteger.slice(-3);
       let remaining = absInteger.slice(0, -3);
       
-      // Group remaining digits in pairs
+      // Group remaining digits in pairs from right to left
+      // This correctly handles the Indian numbering system where groups
+      // of 2 digits are used after the initial 3 digits (thousands)
       while (remaining.length > 0) {
         const group = remaining.slice(-2);
         result = group + ',' + result;
