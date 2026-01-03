@@ -669,12 +669,16 @@
     "viewAllNew": "View All New",
     "mostPopular": "Our most popular products",
     "viewAllPopular": "View All Popular",
+    "noFeaturedProducts": "No Featured Products Yet",
+    "checkBackSoon": "Check back soon for amazing deals!",
+    "browseAllProducts": "Browse All Products",
     "home": "Home",
     "quickLinks": "Quick Links",
     "contact": "Contact",
     "poweredBy": "Powered By",
     "allRightsReserved": "All rights reserved",
-    "multiTenantPlatform": "Multi-tenant E-commerce Platform"
+    "multiTenantPlatform": "Multi-tenant E-commerce Platform",
+    "visitWebsite": "Visit Website"
   },
   "footer": {
     "aboutUs": "About Us",

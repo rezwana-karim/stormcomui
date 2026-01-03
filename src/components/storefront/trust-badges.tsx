@@ -44,12 +44,29 @@ const iconMap: Record<TrustBadgeIcon, LucideIcon> = {
 
 interface BadgeItemProps {
   badge: TrustBadge;
+  t: ReturnType<typeof useTranslations>;
 }
 
 /**
- * Enhanced trust badge item with hover effects
+ * Translation mapping for default trust badge texts
+ * Maps default English text to translation keys
  */
-function BadgeItem({ badge, index }: BadgeItemProps & { index: number }) {
+const defaultTitleTranslations: Record<string, string> = {
+  "Free Shipping": "freeShipping",
+  "Secure Payment": "securePayment",
+  "Quality Guarantee": "qualityGuarantee",
+};
+
+const defaultDescriptionTranslations: Record<string, string> = {
+  "On orders over $50": "onOrdersOver",
+  "100% secure transactions": "secureTransactions",
+  "Verified products only": "verifiedProducts",
+};
+
+/**
+ * Enhanced trust badge item with hover effects and translation support
+ */
+function BadgeItem({ badge, index, t }: BadgeItemProps & { index: number }) {
   const [mounted, setMounted] = useState(false);
   const IconComponent = iconMap[badge.icon] || Shield;
 
@@ -57,6 +74,28 @@ function BadgeItem({ badge, index }: BadgeItemProps & { index: number }) {
     const timer = setTimeout(() => setMounted(true), index * 100);
     return () => clearTimeout(timer);
   }, [index]);
+
+  // Get translated title (use translation if matches default, otherwise use original)
+  const getTranslatedTitle = (): string => {
+    const translationKey = defaultTitleTranslations[badge.title];
+    if (translationKey) {
+      return t(translationKey);
+    }
+    return badge.title;
+  };
+
+  // Get translated description (use translation if matches default, otherwise use original)
+  const getTranslatedDescription = (): string => {
+    const translationKey = defaultDescriptionTranslations[badge.description];
+    if (translationKey) {
+      // Handle special case for "On orders over $50" which needs amount parameter
+      if (translationKey === "onOrdersOver") {
+        return t(translationKey, { amount: "$50" });
+      }
+      return t(translationKey);
+    }
+    return badge.description;
+  };
 
   return (
     <div 
@@ -78,10 +117,10 @@ function BadgeItem({ badge, index }: BadgeItemProps & { index: number }) {
       </div>
       <div className="space-y-1">
         <h3 className="font-bold text-base group-hover:text-primary transition-colors">
-          {badge.title}
+          {getTranslatedTitle()}
         </h3>
         <p className="text-sm text-muted-foreground leading-relaxed">
-          {badge.description}
+          {getTranslatedDescription()}
         </p>
       </div>
     </div>
@@ -92,6 +131,8 @@ function BadgeItem({ badge, index }: BadgeItemProps & { index: number }) {
  * Enhanced trust badges section with animations
  */
 export function TrustBadges({ config, className }: TrustBadgesProps) {
+  const t = useTranslations("store");
+
   if (!config.enabled) {
     return null;
   }
@@ -114,7 +155,7 @@ export function TrustBadges({ config, className }: TrustBadgesProps) {
       <div className="container mx-auto px-4 py-12 lg:py-16">
         <div className={cn("grid gap-4 lg:gap-6", getGridCols(enabledBadges.length))}>
           {enabledBadges.map((badge, index) => (
-            <BadgeItem key={badge.id} badge={badge} index={index} />
+            <BadgeItem key={badge.id} badge={badge} index={index} t={t} />
           ))}
         </div>
       </div>

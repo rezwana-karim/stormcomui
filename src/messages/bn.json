@@ -669,12 +669,16 @@
     "viewAllNew": "সব নতুন দেখুন",
     "mostPopular": "আমাদের সবচেয়ে জনপ্রিয় পণ্য",
     "viewAllPopular": "সব জনপ্রিয় দেখুন",
+    "noFeaturedProducts": "এখনো কোনো ফিচার্ড পণ্য নেই",
+    "checkBackSoon": "দারুণ অফারের জন্য শীঘ্রই আবার দেখুন!",
+    "browseAllProducts": "সব পণ্য ব্রাউজ করুন",
     "home": "হোম",
     "quickLinks": "দ্রুত লিংক",
     "contact": "যোগাযোগ",
     "poweredBy": "পাওয়ার্ড বাই",
     "allRightsReserved": "সর্বস্বত্ব সংরক্ষিত",
-    "multiTenantPlatform": "মাল্টি-টেন্যান্ট ই-কমার্স প্ল্যাটফর্ম"
+    "multiTenantPlatform": "মাল্টি-টেন্যান্ট ই-কমার্স প্ল্যাটফর্ম",
+    "visitWebsite": "ওয়েবসাইট দেখুন"
   },
   "footer": {
     "aboutUs": "আমাদের সম্পর্কে",

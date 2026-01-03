@@ -13,6 +13,18 @@ import { TestimonialsSection } from "@/components/storefront/testimonials-sectio
 import { BrandsCarousel } from "@/components/storefront/brands-carousel";
 import { parseStorefrontConfig } from "@/lib/storefront/defaults";
 import { ArrowRight, Sparkles, TrendingUp } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+
+// Translation mappings for config-provided titles
+const titleTranslations: Record<string, string> = {
+  "Shop by Category": "shopByCategory",
+  "Featured Products": "featuredProducts",
+};
+
+const subtitleTranslations: Record<string, string> = {
+  "Explore our curated collections": "exploreCollections",
+  "Hand-picked favorites just for you": "handPickedFavorites",
+};
 
 interface StoreHomePageProps {
   params: Promise<{ slug: string }>;
@@ -50,6 +62,9 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
 
   // Parse storefront configuration
   const config = parseStorefrontConfig(store.storefrontConfig, store.name);
+
+  // Get translations for store page
+  const t = await getTranslations("store");
 
   // Fetch featured products
   const featuredProducts = await prisma.product.findMany({
@@ -191,11 +206,15 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-10 lg:mb-12 gap-4">
             <div className="space-y-2">
               <h2 className="text-3xl lg:text-4xl font-bold tracking-tight">
-                {config.categories.title}
+                {titleTranslations[config.categories.title] 
+                  ? t(titleTranslations[config.categories.title]) 
+                  : config.categories.title}
               </h2>
               {config.categories.subtitle && (
                 <p className="text-muted-foreground text-lg">
-                  {config.categories.subtitle}
+                  {subtitleTranslations[config.categories.subtitle]
+                    ? t(subtitleTranslations[config.categories.subtitle])
+                    : config.categories.subtitle}
                 </p>
               )}
             </div>
@@ -207,7 +226,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
                 className="group hover:border-primary transition-all"
               >
                 <Link href={`/store/${store.slug}/categories`}>
-                  View All Categories
+                  {t("viewAllCategories")}
                   <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                 </Link>
               </Button>
@@ -252,7 +271,9 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
                     {category.name}
                   </h3>
                   <p className="text-white/80 text-xs lg:text-sm font-medium">
-                    {category._count.products} {category._count.products === 1 ? 'Item' : 'Items'}
+                    {category._count.products === 1 
+                      ? t("item", { count: category._count.products })
+                      : t("items", { count: category._count.products })}
                   </p>
                 </div>
                 
@@ -273,17 +294,23 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
         <section className="container mx-auto px-4 py-16 bg-muted/30">
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h2 className="text-3xl font-bold mb-2">{config.featuredProducts.title}</h2>
+              <h2 className="text-3xl font-bold mb-2">
+                {titleTranslations[config.featuredProducts.title]
+                  ? t(titleTranslations[config.featuredProducts.title])
+                  : config.featuredProducts.title}
+              </h2>
               {config.featuredProducts.subtitle && (
                 <p className="text-muted-foreground">
-                  {config.featuredProducts.subtitle}
+                  {subtitleTranslations[config.featuredProducts.subtitle]
+                    ? t(subtitleTranslations[config.featuredProducts.subtitle])
+                    : config.featuredProducts.subtitle}
                 </p>
               )}
             </div>
             {config.featuredProducts.showViewAll && (
               <Button asChild variant="outline">
                 <Link href={`/store/${store.slug}/products`}>
-                  View All
+                  {t("viewAll")}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
@@ -293,13 +320,13 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
           {featuredProducts.length === 0 ? (
             <div className="text-center py-16 bg-card rounded-lg border-2 border-dashed">
               <div className="text-6xl mb-4">🛍️</div>
-              <h3 className="text-xl font-semibold mb-2">No Featured Products Yet</h3>
+              <h3 className="text-xl font-semibold mb-2">{t("noFeaturedProducts")}</h3>
               <p className="text-muted-foreground mb-6">
-                Check back soon for amazing deals!
+                {t("checkBackSoon")}
               </p>
               <Button asChild>
                 <Link href={`/store/${store.slug}/products`}>
-                  Browse All Products
+                  {t("browseAllProducts")}
                 </Link>
               </Button>
             </div>
@@ -321,11 +348,11 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
               <div className="flex items-center gap-2">
                 <Sparkles className="h-6 w-6 text-primary" />
                 <h2 className="text-3xl lg:text-4xl font-bold tracking-tight">
-                  New Arrivals
+                  {t("newArrivals")}
                 </h2>
               </div>
               <p className="text-muted-foreground text-lg">
-                Fresh additions to our collection
+                {t("freshAdditions")}
               </p>
             </div>
             <Button 
@@ -335,7 +362,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
               className="group hover:border-primary transition-all"
             >
               <Link href={`/store/${store.slug}/products?sort=newest`}>
-                View All New
+                {t("viewAllNew")}
                 <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
               </Link>
             </Button>
@@ -356,11 +383,11 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
               <div className="flex items-center gap-2">
                 <TrendingUp className="h-6 w-6 text-primary" />
                 <h2 className="text-3xl lg:text-4xl font-bold tracking-tight">
-                  Best Sellers
+                  {t("bestSellers")}
                 </h2>
               </div>
               <p className="text-muted-foreground text-lg">
-                Our most popular products
+                {t("mostPopular")}
               </p>
             </div>
             <Button 
@@ -370,7 +397,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
               className="group hover:border-primary transition-all"
             >
               <Link href={`/store/${store.slug}/products?sort=popular`}>
-                View All Popular
+                {t("viewAllPopular")}
                 <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
               </Link>
             </Button>
