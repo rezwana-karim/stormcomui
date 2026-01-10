@@ -94,7 +94,7 @@ This document outlines the complete implementation plan for adding a Pharmaceuti
 ### 2.1 Route Structure
 
 ```
-/home/runner/work/stormcomui/stormcomui/src/app/
+src/app/
 ├── (auth)/              # Existing auth routes
 ├── (erp)/               # NEW: ERP module (protected)
 │   └── erp/
@@ -196,7 +196,21 @@ ErpInventoryLedger {
   sourceType (PO|GRN|SO|SHIPMENT|ADJUSTMENT|TRANSFER|RETURN),
   sourceId, userId, timestamp, notes
 }
--- SQL: CREATE TRIGGER prevent_ledger_updates BEFORE UPDATE ON ErpInventoryLedger ...
+-- IMMUTABILITY ENFORCEMENT: SQL trigger to prevent updates/deletes
+-- CREATE OR REPLACE FUNCTION reject_ledger_modification()
+-- RETURNS TRIGGER AS $$
+-- BEGIN
+--   RAISE EXCEPTION 'Inventory ledger is immutable. Use reversal entries instead.';
+-- END;
+-- $$ LANGUAGE plpgsql;
+-- 
+-- CREATE TRIGGER prevent_ledger_updates 
+--   BEFORE UPDATE ON ErpInventoryLedger
+--   FOR EACH ROW EXECUTE FUNCTION reject_ledger_modification();
+--
+-- CREATE TRIGGER prevent_ledger_deletes
+--   BEFORE DELETE ON ErpInventoryLedger
+--   FOR EACH ROW EXECUTE FUNCTION reject_ledger_modification();
 
 -- Materialized summary for performance
 ErpStockBalance {
@@ -282,9 +296,16 @@ ErpGLJournal {
 ErpGLJournalLine {
   id, journalId, accountId, debit, credit, description
 }
--- SQL: ADD CONSTRAINT check_balanced_journal CHECK (
---   (SELECT SUM(debit) - SUM(credit) FROM ErpGLJournalLine WHERE journalId = ...) = 0
--- )
+-- NOTE: To enforce balanced journals (SUM(debit) = SUM(credit)),
+-- implement validation in the service layer or via a database trigger
+-- that checks all lines for a journal before allowing status = 'POSTED'.
+-- CHECK constraints cannot contain subqueries with SELECT statements.
+
+ErpPostingRule {
+  id, organizationId, eventType (GRN|SHIPMENT|ADJUSTMENT|RETURN|DESTRUCTION),
+  inventoryAccountId, grniAccountId, cogsAccountId, salesAccountId,
+  expenseAccountId, isActive
+}
 
 ErpARInvoice {
   id, organizationId, customerId, invoiceNumber, invoiceDate,
@@ -351,22 +372,60 @@ PosSyncQueue {
 
 ### 2.3 Service Layer Architecture
 
-#### Base Service Pattern (Existing)
+#### Base Service Pattern (Actual Implementation)
 ```typescript
 // src/lib/services/base.service.ts (EXISTING)
-export class BaseService {
-  constructor(protected prisma: PrismaClient = prisma) {}
-  
+// The actual BaseService uses a logger-based pattern with singleton instances
+export abstract class BaseService {
+  protected logger;
+  private static instances: Map<string, BaseService> = new Map();
+
+  protected constructor(serviceName: string) {
+    this.logger = createLogger(serviceName);
+  }
+
+  // Note: For ERP services, we'll add transaction helpers as needed
+  // The existing BaseService doesn't provide transaction methods
+}
+```
+
+#### New ERP Service Pattern (To Be Implemented)
+```typescript
+// src/lib/services/erp/erp-base.service.ts (NEW)
+import { prisma } from '@/lib/prisma';
+import { BaseService } from '@/lib/services/base.service';
+import type { PrismaClient } from '@prisma/client';
+
+export abstract class ErpBaseService extends BaseService {
+  protected prisma = prisma;
+
   protected async executeInTransaction<T>(
-    fn: (tx: PrismaClient) => Promise<T>
+    fn: (tx: PrismaClient) => Promise<T>,
+    options?: {
+      isolationLevel?: 'ReadCommitted' | 'RepeatableRead' | 'Serializable';
+      maxWait?: number;
+      timeout?: number;
+    }
   ): Promise<T> {
+    const {
+      isolationLevel = 'RepeatableRead', // Default to RepeatableRead for balance of consistency and performance
+      maxWait = 5000,
+      timeout = 10000,
+    } = options ?? {};
+
     return this.prisma.$transaction(fn, {
-      isolationLevel: 'Serializable', // Critical for financial integrity
-      maxWait: 5000,
-      timeout: 10000,
+      isolationLevel,
+      maxWait,
+      timeout,
     });
   }
 }
+
+// Note: Use Serializable isolation only for critical financial operations:
+// - GL journal posting (where balanced entries are critical)
+// - Payment processing
+// - Period close operations
+// Use RepeatableRead (default) for most operations to avoid excessive retries
 ```
 
 #### New ERP Services
@@ -374,7 +433,14 @@ export class BaseService {
 **InventoryLedgerService** (Append-only enforcement):
 ```typescript
 // src/lib/services/erp/inventory-ledger.service.ts
-export class InventoryLedgerService extends BaseService {
+import { prisma } from '@/lib/prisma';
+import { ErpBaseService } from './erp-base.service';
+
+export class InventoryLedgerService extends ErpBaseService {
+  constructor() {
+    super('InventoryLedgerService');
+  }
+
   async createLedgerEntry(data: {
     organizationId: string;
     lotId: string;
@@ -389,7 +455,7 @@ export class InventoryLedgerService extends BaseService {
     notes?: string;
   }) {
     // Append-only: never update/delete existing entries
-    return await this.prisma.erpInventoryLedger.create({
+    return await prisma.erpInventoryLedger.create({
       data: {
         ...data,
         totalValue: data.quantityDelta * data.unitCost,
@@ -435,7 +501,15 @@ export class InventoryLedgerService extends BaseService {
 **FEFOAllocationService** (First-Expire-First-Out):
 ```typescript
 // src/lib/services/erp/fefo-allocation.service.ts
-export class FEFOAllocationService extends BaseService {
+import { prisma } from '@/lib/prisma';
+import { Prisma } from '@prisma/client';
+import { ErpBaseService } from './erp-base.service';
+
+export class FEFOAllocationService extends ErpBaseService {
+  constructor() {
+    super('FEFOAllocationService');
+  }
+
   async allocateStock(params: {
     organizationId: string;
     itemId: string;
@@ -446,7 +520,17 @@ export class FEFOAllocationService extends BaseService {
     const { organizationId, itemId, quantity, warehouseId, minShelfLifeDays } = params;
     
     // 1. Get all RELEASED lots for this item, sorted by expiry (FEFO)
-    const availableLots = await this.prisma.$queryRaw`
+    // Build query with conditional shelf life filter
+    const shelfLifeCondition = minShelfLifeDays
+      ? Prisma.sql`AND expiry_date > NOW() + INTERVAL '${Prisma.raw(minShelfLifeDays.toString())} days'`
+      : Prisma.empty;
+
+    const availableLots = await prisma.$queryRaw<Array<{
+      lot_id: string;
+      lot_number: string;
+      expiry_date: Date;
+      available_qty: number;
+    }>>`
       SELECT lot_id, lot_number, expiry_date, SUM(quantity) as available_qty
       FROM erp_stock_balance
       WHERE organization_id = ${organizationId}
@@ -454,7 +538,7 @@ export class FEFOAllocationService extends BaseService {
         AND warehouse_id = ${warehouseId}
         AND status = 'RELEASED'
         AND expiry_date > NOW()
-        ${minShelfLifeDays ? Prisma.sql`AND expiry_date > NOW() + INTERVAL '${minShelfLifeDays} days'` : Prisma.empty}
+        ${shelfLifeCondition}
       GROUP BY lot_id, lot_number, expiry_date
       HAVING SUM(quantity) > 0
       ORDER BY expiry_date ASC
@@ -485,8 +569,17 @@ export class FEFOAllocationService extends BaseService {
 **PostingService** (Automated GL posting):
 ```typescript
 // src/lib/services/erp/posting.service.ts
-export class PostingService extends BaseService {
+import { prisma } from '@/lib/prisma';
+import { ErpBaseService } from './erp-base.service';
+import type { PrismaClient } from '@prisma/client';
+
+export class PostingService extends ErpBaseService {
+  constructor() {
+    super('PostingService');
+  }
+
   async postGRN(grnId: string, userId: string) {
+    // Use Serializable isolation for financial posting to ensure data integrity
     return await this.executeInTransaction(async (tx) => {
       const grn = await tx.erpGRN.findUnique({
         where: { id: grnId },
@@ -575,10 +668,11 @@ export class PostingService extends BaseService {
       await this.refreshStockBalance(tx, grn.organizationId, grn.warehouseId);
 
       return { grn, journal };
-    });
+    }, { isolationLevel: 'Serializable' });
   }
 
   async postShipment(shipmentId: string, userId: string) {
+    // Use Serializable isolation for financial posting to ensure data integrity
     return await this.executeInTransaction(async (tx) => {
       const shipment = await tx.erpShipment.findUnique({
         where: { id: shipmentId },
@@ -683,8 +777,11 @@ export class PostingService extends BaseService {
           invoiceNumber: `INV-${shipment.shipmentNumber}`,
           invoiceDate: shipment.shipDate,
           dueDate: new Date(
-            shipment.shipDate.getTime() + 30 * 24 * 60 * 60 * 1000
-          ), // 30 days
+            shipment.shipDate.getTime() + 
+            (shipment.salesOrder.paymentTermsDays ?? 
+             shipment.salesOrder.customer?.paymentTermsDays ?? 
+             30) * 24 * 60 * 60 * 1000
+          ), // Use customer payment terms or default to 30 days
           totalAmount: shipment.totalValue,
           paidAmount: 0,
           status: 'OPEN',
@@ -702,7 +799,7 @@ export class PostingService extends BaseService {
       await this.refreshStockBalance(tx, shipment.organizationId, shipment.warehouseId);
 
       return { shipment, invoice };
-    });
+    }, { isolationLevel: 'Serializable' });
   }
 
   private async refreshStockBalance(
@@ -710,11 +807,12 @@ export class PostingService extends BaseService {
     organizationId: string,
     warehouseId?: string
   ) {
-    // Refresh materialized view (simplified - actual implementation would be more robust)
+    // Refresh materialized view.
+    // Note: PostgreSQL does not support WHERE clauses in REFRESH MATERIALIZED VIEW,
+    // so this refreshes the entire view. Per-tenant/warehouse optimization should be
+    // handled using partial indexes, separate MVs, or incremental maintenance.
     await tx.$executeRaw`
-      REFRESH MATERIALIZED VIEW CONCURRENTLY erp_stock_balance_mv
-      WHERE organization_id = ${organizationId}
-      ${warehouseId ? Prisma.sql`AND warehouse_id = ${warehouseId}` : Prisma.empty}
+      REFRESH MATERIALIZED VIEW CONCURRENTLY erp_stock_balance_mv;
     `;
   }
 }
@@ -723,7 +821,14 @@ export class PostingService extends BaseService {
 **POSService** (Offline-first with sync queue):
 ```typescript
 // src/lib/services/pos/pos.service.ts
-export class POSService extends BaseService {
+import { prisma } from '@/lib/prisma';
+import { ErpBaseService } from '../erp/erp-base.service';
+
+export class POSService extends ErpBaseService {
+  constructor() {
+    super('POSService');
+  }
+
   async processSale(data: {
     organizationId: string;
     storeId: string;
@@ -787,7 +892,11 @@ export class POSService extends BaseService {
         (sum, item) => sum + item.discountAmount,
         0
       );
-      const taxAmount = (subtotal - discountAmount) * 0.1; // 10% tax (configurable)
+      
+      // Get tax rate from organization/store configuration
+      // TODO: Fetch from ErpTaxRate table or store configuration
+      const taxRate = 0.1; // Placeholder - should be loaded from store.taxRate or organization tax settings
+      const taxAmount = (subtotal - discountAmount) * taxRate;
       const totalAmount = subtotal - discountAmount + taxAmount;
 
       // 4. Create POS transaction
@@ -1389,7 +1498,7 @@ export class POSService extends BaseService {
 ## 6. Technology Stack Details
 
 ### 6.1 Frontend
-- **Framework**: Next.js 16 with App Router
+- **Framework**: Next.js 16.1.0 with App Router (React 19.2.3)
 - **UI Library**: shadcn/ui (Radix UI primitives)
 - **Forms**: react-hook-form + zod validation
 - **Tables**: TanStack Table (v8)

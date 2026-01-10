@@ -197,7 +197,7 @@ src/
 ## 🔧 Technology Stack
 
 ### Frontend
-- **Framework**: Next.js 16 (App Router, React 19)
+- **Framework**: Next.js 16.1.0 (App Router, React 19.2.3)
 - **UI Library**: shadcn/ui (Radix UI primitives)
 - **Forms**: react-hook-form + zod
 - **Tables**: TanStack Table

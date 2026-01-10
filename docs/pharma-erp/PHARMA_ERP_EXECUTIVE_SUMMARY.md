@@ -229,12 +229,14 @@ A comprehensive **Pharmaceutical Inventory & Accounts ERP system** integrated wi
 ### Ongoing Support (Annual)
 | Service | Cost |
 |---------|------|
-| Support & Maintenance (20% of dev) | $21,600 |
+| Support & Maintenance (20% of dev cost, annual recurring) | $21,600 |
 | Training & Documentation | $5,000 |
 | **Total** | **$26,600/year** |
 
-**Total First Year**: $135,526 (dev + infrastructure + support)  
-**Subsequent Years**: $27,526/year (infrastructure + support)
+**Total First Year**: $135,526 (dev $108K + infrastructure $926 + support $26,600)  
+**Subsequent Years**: $27,526/year (infrastructure $926 + support $26,600)
+
+**Note**: The first year includes development costs plus one year of infrastructure and support. Ongoing support (20% of dev cost) begins after the initial development period and continues annually for maintenance, updates, and bug fixes.
 
 ---
 
