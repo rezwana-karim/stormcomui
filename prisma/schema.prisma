@@ -676,6 +676,7 @@ model Customer {
   
   orders    Order[]
   reviews   Review[]
+  salesOrders ErpSalesOrder[]
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1345,6 +1346,7 @@ enum ErpReturnStatus {
   RECEIVED     // Items received back
   INSPECTED    // QA inspection done
   DISPOSED     // Final disposition complete
+  POSTED       // Inventory and GL posted
 }
 
 enum ErpReturnDispositionType {
@@ -1405,10 +1407,12 @@ enum PosCashierShiftStatus {
 }
 
 enum PosPrescriptionStatus {
-  ACTIVE
-  FILLED
-  EXPIRED
-  CANCELLED
+  PENDING      // Waiting for pharmacist approval
+  VERIFIED     // Pharmacist verified
+  ACTIVE       // Approved and active
+  FILLED       // Prescription filled
+  EXPIRED      // Past expiry date
+  CANCELLED    // Cancelled
 }
 
 enum PosTransactionStatus {
@@ -1473,6 +1477,8 @@ model ErpItem {
   posLines         PosTransactionLine[]
   stockBalances    ErpStockBalance[]
   ledgerEntries    ErpInventoryLedger[]
+  adjustmentLines  ErpInventoryAdjustmentLine[]
+  returnLines      ErpReturnLine[]
   
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
@@ -1641,6 +1647,7 @@ model ErpLot {
   posLines       PosTransactionLine[]
   returnLines    ErpReturnLine[]
   returnDispositions ErpReturnDisposition[]
+  adjustmentLines ErpInventoryAdjustmentLine[]
   
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -1718,6 +1725,69 @@ model ErpStockBalance {
   @@index([lotId, status])
   @@index([organizationId, status, quantity])
   @@map("erp_stock_balance")
+}
+
+// Inventory adjustments
+model ErpInventoryAdjustment {
+  id             String   @id @default(cuid())
+  organizationId String
+  
+  adjustmentNumber String
+  adjustmentDate DateTime @default(now())
+  
+  itemId         String
+  lotId          String
+  warehouseId    String
+  locationId     String?
+  
+  quantityDelta  Int      // Positive or negative adjustment
+  unitCost       Float
+  reason         String
+  notes          String?
+  status         String   @default("DRAFT") // DRAFT or POSTED
+  
+  // Approval tracking
+  approvedBy     String?
+  approvedAt     DateTime?
+  postedAt       DateTime? // When adjustment was posted
+  
+  createdBy      String
+  
+  // Relations
+  lines          ErpInventoryAdjustmentLine[]
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  @@unique([organizationId, adjustmentNumber])
+  @@index([organizationId, adjustmentDate])
+  @@index([itemId])
+  @@index([warehouseId])
+  @@index([status])
+  @@map("erp_inventory_adjustments")
+}
+
+// Adjustment lines (for multi-line adjustments)
+model ErpInventoryAdjustmentLine {
+  id             String   @id @default(cuid())
+  adjustmentId   String
+  adjustment     ErpInventoryAdjustment @relation(fields: [adjustmentId], references: [id], onDelete: Cascade)
+  
+  itemId         String
+  item           ErpItem  @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  
+  lotId          String
+  lot            ErpLot   @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  
+  quantityDelta  Int
+  unitCost       Float
+  
+  createdAt      DateTime @default(now())
+  
+  @@index([adjustmentId])
+  @@index([itemId])
+  @@index([lotId])
+  @@map("erp_inventory_adjustment_lines")
 }
 
 // ============================================================================
@@ -1802,6 +1872,8 @@ model ErpGRN {
   warehouse      ErpWarehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   
   status         ErpGRNStatus @default(DRAFT)
+  postedAt       DateTime? // When inventory was posted
+  postedBy       String?   // User who posted the GRN
   
   userId         String?  // Receiving clerk
   notes          String?
@@ -1889,6 +1961,7 @@ model ErpSalesOrder {
   organizationId String
   
   customerId     String?  // Optional: can link to Customer model
+  customer       Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
   customerName   String
   
   soNumber       String
@@ -1977,6 +2050,8 @@ model ErpShipment {
   warehouse      ErpWarehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
   
   status         ErpShipmentStatus @default(DRAFT)
+  postedAt       DateTime? // When inventory was issued and AR invoice created
+  postedBy       String?   // User who posted the shipment
   totalValue     Float
   
   // Relations
@@ -2032,10 +2107,14 @@ model ErpReturn {
   shipmentId     String?
   shipment       ErpShipment? @relation(fields: [shipmentId], references: [id], onDelete: SetNull)
   
+  warehouseId    String?  // Warehouse where items are returned
+  
   returnNumber   String
   returnDate     DateTime @default(now())
   reason         String?
   status         ErpReturnStatus @default(RECEIVED)
+  postedAt       DateTime? // When return was posted
+  postedBy       String?   // User who posted the return
   
   // Relations
   lines          ErpReturnLine[]
@@ -2046,6 +2125,7 @@ model ErpReturn {
   
   @@unique([organizationId, returnNumber])
   @@index([organizationId, status, returnDate])
+  @@index([warehouseId])
   @@map("erp_returns")
 }
 
@@ -2055,16 +2135,22 @@ model ErpReturnLine {
   return         ErpReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
   
   itemId         String
+  item           ErpItem  @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  
   lotId          String
   lot            ErpLot   @relation(fields: [lotId], references: [id], onDelete: Restrict)
   
   quantity       Int
   reason         String?
   
+  // Relations
+  dispositions   ErpReturnDisposition[] @relation("ReturnLineDispositions")
+  
   createdAt      DateTime @default(now())
   
   @@index([returnId])
   @@index([lotId])
+  @@index([itemId])
   @@map("erp_return_lines")
 }
 
@@ -2075,11 +2161,14 @@ model ErpReturnDisposition {
   return         ErpReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
   
   returnLineId   String
+  returnLine     ErpReturnLine @relation("ReturnLineDispositions", fields: [returnLineId], references: [id], onDelete: Cascade)
   
   lotId          String
   lot            ErpLot   @relation(fields: [lotId], references: [id], onDelete: Restrict)
   
   quantity       Int
+  unitCost       Float
+  locationId     String?  // Target location for RESTOCK
   disposition    ErpReturnDispositionType
   
   qaApprovedBy   String?
@@ -2088,6 +2177,7 @@ model ErpReturnDisposition {
   createdAt      DateTime @default(now())
   
   @@index([returnId])
+  @@index([returnLineId])
   @@map("erp_return_dispositions")
 }
 
@@ -2356,7 +2446,9 @@ model PosCashierShift {
   
   totalSales     Float    @default(0)
   transactionCount Int    @default(0)
+  voidedTransactionCount Int @default(0)
   
+  notes          String?  // Additional notes for the shift
   status         PosCashierShiftStatus @default(OPEN)
   
   // Relations
@@ -2374,22 +2466,31 @@ model PosCashierShift {
 model PosPrescription {
   id             String   @id @default(cuid())
   organizationId String
+  storeId        String   // Store where prescription was issued
   
   customerId     String?
   customerName   String
+  customerPhone  String?  // Customer contact
   
   prescriptionNumber String
-  prescribedBy   String   // Doctor name
+  prescribedBy   String   // Doctor name (legacy field, kept for compatibility)
+  prescriberName String?  // Doctor name  
+  prescriberLicense String? // Doctor license number
   prescriptionDate DateTime
   expiryDate     DateTime
   
-  status         PosPrescriptionStatus @default(ACTIVE)
+  diagnosis      String?  // Medical diagnosis
+  notes          String?  // General prescription notes
+  verificationNotes String? // Pharmacist verification notes
+  
+  status         PosPrescriptionStatus @default(PENDING)
   
   // Medication details (JSON array of {itemId, dosage, frequency, duration})
-  medicationDetails String
+  medicationDetails String  // JSON field
   
   pharmacistApprovedBy String?
   pharmacistApprovedAt DateTime?
+  filledAt       DateTime?  // When prescription was filled
   
   // Relations
   transactions   PosTransaction[]
@@ -2398,7 +2499,8 @@ model PosPrescription {
   updatedAt      DateTime @updatedAt
   
   @@unique([organizationId, prescriptionNumber])
-  @@index([organizationId, status])
+  @@index([organizationId, storeId, status])
+  @@index([storeId, status])
   @@index([customerId])
   @@map("pos_prescriptions")
 }
