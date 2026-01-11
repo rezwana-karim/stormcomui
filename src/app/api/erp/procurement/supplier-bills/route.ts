@@ -112,7 +112,6 @@ export async function POST(request: Request) {
       data: {
         organizationId: membership.organizationId,
         supplierId: validated.supplierId,
-        supplierName: bill.supplier.name,
         invoiceNumber: validated.billNumber,
         invoiceDate: validated.billDate,
         dueDate: validated.dueDate,

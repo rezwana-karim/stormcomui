@@ -9,18 +9,17 @@ const shipmentLineSchema = z.object({
   itemId: z.string(),
   lotId: z.string(),
   quantity: z.number().positive(),
+  unitCost: z.number().default(0),
 });
 
 const shipmentSchema = z.object({
   salesOrderId: z.string(),
   warehouseId: z.string(),
-  shipDate: z.string().transform((val) => new Date(val)),
-  carrier: z.string().optional(),
-  trackingNumber: z.string().optional(),
+  shipDate: z.string().transform((val) => new Date(val)).optional(),
   lines: z.array(shipmentLineSchema),
 });
 
-export async function GET(request: Request) {
+export async function GET(_request: Request) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
@@ -41,7 +40,7 @@ export async function GET(request: Request) {
         organizationId: membership.organizationId,
       },
       include: {
-        salesOrder: { select: { soNumber: true, customer: { select: { firstName: true, lastName: true } } } },
+        salesOrder: { select: { soNumber: true, customerName: true } },
         warehouse: { select: { name: true } },
         lines: {
           include: {
@@ -79,14 +78,20 @@ export async function POST(request: Request) {
     const body = await request.json();
     const validated = shipmentSchema.parse(body);
 
+    // Calculate total value from lines
+    const totalValue = validated.lines.reduce(
+      (sum, line) => sum + line.quantity * line.unitCost,
+      0
+    );
+
     const shipment = await prisma.erpShipment.create({
       data: {
         organizationId: membership.organizationId,
+        shipmentNumber: `SHIP-${Date.now().toString().slice(-8)}`,
         salesOrderId: validated.salesOrderId,
         warehouseId: validated.warehouseId,
-        shipDate: validated.shipDate,
-        carrier: validated.carrier,
-        trackingNumber: validated.trackingNumber,
+        shipDate: validated.shipDate || new Date(),
+        totalValue,
         status: "DRAFT",
         lines: {
           create: validated.lines.map((line) => ({
@@ -94,6 +99,7 @@ export async function POST(request: Request) {
             itemId: line.itemId,
             lotId: line.lotId,
             quantity: line.quantity,
+            unitCost: line.unitCost,
           })),
         },
       },

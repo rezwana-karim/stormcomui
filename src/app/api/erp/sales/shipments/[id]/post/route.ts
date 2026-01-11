@@ -4,8 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(
-  request: Request,
-  { params }: { params: { id: string } }
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -22,10 +22,11 @@ export async function POST(
       return NextResponse.json({ error: "No organization found" }, { status: 403 });
     }
 
+    const { id } = await params;
     const result = await prisma.$transaction(async (tx) => {
       const shipment = await tx.erpShipment.findFirst({
         where: {
-          id: params.id,
+          id,
           organizationId: membership.organizationId,
           status: "DRAFT",
         },
@@ -36,11 +37,7 @@ export async function POST(
               lot: true,
             },
           },
-          salesOrder: {
-            include: {
-              customer: true,
-            },
-          },
+          salesOrder: true,
         },
       });
 
@@ -57,10 +54,12 @@ export async function POST(
             lotId: line.lotId,
             warehouseId: shipment.warehouseId,
             transactionType: "ISSUE",
-            quantity: -line.quantity,
-            referenceType: "SHIPMENT",
-            referenceId: shipment.id,
-            transactionDate: shipment.shipDate,
+            quantityDelta: -line.quantity,
+            unitCost: line.unitCost,
+            totalValue: -line.quantity * line.unitCost,
+            sourceType: "SHIPMENT",
+            sourceId: shipment.id,
+            userId: session.user.id,
           },
         });
 
@@ -73,7 +72,7 @@ export async function POST(
             warehouseId: shipment.warehouseId,
           },
           data: {
-            quantityOnHand: {
+            quantity: {
               decrement: line.quantity,
             },
           },
@@ -82,7 +81,7 @@ export async function POST(
 
       // Create AR Invoice
       const totalAmount = shipment.lines.reduce(
-        (sum, line) => sum + (line.item.standardCost || 0) * line.quantity,
+        (sum, line) => sum + line.unitCost * line.quantity,
         0
       );
 
@@ -90,6 +89,8 @@ export async function POST(
         data: {
           organizationId: membership.organizationId,
           customerId: shipment.salesOrder.customerId,
+          customerName: shipment.salesOrder.customerName,
+          shipmentId: shipment.id,
           invoiceNumber: `INV-${shipment.id.slice(-8)}`,
           invoiceDate: shipment.shipDate,
           dueDate: new Date(shipment.shipDate.getTime() + 30 * 24 * 60 * 60 * 1000),
@@ -101,8 +102,12 @@ export async function POST(
 
       // Update shipment status
       await tx.erpShipment.update({
-        where: { id: params.id },
-        data: { status: "POSTED" },
+        where: { id },
+        data: { 
+          status: "POSTED",
+          postedAt: new Date(),
+          postedBy: session.user.id,
+        },
       });
 
       // Update SO status

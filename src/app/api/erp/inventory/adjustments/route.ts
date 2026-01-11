@@ -4,17 +4,16 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
-const adjustmentLineSchema = z.object({
+const adjustmentSchema = z.object({
   itemId: z.string(),
   lotId: z.string(),
+  warehouseId: z.string(),
+  locationId: z.string().optional(),
   quantityDelta: z.number(),
-  unitCost: z.number().default(0),
-});
-
-const adjustmentSchema = z.object({
-  adjustmentDate: z.string().transform((val) => new Date(val)),
+  unitCost: z.number(),
+  reason: z.string(),
   notes: z.string().optional(),
-  lines: z.array(adjustmentLineSchema).min(1),
+  adjustmentDate: z.string().transform((val) => new Date(val)).optional(),
 });
 
 export async function GET(_request: Request) {
@@ -75,32 +74,23 @@ export async function POST(request: Request) {
     const validated = adjustmentSchema.parse(body);
 
     // Check if approval is required (e.g., large adjustments)
-    const totalAdjustment = validated.lines.reduce((sum, line) => sum + Math.abs(line.quantityDelta), 0);
-    const requiresApproval = totalAdjustment > 100; // Threshold
+    const requiresApproval = Math.abs(validated.quantityDelta) > 100; // Threshold
 
     const adjustment = await prisma.erpInventoryAdjustment.create({
       data: {
         organizationId: membership.organizationId,
         adjustmentNumber: `ADJ-${Date.now().toString().slice(-8)}`,
-        adjustmentDate: validated.adjustmentDate,
-        status: requiresApproval ? "DRAFT" : "POSTED",
+        adjustmentDate: validated.adjustmentDate || new Date(),
+        itemId: validated.itemId,
+        lotId: validated.lotId,
+        warehouseId: validated.warehouseId,
+        locationId: validated.locationId,
+        quantityDelta: validated.quantityDelta,
+        unitCost: validated.unitCost,
+        reason: validated.reason,
         notes: validated.notes,
-        lines: {
-          create: validated.lines.map((line) => ({
-            itemId: line.itemId,
-            lotId: line.lotId,
-            quantityDelta: line.quantityDelta,
-            unitCost: line.unitCost,
-          })),
-        },
-      },
-      include: {
-        lines: {
-          include: {
-            item: true,
-            lot: true,
-          },
-        },
+        status: requiresApproval ? "DRAFT" : "POSTED",
+        createdBy: session.user.id,
       },
     });
 

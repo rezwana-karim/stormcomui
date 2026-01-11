@@ -5,8 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
 export async function GET(
-  request: Request,
-  { params }: { params: { id: string } }
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -26,9 +26,10 @@ export async function GET(
       );
     }
 
+    const { id } = await params;
     const bill = await prisma.erpSupplierBill.findFirst({
       where: {
-        id: params.id,
+        id,
         organizationId: membership.organizationId,
       },
       include: {
@@ -39,15 +40,6 @@ export async function GET(
               include: {
                 item: true,
                 lot: true,
-              },
-            },
-          },
-        },
-        purchaseOrder: {
-          include: {
-            lines: {
-              include: {
-                item: true,
               },
             },
           },
@@ -73,14 +65,12 @@ const updateSchema = z.object({
   billNumber: z.string().optional(),
   billDate: z.string().transform((val) => new Date(val)).optional(),
   dueDate: z.string().transform((val) => new Date(val)).optional(),
-  amount: z.number().positive().optional(),
-  taxAmount: z.number().min(0).optional(),
-  notes: z.string().optional(),
+  totalAmount: z.number().positive().optional(),
 });
 
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -100,25 +90,19 @@ export async function PUT(
       );
     }
 
+    const { id } = await params;
     const body = await request.json();
     const validated = updateSchema.parse(body);
 
     const bill = await prisma.erpSupplierBill.update({
       where: {
-        id: params.id,
+        id,
         organizationId: membership.organizationId,
       },
-      data: {
-        ...validated,
-        ...(validated.amount &&
-          validated.taxAmount && {
-            totalAmount: validated.amount + validated.taxAmount,
-          }),
-      },
+      data: validated,
       include: {
         supplier: true,
         grn: true,
-        purchaseOrder: true,
       },
     });
 
@@ -136,8 +120,8 @@ export async function PUT(
 }
 
 export async function DELETE(
-  request: Request,
-  { params }: { params: { id: string } }
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -157,9 +141,10 @@ export async function DELETE(
       );
     }
 
+    const { id } = await params;
     await prisma.erpSupplierBill.delete({
       where: {
-        id: params.id,
+        id,
         organizationId: membership.organizationId,
       },
     });
