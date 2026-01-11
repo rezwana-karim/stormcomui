@@ -137,7 +137,11 @@ export class APService extends ErpBaseService {
         const report = supplierMap.get(invoice.supplierId)!;
         report.totalOutstanding += outstanding;
 
-        if (daysOverdue <= 30) {
+        // Handle aging buckets - only include overdue invoices
+        // Invoices not yet due (daysOverdue < 0) are not included in aging buckets
+        if (daysOverdue < 0) {
+          // Invoice not yet due - no aging bucket assignment
+        } else if (daysOverdue <= 30) {
           report.current += outstanding;
         } else if (daysOverdue <= 60) {
           report.days30to60 += outstanding;

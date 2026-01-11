@@ -110,7 +110,7 @@ export class PurchaseOrderService extends ErpBaseService {
     return this.executeWithTransaction(
       'createPurchaseOrder',
       async (tx) => {
-        const { organizationId, supplierId, orderDate, expectedDate, notes, lines, userId } = params;
+        const { organizationId, supplierId, orderDate, expectedDate, notes, lines } = params;
 
         // Validate supplier exists and is approved
         const supplier = await tx.erpSupplier.findUnique({

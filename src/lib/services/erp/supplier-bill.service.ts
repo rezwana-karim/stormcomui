@@ -99,6 +99,19 @@ export class SupplierBillService extends ErpBaseService {
 
             // Validate price (allow 5% variance - industry standard)
             const PRICE_VARIANCE_TOLERANCE = 0.05;
+            
+            // Prevent division by zero when GRN cost is zero
+            if (grnLine.unitCost === 0) {
+              // If GRN cost is zero but bill has a non-zero price, treat as invalid
+              if (billLine.unitPrice !== 0) {
+                throw new Error(
+                  `Bill price (${billLine.unitPrice}) is non-zero while GRN price is 0 for item ${billLine.itemId}`
+                );
+              }
+              // Both GRN and bill prices are zero - variance is effectively 0, so continue
+              continue;
+            }
+            
             const priceDiff = Math.abs(billLine.unitPrice - grnLine.unitCost);
             const priceVariance = priceDiff / grnLine.unitCost;
             if (priceVariance > PRICE_VARIANCE_TOLERANCE) {

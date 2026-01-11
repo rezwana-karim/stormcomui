@@ -158,8 +158,6 @@ export class ReportingService extends ErpBaseService {
       let totalEquity = 0;
 
       for (const entry of trialBalance) {
-        const amount = Math.abs(entry.balance);
-
         if (entry.accountType === 'ASSET') {
           assets.push({
             accountCode: entry.accountCode,

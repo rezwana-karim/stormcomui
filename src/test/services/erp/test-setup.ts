@@ -3,7 +3,7 @@
  * Provides mock Prisma client and common test utilities
  */
 
-import { beforeEach, vi } from 'vitest';
+import { beforeEach } from 'vitest';
 import { mockDeep, mockReset, DeepMockProxy } from 'vitest-mock-extended';
 import { PrismaClient } from '@prisma/client';
 

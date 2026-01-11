@@ -139,7 +139,11 @@ export class ARService extends ErpBaseService {
         const report = customerMap.get(customerKey)!;
         report.totalOutstanding += outstanding;
 
-        if (daysOverdue <= 30) {
+        // Handle aging buckets - only include overdue invoices
+        // Invoices not yet due (daysOverdue < 0) are not included in aging buckets
+        if (daysOverdue < 0) {
+          // Invoice not yet due - no aging bucket assignment
+        } else if (daysOverdue <= 30) {
           report.current += outstanding;
         } else if (daysOverdue <= 60) {
           report.days30to60 += outstanding;
@@ -162,8 +166,6 @@ export class ARService extends ErpBaseService {
           status: { in: ['OPEN', 'PARTIAL', 'OVERDUE'] },
         },
       });
-
-      const totalOutstanding = openInvoices.reduce((sum, inv) => sum + (inv.totalAmount - inv.paidAmount), 0);
 
       // Simple credit check (in production, would use customer credit limit)
       const overdueInvoices = openInvoices.filter(inv => new Date() > inv.dueDate);

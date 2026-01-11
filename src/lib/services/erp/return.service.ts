@@ -193,44 +193,43 @@ export class ReturnService extends ErpBaseService {
               data: { status: 'RELEASED' },
             });
 
-            // Create inventory ledger entry for return
-            await this.ledgerService.createLedgerEntry(
-              {
-                organizationId: returnDoc.organizationId,
-                itemId: lot.itemId,
-                lotId: disp.lotId,
-                warehouseId: returnDoc.warehouseId!,
-                locationId: disp.locationId || null,
-                transactionType: 'RETURN',
-                quantityDelta: disp.quantity,
-                unitCost: disp.unitCost,
-                sourceType: 'RETURN',
-                sourceId: returnDoc.id,
-                userId,
-                notes: `Return restocked: ${returnDoc.returnNumber}`,
-              });
-            } else if (disp.disposition === 'REJECT' || disp.disposition === 'DESTROY') {
-              // Update lot status
-              await tx.erpLot.update({
-                where: { id: disp.lotId },
-                data: { status: disp.disposition === 'REJECT' ? 'REJECTED' : 'DAMAGED' },
-              });
+            // Create inventory ledger entry for return (must await to ensure transaction consistency)
+            await this.ledgerService.createLedgerEntry({
+              organizationId: returnDoc.organizationId,
+              itemId: lot.itemId,
+              lotId: disp.lotId,
+              warehouseId: returnDoc.warehouseId!,
+              locationId: disp.locationId || null,
+              transactionType: 'RETURN',
+              quantityDelta: disp.quantity,
+              unitCost: disp.unitCost,
+              sourceType: 'RETURN',
+              sourceId: returnDoc.id,
+              userId,
+              notes: `Return restocked: ${returnDoc.returnNumber}`,
+            });
+          } else if (disp.disposition === 'REJECT' || disp.disposition === 'DESTROY') {
+            // Update lot status
+            await tx.erpLot.update({
+              where: { id: disp.lotId },
+              data: { status: disp.disposition === 'REJECT' ? 'REJECTED' : 'DAMAGED' },
+            });
 
-              // Create ledger entry for disposal
-              await this.ledgerService.createLedgerEntry({
-                organizationId: returnDoc.organizationId,
-                itemId: lot.itemId,
-                lotId: disp.lotId,
-                warehouseId: returnDoc.warehouseId!,
-                locationId: null,
-                transactionType: 'DESTRUCTION',
-                quantityDelta: 0, // No inventory change for disposal
-                unitCost: disp.unitCost,
-                sourceType: 'RETURN',
-                sourceId: returnDoc.id,
-                userId,
-                notes: `Return disposed: ${returnDoc.returnNumber} (${disp.disposition})`,
-              });
+            // Create ledger entry for disposal (must await to ensure transaction consistency)
+            await this.ledgerService.createLedgerEntry({
+              organizationId: returnDoc.organizationId,
+              itemId: lot.itemId,
+              lotId: disp.lotId,
+              warehouseId: returnDoc.warehouseId!,
+              locationId: null,
+              transactionType: 'DESTRUCTION',
+              quantityDelta: 0, // No inventory change for disposal
+              unitCost: disp.unitCost,
+              sourceType: 'RETURN',
+              sourceId: returnDoc.id,
+              userId,
+              notes: `Return disposed: ${returnDoc.returnNumber} (${disp.disposition})`,
+            });
           }
         }
 

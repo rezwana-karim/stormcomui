@@ -125,11 +125,6 @@ describe('SalesOrderService', () => {
         return callback(tx);
       });
 
-      // Mock FEFO service
-      const fefoService = vi.fn().mockReturnValue({
-        checkAvailability: vi.fn().mockResolvedValue({ isAvailable: true }),
-      });
-
       const result = await salesOrderService.confirmSalesOrder('so_001', 'user_123');
 
       expect(result.status).toBe('CONFIRMED');
