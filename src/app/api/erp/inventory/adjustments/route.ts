@@ -79,7 +79,7 @@ export async function POST(request: Request) {
     const adjustment = await prisma.erpInventoryAdjustment.create({
       data: {
         organizationId: membership.organizationId,
-        adjustmentNumber: `ADJ-${Date.now().toString().slice(-8)}`,
+        adjustmentNumber: `ADJ-${Date.now().toString().slice(-8)}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
         adjustmentDate: validated.adjustmentDate || new Date(),
         itemId: validated.itemId,
         lotId: validated.lotId,

@@ -79,7 +79,7 @@ export async function POST(request: Request) {
         customerName: validated.customerName,
         customerPhone: validated.customerPhone,
         customerId: validated.customerId,
-        prescriptionNumber: `RX-${Date.now().toString().slice(-8)}`,
+        prescriptionNumber: `RX-${Date.now().toString().slice(-8)}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
         prescribedBy: validated.prescribedBy,
         prescriberLicense: validated.prescriberLicense,
         prescriptionDate: validated.prescriptionDate,

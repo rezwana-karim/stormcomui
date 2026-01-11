@@ -87,7 +87,7 @@ export async function POST(request: Request) {
     const shipment = await prisma.erpShipment.create({
       data: {
         organizationId: membership.organizationId,
-        shipmentNumber: `SHIP-${Date.now().toString().slice(-8)}`,
+        shipmentNumber: `SHIP-${Date.now().toString().slice(-8)}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
         salesOrderId: validated.salesOrderId,
         warehouseId: validated.warehouseId,
         shipDate: validated.shipDate || new Date(),

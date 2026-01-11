@@ -268,7 +268,7 @@ async function processApproval(
 
       return {
         success: true,
-        message: `Adjustment ${adjustment.adjustmentNumber} ${action === "approve" ? "approved" : "rejected"} successfully`,
+        message: `Adjustment ${adjustment.adjustmentNumber || adjustment.id} ${action === "approve" ? "approved" : "rejected"} successfully`,
         data: updatedAdjustment,
       };
     }
@@ -276,11 +276,10 @@ async function processApproval(
     if (journal) {
       // Approve/Reject GL Journal - only DRAFT and POSTED statuses exist
       if (action === "reject") {
-        // Cannot reject to a different status, just return success without change
+        // Rejection is not supported for GL journals
         return {
-          success: true,
-          message: `Journal ${journal.journalNumber} rejection noted (status unchanged)`,
-          data: journal,
+          success: false,
+          error: `Rejection is not supported for GL journals. Journal ${journal.journalNumber} remains in ${journal.status} status.`,
         };
       }
       
