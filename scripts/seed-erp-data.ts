@@ -13,7 +13,6 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-
 async function seedErpData() {
   console.log('🌱 Seeding ERP Master Data...\n');
 

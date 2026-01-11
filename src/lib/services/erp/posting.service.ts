@@ -571,6 +571,11 @@ export class PostingService extends ErpBaseService {
           throw new Error(`Return ${returnRecord.returnNumber} is already posted`);
         }
 
+        // Validate warehouse exists before processing
+        if (!returnRecord.warehouseId) {
+          throw new Error(`Return ${returnRecord.returnNumber} has no warehouse assigned`);
+        }
+
         // Process each disposition
         for (const disposition of returnRecord.dispositions) {
           let transactionType: ErpInventoryTransactionType;
@@ -590,7 +595,7 @@ export class PostingService extends ErpBaseService {
               organizationId: returnRecord.organizationId,
               itemId: disposition.returnLine.itemId,
               lotId: disposition.lotId,
-              warehouseId: returnRecord.warehouseId as string, // Validated to exist above
+              warehouseId: returnRecord.warehouseId, // Now validated above
               locationId: disposition.locationId,
               transactionType: transactionType,
               quantityDelta,
