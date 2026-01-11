@@ -9,7 +9,7 @@
     <style>
         @page {
             size: A4;
-            margin: 1cm;
+            margin: 0.75cm;
         }
         
         @media print {
@@ -23,63 +23,72 @@
             .no-print {
                 display: none;
             }
+            .avoid-break {
+                page-break-inside: avoid;
+            }
         }
         
         body {
-            font-family: system-ui, -apple-system, sans-serif;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            line-height: 1.6;
         }
         
         .a4-container {
             width: 210mm;
+            min-height: 297mm;
             margin: 0 auto;
             background: white;
-            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 15px rgba(0,0,0,0.08);
         }
         
         @media screen {
             .a4-container {
-                margin: 20px auto;
+                margin: 24px auto;
             }
         }
         
         .feature-badge {
             display: inline-flex;
             align-items: center;
-            padding: 0.25rem 0.75rem;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 0.35rem 0.85rem;
+            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
             color: white;
-            border-radius: 9999px;
-            font-size: 0.75rem;
+            border-radius: 6px;
+            font-size: 0.7rem;
             font-weight: 600;
-            margin: 0.25rem;
+            margin: 0.2rem;
+            box-shadow: 0 2px 4px rgba(79, 70, 229, 0.2);
         }
         
         .section-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #1E40AF 0%, #7C3AED 100%);
             color: white;
-            padding: 1rem 1.5rem;
-            margin: 0 -1.5rem 1.5rem -1.5rem;
-            font-size: 1.25rem;
+            padding: 1.25rem 2rem;
+            margin: 0 -2rem 1.5rem -2rem;
+            font-size: 1.1rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.08em;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         }
         
         .price-box {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            background: linear-gradient(135deg, #059669 0%, #10B981 100%);
             color: white;
-            border-radius: 1rem;
-            padding: 1.5rem;
+            border-radius: 12px;
+            padding: 1.75rem;
             text-align: center;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            box-shadow: 0 8px 24px rgba(5, 150, 105, 0.3);
+            border: 2px solid rgba(255,255,255,0.2);
         }
         
         .module-card {
-            border-left: 4px solid #667eea;
-            background: #f7fafc;
-            padding: 1rem;
+            border-left: 5px solid #4F46E5;
+            background: linear-gradient(to right, #F9FAFB 0%, #FFFFFF 100%);
+            padding: 1.25rem;
             margin-bottom: 1rem;
-            border-radius: 0.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
         }
         
         .check-icon::before {
@@ -87,13 +96,31 @@
             display: inline-block;
             width: 1.25rem;
             height: 1.25rem;
-            background: #48bb78;
+            background: linear-gradient(135deg, #059669 0%, #10B981 100%);
             color: white;
             border-radius: 50%;
             text-align: center;
             line-height: 1.25rem;
             font-weight: bold;
-            margin-right: 0.5rem;
+            margin-right: 0.6rem;
+            font-size: 0.75rem;
+            box-shadow: 0 2px 4px rgba(5, 150, 105, 0.2);
+        }
+        
+        .info-box {
+            background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+            border-left: 4px solid #3B82F6;
+            padding: 1rem 1.25rem;
+            border-radius: 6px;
+            margin: 1rem 0;
+        }
+        
+        .definition-box {
+            background: #FEF3C7;
+            border: 2px solid #F59E0B;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 0.75rem 0;
         }
     </style>
 </head>
@@ -146,7 +173,7 @@
                 <div class="space-y-2 text-sm">
                     <div><span class="font-semibold text-gray-700">Platform:</span> <span class="text-gray-600">Web-Based ERP + PWA</span></div>
                     <div><span class="font-semibold text-gray-700">Technology:</span> <span class="text-gray-600">Next.js 16, PostgreSQL</span></div>
-                    <div><span class="font-semibold text-gray-700">Timeline:</span> <span class="text-gray-600">20 Weeks (5 Months)</span></div>
+                    <div><span class="font-semibold text-gray-700">Timeline:</span> <span class="text-gray-600 font-bold text-green-600">30 Days (1 Month)</span></div>
                 </div>
             </div>
         </div>
@@ -175,7 +202,7 @@
                 </div>
             </div>
 
-            <div class="bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300 rounded-xl p-6">
+            <div class="bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300 rounded-xl p-6 mb-6">
                 <div class="flex items-start gap-4">
                     <div class="text-3xl">🎉</div>
                     <div class="flex-1">
@@ -194,6 +221,48 @@
                             Includes: Bug fixes, minor updates, technical support, security patches, and system maintenance.
                         </p>
                     </div>
+                </div>
+            </div>
+            
+            <!-- PWA Definition and Benefits -->
+            <div class="definition-box avoid-break">
+                <h4 class="font-bold text-amber-900 mb-3 text-lg flex items-center gap-2">
+                    <span class="text-2xl">📱</span> What is PWA (Progressive Web App)?
+                </h4>
+                <p class="text-sm text-amber-900 mb-3">
+                    <strong>Progressive Web App (PWA)</strong> is an advanced web technology that makes your pharmacy system work like a native mobile app while being accessed through a web browser.
+                </p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-amber-800">
+                    <div>
+                        <div class="font-semibold mb-2 text-amber-900">✨ Key PWA Features:</div>
+                        <ul class="space-y-1 ml-4">
+                            <li>• <strong>Offline Capability:</strong> Works without internet connection</li>
+                            <li>• <strong>Install on Device:</strong> Add to home screen like an app</li>
+                            <li>• <strong>Fast Loading:</strong> Instant load times with caching</li>
+                            <li>• <strong>Push Notifications:</strong> Receive alerts even when closed</li>
+                            <li>• <strong>Auto Updates:</strong> Always get latest version automatically</li>
+                        </ul>
+                    </div>
+                    
+                    <div>
+                        <div class="font-semibold mb-2 text-amber-900">🎯 Benefits for Your Pharmacy:</div>
+                        <ul class="space-y-1 ml-4">
+                            <li>• <strong>POS Resilience:</strong> Cashiers work even during internet outage</li>
+                            <li>• <strong>Mobile Access:</strong> Pharmacists use on tablets/phones</li>
+                            <li>• <strong>No App Store:</strong> No need to publish on Play Store/App Store</li>
+                            <li>• <strong>Single Codebase:</strong> One system for web, mobile, and tablet</li>
+                            <li>• <strong>Lower Cost:</strong> Cheaper than developing separate mobile apps</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="mt-4 bg-white/50 p-3 rounded-lg">
+                    <p class="text-xs text-amber-800">
+                        <strong>Why PWA Costs Extra (৳10,000):</strong> Requires specialized development for offline data synchronization, 
+                        service worker implementation, background sync queues, local database (IndexedDB), conflict resolution, 
+                        and extensive testing across devices and network conditions.
+                    </p>
                 </div>
             </div>
         </div>
@@ -702,23 +771,34 @@ erDiagram
         </div>
 
         <!-- Implementation Timeline -->
-        <div class="mb-12">
-            <h3 class="section-header">Implementation Timeline (20 Weeks)</h3>
+        <div class="mb-12 avoid-break">
+            <h3 class="section-header">Implementation Timeline (30 Days - Fast Track)</h3>
+            
+            <div class="info-box mb-6">
+                <p class="text-sm text-blue-900 font-semibold mb-2">
+                    ⚡ Accelerated Development Schedule: Complete system delivery in just 30 days
+                </p>
+                <p class="text-xs text-blue-800">
+                    Our experienced team will work in parallel sprints to deliver the complete ERP + POS system within 1 month. 
+                    This timeline is achievable because Phase 1 (Database) and Phase 2 (Services) are already 100% complete.
+                </p>
+            </div>
             
             <div class="space-y-4">
                 <div class="flex items-start gap-4">
                     <div class="w-32 flex-shrink-0">
                         <div class="bg-blue-600 text-white px-3 py-2 rounded-lg text-center font-bold text-sm">
-                            Weeks 1-4
+                            Days 1-7
                         </div>
                     </div>
                     <div class="flex-1 bg-blue-50 p-4 rounded-lg border-l-4 border-blue-600">
-                        <h4 class="font-bold text-gray-800 mb-2">Phase 1: Database & Core Services</h4>
+                        <h4 class="font-bold text-gray-800 mb-2">Week 1: Foundation & Setup</h4>
+                        <div class="mb-2 text-xs text-green-700 font-semibold">✅ Database & Services Already Complete</div>
                         <ul class="text-sm text-gray-700 space-y-1">
-                            <li>• Design and implement database schema (30+ tables)</li>
-                            <li>• Create Prisma migrations with triggers</li>
-                            <li>• Develop core services (Inventory, FEFO, Posting, POS)</li>
-                            <li>• Write unit tests (>80% coverage)</li>
+                            <li>• Environment setup and deployment infrastructure</li>
+                            <li>• Complete API layer development (18 core endpoints)</li>
+                            <li>• Authentication & RBAC middleware integration</li>
+                            <li>• Input validation and security hardening</li>
                         </ul>
                     </div>
                 </div>
@@ -726,17 +806,16 @@ erDiagram
                 <div class="flex items-start gap-4">
                     <div class="w-32 flex-shrink-0">
                         <div class="bg-purple-600 text-white px-3 py-2 rounded-lg text-center font-bold text-sm">
-                            Weeks 5-7
+                            Days 8-15
                         </div>
                     </div>
                     <div class="flex-1 bg-purple-50 p-4 rounded-lg border-l-4 border-purple-600">
-                        <h4 class="font-bold text-gray-800 mb-2">Phase 2: ERP API Layer</h4>
+                        <h4 class="font-bold text-gray-800 mb-2">Week 2: Core ERP UI Development</h4>
                         <ul class="text-sm text-gray-700 space-y-1">
-                            <li>• Build RESTful API routes for all ERP modules</li>
-                            <li>• Implement middleware for authentication & RBAC</li>
-                            <li>• Add input validation with Zod schemas</li>
-                            <li>• Write integration tests</li>
-                            <li>• Create API documentation</li>
+                            <li>• Master data screens (Items, Suppliers, Warehouses, Chart of Accounts)</li>
+                            <li>• Inventory management UI (Stock, Lots, Quarantine, Adjustments)</li>
+                            <li>• Procurement workflows (PO creation, GRN processing, 3-way matching)</li>
+                            <li>• Sales workflows (SO creation, FEFO allocation, Shipments)</li>
                         </ul>
                     </div>
                 </div>
@@ -744,53 +823,35 @@ erDiagram
                 <div class="flex items-start gap-4">
                     <div class="w-32 flex-shrink-0">
                         <div class="bg-green-600 text-white px-3 py-2 rounded-lg text-center font-bold text-sm">
-                            Weeks 8-11
+                            Days 16-22
                         </div>
                     </div>
                     <div class="flex-1 bg-green-50 p-4 rounded-lg border-l-4 border-green-600">
-                        <h4 class="font-bold text-gray-800 mb-2">Phase 3: ERP UI Components</h4>
+                        <h4 class="font-bold text-gray-800 mb-2">Week 3: Accounting & POS Module</h4>
                         <ul class="text-sm text-gray-700 space-y-1">
-                            <li>• Develop master data screens (Items, Suppliers, Warehouses)</li>
-                            <li>• Build inventory management UI (Stock, Lots, Quarantine)</li>
-                            <li>• Create procurement screens (PO, GRN, Bills)</li>
-                            <li>• Implement sales workflows (SO, Shipments, Returns)</li>
-                            <li>• Design accounting interfaces (GL, AP/AR, Bank)</li>
+                            <li>• Accounting interfaces (GL Journals, AP/AR, Bank Reconciliation)</li>
+                            <li>• Financial reports (Trial Balance, P&L, Balance Sheet)</li>
+                            <li>• POS register interface with offline capability</li>
+                            <li>• Prescription management and cashier shift system</li>
+                            <li>• PWA implementation (service workers, offline sync)</li>
                         </ul>
                     </div>
                 </div>
                 
                 <div class="flex items-start gap-4">
                     <div class="w-32 flex-shrink-0">
-                        <div class="bg-red-600 text-white px-3 py-2 rounded-lg text-center font-bold text-sm">
-                            Weeks 12-14
+                        <div class="bg-orange-600 text-white px-3 py-2 rounded-lg text-center font-bold text-sm">
+                            Days 23-28
                         </div>
                     </div>
-                    <div class="flex-1 bg-red-50 p-4 rounded-lg border-l-4 border-red-600">
-                        <h4 class="font-bold text-gray-800 mb-2">Phase 4: POS Module</h4>
+                    <div class="flex-1 bg-orange-50 p-4 rounded-lg border-l-4 border-orange-600">
+                        <h4 class="font-bold text-gray-800 mb-2">Week 4: Testing & Deployment</h4>
                         <ul class="text-sm text-gray-700 space-y-1">
-                            <li>• Build POS register interface with cart functionality</li>
-                            <li>• Implement prescription management system</li>
-                            <li>• Create cashier shift management</li>
-                            <li>• Add offline-first architecture (Service Workers + IndexedDB)</li>
-                            <li>• Integrate receipt printing</li>
-                        </ul>
-                    </div>
-                </div>
-                
-                <div class="flex items-start gap-4">
-                    <div class="w-32 flex-shrink-0">
-                        <div class="bg-yellow-600 text-white px-3 py-2 rounded-lg text-center font-bold text-sm">
-                            Weeks 15-17
-                        </div>
-                    </div>
-                    <div class="flex-1 bg-yellow-50 p-4 rounded-lg border-l-4 border-yellow-600">
-                        <h4 class="font-bold text-gray-800 mb-2">Phase 5: Integration & Testing</h4>
-                        <ul class="text-sm text-gray-700 space-y-1">
-                            <li>• End-to-end testing of critical workflows</li>
-                            <li>• Performance testing (1M+ ledger entries)</li>
-                            <li>• Security audit and vulnerability assessment</li>
-                            <li>• User acceptance testing (UAT)</li>
-                            <li>• Bug fixes and optimization</li>
+                            <li>• End-to-end testing of all workflows</li>
+                            <li>• Performance testing and optimization</li>
+                            <li>• Security audit and vulnerability fixes</li>
+                            <li>• User acceptance testing (UAT) with client</li>
+                            <li>• Documentation and training materials</li>
                         </ul>
                     </div>
                 </div>
@@ -798,17 +859,16 @@ erDiagram
                 <div class="flex items-start gap-4">
                     <div class="w-32 flex-shrink-0">
                         <div class="bg-indigo-600 text-white px-3 py-2 rounded-lg text-center font-bold text-sm">
-                            Weeks 18-20
+                            Days 29-30
                         </div>
                     </div>
                     <div class="flex-1 bg-indigo-50 p-4 rounded-lg border-l-4 border-indigo-600">
-                        <h4 class="font-bold text-gray-800 mb-2">Phase 6: Deployment & Training</h4>
+                        <h4 class="font-bold text-gray-800 mb-2">Final Days: Go-Live & Handover</h4>
                         <ul class="text-sm text-gray-700 space-y-1">
-                            <li>• Staging deployment and pilot testing</li>
-                            <li>• User training (40 hours for all roles)</li>
-                            <li>• Documentation creation (user guides, videos)</li>
-                            <li>• Production deployment</li>
-                            <li>• Go-live support and monitoring</li>
+                            <li>• Production deployment and final configuration</li>
+                            <li>• Live user training (8 hours across all roles)</li>
+                            <li>• System handover with full documentation</li>
+                            <li>• Go-live support and immediate bug fixes</li>
                         </ul>
                     </div>
                 </div>
@@ -826,9 +886,9 @@ erDiagram
                     <h4 class="font-bold text-gray-800 mb-2">1. Payment Terms</h4>
                     <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
                         <li><strong>Initial Deposit:</strong> 30% (৳21,000) upon contract signing</li>
-                        <li><strong>Milestone 1:</strong> 30% (৳21,000) upon Phase 2 completion (Week 7)</li>
-                        <li><strong>Milestone 2:</strong> 30% (৳21,000) upon Phase 4 completion (Week 14)</li>
-                        <li><strong>Final Payment:</strong> 10% (৳7,000) upon go-live and acceptance (Week 20)</li>
+                        <li><strong>Milestone 1:</strong> 30% (৳21,000) upon Week 2 completion (Day 15 - Core ERP UI)</li>
+                        <li><strong>Milestone 2:</strong> 30% (৳21,000) upon Week 3 completion (Day 22 - Accounting & POS)</li>
+                        <li><strong>Final Payment:</strong> 10% (৳7,000) upon go-live and acceptance (Day 30)</li>
                     </ul>
                 </div>
                 
@@ -869,7 +929,7 @@ erDiagram
                         <li>Database schema and migrations</li>
                         <li>User manuals and training materials</li>
                         <li>API documentation</li>
-                        <li>40 hours of user training (online/in-person)</li>
+                        <li>8 hours of intensive user training (concentrated for all roles)</li>
                         <li>1 year free AMC support</li>
                     </ul>
                 </div>
@@ -964,9 +1024,9 @@ erDiagram
             </div>
             
             <div class="bg-white/10 backdrop-blur p-6 rounded-lg">
-                <h4 class="font-bold mb-4">Quotation Valid Until: March 11, 2026 (60 Days)</h4>
+                <h4 class="font-bold mb-4">Quotation Valid Until: February 10, 2026 (30 Days)</h4>
                 <p class="text-sm mb-4">
-                    This quotation is valid for 60 days from the date of issue. Pricing and terms are subject to change after this period.
+                    This quotation is valid for 30 days from the date of issue. Pricing and terms are subject to change after this period.
                 </p>
                 
                 <div class="grid grid-cols-2 gap-6 mt-6">
