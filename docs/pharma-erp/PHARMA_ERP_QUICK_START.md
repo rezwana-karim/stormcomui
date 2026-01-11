@@ -284,7 +284,7 @@ closeShift(shiftId, closingCash) // Cash reconciliation
 ## 📝 Next Steps
 
 1. **Review SRS**: [Software-Requirements-Specification-Pharma-Inventory-and-Accounts-ERP.md](./Software-Requirements-Specification-Pharma-Inventory-and-Accounts-ERP.md)
-2. **Review Cross-Validation**: [docs/ERP_SRS_CrossValidation.md](./docs/ERP_SRS_CrossValidation.md)
+2. **Review Cross-Validation**: [ERP_SRS_CrossValidation.md](./ERP_SRS_CrossValidation.md)
 3. **Read Full Plan**: [PHARMA_ERP_POS_IMPLEMENTATION_PLAN.md](./PHARMA_ERP_POS_IMPLEMENTATION_PLAN.md)
 4. **Set Up Environment**: Install dependencies, create `.env.local`
 5. **Start Phase 1**: Database schema design
