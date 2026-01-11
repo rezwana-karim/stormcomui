@@ -29,7 +29,20 @@ export const GET = apiHandler(
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() + days);
 
-    const nearExpiryItems = await prisma.$queryRaw<any[]>`
+    interface NearExpiryItem {
+      item_id: string;
+      item_name: string;
+      sku: string;
+      lot_id: string;
+      lotNumber: string;
+      expiryDate: Date;
+      days_remaining: number;
+      quantity: number;
+      warehouseId: string;
+      warehouse_name: string;
+    }
+
+    const nearExpiryItems = await prisma.$queryRaw<NearExpiryItem[]>`
       SELECT 
         i.id as item_id,
         i.name as item_name,

@@ -48,6 +48,13 @@ export const POST = apiHandler(
         allocations: result,
       });
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return createErrorResponse(
+          `Validation error: ${error.errors.map((e) => e.message).join(', ')}`,
+          400
+        );
+      }
+
       if (error instanceof Error) {
         return createErrorResponse(error.message, 400);
       }
