@@ -1,19 +1,21 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
+import { randomBytes } from "crypto"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
 /**
- * Generate a unique document number with timestamp and random suffix
+ * Generate a unique document number with timestamp and cryptographically secure random suffix
  * Format: PREFIX-XXXXXXXX-YYYY where XXXXXXXX is timestamp and YYYY is random alphanumeric
  * @param prefix - The prefix for the document number (e.g., "SHIP", "RX", "ADJ")
  * @returns A unique document number string
  */
 export function generateDocumentNumber(prefix: string): string {
   const timestamp = Date.now().toString().slice(-8);
-  const randomSuffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+  // Use crypto.randomBytes for better uniqueness guarantees
+  const randomSuffix = randomBytes(3).toString('hex').toUpperCase().slice(0, 4);
   return `${prefix}-${timestamp}-${randomSuffix}`;
 }
 
