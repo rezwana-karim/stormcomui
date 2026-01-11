@@ -394,4 +394,4 @@ The system is built on proven technology (Next.js, PostgreSQL, Prisma) and follo
 - [Full Implementation Plan](./PHARMA_ERP_POS_IMPLEMENTATION_PLAN.md)
 - [Quick Start Guide](./PHARMA_ERP_QUICK_START.md)
 - [SRS Document](./Software-Requirements-Specification-Pharma-Inventory-and-Accounts-ERP.md)
-- [Cross-Validation Report](./docs/ERP_SRS_CrossValidation.md)
+- [Cross-Validation Report](./ERP_SRS_CrossValidation.md)

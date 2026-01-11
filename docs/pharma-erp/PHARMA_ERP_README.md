@@ -82,7 +82,7 @@ We've prepared four comprehensive documents to guide the implementation:
 **Start here if you're**: Validating requirements, ensuring compliance, or understanding the "why" behind features.
 
 ### 5. **Cross-Validation Report** ✔️
-**File**: `docs/ERP_SRS_CrossValidation.md` (existing)  
+**File**: `ERP_SRS_CrossValidation.md` (existing)  
 **Audience**: Analysts, project managers  
 **Contents**:
 - What exists in current codebase
@@ -103,7 +103,7 @@ We've prepared four comprehensive documents to guide the implementation:
 - **View service code examples** → Read `PHARMA_ERP_POS_IMPLEMENTATION_PLAN.md` (Section 2.3)
 - **Start coding** → Read `PHARMA_ERP_QUICK_START.md` + check Phase 1 tasks
 - **Understand requirements** → Read `Software-Requirements-Specification-Pharma-Inventory-and-Accounts-ERP.md`
-- **See what's already built** → Read `docs/ERP_SRS_CrossValidation.md`
+- **See what's already built** → Read `ERP_SRS_CrossValidation.md`
 
 ---
 

@@ -751,7 +751,7 @@ Consider partitioning large tables by:
 - [Implementation Plan](./PHARMA_ERP_POS_IMPLEMENTATION_PLAN.md)
 - [Quick Start Guide](./PHARMA_ERP_QUICK_START.md)
 - [Executive Summary](./PHARMA_ERP_EXECUTIVE_SUMMARY.md)
-- [Software Requirements Specification](../Software-Requirements-Specification-Pharma-Inventory-and-Accounts-ERP.md)
+- [Software Requirements Specification](./Software-Requirements-Specification-Pharma-Inventory-and-Accounts-ERP.md)
 
 ---
 
