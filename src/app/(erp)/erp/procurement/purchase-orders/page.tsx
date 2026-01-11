@@ -14,7 +14,7 @@ async function getPurchaseOrders(organizationId: string) {
     include: {
       supplier: { select: { name: true, code: true } },
     },
-    orderBy: { poDate: "desc" },
+    orderBy: { orderDate: "desc" },
   });
 }
 

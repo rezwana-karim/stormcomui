@@ -79,7 +79,7 @@ export async function POST(request: Request) {
         organizationId: membership.organizationId,
         itemId: validated.itemId,
         lotNumber: validated.lotNumber,
-        manufacturingDate: validated.manufacturingDate,
+        manufactureDate: validated.manufacturingDate,
         expiryDate: validated.expiryDate,
         status: validated.status,
       },
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("[LOTS_POST]", error);
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.errors }, { status: 400 });
+      return NextResponse.json({ error: error.issues }, { status: 400 });
     }
     return NextResponse.json({ error: "Failed to create lot" }, { status: 500 });
   }

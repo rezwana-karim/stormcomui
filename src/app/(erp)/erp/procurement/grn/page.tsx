@@ -25,7 +25,7 @@ async function getGRNs(organizationId: string) {
         select: { name: true },
       },
     },
-    orderBy: { grnDate: "desc" },
+    orderBy: { receiveDate: "desc" },
   });
 }
 

@@ -90,7 +90,7 @@ export async function POST(
   } catch (error) {
     console.error("[LOT_APPROVE]", error);
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.errors }, { status: 400 });
+      return NextResponse.json({ error: error.issues }, { status: 400 });
     }
     return NextResponse.json(
       { error: "Failed to approve/reject lot" },

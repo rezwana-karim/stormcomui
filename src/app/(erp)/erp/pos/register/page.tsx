@@ -14,7 +14,7 @@ async function getCurrentShift(organizationId: string, userId: string) {
       organizationId,
       status: "OPEN",
     },
-    orderBy: { startTime: "desc" },
+    orderBy: { openedAt: "desc" },
   });
 }
 
