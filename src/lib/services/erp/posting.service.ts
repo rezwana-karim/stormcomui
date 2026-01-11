@@ -286,8 +286,8 @@ export class PostingService extends ErpBaseService {
 
         // 6. Create GL journal
         const customerName = shipment.salesOrder.customer 
-          ? `${shipment.salesOrder.customer.firstName} ${shipment.salesOrder.customer.lastName}`
-          : shipment.salesOrder.customerName;
+          ? `${shipment.salesOrder.customer.firstName || ''} ${shipment.salesOrder.customer.lastName || ''}`.trim()
+          : shipment.salesOrder.customerName || 'Unknown Customer';
         
         const journal = await tx.erpGLJournal.create({
           data: {
@@ -585,7 +585,7 @@ export class PostingService extends ErpBaseService {
               organizationId: returnRecord.organizationId,
               itemId: disposition.returnLine.itemId,
               lotId: disposition.lotId,
-              warehouseId: returnRecord.warehouseId || '', // Handle nullable warehouseId
+              warehouseId: returnRecord.warehouseId as string, // Validated to exist above
               locationId: disposition.locationId,
               transactionType: transactionType as any,
               quantityDelta,

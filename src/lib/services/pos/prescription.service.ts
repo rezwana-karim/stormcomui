@@ -150,7 +150,9 @@ export class PrescriptionService extends ErpBaseService {
           prescriptionNumber,
           customerName: data.customerName,
           customerPhone: data.customerPhone,
-          prescribedBy: data.prescriberName, // Legacy field - kept for compatibility
+          // Legacy field - kept for backward compatibility with existing database
+          // TODO: Consider migrating to use only prescriberName in future schema update
+          prescribedBy: data.prescriberName,
           prescriberName: data.prescriberName,
           prescriberLicense: data.prescriberLicense,
           prescriptionDate: data.prescriptionDate,
