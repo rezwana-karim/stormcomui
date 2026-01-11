@@ -5,6 +5,7 @@
 
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { Prisma } from '@prisma/client';
 import {
   apiHandler,
   createErrorResponse,
@@ -49,7 +50,7 @@ export const GET = apiHandler(
         AND l."expiryDate" > CURRENT_DATE
         AND l.status = 'RELEASED'
         AND sb.quantity > 0
-        ${warehouseId ? prisma.sql`AND sb."warehouseId" = ${warehouseId}` : prisma.empty}
+        ${warehouseId ? Prisma.sql`AND sb."warehouseId" = ${warehouseId}` : Prisma.empty}
       ORDER BY l."expiryDate" ASC
     `;
 

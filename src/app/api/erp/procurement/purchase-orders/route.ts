@@ -27,8 +27,9 @@ export const GET = apiHandler(
     const { searchParams } = new URL(request.url);
     const { page, perPage } = parsePaginationParams(searchParams, 10, 100);
 
+    const statusParam = searchParams.get('status');
     const filters = {
-      status: searchParams.get('status') as any || undefined,
+      status: statusParam ? (statusParam as 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'PARTIAL' | 'CLOSED' | 'CANCELLED') : undefined,
       supplierId: searchParams.get('supplierId') || undefined,
       startDate: searchParams.get('startDate') || undefined,
       endDate: searchParams.get('endDate') || undefined,

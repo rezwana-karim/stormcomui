@@ -4,6 +4,7 @@
 
 import { NextRequest } from 'next/server';
 import { SalesOrderService } from '@/lib/services/erp/sales-order.service';
+import { z } from 'zod';
 import {
   apiHandler,
   createErrorResponse,
@@ -29,11 +30,11 @@ export const POST = apiHandler(
 
     try {
       const body = await request.json();
-      const { warehouseId } = body;
-
-      if (!warehouseId) {
-        return createErrorResponse('warehouseId is required', 400);
-      }
+      
+      // Validate with Zod schema
+      const { warehouseId } = z.object({
+        warehouseId: z.string().cuid(),
+      }).parse(body);
 
       const soService = SalesOrderService.getInstance();
       const result = await soService.allocateStock(

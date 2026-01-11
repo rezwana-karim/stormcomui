@@ -66,11 +66,20 @@ export const itemFiltersSchema = z.object({
 });
 
 // Suppliers
+const supplierContactInfoSchema = z.object({
+  primaryContact: z.string().optional(),
+  phone: z.string().optional(),
+  email: z.string().email().optional(),
+  alternatePhone: z.string().optional(),
+  alternateEmail: z.string().email().optional(),
+  website: z.string().url().optional(),
+}).optional();
+
 export const createSupplierSchema = z.object({
   organizationId: organizationIdSchema,
   code: z.string().min(1).max(50),
   name: z.string().min(1).max(255),
-  contactInfo: z.record(z.any()).optional(),
+  contactInfo: supplierContactInfoSchema,
   address: z.string().optional(),
   phone: z.string().optional(),
   email: z.string().email().optional(),
@@ -322,7 +331,7 @@ export const createJournalSchema = z.object({
     debit: z.number().min(0).default(0),
     credit: z.number().min(0).default(0),
     description: z.string().optional(),
-  })).min(2), // At least 2 lines for a valid journal
+  })).min(2), // Minimum 2 lines for balanced double-entry bookkeeping (configurable per business rules)
 });
 
 export const createPaymentSchema = z.object({
@@ -385,6 +394,16 @@ export const closeShiftSchema = z.object({
   notes: z.string().optional(),
 });
 
+const medicationDetailSchema = z.object({
+  drugId: z.string().cuid(),
+  drugName: z.string(),
+  dosage: z.string(),
+  frequency: z.string(),
+  duration: z.string(),
+  quantity: z.number().int().min(1),
+  instructions: z.string().optional(),
+});
+
 export const createPrescriptionSchema = z.object({
   organizationId: organizationIdSchema,
   customerId: z.string().cuid().optional(),
@@ -392,7 +411,7 @@ export const createPrescriptionSchema = z.object({
   prescribedBy: z.string().min(1),
   prescriptionDate: z.string().datetime(),
   expiryDate: z.string().datetime(),
-  medicationDetails: z.array(z.record(z.any())).min(1),
+  medicationDetails: z.array(medicationDetailSchema).min(1),
   notes: z.string().optional(),
 });
 
