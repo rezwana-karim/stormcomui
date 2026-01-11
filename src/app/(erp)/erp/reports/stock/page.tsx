@@ -30,9 +30,9 @@ async function getStockBalanceData(organizationId: string) {
         select: {
           sku: true,
           name: true,
-          category: true,
-          unitOfMeasure: true,
-          unitCost: true,
+          dosageForm: true,
+          uom: true,
+          standardCost: true,
         },
       },
       warehouse: {
@@ -47,10 +47,21 @@ async function getStockBalanceData(organizationId: string) {
         },
       },
     },
-  }) as any[];
+  });
 
   // Group by item
-  const itemMap = new Map<string, any>();
+  const itemMap = new Map<string, {
+    itemId: string;
+    itemCode: string;
+    itemName: string;
+    category: string;
+    unitOfMeasure: string;
+    unitCost: number;
+    totalQuantity: number;
+    warehouses: { code: string; name: string; quantity: number }[];
+    earliestExpiry: Date | null;
+    totalValue: number;
+  }>();
 
   for (const balance of stockBalances) {
     const itemId = balance.itemId;
@@ -60,17 +71,17 @@ async function getStockBalanceData(organizationId: string) {
         itemId,
         itemCode: balance.item?.sku || "N/A",
         itemName: balance.item?.name || "Unknown",
-        category: balance.item?.category || "N/A",
-        unitOfMeasure: balance.item?.unitOfMeasure || "UNIT",
-        unitCost: balance.item?.unitCost || 0,
+        category: balance.item?.dosageForm || "N/A",
+        unitOfMeasure: balance.item?.uom || "UNIT",
+        unitCost: balance.item?.standardCost || 0,
         totalQuantity: 0,
         warehouses: [],
-        earliestExpiry: null as Date | null,
+        earliestExpiry: null,
         totalValue: 0,
       });
     }
 
-    const item = itemMap.get(itemId);
+    const item = itemMap.get(itemId)!;
     item.totalQuantity += balance.quantity || 0;
     item.warehouses.push({
       code: balance.warehouse?.code || "N/A",
@@ -86,8 +97,8 @@ async function getStockBalanceData(organizationId: string) {
     }
 
     // Calculate value
-    if (balance.item?.unitCost) {
-      item.totalValue += (balance.quantity || 0) * balance.item.unitCost;
+    if (balance.item?.standardCost) {
+      item.totalValue += (balance.quantity || 0) * balance.item.standardCost;
     }
   }
 

@@ -11,8 +11,8 @@ import { Badge } from "@/components/ui/badge";
 interface GRN {
   id: string;
   grnNumber: string;
-  purchaseOrder: { poNumber: string; supplier: { name: string } };
-  grnDate: string;
+  purchaseOrder: { id: string; poNumber: string; supplier: { name: string } };
+  receiveDate: string | Date;
   status: string;
   warehouse: { name: string };
 }
@@ -90,10 +90,10 @@ export default function GRNListClient({ initialData }: { initialData: GRN[] }) {
       render: (grn) => <span>{grn.purchaseOrder.supplier.name}</span>,
     },
     {
-      key: "grnDate",
-      label: "GRN Date",
+      key: "receiveDate",
+      label: "Receive Date",
       sortable: true,
-      render: (grn) => new Date(grn.grnDate).toLocaleDateString(),
+      render: (grn) => new Date(grn.receiveDate).toLocaleDateString(),
     },
     {
       key: "warehouse",
@@ -104,11 +104,11 @@ export default function GRNListClient({ initialData }: { initialData: GRN[] }) {
       key: "status",
       label: "Status",
       render: (grn) => {
-        const statusColors: Record<string, string> = {
+        const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
           DRAFT: "warning",
           POSTED: "success",
         };
-        return <Badge variant={statusColors[grn.status] as any}>{grn.status}</Badge>;
+        return <Badge variant={statusColors[grn.status] || "default"}>{grn.status}</Badge>;
       },
     },
   ];
@@ -152,7 +152,7 @@ export default function GRNListClient({ initialData }: { initialData: GRN[] }) {
       filters={filters}
       onRefresh={fetchGRNs}
       createHref="/erp/procurement/grn/new"
-      loading={loading}
+      isLoading={loading}
     />
   );
 }

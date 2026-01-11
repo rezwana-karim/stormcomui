@@ -11,9 +11,10 @@ import { Badge } from "@/components/ui/badge";
 interface SalesOrder {
   id: string;
   soNumber: string;
-  customer: { firstName: string; lastName: string; email: string };
-  orderDate: string;
-  requiredDate: string;
+  customerName: string;
+  customer: { firstName: string; lastName: string; email: string } | null;
+  orderDate: string | Date;
+  requestedDate: string | Date | null;
   status: string;
   totalAmount: number;
 }
@@ -94,8 +95,10 @@ export default function SalesOrdersClient({ initialData }: { initialData: SalesO
       label: "Customer",
       render: (so) => (
         <div>
-          <div className="font-medium">{`${so.customer.firstName} ${so.customer.lastName}`}</div>
-          <div className="text-sm text-muted-foreground">{so.customer.email}</div>
+          <div className="font-medium">
+            {so.customer ? `${so.customer.firstName} ${so.customer.lastName}` : so.customerName}
+          </div>
+          <div className="text-sm text-muted-foreground">{so.customer?.email || "—"}</div>
         </div>
       ),
     },
@@ -106,11 +109,12 @@ export default function SalesOrdersClient({ initialData }: { initialData: SalesO
       render: (so) => new Date(so.orderDate).toLocaleDateString(),
     },
     {
-      key: "requiredDate",
-      label: "Required Date",
+      key: "requestedDate",
+      label: "Requested Date",
       sortable: true,
       render: (so) => {
-        const reqDate = new Date(so.requiredDate);
+        if (!so.requestedDate) return "—";
+        const reqDate = new Date(so.requestedDate);
         const daysUntil = Math.ceil((reqDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
         const isUrgent = daysUntil <= 3 && daysUntil >= 0;
         const isOverdue = daysUntil < 0;
@@ -128,7 +132,7 @@ export default function SalesOrdersClient({ initialData }: { initialData: SalesO
       key: "status",
       label: "Status",
       render: (so) => {
-        const statusColors: Record<string, string> = {
+        const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
           DRAFT: "secondary",
           CONFIRMED: "default",
           ALLOCATED: "success",
@@ -137,7 +141,7 @@ export default function SalesOrdersClient({ initialData }: { initialData: SalesO
           CLOSED: "secondary",
           CANCELLED: "destructive",
         };
-        return <Badge variant={statusColors[so.status] as any}>{so.status}</Badge>;
+        return <Badge variant={statusColors[so.status] || "default"}>{so.status}</Badge>;
       },
     },
     {
@@ -213,7 +217,7 @@ export default function SalesOrdersClient({ initialData }: { initialData: SalesO
       filters={filters}
       onRefresh={fetchSOs}
       createHref="/erp/sales/sales-orders/new"
-      loading={loading}
+      isLoading={loading}
     />
   );
 }

@@ -10,11 +10,9 @@ import { Badge } from "@/components/ui/badge";
 interface StockBalance {
   id: string;
   item: { name: string; sku: string; requiresPrescription: boolean };
-  lot: { lotNumber: string; expiryDate: string; status: string };
+  lot: { lotNumber: string; expiryDate: Date | string; status: string };
   warehouse: { name: string; code: string };
-  quantityOnHand: number;
-  quantityAllocated: number;
-  quantityAvailable: number;
+  quantity: number;
 }
 
 export default function StockOnHandClient({ initialData }: { initialData: StockBalance[] }) {
@@ -96,39 +94,23 @@ export default function StockOnHandClient({ initialData }: { initialData: StockB
       key: "status",
       label: "Status",
       render: (stock) => {
-        const statusColors: Record<string, any> = {
+        const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
           QUARANTINE: "warning",
           RELEASED: "success",
           REJECTED: "destructive",
           EXPIRED: "destructive",
           LOCKED: "secondary",
         };
-        return <Badge variant={statusColors[stock.lot.status]}>{stock.lot.status}</Badge>;
+        return <Badge variant={statusColors[stock.lot.status] || "default"}>{stock.lot.status}</Badge>;
       },
     },
     {
-      key: "quantityOnHand",
-      label: "On Hand",
+      key: "quantity",
+      label: "Quantity",
       sortable: true,
       render: (stock) => (
-        <span className={stock.quantityOnHand <= 0 ? "text-destructive font-medium" : ""}>
-          {stock.quantityOnHand}
-        </span>
-      ),
-    },
-    {
-      key: "quantityAllocated",
-      label: "Allocated",
-      sortable: true,
-      render: (stock) => <span>{stock.quantityAllocated}</span>,
-    },
-    {
-      key: "quantityAvailable",
-      label: "Available",
-      sortable: true,
-      render: (stock) => (
-        <span className={stock.quantityAvailable <= 10 ? "text-orange-600 font-medium" : "font-medium"}>
-          {stock.quantityAvailable}
+        <span className={stock.quantity <= 0 ? "text-destructive font-medium" : stock.quantity <= 10 ? "text-orange-600 font-medium" : "font-medium"}>
+          {stock.quantity}
         </span>
       ),
     },
@@ -161,7 +143,7 @@ export default function StockOnHandClient({ initialData }: { initialData: StockB
   const handleExport = () => {
     // Export to CSV
     const csv = [
-      ["Item SKU", "Item Name", "Lot", "Expiry", "Warehouse", "Status", "On Hand", "Allocated", "Available"],
+      ["Item SKU", "Item Name", "Lot", "Expiry", "Warehouse", "Status", "Quantity"],
       ...displayData.map((stock) => [
         stock.item.sku,
         stock.item.name,
@@ -169,9 +151,7 @@ export default function StockOnHandClient({ initialData }: { initialData: StockB
         new Date(stock.lot.expiryDate).toLocaleDateString(),
         stock.warehouse.name,
         stock.lot.status,
-        stock.quantityOnHand,
-        stock.quantityAllocated,
-        stock.quantityAvailable,
+        stock.quantity,
       ]),
     ]
       .map((row) => row.join(","))
@@ -214,7 +194,7 @@ export default function StockOnHandClient({ initialData }: { initialData: StockB
         filters={filters}
         onRefresh={fetchStock}
         onExport={handleExport}
-        loading={loading}
+        isLoading={loading}
       />
     </div>
   );

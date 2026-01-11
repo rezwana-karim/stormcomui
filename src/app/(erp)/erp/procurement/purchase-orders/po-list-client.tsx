@@ -12,8 +12,8 @@ interface PurchaseOrder {
   id: string;
   poNumber: string;
   supplier: { name: string; code: string };
-  poDate: string;
-  expectedDate: string;
+  orderDate: string | Date;
+  expectedDate: string | Date | null;
   status: string;
   totalAmount: number;
 }
@@ -87,22 +87,22 @@ export default function PurchaseOrdersClient({ initialData }: { initialData: Pur
       render: (po) => <span>{po.supplier.name}</span>,
     },
     {
-      key: "poDate",
-      label: "PO Date",
+      key: "orderDate",
+      label: "Order Date",
       sortable: true,
-      render: (po) => new Date(po.poDate).toLocaleDateString(),
+      render: (po) => new Date(po.orderDate).toLocaleDateString(),
     },
     {
       key: "expectedDate",
       label: "Expected Date",
       sortable: true,
-      render: (po) => new Date(po.expectedDate).toLocaleDateString(),
+      render: (po) => po.expectedDate ? new Date(po.expectedDate).toLocaleDateString() : "—",
     },
     {
       key: "status",
       label: "Status",
       render: (po) => {
-        const statusColors: Record<string, string> = {
+        const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
           DRAFT: "secondary",
           SUBMITTED: "default",
           APPROVED: "success",
@@ -110,7 +110,7 @@ export default function PurchaseOrdersClient({ initialData }: { initialData: Pur
           CLOSED: "outline",
           CANCELLED: "destructive",
         };
-        return <Badge variant={statusColors[po.status] as any}>{po.status}</Badge>;
+        return <Badge variant={statusColors[po.status] || "default"}>{po.status}</Badge>;
       },
     },
     {
@@ -176,7 +176,7 @@ export default function PurchaseOrdersClient({ initialData }: { initialData: Pur
       filters={filters}
       onRefresh={fetchPOs}
       createHref="/erp/procurement/purchase-orders/new"
-      loading={loading}
+      isLoading={loading}
     />
   );
 }

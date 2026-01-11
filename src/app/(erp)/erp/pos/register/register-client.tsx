@@ -35,6 +35,14 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 
+interface SearchItem {
+  id: string;
+  name: string;
+  sku: string;
+  standardCost: number | null;
+  requiresPrescription: boolean;
+}
+
 interface CartItem {
   id: string;
   itemId: string;
@@ -48,9 +56,11 @@ interface CartItem {
 
 interface CurrentShift {
   id: string;
-  cashierName: string;
-  startTime: string;
-  startingCash: number;
+  shiftNumber: string;
+  cashierId: string;
+  openedAt: Date | string;
+  openingCash: number;
+  status: string;
 }
 
 const saleSchema = z.object({
@@ -65,7 +75,7 @@ type SaleFormData = z.infer<typeof saleSchema>;
 export default function POSRegister({ currentShift }: { currentShift: CurrentShift | null }) {
   const [cart, setCart] = React.useState<CartItem[]>([]);
   const [searchQuery, setSearchQuery] = React.useState("");
-  const [searchResults, setSearchResults] = React.useState<any[]>([]);
+  const [searchResults, setSearchResults] = React.useState<SearchItem[]>([]);
   const [isProcessing, setIsProcessing] = React.useState(false);
 
   const form = useForm<SaleFormData>({
@@ -114,7 +124,7 @@ export default function POSRegister({ currentShift }: { currentShift: CurrentShi
     }
   }, []);
 
-  const addToCart = (item: any) => {
+  const addToCart = (item: SearchItem) => {
     setCart((prev) => {
       const existing = prev.find((i) => i.itemId === item.id);
       if (existing) {
@@ -258,7 +268,7 @@ export default function POSRegister({ currentShift }: { currentShift: CurrentShi
               <div>
                 <CardTitle>Current Sale</CardTitle>
                 <CardDescription>
-                  Shift: {currentShift.cashierName} • Started {new Date(currentShift.startTime).toLocaleTimeString()}
+                  Shift: {currentShift.shiftNumber} • Started {new Date(currentShift.openedAt).toLocaleTimeString()}
                 </CardDescription>
               </div>
               <Badge variant="success">Shift Active</Badge>

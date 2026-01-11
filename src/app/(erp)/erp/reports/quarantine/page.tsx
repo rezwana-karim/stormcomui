@@ -27,7 +27,7 @@ async function getQuarantineData(organizationId: string) {
         select: {
           sku: true,
           name: true,
-          category: true,
+          dosageForm: true,
         },
       },
       stockBalances: {
@@ -45,24 +45,24 @@ async function getQuarantineData(organizationId: string) {
     orderBy: {
       createdAt: "asc", // Oldest first to prioritize
     },
-  }) as any[];
+  });
 
   // Calculate days in quarantine
   const now = new Date();
-  const data = quarantineLots.map((lot: any) => {
+  const data = quarantineLots.map((lot) => {
     const daysInQuarantine = Math.floor(
       (now.getTime() - lot.createdAt.getTime()) / (1000 * 60 * 60 * 24)
     );
     
-    const totalQty = lot.stockBalances?.reduce((sum: number, sb: any) => sum + (sb.quantity || 0), 0) || 0;
-    const warehouses = lot.stockBalances?.map((sb: any) => sb.warehouse?.name).filter(Boolean).join(", ") || "N/A";
+    const totalQty = lot.stockBalances?.reduce((sum, sb) => sum + (sb.quantity || 0), 0) || 0;
+    const warehouses = lot.stockBalances?.map((sb) => sb.warehouse?.name).filter(Boolean).join(", ") || "N/A";
 
     return {
       id: lot.id,
       lotNumber: lot.lotNumber,
       itemCode: lot.item?.sku || "N/A",
       itemName: lot.item?.name || "Unknown",
-      itemCategory: lot.item?.category || "N/A",
+      itemCategory: lot.item?.dosageForm || "N/A",
       warehouseCode: warehouses,
       warehouseName: warehouses,
       quantity: totalQty,
