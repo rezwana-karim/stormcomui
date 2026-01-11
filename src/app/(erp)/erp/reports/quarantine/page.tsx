@@ -20,50 +20,58 @@ async function getQuarantineData(organizationId: string) {
   const quarantineLots = await prisma.erpLot.findMany({
     where: {
       organizationId,
-      qaStatus: "QUARANTINE",
+      status: "QUARANTINE",
     },
     include: {
       item: {
         select: {
-          code: true,
+          sku: true,
           name: true,
           category: true,
         },
       },
-      warehouse: {
+      stockBalances: {
         select: {
-          code: true,
-          name: true,
+          quantity: true,
+          warehouse: {
+            select: {
+              code: true,
+              name: true,
+            },
+          },
         },
       },
     },
     orderBy: {
       createdAt: "asc", // Oldest first to prioritize
     },
-  });
+  }) as any[];
 
   // Calculate days in quarantine
   const now = new Date();
-  const data = quarantineLots.map((lot) => {
+  const data = quarantineLots.map((lot: any) => {
     const daysInQuarantine = Math.floor(
       (now.getTime() - lot.createdAt.getTime()) / (1000 * 60 * 60 * 24)
     );
+    
+    const totalQty = lot.stockBalances?.reduce((sum: number, sb: any) => sum + (sb.quantity || 0), 0) || 0;
+    const warehouses = lot.stockBalances?.map((sb: any) => sb.warehouse?.name).filter(Boolean).join(", ") || "N/A";
 
     return {
       id: lot.id,
       lotNumber: lot.lotNumber,
-      itemCode: lot.item.code,
-      itemName: lot.item.name,
-      itemCategory: lot.item.category,
-      warehouseCode: lot.warehouse.code,
-      warehouseName: lot.warehouse.name,
-      quantity: lot.quantity,
-      unitOfMeasure: lot.unitOfMeasure,
+      itemCode: lot.item?.sku || "N/A",
+      itemName: lot.item?.name || "Unknown",
+      itemCategory: lot.item?.category || "N/A",
+      warehouseCode: warehouses,
+      warehouseName: warehouses,
+      quantity: totalQty,
+      unitOfMeasure: "UNIT",
       expiryDate: lot.expiryDate,
       daysInQuarantine,
-      qaStatus: lot.qaStatus,
+      status: lot.status,
       createdAt: lot.createdAt,
-      notes: lot.qaComments || "No notes",
+      notes: "Pending QA approval",
     };
   });
 

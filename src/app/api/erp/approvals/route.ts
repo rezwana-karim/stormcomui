@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
       prisma.erpLot.count({
         where: {
           organizationId,
-          qaStatus: "PENDING",
+          status: "PENDING",
         },
       }),
       prisma.erpInventoryAdjustment.count({
@@ -236,7 +236,7 @@ async function processApproval(
       const updatedLot = await prisma.erpLot.update({
         where: { id: requestId },
         data: {
-          qaStatus: newStatus,
+          status: newStatus,
           qaApprovedBy: action === "approve" ? userId : null,
           qaApprovedAt: action === "approve" ? new Date() : null,
           qaRejectedBy: action === "reject" ? userId : null,

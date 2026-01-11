@@ -21,14 +21,14 @@ async function getStockBalanceData(organizationId: string) {
   const stockBalances = await prisma.erpStockBalance.findMany({
     where: {
       organizationId,
-      quantityOnHand: {
+      quantity: {
         gt: 0, // Only items with stock
       },
     },
     include: {
       item: {
         select: {
-          code: true,
+          sku: true,
           name: true,
           category: true,
           unitOfMeasure: true,
@@ -41,8 +41,13 @@ async function getStockBalanceData(organizationId: string) {
           name: true,
         },
       },
+      lot: {
+        select: {
+          expiryDate: true,
+        },
+      },
     },
-  });
+  }) as any[];
 
   // Group by item
   const itemMap = new Map<string, any>();
@@ -53,11 +58,11 @@ async function getStockBalanceData(organizationId: string) {
     if (!itemMap.has(itemId)) {
       itemMap.set(itemId, {
         itemId,
-        itemCode: balance.item.code,
-        itemName: balance.item.name,
-        category: balance.item.category,
-        unitOfMeasure: balance.item.unitOfMeasure,
-        unitCost: balance.item.unitCost,
+        itemCode: balance.item?.sku || "N/A",
+        itemName: balance.item?.name || "Unknown",
+        category: balance.item?.category || "N/A",
+        unitOfMeasure: balance.item?.unitOfMeasure || "UNIT",
+        unitCost: balance.item?.unitCost || 0,
         totalQuantity: 0,
         warehouses: [],
         earliestExpiry: null as Date | null,
@@ -66,42 +71,23 @@ async function getStockBalanceData(organizationId: string) {
     }
 
     const item = itemMap.get(itemId);
-    item.totalQuantity += balance.quantityOnHand;
+    item.totalQuantity += balance.quantity || 0;
     item.warehouses.push({
-      code: balance.warehouse.code,
-      name: balance.warehouse.name,
-      quantity: balance.quantityOnHand,
+      code: balance.warehouse?.code || "N/A",
+      name: balance.warehouse?.name || "Unknown",
+      quantity: balance.quantity || 0,
     });
+
+    // Track earliest expiry
+    if (balance.lot?.expiryDate) {
+      if (!item.earliestExpiry || balance.lot.expiryDate < item.earliestExpiry) {
+        item.earliestExpiry = balance.lot.expiryDate;
+      }
+    }
 
     // Calculate value
-    if (balance.item.unitCost) {
-      item.totalValue += balance.quantityOnHand * balance.item.unitCost;
-    }
-  }
-
-  // Get earliest expiry dates for each item
-  for (const [itemId, item] of itemMap.entries()) {
-    const earliestLot = await prisma.erpLot.findFirst({
-      where: {
-        organizationId,
-        itemId,
-        expiryDate: {
-          not: null,
-        },
-        quantity: {
-          gt: 0,
-        },
-      },
-      orderBy: {
-        expiryDate: "asc",
-      },
-      select: {
-        expiryDate: true,
-      },
-    });
-
-    if (earliestLot?.expiryDate) {
-      item.earliestExpiry = earliestLot.expiryDate;
+    if (balance.item?.unitCost) {
+      item.totalValue += (balance.quantity || 0) * balance.item.unitCost;
     }
   }
 

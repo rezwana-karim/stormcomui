@@ -30,7 +30,7 @@ interface QuarantineData {
   unitOfMeasure: string | null;
   expiryDate: Date | null;
   daysInQuarantine: number;
-  qaStatus: string;
+  status: string;
   createdAt: Date;
   notes: string;
 }

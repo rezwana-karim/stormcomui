@@ -60,7 +60,7 @@ export async function POST(
             quantity: -line.quantity,
             referenceType: "SHIPMENT",
             referenceId: shipment.id,
-            transactionDate: shipment.shipmentDate,
+            transactionDate: shipment.shipDate,
           },
         });
 
@@ -91,8 +91,8 @@ export async function POST(
           organizationId: membership.organizationId,
           customerId: shipment.salesOrder.customerId,
           invoiceNumber: `INV-${shipment.id.slice(-8)}`,
-          invoiceDate: shipment.shipmentDate,
-          dueDate: new Date(shipment.shipmentDate.getTime() + 30 * 24 * 60 * 60 * 1000),
+          invoiceDate: shipment.shipDate,
+          dueDate: new Date(shipment.shipDate.getTime() + 30 * 24 * 60 * 60 * 1000),
           totalAmount,
           paidAmount: 0,
           status: "OPEN",

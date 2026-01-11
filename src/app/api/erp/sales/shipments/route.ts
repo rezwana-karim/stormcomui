@@ -14,7 +14,7 @@ const shipmentLineSchema = z.object({
 const shipmentSchema = z.object({
   salesOrderId: z.string(),
   warehouseId: z.string(),
-  shipmentDate: z.string().transform((val) => new Date(val)),
+  shipDate: z.string().transform((val) => new Date(val)),
   carrier: z.string().optional(),
   trackingNumber: z.string().optional(),
   lines: z.array(shipmentLineSchema),
@@ -50,7 +50,7 @@ export async function GET(request: Request) {
           },
         },
       },
-      orderBy: { shipmentDate: "desc" },
+      orderBy: { shipDate: "desc" },
     });
 
     return NextResponse.json(shipments);
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
         organizationId: membership.organizationId,
         salesOrderId: validated.salesOrderId,
         warehouseId: validated.warehouseId,
-        shipmentDate: validated.shipmentDate,
+        shipDate: validated.shipDate,
         carrier: validated.carrier,
         trackingNumber: validated.trackingNumber,
         status: "DRAFT",
