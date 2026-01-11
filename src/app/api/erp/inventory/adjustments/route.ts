@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { generateDocumentNumber } from "@/lib/utils";
 import { z } from "zod";
 
 const adjustmentSchema = z.object({
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
     const adjustment = await prisma.erpInventoryAdjustment.create({
       data: {
         organizationId: membership.organizationId,
-        adjustmentNumber: `ADJ-${Date.now().toString().slice(-8)}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+        adjustmentNumber: generateDocumentNumber("ADJ"),
         adjustmentDate: validated.adjustmentDate || new Date(),
         itemId: validated.itemId,
         lotId: validated.lotId,

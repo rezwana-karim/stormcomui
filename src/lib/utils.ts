@@ -6,6 +6,18 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
+ * Generate a unique document number with timestamp and random suffix
+ * Format: PREFIX-XXXXXXXX-YYYY where XXXXXXXX is timestamp and YYYY is random alphanumeric
+ * @param prefix - The prefix for the document number (e.g., "SHIP", "RX", "ADJ")
+ * @returns A unique document number string
+ */
+export function generateDocumentNumber(prefix: string): string {
+  const timestamp = Date.now().toString().slice(-8);
+  const randomSuffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `${prefix}-${timestamp}-${randomSuffix}`;
+}
+
+/**
  * Format a number as currency
  * @param amount - The amount to format
  * @param currency - The currency code (default: USD)

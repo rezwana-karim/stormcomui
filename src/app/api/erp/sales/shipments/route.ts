@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { generateDocumentNumber } from "@/lib/utils";
 import { z } from "zod";
 
 const shipmentLineSchema = z.object({
@@ -87,7 +88,7 @@ export async function POST(request: Request) {
     const shipment = await prisma.erpShipment.create({
       data: {
         organizationId: membership.organizationId,
-        shipmentNumber: `SHIP-${Date.now().toString().slice(-8)}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+        shipmentNumber: generateDocumentNumber("SHIP"),
         salesOrderId: validated.salesOrderId,
         warehouseId: validated.warehouseId,
         shipDate: validated.shipDate || new Date(),

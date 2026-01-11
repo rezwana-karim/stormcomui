@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { generateDocumentNumber } from "@/lib/utils";
 import { z } from "zod";
 import { PosPrescriptionStatus } from "@prisma/client";
 
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
         customerName: validated.customerName,
         customerPhone: validated.customerPhone,
         customerId: validated.customerId,
-        prescriptionNumber: `RX-${Date.now().toString().slice(-8)}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+        prescriptionNumber: generateDocumentNumber("RX"),
         prescribedBy: validated.prescribedBy,
         prescriberLicense: validated.prescriberLicense,
         prescriptionDate: validated.prescriptionDate,
