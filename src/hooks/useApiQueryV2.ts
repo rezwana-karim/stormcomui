@@ -397,7 +397,7 @@ export function invalidateQueries(pattern?: string | RegExp) {
   if (!pattern) {
     cache.clear();
     // Cancel all in-flight requests
-    for (const [key, { abortController }] of inFlightRequests) {
+    for (const [_key, { abortController }] of inFlightRequests) {
       abortController.abort();
     }
     inFlightRequests.clear();
@@ -411,15 +411,15 @@ export function invalidateQueries(pattern?: string | RegExp) {
     }
   } else {
     // Invalidate all matching pattern
-    for (const key of cache.keys()) {
-      if (pattern.test(key)) {
-        cache.delete(key);
+    for (const cacheKey of cache.keys()) {
+      if (pattern.test(cacheKey)) {
+        cache.delete(cacheKey);
       }
     }
-    for (const [key, { abortController }] of inFlightRequests) {
-      if (pattern.test(key)) {
+    for (const [inFlightKey, { abortController }] of inFlightRequests) {
+      if (pattern.test(inFlightKey)) {
         abortController.abort();
-        inFlightRequests.delete(key);
+        inFlightRequests.delete(inFlightKey);
       }
     }
   }

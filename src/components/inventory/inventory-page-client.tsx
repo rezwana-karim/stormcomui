@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
 import { useApiQuery } from '@/hooks/useApiQuery';
@@ -570,8 +570,15 @@ export function InventoryPageClient() {
             >
               Cancel
             </Button>
-            <Button onClick={handleAdjustStock} disabled={!quantity || !reason}>
-              Confirm Adjustment
+            <Button onClick={handleAdjustStock} disabled={!quantity || !reason || adjustLoading}>
+              {adjustLoading ? (
+                <>
+                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                  Confirming...
+                </>
+              ) : (
+                'Confirm Adjustment'
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

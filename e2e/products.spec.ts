@@ -4,10 +4,10 @@ import { test, expect, StorePage } from "./fixtures";
  * Product browsing and interaction tests
  */
 test.describe("Product Browsing", () => {
-  let storePage: StorePage;
+  let _storePage: StorePage;
 
   test.beforeEach(async ({ page }) => {
-    storePage = new StorePage(page, "test-store");
+    _storePage = new StorePage(page, "test-store");
   });
 
   test("should display product listing page", async ({ page }) => {

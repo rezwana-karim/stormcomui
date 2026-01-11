@@ -105,7 +105,7 @@ export function AuditLogViewer({ storeId, entityType, entityId }: AuditLogViewer
     search: searchQuery || undefined,
   }), [page, storeId, entityType, entityId, filterEntityType, filterAction, filterUserId, startDate, endDate, searchQuery]);
 
-  const { data, loading, refetch } = useApiQuery<{ data?: AuditLog[]; logs?: AuditLog[]; meta?: { totalPages?: number }; totalPages?: number }>({
+  const { data, loading, refetch: _refetch } = useApiQuery<{ data?: AuditLog[]; logs?: AuditLog[]; meta?: { totalPages?: number }; totalPages?: number }>({
     url: '/api/audit-logs',
     params: buildParams(),
     dependencies: [page, storeId, entityType, entityId, filterEntityType, filterAction, filterUserId, startDate, endDate, searchQuery],
@@ -122,7 +122,6 @@ export function AuditLogViewer({ storeId, entityType, entityId }: AuditLogViewer
 
   const logs = data?.data || data?.logs || [];
   const totalPages = data?.meta?.totalPages || data?.totalPages || 1;
-  const loadLogs = refetch;
 
   const handleExport = () => {
     // Export logs as CSV

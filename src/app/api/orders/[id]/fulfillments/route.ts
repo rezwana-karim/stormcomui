@@ -57,7 +57,7 @@ const CreateFulfillmentSchema = z.object({
  */
 export const POST = apiHandler(
   { permission: 'orders:update' },
-  async (request, context) => {
+  async (request: NextRequest, context) => {
     const params = await (context as RouteContext).params;
     const { id: orderId } = z.object({ id: cuidSchema }).parse(params);
 

@@ -650,9 +650,27 @@ CREATE TABLE "pos_transaction_lines" (
 );
 
 -- CreateTable
-CREATE TABLE "pos_sync_queue" (
-
 -- ============================================================================
+  CREATE TABLE "pos_sync_queue" (
+    "id" TEXT NOT NULL,
+    "organizationId" TEXT NOT NULL,
+    "storeId" TEXT NOT NULL,
+    "entityType" TEXT NOT NULL,
+    "operation" TEXT NOT NULL,
+    "payload" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "syncedAt" TIMESTAMP(3),
+    "status" "PosSyncStatus" NOT NULL DEFAULT 'PENDING',
+    "errorMessage" TEXT,
+
+    CONSTRAINT "pos_sync_queue_pkey" PRIMARY KEY ("id")
+  );
+
+  -- Indexes for pos_sync_queue
+  CREATE INDEX pos_sync_queue_org_store_status_idx ON "pos_sync_queue" ("organizationId", "storeId", "status");
+  CREATE INDEX pos_sync_queue_status_createdAt_idx ON "pos_sync_queue" ("status", "createdAt");
+
+  -- ============================================================================
 -- IMMUTABILITY TRIGGERS
 -- ============================================================================
 -- These triggers enforce append-only behavior for critical financial tables

@@ -145,6 +145,7 @@ function VirtualizedTableBody<TData>({
   maxHeight: number;
   renderRow: (row: Row<TData>, virtualRow: { index: number; start: number; size: number }) => React.ReactNode;
 }) {
+  // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => parentRef.current,
@@ -237,8 +238,6 @@ export function EnhancedDataTable<TData>({
     return [selectColumn, ...columns];
   }, [columns, enableRowSelection]);
 
-  // React Compiler note: disable the incompatible-library check for useReactTable
-  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data,
     columns: tableColumns,

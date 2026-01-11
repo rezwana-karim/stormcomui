@@ -85,30 +85,45 @@ export function usePagePerformance(pageName?: string) {
  * Hook to track component render performance
  */
 export function useRenderPerformance(componentName: string) {
-  const [renderCount, setRenderCount] = React.useState(0);
-  const renderStartRef = React.useRef(0);
+  const renderCountRef = React.useRef(0);
 
-  React.useEffect(() => {
-    setRenderCount(c => c + 1);
+  // Keep componentName in a ref to avoid adding it to the effect deps
+  const componentRef = React.useRef(componentName);
 
-    if (renderStartRef.current > 0) {
-      const renderTime = performance.now() - renderStartRef.current;
+  // Track the end timestamp of the last render; useLayoutEffect runs after render commit
+  const lastRenderEndRef = React.useRef<number | null>(null);
+
+  React.useLayoutEffect(() => {
+    const now = typeof performance !== 'undefined' && typeof performance.now === 'function'
+      ? performance.now()
+      : Date.now();
+
+    const start = lastRenderEndRef.current ?? now;
+
+    renderCountRef.current += 1;
+
+    const renderTime = now - start;
+
+    try {
       trackPerformance({
-        name: "component_render",
+        name: 'component_render',
         value: renderTime,
         tags: {
-          component: componentName,
-          render_count: (renderCount + 1).toString(),
+          component: componentRef.current,
+          render_count: renderCountRef.current.toString(),
         },
       });
+    } catch (e) {
+      // Swallow tracking errors to avoid breaking the app
+      console.warn('Failed to track component render performance', e);
     }
-    
-    // Set render start for next render
-    renderStartRef.current = performance.now();
+
+    lastRenderEndRef.current = now;
   });
 
+  // Expose a getter to avoid reading ref.current during render
   return {
-    renderCount,
+    getRenderCount: () => renderCountRef.current,
   };
 }
 

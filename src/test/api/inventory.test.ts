@@ -10,9 +10,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { prismaMock, createMockProduct } from '@/test/mocks/prisma';
 import {
-  mockAdminAuthentication,
   mockStoreOwnerAuthentication,
-  mockUnauthenticatedSession,
   resetAuthMocks,
 } from '@/test/mocks/next-auth';
 

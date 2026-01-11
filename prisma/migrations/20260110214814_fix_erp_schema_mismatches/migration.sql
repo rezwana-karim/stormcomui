@@ -136,7 +136,7 @@ BEGIN
         SELECT 1 FROM pg_constraint WHERE conname = 'erp_sales_orders_customerId_fkey'
     ) THEN
         ALTER TABLE "erp_sales_orders" ADD CONSTRAINT "erp_sales_orders_customerId_fkey" 
-        FOREIGN KEY ("customerId") REFERENCES "customers"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+        FOREIGN KEY ("customerId") REFERENCES "Customer"("id") ON DELETE SET NULL ON UPDATE CASCADE;
     END IF;
 END $$;
 

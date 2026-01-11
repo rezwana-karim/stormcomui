@@ -57,7 +57,7 @@ function generateUniqueFileName(originalName: string): string {
 // POST /api/products/upload - Upload product image
 export const POST = apiHandler(
   { permission: 'products:create' },
-  async (request) => {
+  async (request: NextRequest) => {
     // Get form data
     const formData = await request.formData();
     const file = formData.get('image') as File | null;
@@ -126,7 +126,7 @@ export const POST = apiHandler(
 // Handle multiple image uploads
 export const PUT = apiHandler(
   { permission: 'products:create' },
-  async (request) => {
+  async (request: NextRequest) => {
     // Get form data
     const formData = await request.formData();
     const files = formData.getAll('images') as File[];

@@ -32,7 +32,7 @@ const csvRecordSchema = z.object({
 // POST /api/products/import - Bulk import products from CSV
 export const POST = apiHandler(
   { permission: 'products:create' },
-  async (request) => {
+  async (request: NextRequest) => {
     // Get form data
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
