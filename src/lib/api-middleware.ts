@@ -154,8 +154,10 @@ export async function requireStoreAccessCheck(storeId: string): Promise<NextResp
  * Wrap API handler with authentication check
  * Usage: export const GET = withAuth(async (request) => { ... });
  */
-export function withAuth(handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: RouteContext) => {
+export function withAuth<T extends Record<string, string> = Record<string, string>>(
+  handler: (request: NextRequest, context?: RouteContext<T>) => Promise<NextResponse>
+): (request: NextRequest, context?: RouteContext<T>) => Promise<NextResponse> {
+  return async (request: NextRequest, context?: RouteContext<T>) => {
     const { error } = await requireAuthentication();
     
     if (error) {
@@ -170,8 +172,11 @@ export function withAuth(handler: ApiHandler): ApiHandler {
  * Wrap API handler with permission check
  * Usage: export const GET = withPermission('products:read', async (request) => { ... });
  */
-export function withPermission(permission: Permission, handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: RouteContext) => {
+export function withPermission<T extends Record<string, string> = Record<string, string>>(
+  permission: Permission,
+  handler: (request: NextRequest, context?: RouteContext<T>) => Promise<NextResponse>
+): (request: NextRequest, context?: RouteContext<T>) => Promise<NextResponse> {
+  return async (request: NextRequest, context?: RouteContext<T>) => {
     // Check authentication first
     const { error: authError } = await requireAuthentication();
     if (authError) {
@@ -193,8 +198,10 @@ export function withPermission(permission: Permission, handler: ApiHandler): Api
  * Extracts storeId from query params or request body
  * Usage: export const GET = withStoreAccess(async (request) => { ... });
  */
-export function withStoreAccess(handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: RouteContext) => {
+export function withStoreAccess<T extends Record<string, string> = Record<string, string>>(
+  handler: (request: NextRequest, context?: RouteContext<T>) => Promise<NextResponse>
+): (request: NextRequest, context?: RouteContext<T>) => Promise<NextResponse> {
+  return async (request: NextRequest, context?: RouteContext<T>) => {
     // Check authentication first
     const { error: authError } = await requireAuthentication();
     if (authError) {
@@ -223,8 +230,11 @@ export function withStoreAccess(handler: ApiHandler): ApiHandler {
  * Combine multiple middleware checks
  * Usage: export const GET = withApiMiddleware({ permission: 'products:read', requireStore: true }, handler);
  */
-export function withApiMiddleware(options: ApiHandlerOptions, handler: ApiHandler): ApiHandler {
-  return async (request: NextRequest, context?: RouteContext) => {
+export function withApiMiddleware<T extends Record<string, string> = Record<string, string>>(
+  options: ApiHandlerOptions,
+  handler: (request: NextRequest, context?: RouteContext<T>) => Promise<NextResponse>
+): (request: NextRequest, context?: RouteContext<T>) => Promise<NextResponse> {
+  return async (request: NextRequest, context?: RouteContext<T>) => {
     // Skip auth if specified
     if (!options.skipAuth) {
       const { error: authError } = await requireAuthentication();
@@ -341,8 +351,11 @@ export function parseCommonFilters(searchParams: URLSearchParams) {
 /**
  * Wrap handler with try-catch and standardized error response
  */
-export function withErrorHandling(handler: ApiHandler, errorMessage: string = 'An error occurred'): ApiHandler {
-  return async (request: NextRequest, context?: RouteContext) => {
+export function withErrorHandling<T extends Record<string, string> = Record<string, string>>(
+  handler: (request: NextRequest, context?: RouteContext<T>) => Promise<NextResponse>,
+  errorMessage: string = 'An error occurred'
+): (request: NextRequest, context?: RouteContext<T>) => Promise<NextResponse> {
+  return async (request: NextRequest, context?: RouteContext<T>) => {
     try {
       return await handler(request, context);
     } catch (error) {
@@ -356,7 +369,10 @@ export function withErrorHandling(handler: ApiHandler, errorMessage: string = 'A
  * Combine all common middleware patterns
  * Usage: export const GET = apiHandler({ permission: 'products:read', requireStore: true }, async (req) => {...});
  */
-export function apiHandler(options: ApiHandlerOptions, handler: ApiHandler): ApiHandler {
+export function apiHandler<T extends Record<string, string> = Record<string, string>>(
+  options: ApiHandlerOptions,
+  handler: (request: NextRequest, context?: RouteContext<T>) => Promise<NextResponse>
+): (request: NextRequest, context?: RouteContext<T>) => Promise<NextResponse> {
   return withErrorHandling(
     withApiMiddleware(options, handler),
     'Failed to process request'

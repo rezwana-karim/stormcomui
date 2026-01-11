@@ -434,4 +434,11 @@ export class GRNService extends ErpBaseService {
 
     return `${prefix}${sequence.toString().padStart(4, '0')}`;
   }
+
+  /**
+   * Alias for queryGRNs - for API compatibility
+   */
+  async listGRNs(params: QueryGRNsParams) {
+    return this.queryGRNs(params);
+  }
 }

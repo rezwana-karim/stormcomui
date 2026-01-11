@@ -14,7 +14,7 @@ import {
 import { getCurrentUser } from '@/lib/get-current-user';
 
 // POST /api/erp/procurement/purchase-orders/[id]/approve
-export const POST = apiHandler(
+export const POST = apiHandler<{ id: string }>(
   { permission: 'inventory:approve' },
   async (request: NextRequest, context?: RouteContext<{ id: string }>) => {
     const user = await getCurrentUser();
@@ -31,7 +31,6 @@ export const POST = apiHandler(
       const poService = PurchaseOrderService.getInstance();
       const po = await poService.approvePurchaseOrder(
         params.id,
-        user.organizationId,
         user.id
       );
 

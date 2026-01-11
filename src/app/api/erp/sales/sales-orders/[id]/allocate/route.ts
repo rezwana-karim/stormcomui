@@ -15,12 +15,12 @@ import {
 import { getCurrentUser } from '@/lib/get-current-user';
 
 // POST /api/erp/sales/sales-orders/[id]/allocate
-export const POST = apiHandler(
+export const POST = apiHandler<{ id: string }>(
   { permission: 'orders:update' },
   async (request: NextRequest, context?: RouteContext<{ id: string }>) => {
     const user = await getCurrentUser();
-    if (!user?.organizationId) {
-      return createErrorResponse('Organization not found', 404);
+    if (!user?.organizationId || !user?.id) {
+      return createErrorResponse('Organization or user not found', 404);
     }
 
     const params = await extractParams(context);
@@ -39,8 +39,8 @@ export const POST = apiHandler(
       const soService = SalesOrderService.getInstance();
       const result = await soService.allocateStock(
         params.id,
-        user.organizationId,
-        warehouseId
+        warehouseId,
+        user.id
       );
 
       return createSuccessResponse({
@@ -50,7 +50,7 @@ export const POST = apiHandler(
     } catch (error) {
       if (error instanceof z.ZodError) {
         return createErrorResponse(
-          `Validation error: ${error.errors.map((e) => e.message).join(', ')}`,
+          `Validation error: ${error.issues.map((e) => e.message).join(', ')}`,
           400
         );
       }

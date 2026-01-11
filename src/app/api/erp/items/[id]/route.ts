@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { getCurrentUser } from '@/lib/get-current-user';
 
 // GET /api/erp/items/[id] - Get item details
-export const GET = apiHandler(
+export const GET = apiHandler<{ id: string }>(
   { permission: 'products:read' },
   async (request: NextRequest, context?: RouteContext<{ id: string }>) => {
     const user = await getCurrentUser();
@@ -31,7 +31,7 @@ export const GET = apiHandler(
     }
 
     const itemService = ItemService.getInstance();
-    const item = await itemService.getItemById(params.id, user.organizationId);
+    const item = await itemService.getItemById(params.id);
 
     if (!item) {
       return createErrorResponse('Item not found', 404);
@@ -42,7 +42,7 @@ export const GET = apiHandler(
 );
 
 // PUT /api/erp/items/[id] - Update item
-export const PUT = apiHandler(
+export const PUT = apiHandler<{ id: string }>(
   { permission: 'products:update' },
   async (request: NextRequest, context?: RouteContext<{ id: string }>) => {
     const user = await getCurrentUser();
@@ -64,7 +64,6 @@ export const PUT = apiHandler(
       const itemService = ItemService.getInstance();
       const item = await itemService.updateItem(
         params.id,
-        user.organizationId,
         validatedData
       );
 
@@ -76,7 +75,7 @@ export const PUT = apiHandler(
     } catch (error) {
       if (error instanceof z.ZodError) {
         return createErrorResponse(
-          `Validation error: ${error.errors.map((e) => e.message).join(', ')}`,
+          `Validation error: ${error.issues.map((e) => e.message).join(', ')}`,
           400
         );
       }
@@ -91,7 +90,7 @@ export const PUT = apiHandler(
 );
 
 // DELETE /api/erp/items/[id] - Soft delete (set status to DISCONTINUED)
-export const DELETE = apiHandler(
+export const DELETE = apiHandler<{ id: string }>(
   { permission: 'products:delete' },
   async (request: NextRequest, context?: RouteContext<{ id: string }>) => {
     const user = await getCurrentUser();
@@ -105,7 +104,7 @@ export const DELETE = apiHandler(
     }
 
     const itemService = ItemService.getInstance();
-    const item = await itemService.discontinueItem(params.id, user.organizationId);
+    const item = await itemService.discontinueItem(params.id);
 
     if (!item) {
       return createErrorResponse('Item not found', 404);

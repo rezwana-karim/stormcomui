@@ -36,7 +36,7 @@ export const createItemSchema = z.object({
   brandName: z.string().max(255).optional(),
   dosageForm: z.string().max(100).optional(),
   strength: z.string().max(100).optional(),
-  packSize: z.string().max(100).optional(),
+  packSize: z.coerce.number().optional(),
   uom: z.string().max(50),
   storageCondition: z.enum(['ROOM_TEMP', 'REFRIGERATED', 'FROZEN', 'CONTROLLED']).optional(),
   isControlledSubstance: z.boolean().default(false),
@@ -221,6 +221,7 @@ export const createPurchaseOrderSchema = z.object({
 export const createGRNSchema = z.object({
   organizationId: organizationIdSchema,
   purchaseOrderId: z.string().cuid(),
+  supplierId: z.string().cuid(),
   grnNumber: z.string().min(1).max(50).optional(),
   receiveDate: z.string().datetime(),
   warehouseId: z.string().cuid(),
@@ -255,7 +256,8 @@ export const createSupplierBillSchema = z.object({
 
 export const createSalesOrderSchema = z.object({
   organizationId: organizationIdSchema,
-  customerId: z.string().cuid(),
+  customerId: z.string().cuid().optional(),
+  customerName: z.string().min(1).max(255),
   soNumber: z.string().min(1).max(50).optional(),
   orderDate: z.string().datetime(),
   requestedDate: z.string().datetime().optional(),

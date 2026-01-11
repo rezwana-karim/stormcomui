@@ -33,7 +33,6 @@ export const GET = apiHandler(
     const posService = POSService.getInstance();
     const shift = await posService.getCurrentShift(
       user.organizationId,
-      storeId,
       user.id
     );
 
@@ -65,7 +64,7 @@ export const POST = apiHandler(
     } catch (error) {
       if (error instanceof z.ZodError) {
         return createErrorResponse(
-          `Validation error: ${error.errors.map((e) => e.message).join(', ')}`,
+          `Validation error: ${error.issues.map((e) => e.message).join(', ')}`,
           400
         );
       }

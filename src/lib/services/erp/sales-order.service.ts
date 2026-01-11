@@ -27,6 +27,17 @@ export interface CreateSalesOrderParams {
   }>;
 }
 
+export interface QuerySalesOrdersParams {
+  organizationId: string;
+  status?: ErpSalesOrderStatus;
+  customerId?: string;
+  startDate?: Date;
+  endDate?: Date;
+  search?: string;
+  page?: number;
+  perPage?: number;
+}
+
 export class SalesOrderService extends ErpBaseService {
   private static instance: SalesOrderService;
   private fefoService: FEFOAllocationService;
@@ -269,5 +280,61 @@ export class SalesOrderService extends ErpBaseService {
     }
 
     return `${prefix}${sequence.toString().padStart(5, '0')}`;
+  }
+
+  /**
+   * Query sales orders with filters and pagination
+   */
+  async querySalesOrders(params: QuerySalesOrdersParams) {
+    return this.executeWithErrorHandling('querySalesOrders', async () => {
+      const {
+        organizationId,
+        status,
+        customerId,
+        startDate,
+        endDate,
+        search,
+        page = 1,
+        perPage = 50,
+      } = params;
+
+      const { page: validPage, perPage: validPerPage } = this.validatePagination(page, perPage);
+
+      const where: Prisma.ErpSalesOrderWhereInput = {
+        organizationId,
+        ...(status && { status }),
+        ...(customerId && { customerId }),
+        ...(startDate && { orderDate: { gte: startDate } }),
+        ...(endDate && { orderDate: { lte: endDate } }),
+        ...(search && {
+          OR: [
+            { soNumber: { contains: search, mode: 'insensitive' } },
+            { customerName: { contains: search, mode: 'insensitive' } },
+          ],
+        }),
+      };
+
+      const [total, data] = await Promise.all([
+        this.prisma.erpSalesOrder.count({ where }),
+        this.prisma.erpSalesOrder.findMany({
+          where,
+          include: {
+            lines: { include: { item: true } },
+          },
+          orderBy: { orderDate: 'desc' },
+          skip: (validPage - 1) * validPerPage,
+          take: validPerPage,
+        }),
+      ]);
+
+      return this.createPaginatedResult(data, validPage, validPerPage, total);
+    });
+  }
+
+  /**
+   * Alias for querySalesOrders - for API compatibility
+   */
+  async listSalesOrders(params: QuerySalesOrdersParams) {
+    return this.querySalesOrders(params);
   }
 }

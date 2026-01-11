@@ -28,7 +28,7 @@ export const GET = apiHandler(
     const { page, perPage } = parsePaginationParams(searchParams, 10, 100);
 
     const filters = {
-      status: searchParams.get('status') as any || undefined,
+      status: searchParams.get('status') as ('DRAFT' | 'CONFIRMED' | 'ALLOCATED' | 'SHIPPED' | 'INVOICED' | 'CLOSED' | 'CANCELLED') | undefined,
       customerId: searchParams.get('customerId') || undefined,
     };
 
@@ -37,7 +37,7 @@ export const GET = apiHandler(
       organizationId: user.organizationId,
       ...filters,
       page,
-      limit: perPage,
+      perPage,
     });
 
     return createSuccessResponse(result);
@@ -60,14 +60,21 @@ export const POST = apiHandler(
         organizationId: user.organizationId,
       });
 
+      // Convert date strings to Date objects
+      const soData = {
+        ...validatedData,
+        orderDate: new Date(validatedData.orderDate),
+        requestedDate: validatedData.requestedDate ? new Date(validatedData.requestedDate) : undefined,
+      };
+
       const soService = SalesOrderService.getInstance();
-      const so = await soService.createSalesOrder(validatedData, user.id);
+      const so = await soService.createSalesOrder(soData);
 
       return createSuccessResponse(so, 201);
     } catch (error) {
       if (error instanceof z.ZodError) {
         return createErrorResponse(
-          `Validation error: ${error.errors.map((e) => e.message).join(', ')}`,
+          `Validation error: ${error.issues.map((e) => e.message).join(', ')}`,
           400
         );
       }

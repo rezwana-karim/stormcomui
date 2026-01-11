@@ -48,7 +48,7 @@ export const GET = apiHandler(
       organizationId: user.organizationId,
       ...filters,
       page,
-      limit: perPage,
+      perPage,
     });
 
     return createSuccessResponse(result);
@@ -80,7 +80,7 @@ export const POST = apiHandler(
     } catch (error) {
       if (error instanceof z.ZodError) {
         return createErrorResponse(
-          `Validation error: ${error.errors.map((e) => e.message).join(', ')}`,
+          `Validation error: ${error.issues.map((e) => e.message).join(', ')}`,
           400
         );
       }

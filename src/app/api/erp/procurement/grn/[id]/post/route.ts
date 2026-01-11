@@ -15,7 +15,7 @@ import {
 import { getCurrentUser } from '@/lib/get-current-user';
 
 // POST /api/erp/procurement/grn/[id]/post
-export const POST = apiHandler(
+export const POST = apiHandler<{ id: string }>(
   { permission: 'inventory:post' },
   async (request: NextRequest, context?: RouteContext<{ id: string }>) => {
     const user = await getCurrentUser();

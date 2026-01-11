@@ -512,6 +512,31 @@ export class POSService extends ErpBaseService {
   }
 
   /**
+   * Get current open shift for a cashier
+   * 
+   * @param organizationId - Organization ID
+   * @param cashierId - Cashier user ID
+   * @returns Current open shift or null
+   */
+  async getCurrentShift(organizationId: string, cashierId: string) {
+    return this.executeWithErrorHandling('getCurrentShift', async () => {
+      return this.prisma.posCashierShift.findFirst({
+        where: {
+          organizationId,
+          cashierId,
+          status: 'OPEN',
+        },
+        include: {
+          transactions: {
+            take: 10,
+            orderBy: { transactionDate: 'desc' },
+          },
+        },
+      });
+    });
+  }
+
+  /**
    * Refresh stock balance materialized view
    */
   private async refreshStockBalance(tx: Prisma.TransactionClient): Promise<void> {

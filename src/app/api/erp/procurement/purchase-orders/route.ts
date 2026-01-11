@@ -31,8 +31,8 @@ export const GET = apiHandler(
     const filters = {
       status: statusParam ? (statusParam as 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'PARTIAL' | 'CLOSED' | 'CANCELLED') : undefined,
       supplierId: searchParams.get('supplierId') || undefined,
-      startDate: searchParams.get('startDate') || undefined,
-      endDate: searchParams.get('endDate') || undefined,
+      startDate: searchParams.get('startDate') ? new Date(searchParams.get('startDate')!) : undefined,
+      endDate: searchParams.get('endDate') ? new Date(searchParams.get('endDate')!) : undefined,
     };
 
     const poService = PurchaseOrderService.getInstance();
@@ -40,7 +40,7 @@ export const GET = apiHandler(
       organizationId: user.organizationId,
       ...filters,
       page,
-      limit: perPage,
+      perPage,
     });
 
     return createSuccessResponse(result);
@@ -63,14 +63,22 @@ export const POST = apiHandler(
         organizationId: user.organizationId,
       });
 
+      // Convert date strings to Date objects
+      const poData = {
+        ...validatedData,
+        orderDate: new Date(validatedData.orderDate),
+        expectedDate: validatedData.expectedDate ? new Date(validatedData.expectedDate) : undefined,
+        userId: user.id,
+      };
+
       const poService = PurchaseOrderService.getInstance();
-      const po = await poService.createPurchaseOrder(validatedData, user.id);
+      const po = await poService.createPurchaseOrder(poData);
 
       return createSuccessResponse(po, 201);
     } catch (error) {
       if (error instanceof z.ZodError) {
         return createErrorResponse(
-          `Validation error: ${error.errors.map((e) => e.message).join(', ')}`,
+          `Validation error: ${error.issues.map((e) => e.message).join(', ')}`,
           400
         );
       }

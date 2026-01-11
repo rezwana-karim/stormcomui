@@ -16,7 +16,7 @@ import { z } from 'zod';
 import { getCurrentUser } from '@/lib/get-current-user';
 
 // POST /api/pos/shifts/[id]/close
-export const POST = apiHandler(
+export const POST = apiHandler<{ id: string }>(
   { permission: 'pos:update' },
   async (request: NextRequest, context?: RouteContext<{ id: string }>) => {
     const user = await getCurrentUser();
@@ -34,7 +34,7 @@ export const POST = apiHandler(
       const { closingCash, notes } = closeShiftSchema.parse(body);
 
       const posService = POSService.getInstance();
-      const result = await posService.closeShift(params.id, closingCash, notes);
+      const result = await posService.closeShift({ shiftId: params.id, closingCash, notes });
 
       return createSuccessResponse({
         message: 'Shift closed successfully',
@@ -43,7 +43,7 @@ export const POST = apiHandler(
     } catch (error) {
       if (error instanceof z.ZodError) {
         return createErrorResponse(
-          `Validation error: ${error.errors.map((e) => e.message).join(', ')}`,
+          `Validation error: ${error.issues.map((e) => e.message).join(', ')}`,
           400
         );
       }

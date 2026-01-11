@@ -7,7 +7,6 @@ import { NextRequest } from 'next/server';
 import { InventoryLedgerService } from '@/lib/services/erp/inventory-ledger.service';
 import {
   apiHandler,
-  parsePaginationParams,
   createErrorResponse,
   createSuccessResponse,
 } from '@/lib/api-middleware';
@@ -29,7 +28,7 @@ export const GET = apiHandler(
       lotId: searchParams.get('lotId') || undefined,
       warehouseId: searchParams.get('warehouseId') || undefined,
       locationId: searchParams.get('locationId') || undefined,
-      status: searchParams.get('status') as any || undefined,
+      status: searchParams.get('status') as ('QUARANTINE' | 'RELEASED' | 'EXPIRED' | 'DAMAGED') | undefined,
     };
 
     const ledgerService = InventoryLedgerService.getInstance();

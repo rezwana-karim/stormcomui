@@ -28,7 +28,7 @@ export const GET = apiHandler(
     const { page, perPage } = parsePaginationParams(searchParams, 10, 100);
 
     const filters = {
-      status: searchParams.get('status') as any || undefined,
+      status: searchParams.get('status') as ('DRAFT' | 'POSTED') | undefined,
       warehouseId: searchParams.get('warehouseId') || undefined,
       purchaseOrderId: searchParams.get('purchaseOrderId') || undefined,
     };
@@ -38,7 +38,7 @@ export const GET = apiHandler(
       organizationId: user.organizationId,
       ...filters,
       page,
-      limit: perPage,
+      perPage,
     });
 
     return createSuccessResponse(result);
@@ -61,14 +61,26 @@ export const POST = apiHandler(
         organizationId: user.organizationId,
       });
 
+      // Convert date strings to Date objects
+      const grnData = {
+        ...validatedData,
+        receiveDate: new Date(validatedData.receiveDate),
+        userId: user.id,
+        lines: validatedData.lines.map(line => ({
+          ...line,
+          expiryDate: new Date(line.expiryDate),
+          manufactureDate: line.manufactureDate ? new Date(line.manufactureDate) : undefined,
+        })),
+      };
+
       const grnService = GRNService.getInstance();
-      const grn = await grnService.createGRN(validatedData, user.id);
+      const grn = await grnService.createGRN(grnData);
 
       return createSuccessResponse(grn, 201);
     } catch (error) {
       if (error instanceof z.ZodError) {
         return createErrorResponse(
-          `Validation error: ${error.errors.map((e) => e.message).join(', ')}`,
+          `Validation error: ${error.issues.map((e) => e.message).join(', ')}`,
           400
         );
       }

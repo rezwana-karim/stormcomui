@@ -29,11 +29,11 @@ export const GET = apiHandler(
       itemId: searchParams.get('itemId') || undefined,
       lotId: searchParams.get('lotId') || undefined,
       warehouseId: searchParams.get('warehouseId') || undefined,
-      transactionType: searchParams.get('transactionType') as any || undefined,
+      transactionType: searchParams.get('transactionType') as ('PURCHASE' | 'SALES' | 'ADJUSTMENT' | 'TRANSFER' | 'RETURN') | undefined,
       sourceType: searchParams.get('sourceType') || undefined,
       sourceId: searchParams.get('sourceId') || undefined,
-      startDate: searchParams.get('startDate') || undefined,
-      endDate: searchParams.get('endDate') || undefined,
+      startDate: searchParams.get('startDate') ? new Date(searchParams.get('startDate')!) : undefined,
+      endDate: searchParams.get('endDate') ? new Date(searchParams.get('endDate')!) : undefined,
     };
 
     const ledgerService = InventoryLedgerService.getInstance();
@@ -41,7 +41,7 @@ export const GET = apiHandler(
       organizationId: user.organizationId,
       ...filters,
       page,
-      limit: perPage,
+      perPage,
     });
 
     return createSuccessResponse(result);

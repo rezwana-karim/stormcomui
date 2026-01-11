@@ -14,7 +14,7 @@ import {
 import { getCurrentUser } from '@/lib/get-current-user';
 
 // GET /api/erp/procurement/purchase-orders/[id]
-export const GET = apiHandler(
+export const GET = apiHandler<{ id: string }>(
   { permission: 'inventory:read' },
   async (request: NextRequest, context?: RouteContext<{ id: string }>) => {
     const user = await getCurrentUser();
@@ -28,7 +28,7 @@ export const GET = apiHandler(
     }
 
     const poService = PurchaseOrderService.getInstance();
-    const po = await poService.getPurchaseOrderById(params.id, user.organizationId);
+    const po = await poService.getPurchaseOrderById(params.id);
 
     if (!po) {
       return createErrorResponse('Purchase Order not found', 404);
@@ -39,7 +39,7 @@ export const GET = apiHandler(
 );
 
 // PUT /api/erp/procurement/purchase-orders/[id] - Update PO (DRAFT only)
-export const PUT = apiHandler(
+export const PUT = apiHandler<{ id: string }>(
   { permission: 'inventory:update' },
   async (request: NextRequest, context?: RouteContext<{ id: string }>) => {
     const user = await getCurrentUser();
@@ -57,8 +57,8 @@ export const PUT = apiHandler(
       const poService = PurchaseOrderService.getInstance();
       const po = await poService.updatePurchaseOrder(
         params.id,
-        user.organizationId,
-        body
+        body,
+        user.id
       );
 
       return createSuccessResponse(po);
