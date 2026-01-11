@@ -127,6 +127,16 @@ export class POSService extends ErpBaseService {
         }
 
         // 2. Validate stock and expiry for each item
+        // Also collect expiry dates for transaction lines
+        const itemsWithExpiry: Array<{
+          itemId: string;
+          lotId: string;
+          quantity: number;
+          unitPrice: number;
+          discountAmount: number;
+          expiryDate: Date;
+        }> = [];
+
         for (const item of items) {
           const lot = await tx.erpLot.findUnique({
             where: { id: item.lotId },
@@ -169,15 +179,25 @@ export class POSService extends ErpBaseService {
               `requested ${item.quantity}, available ${balance?.quantity || 0}`
             );
           }
+
+          // Store item with expiry date
+          itemsWithExpiry.push({
+            itemId: item.itemId,
+            lotId: item.lotId,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            discountAmount: item.discountAmount || 0,
+            expiryDate: lot.expiryDate,
+          });
         }
 
         // 3. Calculate totals
-        const subtotal = items.reduce(
+        const subtotal = itemsWithExpiry.reduce(
           (sum, item) => sum + item.quantity * item.unitPrice,
           0
         );
-        const discountAmount = items.reduce(
-          (sum, item) => sum + (item.discountAmount || 0),
+        const discountAmount = itemsWithExpiry.reduce(
+          (sum, item) => sum + item.discountAmount,
           0
         );
         const taxAmount = (subtotal - discountAmount) * taxRate;
@@ -208,18 +228,17 @@ export class POSService extends ErpBaseService {
             discountAmount,
             totalAmount,
             paymentMethod,
-            paymentAmount,
-            changeAmount: paymentAmount - totalAmount,
             status: 'COMPLETED',
             receiptPrinted: false,
             lines: {
-              create: items.map((item) => ({
+              create: itemsWithExpiry.map((item) => ({
                 itemId: item.itemId,
                 lotId: item.lotId,
                 quantity: item.quantity,
                 unitPrice: item.unitPrice,
-                discountAmount: item.discountAmount || 0,
-                totalPrice: item.quantity * item.unitPrice - (item.discountAmount || 0),
+                discountAmount: item.discountAmount,
+                totalPrice: item.quantity * item.unitPrice - item.discountAmount,
+                expiryDateAtSale: item.expiryDate, // Include expiry date
               })),
             },
           },
@@ -234,7 +253,7 @@ export class POSService extends ErpBaseService {
         });
 
         // 7. Create inventory ledger entries (immediate deduction)
-        for (const item of items) {
+        for (const item of itemsWithExpiry) {
           await tx.erpInventoryLedger.create({
             data: {
               organizationId,

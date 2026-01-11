@@ -8,7 +8,9 @@
 import { ErpBaseService } from './erp-base.service';
 import type { 
   ErpInventoryLedger, 
-  ErpStockBalance 
+  ErpStockBalance,
+  ErpInventoryTransactionType,
+  ErpLotStatus
 } from '@prisma/client';
 
 /**
@@ -20,7 +22,7 @@ export interface CreateLedgerEntryParams {
   lotId: string;
   warehouseId: string;
   locationId: string | null;
-  transactionType: string;
+  transactionType: ErpInventoryTransactionType;
   quantityDelta: number;
   unitCost: number;
   sourceType: string;
@@ -38,7 +40,7 @@ export interface StockBalanceQuery {
   lotId?: string;
   warehouseId?: string;
   locationId?: string;
-  status?: string;
+  status?: ErpLotStatus;
 }
 
 /**

@@ -285,13 +285,17 @@ export class PostingService extends ErpBaseService {
         );
 
         // 6. Create GL journal
+        const customerName = shipment.salesOrder.customer 
+          ? `${shipment.salesOrder.customer.firstName} ${shipment.salesOrder.customer.lastName}`
+          : shipment.salesOrder.customerName;
+        
         const journal = await tx.erpGLJournal.create({
           data: {
             organizationId: shipment.organizationId,
             journalNumber: `SHP-${shipment.shipmentNumber}`,
             journalDate: shipment.shipDate,
             postingDate: new Date(),
-            description: `Shipment ${shipment.shipmentNumber} - ${shipment.salesOrder.customer?.name || 'Customer'}`,
+            description: `Shipment ${shipment.shipmentNumber} - ${customerName}`,
             status: 'POSTED',
             sourceType: 'SHIPMENT',
             sourceId: shipment.id,
@@ -332,6 +336,7 @@ export class PostingService extends ErpBaseService {
           data: {
             organizationId: shipment.organizationId,
             customerId: shipment.salesOrder.customerId,
+            customerName: customerName, // Use the variable we created earlier
             invoiceNumber: `INV-${shipment.shipmentNumber}`,
             invoiceDate: shipment.shipDate,
             dueDate,
@@ -418,7 +423,7 @@ export class PostingService extends ErpBaseService {
               itemId: line.itemId,
               lotId: line.lotId,
               warehouseId: adjustment.warehouseId,
-              locationId: line.locationId,
+              locationId: adjustment.locationId, // locationId is on the adjustment, not the line
               transactionType: 'ADJUSTMENT',
               quantityDelta: line.quantityDelta,
               unitCost: line.unitCost,
@@ -427,7 +432,7 @@ export class PostingService extends ErpBaseService {
               sourceId: adjustment.id,
               userId,
               timestamp: adjustment.adjustmentDate,
-              notes: `${adjustment.reason}: ${line.notes || ''}`,
+              notes: `${adjustment.reason}: ${adjustment.notes || ''}`,
             },
           });
         }
@@ -511,7 +516,7 @@ export class PostingService extends ErpBaseService {
           data: {
             status: 'POSTED',
             postedAt: new Date(),
-            postedBy: userId,
+            // Note: approvedBy is already set during approval workflow
           },
         });
 
@@ -580,7 +585,7 @@ export class PostingService extends ErpBaseService {
               organizationId: returnRecord.organizationId,
               itemId: disposition.returnLine.itemId,
               lotId: disposition.lotId,
-              warehouseId: returnRecord.warehouseId,
+              warehouseId: returnRecord.warehouseId || '', // Handle nullable warehouseId
               locationId: disposition.locationId,
               transactionType: transactionType as any,
               quantityDelta,
