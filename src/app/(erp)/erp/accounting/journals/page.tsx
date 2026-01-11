@@ -38,13 +38,13 @@ async function getJournals(organizationId: string) {
     },
   });
 
-  return journals.map((journal) => {
+  return journals.map((journal: any) => {
     const totalDebit = journal.lines.reduce(
-      (sum, line) => sum + (line.debit || 0),
+      (sum: number, line: any) => sum + (line.debit || 0),
       0
     );
     const totalCredit = journal.lines.reduce(
-      (sum, line) => sum + (line.credit || 0),
+      (sum: number, line: any) => sum + (line.credit || 0),
       0
     );
 
@@ -54,11 +54,11 @@ async function getJournals(organizationId: string) {
       journalDate: journal.journalDate,
       description: journal.description,
       status: journal.status,
-      source: journal.source,
+      source: journal.sourceType || "MANUAL",
       totalDebit,
       totalCredit,
       lineCount: journal.lines.length,
-      createdBy: journal.createdBy,
+      createdBy: "System",
       createdAt: journal.createdAt,
       postedAt: journal.postedAt,
       postedBy: journal.postedBy,

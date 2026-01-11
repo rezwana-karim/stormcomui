@@ -22,7 +22,7 @@ async function getAPAgingData(organizationId: string) {
     where: {
       organizationId,
       status: {
-        in: ["PENDING", "PARTIALLY_PAID"],
+        in: ["OPEN", "PARTIAL"], // Use actual enum values
       },
     },
     include: {
@@ -33,7 +33,7 @@ async function getAPAgingData(organizationId: string) {
         },
       },
     },
-  });
+  }) as any[];
 
   // Group by supplier and calculate aging
   const supplierMap = new Map<string, any>();
@@ -49,8 +49,8 @@ async function getAPAgingData(organizationId: string) {
     if (!supplierMap.has(supplierId)) {
       supplierMap.set(supplierId, {
         supplierId,
-        supplierCode: bill.supplier.code,
-        supplierName: bill.supplier.name,
+        supplierCode: bill.supplier?.code || "N/A",
+        supplierName: bill.supplier?.name || "Unknown",
         current: 0, // 0-30 days
         days31to60: 0,
         days61to90: 0,

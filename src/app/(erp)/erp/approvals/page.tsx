@@ -25,18 +25,12 @@ async function getApprovalRequests(organizationId: string) {
   const pendingLots = await prisma.erpLot.findMany({
     where: {
       organizationId,
-      qaStatus: "PENDING",
+      status: "QUARANTINE", // Use actual enum value
     },
     include: {
       item: {
         select: {
-          code: true,
-          name: true,
-        },
-      },
-      warehouse: {
-        select: {
-          code: true,
+          sku: true, // Use actual field
           name: true,
         },
       },
@@ -44,7 +38,8 @@ async function getApprovalRequests(organizationId: string) {
     orderBy: {
       createdAt: "desc",
     },
-  });
+    take: 50,
+  }) as any[];
 
   // Fetch pending inventory adjustments
   const pendingAdjustments = await prisma.erpInventoryAdjustment.findMany({
@@ -52,18 +47,11 @@ async function getApprovalRequests(organizationId: string) {
       organizationId,
       status: "PENDING",
     },
-    include: {
-      warehouse: {
-        select: {
-          code: true,
-          name: true,
-        },
-      },
-    },
     orderBy: {
       createdAt: "desc",
     },
-  });
+    take: 50,
+  }) as any[];
 
   // Fetch pending GL journals (DRAFT status)
   const pendingJournals = await prisma.erpGLJournal.findMany({
@@ -74,7 +62,8 @@ async function getApprovalRequests(organizationId: string) {
     orderBy: {
       journalDate: "desc",
     },
-  });
+    take: 50,
+  }) as any[];
 
   // Transform to unified format
   const approvalRequests = [
@@ -83,16 +72,14 @@ async function getApprovalRequests(organizationId: string) {
       entityType: "ErpLot",
       entityId: lot.id,
       approvalType: "LOT_RELEASE",
-      requestedBy: lot.createdBy || "System",
+      requestedBy: "System",
       requestedAt: lot.createdAt,
       status: "PENDING" as const,
-      description: `${lot.item.name} - Lot ${lot.lotNumber}`,
+      description: `${lot.item?.name || 'Item'} - Lot ${lot.lotNumber}`,
       metadata: {
         lotNumber: lot.lotNumber,
-        itemCode: lot.item.code,
-        itemName: lot.item.name,
-        warehouseCode: lot.warehouse.code,
-        quantity: lot.quantity,
+        itemSku: lot.item?.sku,
+        itemName: lot.item?.name,
         expiryDate: lot.expiryDate,
       },
     })),
@@ -104,12 +91,9 @@ async function getApprovalRequests(organizationId: string) {
       requestedBy: adj.createdBy || "System",
       requestedAt: adj.createdAt,
       status: "PENDING" as const,
-      description: `${adj.adjustmentType} - ${adj.warehouse.name}`,
+      description: `Adjustment ${adj.adjustmentNumber || adj.id}`,
       metadata: {
         adjustmentNumber: adj.adjustmentNumber,
-        adjustmentType: adj.adjustmentType,
-        warehouseCode: adj.warehouse.code,
-        warehouseName: adj.warehouse.name,
         reason: adj.reason,
       },
     })),
@@ -118,7 +102,7 @@ async function getApprovalRequests(organizationId: string) {
       entityType: "ErpGLJournal",
       entityId: journal.id,
       approvalType: "JOURNAL_POST",
-      requestedBy: journal.createdBy || "System",
+      requestedBy: "System",
       requestedAt: journal.createdAt,
       status: "PENDING" as const,
       description: `Journal ${journal.journalNumber} - ${journal.description || "No description"}`,

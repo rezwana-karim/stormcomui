@@ -22,7 +22,7 @@ async function getARAgingData(organizationId: string) {
     where: {
       organizationId,
       status: {
-        in: ["PENDING", "PARTIALLY_PAID"],
+        in: ["OPEN", "PARTIAL"],
       },
     },
   });
