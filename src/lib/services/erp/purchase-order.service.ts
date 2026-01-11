@@ -556,4 +556,11 @@ export class PurchaseOrderService extends ErpBaseService {
 
     return `${prefix}${sequence.toString().padStart(5, '0')}`;
   }
+
+  /**
+   * Alias for queryPurchaseOrders - for API compatibility
+   */
+  async listPurchaseOrders(params: QueryPurchaseOrdersParams) {
+    return this.queryPurchaseOrders(params);
+  }
 }

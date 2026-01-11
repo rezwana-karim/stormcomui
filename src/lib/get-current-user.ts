@@ -13,7 +13,7 @@ export const SELECTED_STORE_COOKIE = 'selected_store_id';
 
 /**
  * Get current authenticated user from session
- * @returns User with id and email, or null if not authenticated
+ * @returns User with id, email, and organizationId, or null if not authenticated
  */
 export async function getCurrentUser() {
   const session = await getServerSession(authOptions);
@@ -22,12 +22,14 @@ export async function getCurrentUser() {
     return null;
   }
 
-  // Return user data from session
+  // Return user data from session including organizationId
   return {
     id: session.user.id,
     email: session.user.email || '',
     name: session.user.name || '',
     image: session.user.image || null,
+    organizationId: session.user.organizationId || null,
+    isSuperAdmin: session.user.isSuperAdmin || false,
   };
 }
 

@@ -368,4 +368,18 @@ export class ItemService extends ErpBaseService {
       return updated;
     });
   }
+
+  /**
+   * Alias for queryItems - for API compatibility
+   */
+  async listItems(params: QueryItemsParams) {
+    return this.queryItems(params);
+  }
+
+  /**
+   * Alias for deleteItem - for API compatibility
+   */
+  async discontinueItem(id: string): Promise<ErpItem> {
+    return this.deleteItem(id);
+  }
 }
