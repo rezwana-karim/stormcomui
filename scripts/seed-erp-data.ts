@@ -13,8 +13,6 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-// Default organization ID (use first organization from database or hardcoded for testing)
-const DEFAULT_ORG_ID = 'test-org-id';
 
 async function seedErpData() {
   console.log('🌱 Seeding ERP Master Data...\n');

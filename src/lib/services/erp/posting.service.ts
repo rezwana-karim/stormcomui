@@ -6,7 +6,7 @@
  */
 
 import { ErpBaseService } from './erp-base.service';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, ErpInventoryTransactionType } from '@prisma/client';
 
 /**
  * PostingService handles automated General Ledger posting
@@ -573,10 +573,15 @@ export class PostingService extends ErpBaseService {
 
         // Process each disposition
         for (const disposition of returnRecord.dispositions) {
-          const transactionType = 
-            disposition.disposition === 'RESTOCK' ? 'RETURN' :
-            disposition.disposition === 'REJECT' ? 'RETURN_REJECT' :
-            'DESTRUCTION';
+          let transactionType: ErpInventoryTransactionType;
+          if (disposition.disposition === 'RESTOCK') {
+            transactionType = 'RETURN';
+          } else if (disposition.disposition === 'REJECT') {
+            // Rejected returns are treated as destruction in ledger
+            transactionType = 'DESTRUCTION';
+          } else {
+            transactionType = 'DESTRUCTION';
+          }
 
           const quantityDelta = disposition.disposition === 'RESTOCK' ? disposition.quantity : -disposition.quantity;
 
@@ -587,7 +592,7 @@ export class PostingService extends ErpBaseService {
               lotId: disposition.lotId,
               warehouseId: returnRecord.warehouseId as string, // Validated to exist above
               locationId: disposition.locationId,
-              transactionType: transactionType as any,
+              transactionType: transactionType,
               quantityDelta,
               unitCost: disposition.unitCost,
               totalValue: quantityDelta * disposition.unitCost,

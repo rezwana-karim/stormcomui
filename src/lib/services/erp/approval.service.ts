@@ -6,7 +6,7 @@
  */
 
 import { ErpBaseService } from './erp-base.service';
-import type { ErpApprovalType, ErpApprovalStatus } from '@prisma/client';
+import type { ErpApprovalType, Prisma, ErpApprovalRequest } from '@prisma/client';
 
 /**
  * Approval request creation parameters
@@ -187,7 +187,7 @@ export class ApprovalService extends ErpBaseService {
   /**
    * Get pending approval requests
    */
-  async getPendingRequests(organizationId: string, userId?: string) {
+  async getPendingRequests(organizationId: string, _userId?: string) {
     return this.executeWithErrorHandling('getPendingRequests', async () => {
       return await this.prisma.erpApprovalRequest.findMany({
         where: {
@@ -204,7 +204,7 @@ export class ApprovalService extends ErpBaseService {
   /**
    * Execute approval-specific actions
    */
-  private async executeApprovalAction(tx: any, request: any): Promise<void> {
+  private async executeApprovalAction(tx: Prisma.TransactionClient, request: ErpApprovalRequest): Promise<void> {
     switch (request.approvalType) {
       case 'LOT_RELEASE':
         await tx.erpLot.update({

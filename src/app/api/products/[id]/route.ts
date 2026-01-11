@@ -15,7 +15,7 @@ type RouteContext = {
 // GET /api/products/[id] - Get product by ID
 export const GET = apiHandler(
   { permission: 'products:read' },
-  async (request, context) => {
+  async (request: NextRequest, context) => {
     const params = await (context as RouteContext).params;
     const { id } = z.object({ id: cuidSchema }).parse(params);
 
@@ -46,7 +46,7 @@ export const GET = apiHandler(
 // PATCH /api/products/[id] - Update product
 export const PATCH = apiHandler(
   { permission: 'products:update' },
-  async (request, context) => {
+  async (request: NextRequest, context) => {
     const params = await (context as RouteContext).params;
     const { id } = z.object({ id: cuidSchema }).parse(params);
 
@@ -79,7 +79,7 @@ export const PATCH = apiHandler(
 // DELETE /api/products/[id] - Delete product (soft delete)
 export const DELETE = apiHandler(
   { permission: 'products:delete' },
-  async (request, context) => {
+  async (request: NextRequest, context) => {
     const params = await (context as RouteContext).params;
     const { id } = z.object({ id: cuidSchema }).parse(params);
 
@@ -112,7 +112,7 @@ export const DELETE = apiHandler(
 // PUT /api/products/[id] - Full product update (replaces all fields)
 export const PUT = apiHandler(
   { permission: 'products:update' },
-  async (request, context) => {
+  async (request: NextRequest, context) => {
     const params = await (context as RouteContext).params;
     const { id } = z.object({ id: cuidSchema }).parse(params);
 

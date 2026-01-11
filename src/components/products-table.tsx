@@ -144,7 +144,7 @@ export function ProductsTable({
     },
   });
 
-  const products = data?.products || [];
+  const products = useMemo(() => data?.products || [], [data?.products]);
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
