@@ -3,17 +3,15 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { ErpInvoiceStatus } from "@prisma/client";
 
 const supplierBillSchema = z.object({
   supplierId: z.string(),
   grnId: z.string().optional(),
-  poId: z.string().optional(),
   billNumber: z.string(),
   billDate: z.string().transform((val) => new Date(val)),
   dueDate: z.string().transform((val) => new Date(val)),
-  amount: z.number().positive(),
-  taxAmount: z.number().min(0).default(0),
-  notes: z.string().optional(),
+  totalAmount: z.number().positive(),
 });
 
 export async function GET(request: Request) {
@@ -37,7 +35,7 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const status = searchParams.get("status");
+    const status = searchParams.get("status") as ErpInvoiceStatus | null;
     const supplierId = searchParams.get("supplierId");
 
     const bills = await prisma.erpSupplierBill.findMany({
@@ -52,9 +50,6 @@ export async function GET(request: Request) {
         },
         grn: {
           select: { grnNumber: true },
-        },
-        purchaseOrder: {
-          select: { poNumber: true },
         },
       },
       orderBy: { billDate: "desc" },
@@ -99,20 +94,16 @@ export async function POST(request: Request) {
         organizationId: membership.organizationId,
         supplierId: validated.supplierId,
         grnId: validated.grnId,
-        poId: validated.poId,
         billNumber: validated.billNumber,
         billDate: validated.billDate,
         dueDate: validated.dueDate,
-        amount: validated.amount,
-        taxAmount: validated.taxAmount,
-        totalAmount: validated.amount + validated.taxAmount,
+        totalAmount: validated.totalAmount,
+        paidAmount: 0,
         status: "OPEN",
-        notes: validated.notes,
       },
       include: {
         supplier: true,
         grn: true,
-        purchaseOrder: true,
       },
     });
 
@@ -121,10 +112,11 @@ export async function POST(request: Request) {
       data: {
         organizationId: membership.organizationId,
         supplierId: validated.supplierId,
+        supplierName: bill.supplier.name,
         invoiceNumber: validated.billNumber,
         invoiceDate: validated.billDate,
         dueDate: validated.dueDate,
-        totalAmount: validated.amount + validated.taxAmount,
+        totalAmount: validated.totalAmount,
         paidAmount: 0,
         status: "OPEN",
       },

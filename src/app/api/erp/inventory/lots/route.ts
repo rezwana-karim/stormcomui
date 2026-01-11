@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { ErpLotStatus } from "@prisma/client";
 
 const lotSchema = z.object({
   itemId: z.string(),
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const status = searchParams.get("status");
+    const status = searchParams.get("status") as ErpLotStatus | null;
 
     const lots = await prisma.erpLot.findMany({
       where: {
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
         item: { select: { name: true, sku: true } },
         stockBalances: {
           select: {
-            quantityOnHand: true,
+            quantity: true,
             warehouse: { select: { name: true } },
           },
         },

@@ -7,12 +7,11 @@ import { z } from "zod";
 const verifySchema = z.object({
   verified: z.boolean(),
   pharmacistNotes: z.string().optional(),
-  drugInteractions: z.string().optional(),
 });
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -29,39 +28,35 @@ export async function POST(
       return NextResponse.json({ error: "No organization found" }, { status: 403 });
     }
 
+    const { id } = await params;
     const body = await request.json();
     const validated = verifySchema.parse(body);
 
     const prescription = await prisma.posPrescription.update({
       where: {
-        id: params.id,
+        id,
         organizationId: membership.organizationId,
       },
       data: {
         status: validated.verified ? "VERIFIED" : "CANCELLED",
-        verifiedBy: session.user.id,
-        verifiedAt: new Date(),
-        pharmacistNotes: validated.pharmacistNotes,
-      },
-      include: {
-        customer: true,
+        pharmacistApprovedBy: session.user.id,
+        pharmacistApprovedAt: new Date(),
+        verificationNotes: validated.pharmacistNotes,
       },
     });
 
-    // Create audit log
+    // Create audit log (storeId based, not organizationId)
     await prisma.auditLog.create({
       data: {
         userId: session.user.id,
         action: validated.verified ? "PRESCRIPTION_VERIFIED" : "PRESCRIPTION_REJECTED",
         entityType: "PosPrescription",
         entityId: prescription.id,
-        organizationId: membership.organizationId,
-        details: JSON.stringify({
+        storeId: prescription.storeId,
+        changes: JSON.stringify({
           prescriptionNumber: prescription.prescriptionNumber,
-          medication: prescription.medication,
           verified: validated.verified,
           notes: validated.pharmacistNotes,
-          drugInteractions: validated.drugInteractions,
         }),
       },
     });

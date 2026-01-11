@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { ErpLotStatus } from "@prisma/client";
 
 const approveSchema = z.object({
   status: z.enum(["RELEASED", "REJECTED"]),
@@ -11,7 +12,7 @@ const approveSchema = z.object({
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -28,6 +29,7 @@ export async function POST(
       return NextResponse.json({ error: "No organization found" }, { status: 403 });
     }
 
+    const { id } = await params;
     const body = await request.json();
     const validated = approveSchema.parse(body);
 
@@ -35,32 +37,17 @@ export async function POST(
     const result = await prisma.$transaction(async (tx) => {
       const lot = await tx.erpLot.update({
         where: {
-          id: params.id,
+          id,
           organizationId: membership.organizationId,
         },
         data: {
-          status: validated.status,
+          status: validated.status as ErpLotStatus,
+          qaApprovedBy: validated.status === "RELEASED" ? session.user.id : null,
+          qaApprovedAt: validated.status === "RELEASED" ? new Date() : null,
         },
         include: {
           item: true,
           stockBalances: true,
-        },
-      });
-
-      // Create audit log
-      await tx.auditLog.create({
-        data: {
-          userId: session.user.id,
-          action: `LOT_${validated.status}`,
-          entityType: "ErpLot",
-          entityId: lot.id,
-          organizationId: membership.organizationId,
-          details: JSON.stringify({
-            lotNumber: lot.lotNumber,
-            itemId: lot.itemId,
-            status: validated.status,
-            notes: validated.notes,
-          }),
         },
       });
 
@@ -73,11 +60,14 @@ export async function POST(
               itemId: lot.itemId,
               lotId: lot.id,
               warehouseId: balance.warehouseId,
-              transactionType: "RELEASE",
-              quantity: 0, // Status change only, no qty movement
-              referenceType: "LOT_RELEASE",
-              referenceId: lot.id,
-              transactionDate: new Date(),
+              transactionType: "QUARANTINE",
+              quantityDelta: 0, // Status change only, no qty movement
+              unitCost: 0,
+              totalValue: 0,
+              sourceType: "LOT_RELEASE",
+              sourceId: lot.id,
+              userId: session.user.id,
+              notes: validated.notes,
             },
           });
         }

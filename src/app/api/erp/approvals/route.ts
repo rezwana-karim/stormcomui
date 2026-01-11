@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { ErpLotStatus, ErpGLJournalStatus } from "@prisma/client";
 
 export async function GET(request: NextRequest) {
   try {
@@ -53,19 +54,19 @@ export async function GET(request: NextRequest) {
       prisma.erpLot.count({
         where: {
           organizationId,
-          status: "PENDING",
+          status: ErpLotStatus.QUARANTINE,
         },
       }),
       prisma.erpInventoryAdjustment.count({
         where: {
           organizationId,
-          status: "PENDING",
+          status: "DRAFT",
         },
       }),
       prisma.erpGLJournal.count({
         where: {
           organizationId,
-          status: "DRAFT",
+          status: ErpGLJournalStatus.DRAFT,
         },
       }),
     ]);
@@ -133,7 +134,7 @@ export async function POST(request: NextRequest) {
       }
 
       const results = await Promise.all(
-        requestIds.map((id) =>
+        requestIds.map((id: string) =>
           processApproval(
             id,
             action === "bulk_approve" ? "approve" : "reject",
@@ -203,6 +204,13 @@ export async function POST(request: NextRequest) {
   }
 }
 
+interface ApprovalResult {
+  success: boolean;
+  message?: string;
+  error?: string;
+  data?: unknown;
+}
+
 async function processApproval(
   requestId: string,
   action: "approve" | "reject",
@@ -210,12 +218,7 @@ async function processApproval(
   userId: string,
   comment?: string,
   reason?: string
-): Promise<{
-  success: boolean;
-  message?: string;
-  error?: string;
-  data?: any;
-}> {
+): Promise<ApprovalResult> {
   try {
     // Determine entity type by checking which table has this ID
     const [lot, adjustment, journal] = await Promise.all([
@@ -232,17 +235,14 @@ async function processApproval(
 
     if (lot) {
       // Approve/Reject Lot Release
-      const newStatus = action === "approve" ? "APPROVED" : "REJECTED";
+      // RELEASED = approved, REJECTED = rejected
+      const newStatus: ErpLotStatus = action === "approve" ? ErpLotStatus.RELEASED : ErpLotStatus.REJECTED;
       const updatedLot = await prisma.erpLot.update({
         where: { id: requestId },
         data: {
           status: newStatus,
           qaApprovedBy: action === "approve" ? userId : null,
           qaApprovedAt: action === "approve" ? new Date() : null,
-          qaRejectedBy: action === "reject" ? userId : null,
-          qaRejectedAt: action === "reject" ? new Date() : null,
-          qaRejectionReason: action === "reject" ? reason : null,
-          qaComments: comment || null,
         },
       });
 
@@ -255,16 +255,14 @@ async function processApproval(
 
     if (adjustment) {
       // Approve/Reject Inventory Adjustment
-      const newStatus = action === "approve" ? "APPROVED" : "REJECTED";
+      const newStatus = action === "approve" ? "POSTED" : "DRAFT"; // No REJECTED status, just keep as DRAFT
       const updatedAdjustment = await prisma.erpInventoryAdjustment.update({
         where: { id: requestId },
         data: {
           status: newStatus,
           approvedBy: action === "approve" ? userId : null,
           approvedAt: action === "approve" ? new Date() : null,
-          rejectedBy: action === "reject" ? userId : null,
-          rejectedAt: action === "reject" ? new Date() : null,
-          rejectionReason: action === "reject" ? reason : null,
+          postedAt: action === "approve" ? new Date() : null,
         },
       });
 
@@ -276,20 +274,28 @@ async function processApproval(
     }
 
     if (journal) {
-      // Approve/Reject GL Journal
-      const newStatus = action === "approve" ? "POSTED" : "REJECTED";
+      // Approve/Reject GL Journal - only DRAFT and POSTED statuses exist
+      if (action === "reject") {
+        // Cannot reject to a different status, just return success without change
+        return {
+          success: true,
+          message: `Journal ${journal.journalNumber} rejection noted (status unchanged)`,
+          data: journal,
+        };
+      }
+      
       const updatedJournal = await prisma.erpGLJournal.update({
         where: { id: requestId },
         data: {
-          status: newStatus,
-          postedBy: action === "approve" ? userId : null,
-          postedAt: action === "approve" ? new Date() : null,
+          status: ErpGLJournalStatus.POSTED,
+          postedBy: userId,
+          postedAt: new Date(),
         },
       });
 
       return {
         success: true,
-        message: `Journal ${journal.journalNumber} ${action === "approve" ? "posted" : "rejected"} successfully`,
+        message: `Journal ${journal.journalNumber} posted successfully`,
         data: updatedJournal,
       };
     }

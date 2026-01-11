@@ -3,15 +3,20 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { PosPrescriptionStatus } from "@prisma/client";
 
 const prescriptionSchema = z.object({
-  customerId: z.string(),
+  storeId: z.string(),
+  customerName: z.string(),
+  customerPhone: z.string().optional(),
+  customerId: z.string().optional(),
   prescribedBy: z.string(), // Doctor name
-  medication: z.string(),
-  dosage: z.string(),
-  instructions: z.string(),
-  refillsAllowed: z.number().int().min(0).default(0),
-  validUntil: z.string().transform((val) => new Date(val)),
+  prescriberLicense: z.string().optional(),
+  prescriptionDate: z.string().transform((val) => new Date(val)),
+  expiryDate: z.string().transform((val) => new Date(val)),
+  medicationDetails: z.string(), // JSON array
+  diagnosis: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 export async function GET(request: Request) {
@@ -31,17 +36,12 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const status = searchParams.get("status");
+    const status = searchParams.get("status") as PosPrescriptionStatus | null;
 
     const prescriptions = await prisma.posPrescription.findMany({
       where: {
         organizationId: membership.organizationId,
         ...(status && { status }),
-      },
-      include: {
-        customer: {
-          select: { firstName: true, lastName: true, email: true },
-        },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -75,19 +75,19 @@ export async function POST(request: Request) {
     const prescription = await prisma.posPrescription.create({
       data: {
         organizationId: membership.organizationId,
+        storeId: validated.storeId,
+        customerName: validated.customerName,
+        customerPhone: validated.customerPhone,
         customerId: validated.customerId,
         prescriptionNumber: `RX-${Date.now().toString().slice(-8)}`,
         prescribedBy: validated.prescribedBy,
-        medication: validated.medication,
-        dosage: validated.dosage,
-        instructions: validated.instructions,
-        refillsAllowed: validated.refillsAllowed,
-        refillsUsed: 0,
-        validUntil: validated.validUntil,
+        prescriberLicense: validated.prescriberLicense,
+        prescriptionDate: validated.prescriptionDate,
+        expiryDate: validated.expiryDate,
+        medicationDetails: validated.medicationDetails,
+        diagnosis: validated.diagnosis,
+        notes: validated.notes,
         status: "PENDING", // Requires pharmacist verification
-      },
-      include: {
-        customer: true,
       },
     });
 

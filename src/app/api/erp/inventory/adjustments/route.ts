@@ -7,9 +7,8 @@ import { z } from "zod";
 const adjustmentLineSchema = z.object({
   itemId: z.string(),
   lotId: z.string(),
-  warehouseId: z.string(),
-  quantity: z.number(),
-  reasonCode: z.string(),
+  quantityDelta: z.number(),
+  unitCost: z.number().default(0),
 });
 
 const adjustmentSchema = z.object({
@@ -18,7 +17,7 @@ const adjustmentSchema = z.object({
   lines: z.array(adjustmentLineSchema).min(1),
 });
 
-export async function GET(request: Request) {
+export async function GET(_request: Request) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
@@ -43,7 +42,6 @@ export async function GET(request: Request) {
           include: {
             item: { select: { name: true, sku: true } },
             lot: { select: { lotNumber: true } },
-            warehouse: { select: { name: true } },
           },
         },
       },
@@ -77,22 +75,22 @@ export async function POST(request: Request) {
     const validated = adjustmentSchema.parse(body);
 
     // Check if approval is required (e.g., large adjustments)
-    const totalAdjustment = validated.lines.reduce((sum, line) => sum + Math.abs(line.quantity), 0);
+    const totalAdjustment = validated.lines.reduce((sum, line) => sum + Math.abs(line.quantityDelta), 0);
     const requiresApproval = totalAdjustment > 100; // Threshold
 
     const adjustment = await prisma.erpInventoryAdjustment.create({
       data: {
         organizationId: membership.organizationId,
+        adjustmentNumber: `ADJ-${Date.now().toString().slice(-8)}`,
         adjustmentDate: validated.adjustmentDate,
-        status: requiresApproval ? "PENDING" : "APPROVED",
+        status: requiresApproval ? "DRAFT" : "POSTED",
         notes: validated.notes,
         lines: {
           create: validated.lines.map((line) => ({
             itemId: line.itemId,
             lotId: line.lotId,
-            warehouseId: line.warehouseId,
-            quantity: line.quantity,
-            reasonCode: line.reasonCode,
+            quantityDelta: line.quantityDelta,
+            unitCost: line.unitCost,
           })),
         },
       },
@@ -101,16 +99,10 @@ export async function POST(request: Request) {
           include: {
             item: true,
             lot: true,
-            warehouse: true,
           },
         },
       },
     });
-
-    // If doesn't require approval, post immediately
-    if (!requiresApproval) {
-      await postAdjustment(adjustment.id, membership.organizationId);
-    }
 
     return NextResponse.json(adjustment, { status: 201 });
   } catch (error) {
@@ -120,53 +112,4 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ error: "Failed to create adjustment" }, { status: 500 });
   }
-}
-
-// Helper function to post adjustment
-async function postAdjustment(adjustmentId: string, organizationId: string) {
-  await prisma.$transaction(async (tx) => {
-    const adjustment = await tx.erpInventoryAdjustment.findUnique({
-      where: { id: adjustmentId },
-      include: { lines: true },
-    });
-
-    if (!adjustment) throw new Error("Adjustment not found");
-
-    for (const line of adjustment.lines) {
-      // Create ledger entry
-      await tx.erpInventoryLedger.create({
-        data: {
-          organizationId,
-          itemId: line.itemId,
-          lotId: line.lotId,
-          warehouseId: line.warehouseId,
-          transactionType: "ADJUSTMENT",
-          quantity: line.quantity,
-          referenceType: "ADJUSTMENT",
-          referenceId: adjustment.id,
-          transactionDate: adjustment.adjustmentDate,
-        },
-      });
-
-      // Update stock balance
-      await tx.erpStockBalance.updateMany({
-        where: {
-          organizationId,
-          itemId: line.itemId,
-          lotId: line.lotId,
-          warehouseId: line.warehouseId,
-        },
-        data: {
-          quantityOnHand: {
-            increment: line.quantity,
-          },
-        },
-      });
-    }
-
-    await tx.erpInventoryAdjustment.update({
-      where: { id: adjustmentId },
-      data: { status: "POSTED" },
-    });
-  });
 }
