@@ -8,7 +8,13 @@
  */
 
 export { ListPage } from "./list-page";
-export type { ListPageProps } from "./list-page";
+export type { 
+  ListPageProps,
+  ListPageColumn,
+  ListPageFilter,
+  ListPageAction,
+  ListPageBulkAction,
+} from "./list-page";
 
 export { DetailPage } from "./detail-page";
 export type { DetailPageProps } from "./detail-page";
