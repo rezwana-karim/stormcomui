@@ -44,6 +44,10 @@ export interface TransactionOptions {
 export abstract class ErpBaseService extends BaseService {
   protected prisma = prisma;
 
+  protected constructor(serviceName: string) {
+    super(serviceName);
+  }
+
   /**
    * Execute operations within a Prisma transaction
    * 
