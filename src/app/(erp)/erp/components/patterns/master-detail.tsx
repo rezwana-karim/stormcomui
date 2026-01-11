@@ -39,7 +39,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
-export interface TreeNode<T = any> {
+export interface TreeNode<T = unknown> {
   id: string;
   name: string;
   parentId: string | null;

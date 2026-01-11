@@ -16,6 +16,17 @@ export const metadata = {
   description: "Accounts Receivable aging analysis",
 };
 
+interface CustomerAging {
+  customerId: string;
+  customerName: string;
+  current: number;
+  days31to60: number;
+  days61to90: number;
+  over90: number;
+  total: number;
+  invoiceCount: number;
+}
+
 async function getARAgingData(organizationId: string) {
   // Get all unpaid AR invoices
   const invoices = await prisma.erpARInvoice.findMany({
@@ -28,7 +39,7 @@ async function getARAgingData(organizationId: string) {
   });
 
   // Group by customer and calculate aging
-  const customerMap = new Map<string, any>();
+  const customerMap = new Map<string, CustomerAging>();
   const now = new Date();
 
   for (const invoice of invoices) {
@@ -51,7 +62,7 @@ async function getARAgingData(organizationId: string) {
       });
     }
 
-    const customer = customerMap.get(customerId);
+    const customer = customerMap.get(customerId)!;
     customer.invoiceCount++;
     customer.total += balance;
 

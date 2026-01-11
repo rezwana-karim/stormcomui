@@ -22,7 +22,6 @@ import {
   IconX,
   IconClock,
   IconAlertCircle,
-  IconMessageCircle,
 } from "@tabler/icons-react";
 
 import { Button } from "@/components/ui/button";
@@ -72,7 +71,7 @@ export interface ApprovalRequest {
   requestedAt: Date;
   status: ApprovalStatus;
   description?: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   approvedBy?: string;
   approvedAt?: Date;
   rejectedBy?: string;

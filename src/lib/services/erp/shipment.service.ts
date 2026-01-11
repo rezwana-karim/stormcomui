@@ -9,7 +9,7 @@ import { ErpBaseService } from './erp-base.service';
 import { PostingService } from './posting.service';
 import type { 
   ErpShipment,
-  ErpShipmentStatus,
+  ErpShipmentLine,
   Prisma
 } from '@prisma/client';
 
@@ -43,7 +43,7 @@ export class ShipmentService extends ErpBaseService {
     return ShipmentService.instance;
   }
 
-  async createShipment(params: CreateShipmentParams): Promise<ErpShipment & { lines: any[] }> {
+  async createShipment(params: CreateShipmentParams): Promise<ErpShipment & { lines: ErpShipmentLine[] }> {
     return this.executeWithTransaction(
       'createShipment',
       async (tx) => {

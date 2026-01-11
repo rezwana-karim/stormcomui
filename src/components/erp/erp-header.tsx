@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { usePathname } from "next/navigation"
-import { IconMenu2, IconBell, IconSearch } from "@tabler/icons-react"
+import { IconBell, IconSearch } from "@tabler/icons-react"
 
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
@@ -50,7 +50,7 @@ export function ErpHeader() {
         <Separator orientation="vertical" className="mr-2 h-4" />
         <Breadcrumb>
           <BreadcrumbList>
-            {breadcrumbs.map((breadcrumb, index) => (
+            {breadcrumbs.map((breadcrumb, _index) => (
               <React.Fragment key={breadcrumb.href}>
                 <BreadcrumbItem className="hidden md:block">
                   {breadcrumb.isLast ? (

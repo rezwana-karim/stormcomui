@@ -16,6 +16,28 @@ export const metadata = {
   description: "General Ledger journal entries management",
 };
 
+interface JournalLine {
+  debit: number | null;
+  credit: number | null;
+  account: {
+    accountCode: string;
+    accountName: string;
+  };
+}
+
+interface JournalWithLines {
+  id: string;
+  journalNumber: string;
+  journalDate: Date;
+  description: string | null;
+  status: string;
+  sourceType: string | null;
+  createdAt: Date;
+  postedAt: Date | null;
+  postedBy: string | null;
+  lines: JournalLine[];
+}
+
 async function getJournals(organizationId: string) {
   const journals = await prisma.erpGLJournal.findMany({
     where: {
@@ -36,15 +58,15 @@ async function getJournals(organizationId: string) {
     orderBy: {
       journalDate: "desc",
     },
-  });
+  }) as JournalWithLines[];
 
-  return journals.map((journal: any) => {
+  return journals.map((journal) => {
     const totalDebit = journal.lines.reduce(
-      (sum: number, line: any) => sum + (line.debit || 0),
+      (sum, line) => sum + (line.debit || 0),
       0
     );
     const totalCredit = journal.lines.reduce(
-      (sum: number, line: any) => sum + (line.credit || 0),
+      (sum, line) => sum + (line.credit || 0),
       0
     );
 

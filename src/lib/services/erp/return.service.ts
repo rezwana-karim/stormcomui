@@ -9,7 +9,7 @@ import { ErpBaseService } from './erp-base.service';
 import { InventoryLedgerService } from './inventory-ledger.service';
 import type { 
   ErpReturn,
-  ErpReturnStatus,
+  ErpReturnLine,
   ErpReturnDispositionType,
   Prisma
 } from '@prisma/client';
@@ -57,7 +57,7 @@ export class ReturnService extends ErpBaseService {
     return ReturnService.instance;
   }
 
-  async createReturn(params: CreateReturnParams): Promise<ErpReturn & { lines: any[] }> {
+  async createReturn(params: CreateReturnParams): Promise<ErpReturn & { lines: ErpReturnLine[] }> {
     return this.executeWithTransaction(
       'createReturn',
       async (tx) => {

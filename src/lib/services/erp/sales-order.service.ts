@@ -9,6 +9,7 @@ import { ErpBaseService } from './erp-base.service';
 import { FEFOAllocationService } from './fefo-allocation.service';
 import type { 
   ErpSalesOrder,
+  ErpSalesOrderLine,
   ErpSalesOrderStatus,
   Prisma
 } from '@prisma/client';
@@ -54,7 +55,7 @@ export class SalesOrderService extends ErpBaseService {
     return SalesOrderService.instance;
   }
 
-  async createSalesOrder(params: CreateSalesOrderParams): Promise<ErpSalesOrder & { lines: any[] }> {
+  async createSalesOrder(params: CreateSalesOrderParams): Promise<ErpSalesOrder & { lines: ErpSalesOrderLine[] }> {
     return this.executeWithTransaction(
       'createSalesOrder',
       async (tx) => {

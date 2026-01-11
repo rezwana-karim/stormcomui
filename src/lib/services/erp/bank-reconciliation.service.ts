@@ -6,7 +6,6 @@
  */
 
 import { ErpBaseService } from './erp-base.service';
-import type { Prisma } from '@prisma/client';
 
 export interface BankTransaction {
   date: Date;

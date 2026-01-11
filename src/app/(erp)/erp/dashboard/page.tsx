@@ -22,7 +22,7 @@ export default async function ErpDashboardPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">ERP Dashboard</h1>
         <p className="text-muted-foreground">
-          Welcome back, {session?.user?.name || "User"}. Here's your pharmaceutical operations overview.
+          Welcome back, {session?.user?.name || "User"}. Here&apos;s your pharmaceutical operations overview.
         </p>
       </div>
 

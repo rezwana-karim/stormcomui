@@ -3,7 +3,6 @@
 import * as React from "react"
 import Link from "next/link"
 import { useSession } from "next-auth/react"
-import { usePathname } from "next/navigation"
 import {
   IconPackage,
   IconTruck,

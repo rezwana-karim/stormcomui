@@ -216,8 +216,8 @@ async function processApproval(
   action: "approve" | "reject",
   organizationId: string,
   userId: string,
-  comment?: string,
-  reason?: string
+  _comment?: string,
+  _reason?: string
 ): Promise<ApprovalResult> {
   try {
     // Determine entity type by checking which table has this ID

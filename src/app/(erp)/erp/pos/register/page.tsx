@@ -8,7 +8,7 @@ import POSRegister from "./register-client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-async function getCurrentShift(organizationId: string, userId: string) {
+async function getCurrentShift(organizationId: string, _userId: string) {
   return await prisma.posCashierShift.findFirst({
     where: {
       organizationId,

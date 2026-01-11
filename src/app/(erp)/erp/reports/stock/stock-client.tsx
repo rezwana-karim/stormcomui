@@ -45,6 +45,19 @@ interface StockBalanceClientProps {
   data: StockBalanceData[];
 }
 
+// Days threshold for "expiring soon" warning (90 days)
+const EXPIRY_DAYS_THRESHOLD = 90;
+const EXPIRY_MS_THRESHOLD = EXPIRY_DAYS_THRESHOLD * 24 * 60 * 60 * 1000;
+
+// Helper function to check if an item is expiring soon
+function isDateExpiringSoon(expiryDate: Date | string | null, thresholdMs: number): boolean {
+  if (!expiryDate) return false;
+  const expiry = new Date(expiryDate);
+  const threshold = new Date();
+  threshold.setTime(threshold.getTime() + thresholdMs);
+  return expiry <= threshold;
+}
+
 export function StockBalanceClient({ data }: StockBalanceClientProps) {
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -134,10 +147,10 @@ export function StockBalanceClient({ data }: StockBalanceClientProps) {
                   </TableRow>
                 ) : (
                   filteredData.map((item) => {
-                    const isExpiringSoon =
-                      item.earliestExpiry &&
-                      new Date(item.earliestExpiry) <=
-                        new Date(Date.now() + 90 * 24 * 60 * 60 * 1000); // 90 days
+                    const isExpiringSoon = isDateExpiringSoon(
+                      item.earliestExpiry,
+                      EXPIRY_MS_THRESHOLD
+                    );
 
                     return (
                       <TableRow key={item.itemId}>

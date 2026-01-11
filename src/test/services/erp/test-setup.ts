@@ -3,6 +3,8 @@
  * Provides mock Prisma client and common test utilities
  */
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { beforeEach } from 'vitest';
 import { mockDeep, mockReset, DeepMockProxy } from 'vitest-mock-extended';
 import { PrismaClient } from '@prisma/client';

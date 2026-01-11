@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { IconAlertTriangle, IconFilter, IconDownload } from "@tabler/icons-react";
+import { IconAlertTriangle } from "@tabler/icons-react";
 import { toast } from "sonner";
 
 import { ListPage, type ListPageColumn, type ListPageFilter } from "../../components/patterns/list-page";

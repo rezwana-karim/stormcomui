@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { IconBarcode, IconCash, IconCreditCard, IconTrash, IconPrinter } from "@tabler/icons-react";
+import { IconBarcode, IconCash, IconTrash, IconPrinter } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useForm } from "react-hook-form";

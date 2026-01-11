@@ -18,7 +18,6 @@ import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
   IconSearch,
-  IconFilter,
   IconDownload,
   IconPlus,
   IconRefresh,
@@ -33,7 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 
 export interface ListPageColumn<T = unknown> {
   key: string
@@ -74,7 +73,7 @@ export interface ListPageProps<T = unknown> {
   bulkActions?: ListPageBulkAction<T>[]
   onSearch?: (query: string) => void
   onFilter?: (filterKey: string, value: string) => void
-  onSort?: (column: string, direction: "asc" | "desc") => void
+  _onSort?: (column: string, direction: "asc" | "desc") => void
   onRefresh?: () => void
   onExport?: () => void
   createHref?: string
@@ -101,7 +100,7 @@ export function ListPage<T extends { id: string }>({
   bulkActions,
   onSearch,
   onFilter,
-  onSort,
+  _onSort,
   onRefresh,
   onExport,
   createHref,

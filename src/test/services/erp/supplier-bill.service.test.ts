@@ -3,6 +3,8 @@
  * Tests 3-way matching (PO, GRN, Bill) logic
  */
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { SupplierBillService } from '@/lib/services/erp/supplier-bill.service';
 import { prismaMock, mockOrganization, mockSupplier, mockItem } from './test-setup';

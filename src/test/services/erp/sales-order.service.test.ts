@@ -3,6 +3,8 @@
  * Tests sales order lifecycle and FEFO allocation
  */
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { SalesOrderService } from '@/lib/services/erp/sales-order.service';
 import { prismaMock, mockOrganization, mockItem } from './test-setup';

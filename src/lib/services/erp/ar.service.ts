@@ -6,7 +6,7 @@
  */
 
 import { ErpBaseService } from './erp-base.service';
-import type { ErpARInvoice, ErpInvoiceStatus, Prisma } from '@prisma/client';
+import type { ErpARInvoice, ErpInvoiceStatus } from '@prisma/client';
 
 export interface CreateARInvoiceParams {
   organizationId: string;
@@ -158,7 +158,7 @@ export class ARService extends ErpBaseService {
     });
   }
 
-  async checkCreditLimit(customerId: string, requestedAmount: number): Promise<{ approved: boolean; reason?: string }> {
+  async checkCreditLimit(customerId: string, _requestedAmount: number): Promise<{ approved: boolean; reason?: string }> {
     return this.executeWithErrorHandling('checkCreditLimit', async () => {
       const openInvoices = await this.prisma.erpARInvoice.findMany({
         where: {

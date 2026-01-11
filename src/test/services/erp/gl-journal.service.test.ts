@@ -3,6 +3,8 @@
  * Tests GL journal creation, validation, and posting
  */
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { GLJournalService } from '@/lib/services/erp/gl-journal.service';
 import { prismaMock, mockOrganization, mockAccount } from './test-setup';

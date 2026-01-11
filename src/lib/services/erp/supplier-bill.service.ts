@@ -9,7 +9,6 @@ import { ErpBaseService } from './erp-base.service';
 import type { 
   ErpSupplierBill,
   ErpInvoiceStatus,
-  Prisma
 } from '@prisma/client';
 
 export interface CreateSupplierBillParams {

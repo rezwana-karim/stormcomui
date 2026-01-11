@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { IconPlus, IconCheck, IconFileInvoice } from "@tabler/icons-react";
+import { IconCheck, IconFileInvoice } from "@tabler/icons-react";
 import { toast } from "sonner";
 
 import { ListPage, type ListPageColumn, type ListPageAction } from "../../components/patterns/list-page";

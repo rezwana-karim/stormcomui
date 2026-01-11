@@ -12,6 +12,7 @@ import type {
   ErpPurchaseOrderLine,
   ErpPurchaseOrderStatus,
   ErpApprovalType,
+  ErpSupplier,
   Prisma
 } from '@prisma/client';
 
@@ -440,7 +441,7 @@ export class PurchaseOrderService extends ErpBaseService {
    */
   async getPurchaseOrderById(
     id: string
-  ): Promise<(ErpPurchaseOrder & { lines: ErpPurchaseOrderLine[]; supplier: any }) | null> {
+  ): Promise<(ErpPurchaseOrder & { lines: ErpPurchaseOrderLine[]; supplier: ErpSupplier }) | null> {
     return this.executeWithErrorHandling('getPurchaseOrderById', async () => {
       return this.prisma.erpPurchaseOrder.findUnique({
         where: { id },

@@ -20,6 +20,33 @@ export const metadata = {
   description: "Manage pending approval requests across all ERP modules",
 };
 
+interface PendingLot {
+  id: string;
+  lotNumber: string;
+  createdAt: Date;
+  expiryDate: Date | null;
+  item: {
+    sku: string;
+    name: string;
+  } | null;
+}
+
+interface PendingAdjustment {
+  id: string;
+  adjustmentNumber: string | null;
+  reason: string | null;
+  createdBy: string | null;
+  createdAt: Date;
+}
+
+interface PendingJournal {
+  id: string;
+  journalNumber: string;
+  journalDate: Date;
+  description: string | null;
+  createdAt: Date;
+}
+
 async function getApprovalRequests(organizationId: string) {
   // Fetch pending lots awaiting QA approval
   const pendingLots = await prisma.erpLot.findMany({
@@ -39,7 +66,7 @@ async function getApprovalRequests(organizationId: string) {
       createdAt: "desc",
     },
     take: 50,
-  }) as any[];
+  }) as PendingLot[];
 
   // Fetch pending inventory adjustments
   const pendingAdjustments = await prisma.erpInventoryAdjustment.findMany({
@@ -51,7 +78,7 @@ async function getApprovalRequests(organizationId: string) {
       createdAt: "desc",
     },
     take: 50,
-  }) as any[];
+  }) as PendingAdjustment[];
 
   // Fetch pending GL journals (DRAFT status)
   const pendingJournals = await prisma.erpGLJournal.findMany({
@@ -63,7 +90,7 @@ async function getApprovalRequests(organizationId: string) {
       journalDate: "desc",
     },
     take: 50,
-  }) as any[];
+  }) as PendingJournal[];
 
   // Transform to unified format
   const approvalRequests = [

@@ -6,7 +6,7 @@
  */
 
 import { ErpBaseService } from './erp-base.service';
-import type { ErpAPInvoice, ErpInvoiceStatus, Prisma } from '@prisma/client';
+import type { ErpAPInvoice, ErpInvoiceStatus } from '@prisma/client';
 
 export interface CreateAPInvoiceParams {
   organizationId: string;

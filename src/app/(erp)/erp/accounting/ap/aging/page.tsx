@@ -16,6 +16,29 @@ export const metadata = {
   description: "Accounts Payable aging analysis",
 };
 
+interface SupplierBillWithSupplier {
+  supplierId: string;
+  dueDate: Date;
+  totalAmount: number;
+  paidAmount: number;
+  supplier: {
+    code: string | null;
+    name: string;
+  } | null;
+}
+
+interface SupplierAging {
+  supplierId: string;
+  supplierCode: string;
+  supplierName: string;
+  current: number;
+  days31to60: number;
+  days61to90: number;
+  over90: number;
+  total: number;
+  billCount: number;
+}
+
 async function getAPAgingData(organizationId: string) {
   // Get all unpaid supplier bills
   const bills = await prisma.erpSupplierBill.findMany({
@@ -33,10 +56,10 @@ async function getAPAgingData(organizationId: string) {
         },
       },
     },
-  }) as any[];
+  }) as SupplierBillWithSupplier[];
 
   // Group by supplier and calculate aging
-  const supplierMap = new Map<string, any>();
+  const supplierMap = new Map<string, SupplierAging>();
   const now = new Date();
 
   for (const bill of bills) {
@@ -60,7 +83,7 @@ async function getAPAgingData(organizationId: string) {
       });
     }
 
-    const supplier = supplierMap.get(supplierId);
+    const supplier = supplierMap.get(supplierId)!;
     supplier.billCount++;
     supplier.total += balance;
 
