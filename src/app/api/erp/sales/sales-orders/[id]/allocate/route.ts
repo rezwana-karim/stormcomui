@@ -1,0 +1,56 @@
+/**
+ * Sales Order FEFO Allocation Endpoint
+ */
+
+import { NextRequest } from 'next/server';
+import { SalesOrderService } from '@/lib/services/erp/sales-order.service';
+import {
+  apiHandler,
+  createErrorResponse,
+  createSuccessResponse,
+  extractParams,
+  RouteContext,
+} from '@/lib/api-middleware';
+import { getCurrentUser } from '@/lib/get-current-user';
+
+// POST /api/erp/sales/sales-orders/[id]/allocate
+export const POST = apiHandler(
+  { permission: 'orders:update' },
+  async (request: NextRequest, context?: RouteContext<{ id: string }>) => {
+    const user = await getCurrentUser();
+    if (!user?.organizationId) {
+      return createErrorResponse('Organization not found', 404);
+    }
+
+    const params = await extractParams(context);
+    if (!params?.id) {
+      return createErrorResponse('Sales Order ID is required', 400);
+    }
+
+    try {
+      const body = await request.json();
+      const { warehouseId } = body;
+
+      if (!warehouseId) {
+        return createErrorResponse('warehouseId is required', 400);
+      }
+
+      const soService = SalesOrderService.getInstance();
+      const result = await soService.allocateStock(
+        params.id,
+        user.organizationId,
+        warehouseId
+      );
+
+      return createSuccessResponse({
+        message: 'Stock allocated successfully',
+        allocations: result,
+      });
+    } catch (error) {
+      if (error instanceof Error) {
+        return createErrorResponse(error.message, 400);
+      }
+      throw error;
+    }
+  }
+);
