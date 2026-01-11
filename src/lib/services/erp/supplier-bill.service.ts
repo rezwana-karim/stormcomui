@@ -97,12 +97,14 @@ export class SupplierBillService extends ErpBaseService {
               );
             }
 
-            // Validate price (allow 5% variance)
+            // Validate price (allow 5% variance - industry standard)
+            const PRICE_VARIANCE_TOLERANCE = 0.05;
             const priceDiff = Math.abs(billLine.unitPrice - grnLine.unitCost);
             const priceVariance = priceDiff / grnLine.unitCost;
-            if (priceVariance > 0.05) {
+            if (priceVariance > PRICE_VARIANCE_TOLERANCE) {
               throw new Error(
-                `Bill price (${billLine.unitPrice}) differs significantly from PO price (${grnLine.unitCost}) for item ${billLine.itemId}`
+                `Bill price (${billLine.unitPrice}) differs significantly from PO price (${grnLine.unitCost}) for item ${billLine.itemId}. ` +
+                `Variance: ${(priceVariance * 100).toFixed(2)}%, allowed: ${PRICE_VARIANCE_TOLERANCE * 100}%`
               );
             }
           }

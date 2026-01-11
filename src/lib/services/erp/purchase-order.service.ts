@@ -320,13 +320,15 @@ export class PurchaseOrderService extends ErpBaseService {
         });
 
         // Create approval request
+        // TODO: Implement proper approval workflow configuration system to determine required approvers
+        // based on organization settings, PO amount thresholds, and user roles
         await this.approvalService.createApprovalRequest({
           organizationId: po.organizationId,
           entityType: 'PURCHASE_ORDER',
           entityId: id,
           approvalType: 'PURCHASE_ORDER' as ErpApprovalType,
           requestedBy: userId,
-          requiredApprovers: '[]', // TODO: Get from approval workflow configuration
+          requiredApprovers: '[]', // Empty array - will be populated by workflow configuration
         });
 
         this.logger.info('Purchase order submitted for approval', { poId: id, userId });

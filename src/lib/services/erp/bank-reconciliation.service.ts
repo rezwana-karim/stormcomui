@@ -35,6 +35,17 @@ export interface ReconciliationResult {
   variance: number;
 }
 
+/**
+ * Confidence scoring factor for bank reconciliation matching.
+ * Higher values increase the weight of date proximity in match confidence.
+ * Value of 10 means: perfect date match = 100% confidence, 3 days off = ~30% penalty
+ */
+const BANK_RECONCILIATION_DATE_FACTOR = 10;
+
+/**
+ * BankReconciliationService
+ * Handles bank statement reconciliation with automated matching
+ */
 export class BankReconciliationService extends ErpBaseService {
   private static instance: BankReconciliationService;
 
@@ -115,7 +126,8 @@ export class BankReconciliationService extends ErpBaseService {
             );
 
             if (daysDiff <= 3) {
-              const confidence = 100 - (daysDiff * 10); // Higher confidence for same date
+              // Calculate confidence: 100% for same day, decreasing by date factor per day
+              const confidence = 100 - (daysDiff * BANK_RECONCILIATION_DATE_FACTOR);
               
               if (confidence > bestMatchConfidence) {
                 bestMatch = payment;

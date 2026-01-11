@@ -216,13 +216,12 @@ export class GRNService extends ErpBaseService {
           }
 
           const newReceivedQty = poLine.receivedQuantity + line.quantityReceived;
-          const newRemainingQty = poLine.quantity - newReceivedQty;
 
           await tx.erpPurchaseOrderLine.update({
             where: { id: line.poLineId },
             data: {
-              receivedQuantity: poLine.receivedQuantity + line.quantityReceived,
-              remainingQuantity: poLine.quantity - (poLine.receivedQuantity + line.quantityReceived),
+              receivedQuantity: newReceivedQty,
+              remainingQuantity: poLine.quantity - newReceivedQty,
             },
           });
         }
