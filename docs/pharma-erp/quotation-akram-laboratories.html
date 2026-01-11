@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmaceutical ERP System Quotation - Akram Laboratories</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        @page {
+            size: A4;
+            margin: 1cm;
+        }
+        
+        @media print {
+            body {
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+            }
+            .page-break {
+                page-break-before: always;
+            }
+            .no-print {
+                display: none;
+            }
+        }
+        
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        
+        .a4-container {
+            width: 210mm;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        
+        @media screen {
+            .a4-container {
+                margin: 20px auto;
+            }
+        }
+        
+        .feature-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin: 0.25rem;
+        }
+        
+        .section-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 1.5rem;
+            margin: 0 -1.5rem 1.5rem -1.5rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .price-box {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .module-card {
+            border-left: 4px solid #667eea;
+            background: #f7fafc;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 0.5rem;
+        }
+        
+        .check-icon::before {
+            content: "✓";
+            display: inline-block;
+            width: 1.25rem;
+            height: 1.25rem;
+            background: #48bb78;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 1.25rem;
+            font-weight: bold;
+            margin-right: 0.5rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="no-print bg-blue-600 text-white p-4 text-center">
+        <button onclick="window.print()" class="bg-white text-blue-600 px-6 py-2 rounded-lg font-semibold hover:bg-blue-50 transition">
+            🖨️ Print / Save as PDF
+        </button>
+    </div>
+
+    <div class="a4-container p-12">
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <div class="flex justify-between items-start mb-8">
+                <div class="text-left">
+                    <h1 class="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-2">
+                        CodeStorm Hub
+                    </h1>
+                    <p class="text-gray-600 text-sm">Software Development Organization</p>
+                    <p class="text-gray-500 text-xs">github.com/CodeStorm-Hub</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-3xl font-bold text-gray-800">QUOTATION</div>
+                    <div class="text-sm text-gray-600 mt-2">Date: January 11, 2026</div>
+                    <div class="text-sm text-gray-600">Quote #: AKL-2026-001</div>
+                </div>
+            </div>
+            
+            <div class="bg-gradient-to-r from-blue-50 to-purple-50 p-6 rounded-xl border-2 border-blue-200">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">
+                    Pharmaceutical Inventory & Accounts ERP System
+                </h2>
+                <p class="text-gray-600">With Integrated Point of Sale (POS) Module</p>
+            </div>
+        </div>
+
+        <!-- Client Information -->
+        <div class="grid grid-cols-2 gap-6 mb-12">
+            <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Client Information</h3>
+                <div class="space-y-2 text-sm">
+                    <div><span class="font-semibold text-gray-700">Name:</span> <span class="text-gray-600">Akram Laboratories</span></div>
+                    <div><span class="font-semibold text-gray-700">Industry:</span> <span class="text-gray-600">Pharmaceutical Distribution</span></div>
+                    <div><span class="font-semibold text-gray-700">Type:</span> <span class="text-gray-600">Pharmacy & Laboratory</span></div>
+                </div>
+            </div>
+            
+            <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Project Details</h3>
+                <div class="space-y-2 text-sm">
+                    <div><span class="font-semibold text-gray-700">Platform:</span> <span class="text-gray-600">Web-Based ERP + PWA</span></div>
+                    <div><span class="font-semibold text-gray-700">Technology:</span> <span class="text-gray-600">Next.js 16, PostgreSQL</span></div>
+                    <div><span class="font-semibold text-gray-700">Timeline:</span> <span class="text-gray-600">20 Weeks (5 Months)</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pricing Summary -->
+        <div class="mb-12">
+            <h3 class="section-header">Investment Summary</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div class="price-box">
+                    <div class="text-sm uppercase tracking-wide mb-2 opacity-90">Main System</div>
+                    <div class="text-4xl font-bold mb-1">৳60,000</div>
+                    <div class="text-xs opacity-90">ERP + POS Core Features</div>
+                </div>
+                
+                <div class="price-box" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <div class="text-sm uppercase tracking-wide mb-2 opacity-90">PWA Enhancement</div>
+                    <div class="text-4xl font-bold mb-1">৳10,000</div>
+                    <div class="text-xs opacity-90">Progressive Web App</div>
+                </div>
+                
+                <div class="price-box" style="background: linear-gradient(135deg, #fccb90 0%, #d57eeb 100%);">
+                    <div class="text-sm uppercase tracking-wide mb-2 opacity-90">Total Investment</div>
+                    <div class="text-4xl font-bold mb-1">৳70,000</div>
+                    <div class="text-xs opacity-90">Development Cost</div>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300 rounded-xl p-6">
+                <div class="flex items-start gap-4">
+                    <div class="text-3xl">🎉</div>
+                    <div class="flex-1">
+                        <h4 class="font-bold text-green-800 mb-2 text-lg">Annual Maintenance Contract (AMC)</h4>
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                            <div>
+                                <span class="font-semibold text-green-700">Year 1:</span>
+                                <span class="text-green-600 ml-2 font-bold">FREE (Included)</span>
+                            </div>
+                            <div>
+                                <span class="font-semibold text-green-700">Year 2 onwards:</span>
+                                <span class="text-green-600 ml-2 font-bold">৳12,000/year</span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-green-700 mt-3 italic">
+                            Includes: Bug fixes, minor updates, technical support, security patches, and system maintenance.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-break"></div>
+
+        <!-- System Requirements -->
+        <div class="mb-12">
+            <h3 class="section-header">System Requirements & Features</h3>
+            
+            <!-- Master Data Management -->
+            <div class="module-card">
+                <h4 class="text-xl font-bold text-gray-800 mb-3 flex items-center gap-2">
+                    <span class="text-2xl">📦</span> Master Data Management
+                </h4>
+                <div class="grid grid-cols-2 gap-3 text-sm">
+                    <div class="check-icon">Pharmaceutical Item Master (Generic/Brand, Dosage, Strength)</div>
+                    <div class="check-icon">Multiple Barcode Support per Item</div>
+                    <div class="check-icon">Supplier Management with Approval Workflow</div>
+                    <div class="check-icon">Customer Master with Credit Terms & Limits</div>
+                    <div class="check-icon">Multi-Warehouse & Bin-Level Location Management</div>
+                    <div class="check-icon">Storage Condition Tracking (Ambient/Cold/Frozen)</div>
+                    <div class="check-icon">Controlled Substance Classification (DEA Schedule)</div>
+                    <div class="check-icon">Chart of Accounts for General Ledger</div>
+                </div>
+            </div>
+
+            <!-- Inventory Management -->
+            <div class="module-card">
+                <h4 class="text-xl font-bold text-gray-800 mb-3 flex items-center gap-2">
+                    <span class="text-2xl">📊</span> Pharmaceutical Inventory Management
+                </h4>
+                <div class="grid grid-cols-2 gap-3 text-sm">
+                    <div class="check-icon">Lot/Batch Tracking with Expiry Dates</div>
+                    <div class="check-icon">Immutable Inventory Ledger (Audit Trail)</div>
+                    <div class="check-icon">Stock Status Management (Quarantine/Released/Rejected)</div>
+                    <div class="check-icon">FEFO (First-Expire-First-Out) Allocation</div>
+                    <div class="check-icon">QA Approval for Lot Release</div>
+                    <div class="check-icon">Minimum Shelf-Life Rules by Customer</div>
+                    <div class="check-icon">Cycle Counts & Physical Inventory</div>
+                    <div class="check-icon">Stock Adjustments with Reason Codes & Approval</div>
+                    <div class="check-icon">Inter-Warehouse & Inter-Bin Transfers</div>
+                    <div class="check-icon">Real-Time Stock Balance (Materialized View)</div>
+                    <div class="check-icon">Near-Expiry Alerts (30/60/90/180 Days)</div>
+                    <div class="check-icon">Recall Support with Lot Lockdown</div>
+                </div>
+            </div>
+
+            <!-- Procurement -->
+            <div class="module-card">
+                <h4 class="text-xl font-bold text-gray-800 mb-3 flex items-center gap-2">
+                    <span class="text-2xl">🛒</span> Procurement Management
+                </h4>
+                <div class="grid grid-cols-2 gap-3 text-sm">
+                    <div class="check-icon">Purchase Order (PO) Creation & Approval</div>
+                    <div class="check-icon">Goods Receipt Note (GRN) with Lot Capture</div>
+                    <div class="check-icon">3-Way Matching (PO vs GRN vs Supplier Bill)</div>
+                    <div class="check-icon">Automatic Quarantine on Receipt</div>
+                    <div class="check-icon">Supplier Bill Management</div>
+                    <div class="check-icon">Certificate of Analysis (COA) Attachment</div>
+                    <div class="check-icon">Partial Receipt Support</div>
+                    <div class="check-icon">Automated GL Posting on Receipt</div>
+                </div>
+            </div>
+
+            <!-- Sales & Distribution -->
+            <div class="module-card">
+                <h4 class="text-xl font-bold text-gray-800 mb-3 flex items-center gap-2">
+                    <span class="text-2xl">🚚</span> Sales & Distribution
+                </h4>
+                <div class="grid grid-cols-2 gap-3 text-sm">
+                    <div class="check-icon">Sales Order with Pricing & Discounts</div>
+                    <div class="check-icon">FEFO-Based Stock Allocation</div>
+                    <div class="check-icon">Shelf-Life Validation at Allocation</div>
+                    <div class="check-icon">Pick Lists by FEFO Priority</div>
+                    <div class="check-icon">Shipment Processing with Lot Validation</div>
+                    <div class="check-icon">Packing List & Batch List Generation</div>
+                    <div class="check-icon">Customer Invoicing with Tax Calculation</div>
+                    <div class="check-icon">Customer Returns with QA Disposition</div>
+                    <div class="check-icon">Credit Notes for Returns</div>
+                    <div class="check-icon">Credit Hold Enforcement</div>
+                </div>
+            </div>
+
+            <div class="page-break"></div>
+
+            <!-- Accounting & Finance -->
+            <div class="module-card">
+                <h4 class="text-xl font-bold text-gray-800 mb-3 flex items-center gap-2">
+                    <span class="text-2xl">💰</span> Accounting & Finance
+                </h4>
+                <div class="grid grid-cols-2 gap-3 text-sm">
+                    <div class="check-icon">General Ledger with Posting Periods</div>
+                    <div class="check-icon">Automated GL Posting for Inventory Transactions</div>
+                    <div class="check-icon">Accounts Payable (AP) with Aging Reports</div>
+                    <div class="check-icon">Accounts Receivable (AR) with Credit Control</div>
+                    <div class="check-icon">Customer & Vendor Aging (30/60/90+ Days)</div>
+                    <div class="check-icon">Bank Account Management</div>
+                    <div class="check-icon">Payment Processing (Cash/Check/Bank Transfer)</div>
+                    <div class="check-icon">Bank Reconciliation with Statement Import</div>
+                    <div class="check-icon">Cost of Goods Sold (COGS) Automation</div>
+                    <div class="check-icon">Trial Balance Report</div>
+                    <div class="check-icon">Profit & Loss Statement</div>
+                    <div class="check-icon">Balance Sheet</div>
+                    <div class="check-icon">Inventory Valuation Report</div>
+                    <div class="check-icon">Inventory-to-GL Reconciliation</div>
+                </div>
+            </div>
+
+            <!-- Point of Sale (POS) -->
+            <div class="module-card">
+                <h4 class="text-xl font-bold text-gray-800 mb-3 flex items-center gap-2">
+                    <span class="text-2xl">🏪</span> Point of Sale (POS) System
+                </h4>
+                <div class="grid grid-cols-2 gap-3 text-sm">
+                    <div class="check-icon">Fast Checkout with Barcode Scanning</div>
+                    <div class="check-icon">Prescription Management & Verification</div>
+                    <div class="check-icon">Pharmacist Approval for Controlled Substances</div>
+                    <div class="check-icon">Multiple Payment Methods (Cash/Card/Mobile)</div>
+                    <div class="check-icon">Cashier Shift Management</div>
+                    <div class="check-icon">Opening & Closing Cash Count</div>
+                    <div class="check-icon">End-of-Day Reconciliation</div>
+                    <div class="check-icon">Receipt Printing</div>
+                    <div class="check-icon">Offline-First Architecture (Works Without Internet)</div>
+                    <div class="check-icon">Automatic Sync When Online</div>
+                    <div class="check-icon">Transaction Void with Manager Approval</div>
+                    <div class="check-icon">Real-Time Inventory Update</div>
+                </div>
+            </div>
+
+            <!-- Compliance & Audit -->
+            <div class="module-card">
+                <h4 class="text-xl font-bold text-gray-800 mb-3 flex items-center gap-2">
+                    <span class="text-2xl">🔒</span> Compliance & Audit Controls
+                </h4>
+                <div class="grid grid-cols-2 gap-3 text-sm">
+                    <div class="check-icon">Maker-Checker Approval Workflows</div>
+                    <div class="check-icon">Immutable Audit Trail (Who/What/When)</div>
+                    <div class="check-icon">Before/After Value Tracking</div>
+                    <div class="check-icon">Role-Based Access Control (RBAC)</div>
+                    <div class="check-icon">Approval Thresholds Configuration</div>
+                    <div class="check-icon">QA Approval for Lot Release</div>
+                    <div class="check-icon">Manager Approval for Adjustments</div>
+                    <div class="check-icon">Period Close Enforcement</div>
+                    <div class="check-icon">Batch Forward/Backward Trace Reports</div>
+                    <div class="check-icon">Complete Transaction History</div>
+                </div>
+            </div>
+
+            <!-- Reporting & Analytics -->
+            <div class="module-card">
+                <h4 class="text-xl font-bold text-gray-800 mb-3 flex items-center gap-2">
+                    <span class="text-2xl">📈</span> Reporting & Analytics
+                </h4>
+                <div class="grid grid-cols-2 gap-3 text-sm">
+                    <div class="check-icon">Stock on Hand by Item/Lot/Location</div>
+                    <div class="check-icon">Expiry Aging Dashboard (30/60/90/180 Days)</div>
+                    <div class="check-icon">Quarantine Stock Report</div>
+                    <div class="check-icon">Batch Trace Report (Forward/Backward)</div>
+                    <div class="check-icon">Slow/Non-Moving Inventory Analysis</div>
+                    <div class="check-icon">AR/AP Aging Reports</div>
+                    <div class="check-icon">Customer Statement Generation</div>
+                    <div class="check-icon">Vendor Payment Proposals</div>
+                    <div class="check-icon">Sales Performance by Item/Customer</div>
+                    <div class="check-icon">POS Daily Sales Summary</div>
+                    <div class="check-icon">Cashier Performance Reports</div>
+                    <div class="check-icon">Export to CSV/Excel for All Reports</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-break"></div>
+
+        <!-- User Stories -->
+        <div class="mb-12">
+            <h3 class="section-header">User Stories & Use Cases</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Warehouse Operator Stories -->
+                <div class="bg-white p-5 rounded-lg shadow-md border-l-4 border-blue-500">
+                    <h4 class="font-bold text-gray-800 mb-3 text-lg flex items-center gap-2">
+                        <span class="text-xl">👷</span> Warehouse Operator
+                    </h4>
+                    <ul class="space-y-2 text-sm text-gray-700">
+                        <li class="pl-4 border-l-2 border-gray-300">As a warehouse operator, I can receive goods with lot and expiry capture so that inventory is tracked accurately.</li>
+                        <li class="pl-4 border-l-2 border-gray-300">As a warehouse operator, I can perform stock transfers between locations to optimize storage.</li>
+                        <li class="pl-4 border-l-2 border-gray-300">As a warehouse operator, I can conduct cycle counts to ensure inventory accuracy.</li>
+                    </ul>
+                </div>
+
+                <!-- QA Officer Stories -->
+                <div class="bg-white p-5 rounded-lg shadow-md border-l-4 border-green-500">
+                    <h4 class="font-bold text-gray-800 mb-3 text-lg flex items-center gap-2">
+                        <span class="text-xl">🔬</span> QA/QC Officer
+                    </h4>
+                    <ul class="space-y-2 text-sm text-gray-700">
+                        <li class="pl-4 border-l-2 border-gray-300">As a QA officer, I can review quarantined lots and approve release to make them sellable.</li>
+                        <li class="pl-4 border-l-2 border-gray-300">As a QA officer, I can attach COA documents to lots for compliance.</li>
+                        <li class="pl-4 border-l-2 border-gray-300">As a QA officer, I can mark lots as rejected or damaged to prevent sale.</li>
+                    </ul>
+                </div>
+
+                <!-- Sales User Stories -->
+                <div class="bg-white p-5 rounded-lg shadow-md border-l-4 border-purple-500">
+                    <h4 class="font-bold text-gray-800 mb-3 text-lg flex items-center gap-2">
+                        <span class="text-xl">🛍️</span> Sales User
+                    </h4>
+                    <ul class="space-y-2 text-sm text-gray-700">
+                        <li class="pl-4 border-l-2 border-gray-300">As a sales user, I can create sales orders and the system automatically allocates stock using FEFO.</li>
+                        <li class="pl-4 border-l-2 border-gray-300">As a sales user, I can generate pick lists to guide warehouse in order fulfillment.</li>
+                        <li class="pl-4 border-l-2 border-gray-300">As a sales user, I can process returns and initiate QA disposition workflow.</li>
+                    </ul>
+                </div>
+
+                <!-- Finance User Stories -->
+                <div class="bg-white p-5 rounded-lg shadow-md border-l-4 border-yellow-500">
+                    <h4 class="font-bold text-gray-800 mb-3 text-lg flex items-center gap-2">
+                        <span class="text-xl">💼</span> Finance User
+                    </h4>
+                    <ul class="space-y-2 text-sm text-gray-700">
+                        <li class="pl-4 border-l-2 border-gray-300">As a finance user, I can see automated GL postings for all inventory transactions to eliminate manual entries.</li>
+                        <li class="pl-4 border-l-2 border-gray-300">As a finance user, I can reconcile bank statements by matching transactions.</li>
+                        <li class="pl-4 border-l-2 border-gray-300">As a finance user, I can generate AR aging to identify overdue customers.</li>
+                    </ul>
+                </div>
+
+                <!-- Cashier Stories -->
+                <div class="bg-white p-5 rounded-lg shadow-md border-l-4 border-red-500">
+                    <h4 class="font-bold text-gray-800 mb-3 text-lg flex items-center gap-2">
+                        <span class="text-xl">💳</span> POS Cashier
+                    </h4>
+                    <ul class="space-y-2 text-sm text-gray-700">
+                        <li class="pl-4 border-l-2 border-gray-300">As a cashier, I can scan barcodes for fast checkout even when the internet is down.</li>
+                        <li class="pl-4 border-l-2 border-gray-300">As a cashier, I can verify prescriptions before selling controlled substances.</li>
+                        <li class="pl-4 border-l-2 border-gray-300">As a cashier, I can reconcile my shift cash with system totals at end of day.</li>
+                    </ul>
+                </div>
+
+                <!-- Manager Stories -->
+                <div class="bg-white p-5 rounded-lg shadow-md border-l-4 border-indigo-500">
+                    <h4 class="font-bold text-gray-800 mb-3 text-lg flex items-center gap-2">
+                        <span class="text-xl">👔</span> Management
+                    </h4>
+                    <ul class="space-y-2 text-sm text-gray-700">
+                        <li class="pl-4 border-l-2 border-gray-300">As a manager, I can view near-expiry dashboard to take proactive action.</li>
+                        <li class="pl-4 border-l-2 border-gray-300">As a manager, I can approve stock adjustments above threshold for financial control.</li>
+                        <li class="pl-4 border-l-2 border-gray-300">As a manager, I can generate P&L and balance sheet for business insights.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-break"></div>
+
+        <!-- ERD Diagram -->
+        <div class="mb-12">
+            <h3 class="section-header">Entity Relationship Diagram (ERD)</h3>
+            
+            <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
+                <p class="text-sm text-gray-600 mb-6 text-center italic">
+                    Simplified ERD showing core entities and relationships (Full schema includes 30+ tables)
+                </p>
+                
+                <div class="mermaid bg-white p-4 rounded">
+erDiagram
+    Organization ||--o{ ErpItem : has
+    Organization ||--o{ ErpSupplier : has
+    Organization ||--o{ ErpWarehouse : has
+    Organization ||--o{ Customer : has
+    
+    ErpItem ||--o{ ErpLot : "has lots"
+    ErpSupplier ||--o{ ErpLot : supplies
+    
+    ErpLot ||--o{ ErpInventoryLedger : "tracks movements"
+    ErpWarehouse ||--o{ ErpInventoryLedger : "stores at"
+    
+    ErpSupplier ||--o{ ErpPurchaseOrder : "receives from"
+    ErpPurchaseOrder ||--o{ ErpPurchaseOrderLine : contains
+    ErpPurchaseOrderLine ||--o{ ErpGRN : "received via"
+    
+    ErpGRN ||--o{ ErpGRNLine : contains
+    ErpGRNLine ||--|| ErpLot : creates
+    ErpGRN ||--|| ErpGLJournal : "posts to GL"
+    
+    Customer ||--o{ ErpSalesOrder : places
+    ErpSalesOrder ||--o{ ErpSalesOrderLine : contains
+    ErpSalesOrderLine ||--o{ ErpAllocation : "allocates from"
+    ErpAllocation }o--|| ErpLot : "reserves lot"
+    
+    ErpSalesOrder ||--o{ ErpShipment : "fulfilled by"
+    ErpShipment ||--o{ ErpShipmentLine : contains
+    ErpShipmentLine }o--|| ErpLot : "ships lot"
+    ErpShipment ||--|| ErpARInvoice : "creates invoice"
+    ErpShipment ||--|| ErpGLJournal : "posts COGS"
+    
+    ErpChartOfAccount ||--o{ ErpGLJournalLine : "posts to"
+    ErpGLJournal ||--o{ ErpGLJournalLine : contains
+    
+    ErpWarehouse ||--o{ PosCashierShift : "operates at"
+    User ||--o{ PosCashierShift : operates
+    PosCashierShift ||--o{ PosTransaction : "contains"
+    PosTransaction ||--o{ PosTransactionLine : contains
+    PosTransactionLine }o--|| ErpItem : sells
+    PosTransactionLine }o--|| ErpLot : "from lot"
+    
+    PosPrescription ||--o{ PosTransaction : "linked to"
+    User ||--o{ PosPrescription : "verified by"
+    
+    ErpApprovalRequest ||--|| User : "requested by"
+    ErpApprovalRequest ||--|| User : "approved by"
+
+    Organization {
+        string id PK
+        string name
+        string slug
+    }
+    
+    ErpItem {
+        string id PK
+        string organizationId FK
+        string sku
+        string name
+        string genericName
+        string dosageForm
+        string strength
+        string storageCondition
+        boolean isControlledSubstance
+    }
+    
+    ErpLot {
+        string id PK
+        string itemId FK
+        string lotNumber
+        date expiryDate
+        date manufactureDate
+        enum status
+        string qaApprovedBy
+    }
+    
+    ErpInventoryLedger {
+        string id PK
+        string lotId FK
+        string warehouseId FK
+        enum transactionType
+        decimal quantityDelta
+        decimal unitCost
+        string sourceType
+        string sourceId
+        datetime timestamp
+    }
+    
+    ErpPurchaseOrder {
+        string id PK
+        string organizationId FK
+        string supplierId FK
+        enum status
+        date expectedDelivery
+    }
+    
+    ErpGRN {
+        string id PK
+        string purchaseOrderId FK
+        enum status
+        date receivedDate
+    }
+    
+    ErpSalesOrder {
+        string id PK
+        string organizationId FK
+        string customerId FK
+        enum status
+        integer minShelfLifeDays
+    }
+    
+    ErpAllocation {
+        string id PK
+        string salesOrderLineId FK
+        string lotId FK
+        decimal quantity
+        enum status
+    }
+    
+    ErpShipment {
+        string id PK
+        string salesOrderId FK
+        enum status
+        date shippedDate
+    }
+    
+    ErpGLJournal {
+        string id PK
+        string organizationId FK
+        enum status
+        date postingDate
+        string sourceType
+        string sourceId
+    }
+    
+    ErpChartOfAccount {
+        string id PK
+        string organizationId FK
+        string accountCode
+        string accountName
+        enum accountType
+    }
+    
+    PosTransaction {
+        string id PK
+        string shiftId FK
+        string prescriptionId FK
+        decimal totalAmount
+        string paymentMethod
+        enum status
+    }
+    
+    PosCashierShift {
+        string id PK
+        string warehouseId FK
+        string cashierId FK
+        decimal openingCash
+        decimal closingCash
+        enum status
+    }
+                </div>
+                
+                <div class="mt-6 grid grid-cols-3 gap-4 text-xs">
+                    <div class="bg-blue-50 p-3 rounded">
+                        <div class="font-bold text-blue-800 mb-1">🔵 Master Data</div>
+                        <div class="text-blue-600">Organizations, Items, Suppliers, Warehouses, Customers, Chart of Accounts</div>
+                    </div>
+                    <div class="bg-green-50 p-3 rounded">
+                        <div class="font-bold text-green-800 mb-1">🟢 Inventory</div>
+                        <div class="text-green-600">Lots, Ledger (Immutable), Allocations, Stock Balances</div>
+                    </div>
+                    <div class="bg-purple-50 p-3 rounded">
+                        <div class="font-bold text-purple-800 mb-1">🟣 Transactions</div>
+                        <div class="text-purple-600">PO, GRN, Sales Orders, Shipments, POS, GL Journals</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-break"></div>
+
+        <!-- Technical Specifications -->
+        <div class="mb-12">
+            <h3 class="section-header">Technical Specifications</h3>
+            
+            <div class="grid grid-cols-2 gap-6">
+                <div class="bg-white p-5 rounded-lg shadow-md">
+                    <h4 class="font-bold text-gray-800 mb-3 text-lg border-b pb-2">Frontend Technologies</h4>
+                    <ul class="space-y-2 text-sm text-gray-700">
+                        <li><strong>Framework:</strong> Next.js 16 (App Router)</li>
+                        <li><strong>UI Library:</strong> React 19.2</li>
+                        <li><strong>Component Library:</strong> shadcn/ui (Radix UI)</li>
+                        <li><strong>Styling:</strong> Tailwind CSS v4</li>
+                        <li><strong>Forms:</strong> react-hook-form + Zod validation</li>
+                        <li><strong>Tables:</strong> TanStack Table</li>
+                        <li><strong>State Management:</strong> Zustand</li>
+                        <li><strong>PWA:</strong> Service Workers + IndexedDB</li>
+                    </ul>
+                </div>
+                
+                <div class="bg-white p-5 rounded-lg shadow-md">
+                    <h4 class="font-bold text-gray-800 mb-3 text-lg border-b pb-2">Backend Technologies</h4>
+                    <ul class="space-y-2 text-sm text-gray-700">
+                        <li><strong>Runtime:</strong> Node.js 20+</li>
+                        <li><strong>Database:</strong> PostgreSQL 15+</li>
+                        <li><strong>ORM:</strong> Prisma 6.19</li>
+                        <li><strong>Authentication:</strong> NextAuth 4.24</li>
+                        <li><strong>API:</strong> Server Actions + REST API</li>
+                        <li><strong>Validation:</strong> Zod schemas</li>
+                        <li><strong>Storage:</strong> S3-compatible (for attachments)</li>
+                        <li><strong>Jobs:</strong> Node.js workers / pg_cron</li>
+                    </ul>
+                </div>
+                
+                <div class="bg-white p-5 rounded-lg shadow-md">
+                    <h4 class="font-bold text-gray-800 mb-3 text-lg border-b pb-2">Security Features</h4>
+                    <ul class="space-y-2 text-sm text-gray-700">
+                        <li class="check-icon">TLS/HTTPS Encryption</li>
+                        <li class="check-icon">Role-Based Access Control (RBAC)</li>
+                        <li class="check-icon">Input Validation (Zod)</li>
+                        <li class="check-icon">SQL Injection Prevention (Prisma)</li>
+                        <li class="check-icon">Immutable Audit Logs</li>
+                        <li class="check-icon">Password Hashing (Bcrypt)</li>
+                        <li class="check-icon">CSRF Protection</li>
+                        <li class="check-icon">Data Encryption at Rest</li>
+                    </ul>
+                </div>
+                
+                <div class="bg-white p-5 rounded-lg shadow-md">
+                    <h4 class="font-bold text-gray-800 mb-3 text-lg border-b pb-2">Performance Features</h4>
+                    <ul class="space-y-2 text-sm text-gray-700">
+                        <li class="check-icon">Materialized Views for Stock Queries</li>
+                        <li class="check-icon">Strategic Database Indexing</li>
+                        <li class="check-icon">Server-Side Rendering (SSR)</li>
+                        <li class="check-icon">Optimized Database Queries</li>
+                        <li class="check-icon">Connection Pooling</li>
+                        <li class="check-icon">Lazy Loading Components</li>
+                        <li class="check-icon">Image Optimization</li>
+                        <li class="check-icon">API Response Caching</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Implementation Timeline -->
+        <div class="mb-12">
+            <h3 class="section-header">Implementation Timeline (20 Weeks)</h3>
+            
+            <div class="space-y-4">
+                <div class="flex items-start gap-4">
+                    <div class="w-32 flex-shrink-0">
+                        <div class="bg-blue-600 text-white px-3 py-2 rounded-lg text-center font-bold text-sm">
+                            Weeks 1-4
+                        </div>
+                    </div>
+                    <div class="flex-1 bg-blue-50 p-4 rounded-lg border-l-4 border-blue-600">
+                        <h4 class="font-bold text-gray-800 mb-2">Phase 1: Database & Core Services</h4>
+                        <ul class="text-sm text-gray-700 space-y-1">
+                            <li>• Design and implement database schema (30+ tables)</li>
+                            <li>• Create Prisma migrations with triggers</li>
+                            <li>• Develop core services (Inventory, FEFO, Posting, POS)</li>
+                            <li>• Write unit tests (>80% coverage)</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="flex items-start gap-4">
+                    <div class="w-32 flex-shrink-0">
+                        <div class="bg-purple-600 text-white px-3 py-2 rounded-lg text-center font-bold text-sm">
+                            Weeks 5-7
+                        </div>
+                    </div>
+                    <div class="flex-1 bg-purple-50 p-4 rounded-lg border-l-4 border-purple-600">
+                        <h4 class="font-bold text-gray-800 mb-2">Phase 2: ERP API Layer</h4>
+                        <ul class="text-sm text-gray-700 space-y-1">
+                            <li>• Build RESTful API routes for all ERP modules</li>
+                            <li>• Implement middleware for authentication & RBAC</li>
+                            <li>• Add input validation with Zod schemas</li>
+                            <li>• Write integration tests</li>
+                            <li>• Create API documentation</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="flex items-start gap-4">
+                    <div class="w-32 flex-shrink-0">
+                        <div class="bg-green-600 text-white px-3 py-2 rounded-lg text-center font-bold text-sm">
+                            Weeks 8-11
+                        </div>
+                    </div>
+                    <div class="flex-1 bg-green-50 p-4 rounded-lg border-l-4 border-green-600">
+                        <h4 class="font-bold text-gray-800 mb-2">Phase 3: ERP UI Components</h4>
+                        <ul class="text-sm text-gray-700 space-y-1">
+                            <li>• Develop master data screens (Items, Suppliers, Warehouses)</li>
+                            <li>• Build inventory management UI (Stock, Lots, Quarantine)</li>
+                            <li>• Create procurement screens (PO, GRN, Bills)</li>
+                            <li>• Implement sales workflows (SO, Shipments, Returns)</li>
+                            <li>• Design accounting interfaces (GL, AP/AR, Bank)</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="flex items-start gap-4">
+                    <div class="w-32 flex-shrink-0">
+                        <div class="bg-red-600 text-white px-3 py-2 rounded-lg text-center font-bold text-sm">
+                            Weeks 12-14
+                        </div>
+                    </div>
+                    <div class="flex-1 bg-red-50 p-4 rounded-lg border-l-4 border-red-600">
+                        <h4 class="font-bold text-gray-800 mb-2">Phase 4: POS Module</h4>
+                        <ul class="text-sm text-gray-700 space-y-1">
+                            <li>• Build POS register interface with cart functionality</li>
+                            <li>• Implement prescription management system</li>
+                            <li>• Create cashier shift management</li>
+                            <li>• Add offline-first architecture (Service Workers + IndexedDB)</li>
+                            <li>• Integrate receipt printing</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="flex items-start gap-4">
+                    <div class="w-32 flex-shrink-0">
+                        <div class="bg-yellow-600 text-white px-3 py-2 rounded-lg text-center font-bold text-sm">
+                            Weeks 15-17
+                        </div>
+                    </div>
+                    <div class="flex-1 bg-yellow-50 p-4 rounded-lg border-l-4 border-yellow-600">
+                        <h4 class="font-bold text-gray-800 mb-2">Phase 5: Integration & Testing</h4>
+                        <ul class="text-sm text-gray-700 space-y-1">
+                            <li>• End-to-end testing of critical workflows</li>
+                            <li>• Performance testing (1M+ ledger entries)</li>
+                            <li>• Security audit and vulnerability assessment</li>
+                            <li>• User acceptance testing (UAT)</li>
+                            <li>• Bug fixes and optimization</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="flex items-start gap-4">
+                    <div class="w-32 flex-shrink-0">
+                        <div class="bg-indigo-600 text-white px-3 py-2 rounded-lg text-center font-bold text-sm">
+                            Weeks 18-20
+                        </div>
+                    </div>
+                    <div class="flex-1 bg-indigo-50 p-4 rounded-lg border-l-4 border-indigo-600">
+                        <h4 class="font-bold text-gray-800 mb-2">Phase 6: Deployment & Training</h4>
+                        <ul class="text-sm text-gray-700 space-y-1">
+                            <li>• Staging deployment and pilot testing</li>
+                            <li>• User training (40 hours for all roles)</li>
+                            <li>• Documentation creation (user guides, videos)</li>
+                            <li>• Production deployment</li>
+                            <li>• Go-live support and monitoring</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-break"></div>
+
+        <!-- Terms & Conditions -->
+        <div class="mb-12">
+            <h3 class="section-header">Terms & Conditions</h3>
+            
+            <div class="bg-white p-6 rounded-lg shadow-md space-y-4 text-sm">
+                <div>
+                    <h4 class="font-bold text-gray-800 mb-2">1. Payment Terms</h4>
+                    <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
+                        <li><strong>Initial Deposit:</strong> 30% (৳21,000) upon contract signing</li>
+                        <li><strong>Milestone 1:</strong> 30% (৳21,000) upon Phase 2 completion (Week 7)</li>
+                        <li><strong>Milestone 2:</strong> 30% (৳21,000) upon Phase 4 completion (Week 14)</li>
+                        <li><strong>Final Payment:</strong> 10% (৳7,000) upon go-live and acceptance (Week 20)</li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold text-gray-800 mb-2">2. Annual Maintenance Contract (AMC)</h4>
+                    <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
+                        <li>First year AMC is <strong>free</strong> and included in the development cost</li>
+                        <li>From the second year onwards, AMC charges of <strong>৳12,000/year</strong> will apply</li>
+                        <li>AMC includes: Bug fixes, minor updates, technical support, security patches, system maintenance</li>
+                        <li>AMC does NOT include: Major feature additions, third-party integration costs, hardware costs</li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold text-gray-800 mb-2">3. Additional Requirements</h4>
+                    <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
+                        <li>After finalization of all requirements, any <strong>additional feature implementations or modifications</strong> will be charged separately based on complexity and time required</li>
+                        <li>Change requests during implementation may impact timeline and budget</li>
+                        <li>Additional feature quotations will be provided upon request</li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold text-gray-800 mb-2">4. Client Responsibilities</h4>
+                    <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
+                        <li><strong>Domain & Hosting:</strong> Client will bear all domain registration and hosting charges</li>
+                        <li><strong>Recommended Hosting:</strong> PostgreSQL managed database + web hosting (estimated ৳3,000-5,000/month)</li>
+                        <li><strong>Domain Cost:</strong> Approximately ৳1,500-2,500/year</li>
+                        <li><strong>Timely Feedback:</strong> Client agrees to provide feedback within 3 business days for each milestone</li>
+                        <li><strong>Access:</strong> Client will provide necessary access to systems and data for integration</li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold text-gray-800 mb-2">5. Deliverables</h4>
+                    <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
+                        <li>Complete source code with documentation</li>
+                        <li>Database schema and migrations</li>
+                        <li>User manuals and training materials</li>
+                        <li>API documentation</li>
+                        <li>40 hours of user training (online/in-person)</li>
+                        <li>1 year free AMC support</li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold text-gray-800 mb-2">6. Intellectual Property</h4>
+                    <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
+                        <li>Upon final payment, all custom-developed code ownership transfers to Akram Laboratories</li>
+                        <li>Third-party libraries remain under their respective licenses</li>
+                        <li>CodeStorm Hub retains the right to use non-confidential elements in portfolios</li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold text-gray-800 mb-2">7. Warranty & Support</h4>
+                    <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
+                        <li>90-day warranty for bug fixes after go-live (included in first year AMC)</li>
+                        <li>24/7 critical issue support during first month post go-live</li>
+                        <li>Business hours support (10 AM - 6 PM) after first month</li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold text-gray-800 mb-2">8. Confidentiality</h4>
+                    <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
+                        <li>Both parties agree to maintain confidentiality of sensitive business information</li>
+                        <li>Client data will be handled according to best security practices</li>
+                        <li>Non-Disclosure Agreement (NDA) can be signed upon request</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Project Success Metrics -->
+        <div class="mb-12">
+            <h3 class="section-header">Expected Outcomes & Success Metrics</h3>
+            
+            <div class="grid grid-cols-2 gap-6">
+                <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-6 rounded-xl border-2 border-blue-300">
+                    <h4 class="font-bold text-blue-900 mb-4 text-lg">🎯 Business Benefits</h4>
+                    <ul class="space-y-2 text-sm text-blue-800">
+                        <li class="check-icon">50% reduction in transaction processing time</li>
+                        <li class="check-icon">Eliminate manual GL entries (100% automation)</li>
+                        <li class="check-icon">60% reduction in stock-out incidents</li>
+                        <li class="check-icon">98%+ inventory accuracy</li>
+                        <li class="check-icon">30% reduction in expiry waste (FEFO)</li>
+                        <li class="check-icon">Complete regulatory compliance</li>
+                        <li class="check-icon">Real-time business insights</li>
+                    </ul>
+                </div>
+                
+                <div class="bg-gradient-to-br from-green-50 to-green-100 p-6 rounded-xl border-2 border-green-300">
+                    <h4 class="font-bold text-green-900 mb-4 text-lg">⚡ Technical Achievements</h4>
+                    <ul class="space-y-2 text-sm text-green-800">
+                        <li class="check-icon">Page load time &lt; 2 seconds</li>
+                        <li class="check-icon">API response time &lt; 500ms</li>
+                        <li class="check-icon">99.5%+ system uptime</li>
+                        <li class="check-icon">Handle 1M+ ledger entries efficiently</li>
+                        <li class="check-icon">Offline POS functionality</li>
+                        <li class="check-icon">Zero data loss (immutable ledgers)</li>
+                        <li class="check-icon">Mobile-responsive design</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contact & Approval -->
+        <div class="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-8 rounded-xl">
+            <h3 class="text-2xl font-bold mb-6 text-center">Ready to Transform Your Pharmacy Operations?</h3>
+            
+            <div class="grid grid-cols-2 gap-8 mb-6">
+                <div>
+                    <h4 class="font-bold mb-3 text-lg">📞 Contact Information</h4>
+                    <div class="space-y-2 text-sm">
+                        <div><strong>Organization:</strong> CodeStorm Hub</div>
+                        <div><strong>GitHub:</strong> github.com/CodeStorm-Hub</div>
+                        <div><strong>Website:</strong> [Your Website]</div>
+                        <div><strong>Email:</strong> [Your Email]</div>
+                        <div><strong>Phone:</strong> [Your Phone]</div>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="font-bold mb-3 text-lg">📋 Next Steps</h4>
+                    <div class="space-y-2 text-sm">
+                        <div class="check-icon">Review this quotation carefully</div>
+                        <div class="check-icon">Schedule a demo/consultation call</div>
+                        <div class="check-icon">Finalize requirements document</div>
+                        <div class="check-icon">Sign contract and begin development</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white/10 backdrop-blur p-6 rounded-lg">
+                <h4 class="font-bold mb-4">Quotation Valid Until: March 11, 2026 (60 Days)</h4>
+                <p class="text-sm mb-4">
+                    This quotation is valid for 60 days from the date of issue. Pricing and terms are subject to change after this period.
+                </p>
+                
+                <div class="grid grid-cols-2 gap-6 mt-6">
+                    <div class="border-t-2 border-white/30 pt-4">
+                        <div class="text-sm mb-1">For CodeStorm Hub</div>
+                        <div class="h-16 mb-2"></div>
+                        <div class="text-sm">_______________________</div>
+                        <div class="text-xs mt-1">Authorized Signatory</div>
+                        <div class="text-xs">Date: _______________</div>
+                    </div>
+                    
+                    <div class="border-t-2 border-white/30 pt-4">
+                        <div class="text-sm mb-1">For Akram Laboratories</div>
+                        <div class="h-16 mb-2"></div>
+                        <div class="text-sm">_______________________</div>
+                        <div class="text-xs mt-1">Authorized Signatory</div>
+                        <div class="text-xs">Date: _______________</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center text-gray-500 text-xs mt-8 pt-6 border-t">
+            <p>This quotation is confidential and intended solely for Akram Laboratories.</p>
+            <p class="mt-1">Generated by CodeStorm Hub | Quote #: AKL-2026-001 | Date: January 11, 2026</p>
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({ 
+            startOnLoad: true,
+            theme: 'default',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            }
+        });
+    </script>
+</body>
+</html>
