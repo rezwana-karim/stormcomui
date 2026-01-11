@@ -319,6 +319,8 @@ export async function proxy(request: NextRequest) {
     "/team",
     "/projects",
     "/products",
+    "/erp", // ERP module protection
+    "/pos", // POS module protection
   ];
 
   const isProtectedPath = protectedPaths.some((path) =>
