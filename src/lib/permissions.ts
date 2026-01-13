@@ -69,6 +69,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'marketing:*',
     'coupons:*',
     'support:*',
+    // ERP Accounting permissions
+    'accounting:*',
+    'journals:*',
   ],
 
   /**
@@ -105,6 +108,13 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'marketing:*',
     'coupons:*',
     'support:*',
+    // ERP Accounting permissions
+    'accounting:read',
+    'accounting:create',
+    'accounting:update',
+    'journals:read',
+    'journals:create',
+    'journals:post',
   ],
 
   /**
@@ -120,6 +130,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'orders:read',
     'customers:read',
     'reports:read',
+    // ERP Accounting permissions
+    'accounting:read',
+    'journals:read',
   ],
 
   /**
@@ -164,6 +177,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'subscriptions:read',
     'webhooks:*',
     'integrations:*',
+    // ERP Accounting permissions
+    'accounting:read',
+    'journals:read',
   ],
 
   /**
@@ -198,6 +214,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'reports:read',
     'analytics:read',
     'orders:read', // Need to see orders for inventory planning
+    // ERP Accounting permissions
+    'accounting:read',
+    'journals:read',
   ],
 
   /**

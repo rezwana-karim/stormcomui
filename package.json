@@ -17,6 +17,7 @@
     "prisma:push": "prisma db push",
     "prisma:seed": "node prisma/seed.mjs",
     "prisma:seed:production": "node scripts/seed-production.js",
+    "prisma:seed:erp": "tsx scripts/seed-erp-demo.ts",
     "prisma:studio": "prisma studio",
     "db:seed": "npm run prisma:seed",
     "vercel-build": "prisma generate && prisma migrate deploy && next build",

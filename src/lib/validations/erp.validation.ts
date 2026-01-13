@@ -320,6 +320,21 @@ export const returnDispositionSchema = z.object({
 // ACCOUNTING SCHEMAS
 // ============================================================================
 
+// Journal Line Schema with Validation
+const journalLineSchema = z.object({
+  accountId: z.string().cuid(),
+  debit: z.number().min(0).default(0),
+  credit: z.number().min(0).default(0),
+  description: z.string().max(500).optional(),
+}).refine(
+  (line) => !(line.debit > 0 && line.credit > 0),
+  { message: 'A line cannot have both debit and credit amounts' }
+).refine(
+  (line) => line.debit > 0 || line.credit > 0,
+  { message: 'A line must have either debit or credit amount' }
+);
+
+// Base Journal Creation Schema (used by service layer)
 export const createJournalSchema = z.object({
   organizationId: organizationIdSchema,
   journalNumber: z.string().min(1).max(50).optional(),
@@ -336,6 +351,45 @@ export const createJournalSchema = z.object({
   })).min(2), // Minimum 2 lines for balanced double-entry bookkeeping (configurable per business rules)
 });
 
+// Enhanced API Journal Creation Schema with Balance Validation
+export const createJournalApiSchema = z.object({
+  organizationId: organizationIdSchema,
+  journalDate: z.string().datetime(),
+  description: z.string().min(1).max(500),
+  sourceType: z.string().max(50).optional(),
+  sourceId: z.string().cuid().optional(),
+  lines: z.array(journalLineSchema).min(2, {
+    message: 'Journal must have at least 2 lines for double-entry bookkeeping'
+  }),
+}).refine(
+  (journal) => {
+    const totalDebit = journal.lines.reduce((sum, line) => sum + line.debit, 0);
+    const totalCredit = journal.lines.reduce((sum, line) => sum + line.credit, 0);
+    return Math.abs(totalDebit - totalCredit) < 0.01;
+  },
+  {
+    message: 'Journal must be balanced: total debits must equal total credits',
+    path: ['lines'],
+  }
+);
+
+// Filter Schema for Listing Journals
+export const journalFiltersSchema = z.object({
+  status: z.enum(['DRAFT', 'POSTED']).optional(),
+  startDate: z.string().datetime().optional(),
+  endDate: z.string().datetime().optional(),
+  sourceType: z.string().optional(),
+  sourceId: z.string().cuid().optional(),
+  search: z.string().optional(), // Search in description or journal number
+});
+
+// Schema for Posting a Journal
+export const postJournalSchema = z.object({
+  confirm: z.boolean().refine(val => val === true, {
+    message: 'Must confirm journal posting',
+  }),
+});
+
 export const createPaymentSchema = z.object({
   organizationId: organizationIdSchema,
   paymentNumber: z.string().min(1).max(50).optional(),
@@ -346,6 +400,58 @@ export const createPaymentSchema = z.object({
   apInvoiceId: z.string().cuid().optional(),
   arInvoiceId: z.string().cuid().optional(),
   notes: z.string().optional(),
+});
+
+// AR Invoice Schemas
+export const arInvoiceFiltersSchema = z.object({
+  status: z.enum(['OPEN', 'PARTIAL', 'PAID', 'OVERDUE', 'WRITTEN_OFF']).optional(),
+  customerId: z.string().cuid().optional(),
+  startDate: z.string().datetime().optional(),
+  endDate: z.string().datetime().optional(),
+  search: z.string().optional(),
+});
+
+export const recordArPaymentSchema = z.object({
+  paymentDate: z.string().datetime(),
+  amount: z.number().min(0).positive(),
+  paymentMethod: z.enum(['CASH', 'CHECK', 'BANK_TRANSFER', 'CARD', 'OTHER']),
+  bankAccountId: z.string().cuid().optional(),
+  notes: z.string().optional(),
+});
+
+// AP Invoice Schemas
+export const apInvoiceFiltersSchema = z.object({
+  status: z.enum(['OPEN', 'PARTIAL', 'PAID', 'OVERDUE', 'WRITTEN_OFF']).optional(),
+  supplierId: z.string().cuid().optional(),
+  startDate: z.string().datetime().optional(),
+  endDate: z.string().datetime().optional(),
+  search: z.string().optional(),
+});
+
+export const recordApPaymentSchema = z.object({
+  paymentDate: z.string().datetime(),
+  amount: z.number().min(0).positive(),
+  paymentMethod: z.enum(['CASH', 'CHECK', 'BANK_TRANSFER', 'CARD', 'OTHER']),
+  bankAccountId: z.string().cuid().optional(),
+  notes: z.string().optional(),
+});
+
+// Bank Account Schemas
+export const createBankAccountSchema = z.object({
+  organizationId: organizationIdSchema,
+  accountName: z.string().min(1).max(255),
+  accountNumber: z.string().min(1).max(100),
+  bankName: z.string().min(1).max(255),
+  glAccountId: z.string().cuid(),
+  isActive: z.boolean().default(true).optional(),
+});
+
+export const updateBankAccountSchema = z.object({
+  accountName: z.string().min(1).max(255).optional(),
+  accountNumber: z.string().min(1).max(100).optional(),
+  bankName: z.string().min(1).max(255).optional(),
+  glAccountId: z.string().cuid().optional(),
+  isActive: z.boolean().optional(),
 });
 
 export const bankReconciliationSchema = z.object({
