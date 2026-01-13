@@ -23,13 +23,6 @@ async function main() {
     create: {
       name: "Acme Pharma Ltd",
       slug: "acme-pharma",
-      type: "WHOLESALE",
-      industry: "PHARMACEUTICAL",
-      settings: JSON.stringify({
-        currency: "USD",
-        timezone: "America/New_York",
-        fiscalYearStart: "01-01",
-      }),
     },
   });
   console.log(`✓ Organization created: ${org.name}`);
@@ -44,7 +37,7 @@ async function main() {
         email: "operator@acmepharma.com",
         name: "John Operator",
         emailVerified: new Date(),
-        accountStatus: "ACTIVE",
+        accountStatus: "APPROVED",
       },
     }),
     prisma.user.upsert({
@@ -54,7 +47,7 @@ async function main() {
         email: "manager@acmepharma.com",
         name: "Sarah Manager",
         emailVerified: new Date(),
-        accountStatus: "ACTIVE",
+        accountStatus: "APPROVED",
       },
     }),
     prisma.user.upsert({
@@ -64,7 +57,7 @@ async function main() {
         email: "auditor@acmepharma.com",
         name: "Mike Auditor",
         emailVerified: new Date(),
-        accountStatus: "ACTIVE",
+        accountStatus: "APPROVED",
       },
     }),
   ]);
@@ -72,10 +65,10 @@ async function main() {
   // Create memberships
   await Promise.all(
     users.map((user, index) => {
-      const role = ["OPERATOR", "MANAGER", "AUDITOR"][index] as
-        | "OPERATOR"
-        | "MANAGER"
-        | "AUDITOR";
+      const role = ["MEMBER", "ADMIN", "VIEWER"][index] as
+        | "MEMBER"
+        | "ADMIN"
+        | "VIEWER";
       return prisma.membership.upsert({
         where: {
           userId_organizationId: {
@@ -489,7 +482,7 @@ async function main() {
       expiryDate: new Date("2027-12-31"),
       manufactureDate: new Date("2025-12-15"),
       supplierId: suppliers[0].id,
-      status: "APPROVED",
+      status: "RELEASED",
       qaApprovedBy: users[2].id,
       qaApprovedAt: new Date("2026-01-17"),
     },
@@ -503,7 +496,7 @@ async function main() {
       expiryDate: new Date("2028-11-30"),
       manufactureDate: new Date("2025-11-20"),
       supplierId: suppliers[0].id,
-      status: "APPROVED",
+      status: "RELEASED",
       qaApprovedBy: users[2].id,
       qaApprovedAt: new Date("2026-01-17"),
     },
@@ -530,7 +523,7 @@ async function main() {
             quantityReceived: 50,
             unitCost: 12.5,
             locationId: locations[0].id,
-            status: "APPROVED",
+            status: "RELEASED",
           },
           {
             poLineId: po1Lines[1].id,
@@ -539,7 +532,7 @@ async function main() {
             quantityReceived: 100,
             unitCost: 8.75,
             locationId: locations[1].id,
-            status: "APPROVED",
+            status: "RELEASED",
           },
         ],
       },
