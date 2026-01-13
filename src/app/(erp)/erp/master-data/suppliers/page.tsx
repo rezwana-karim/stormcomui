@@ -6,6 +6,7 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/get-current-user';
+import { SupplierService } from '@/lib/services/erp/supplier.service';
 import { SuppliersListClient } from './suppliers-list-client';
 
 export const metadata = {
@@ -13,23 +14,15 @@ export const metadata = {
   description: 'Manage supplier information',
 };
 
-async function getSuppliers(_organizationId: string) {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-  
+async function getSuppliers(organizationId: string) {
   try {
-    const response = await fetch(`${baseUrl}/api/erp/master-data/suppliers?perPage=50`, {
-      cache: 'no-store',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+    const supplierService = SupplierService.getInstance();
+    const result = await supplierService.querySuppliers({
+      organizationId,
+      page: 1,
+      perPage: 50,
     });
-
-    if (!response.ok) {
-      console.error('Failed to fetch suppliers:', response.statusText);
-      return { data: [], pagination: { page: 1, perPage: 50, total: 0, totalPages: 0 } };
-    }
-
-    return await response.json();
+    return result;
   } catch (error) {
     console.error('Error fetching suppliers:', error);
     return { data: [], pagination: { page: 1, perPage: 50, total: 0, totalPages: 0 } };

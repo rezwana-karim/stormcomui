@@ -11,22 +11,24 @@ import { ListPage, type ListPageColumn, type ListPageAction } from '@/app/(erp)/
 import { Badge } from '@/components/ui/badge';
 import { IconEdit, IconEye, IconTrash } from '@tabler/icons-react';
 import { toast } from 'sonner';
+import type { ErpSupplier } from '@prisma/client';
 
-interface Supplier {
-  id: string;
-  code: string;
-  name: string;
-  approvalStatus: string;
-  isActive: boolean;
-  leadTimeDays: number;
-  paymentTermsDays: number;
-  taxId?: string | null;
-  contactInfo?: {
-    email?: string;
-    phone?: string;
-    contactPerson?: string;
-  } | null;
-  createdAt: string;
+type Supplier = Pick<ErpSupplier, 'id' | 'code' | 'name' | 'approvalStatus' | 'isActive' | 'leadTimeDays' | 'paymentTermsDays' | 'taxId' | 'contactInfo' | 'createdAt'>;
+
+interface ContactInfo {
+  email?: string;
+  phone?: string;
+  contactPerson?: string;
+  address?: string;
+}
+
+function parseContactInfo(contactInfo: string | null): ContactInfo | null {
+  if (!contactInfo) return null;
+  try {
+    return JSON.parse(contactInfo) as ContactInfo;
+  } catch {
+    return null;
+  }
 }
 
 interface SuppliersListClientProps {
@@ -55,28 +57,34 @@ export function SuppliersListClient({ initialData }: SuppliersListClientProps) {
       key: 'name',
       label: 'Name',
       sortable: true,
-      render: (item) => (
-        <div>
-          <div className="font-medium">{item.name}</div>
-          {item.contactInfo?.contactPerson && (
-            <div className="text-sm text-muted-foreground">
-              Contact: {item.contactInfo.contactPerson}
-            </div>
-          )}
-        </div>
-      ),
+      render: (item) => {
+        const contact = parseContactInfo(item.contactInfo);
+        return (
+          <div>
+            <div className="font-medium">{item.name}</div>
+            {contact?.contactPerson && (
+              <div className="text-sm text-muted-foreground">
+                Contact: {contact.contactPerson}
+              </div>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'contactInfo',
       label: 'Contact',
-      render: (item) => (
-        <div className="text-sm">
-          {item.contactInfo?.email && <div>{item.contactInfo.email}</div>}
-          {item.contactInfo?.phone && (
-            <div className="text-muted-foreground">{item.contactInfo.phone}</div>
-          )}
-        </div>
-      ),
+      render: (item) => {
+        const contact = parseContactInfo(item.contactInfo);
+        return (
+          <div className="text-sm">
+            {contact?.email && <div>{contact.email}</div>}
+            {contact?.phone && (
+              <div className="text-muted-foreground">{contact.phone}</div>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'approvalStatus',

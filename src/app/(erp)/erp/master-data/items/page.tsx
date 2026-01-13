@@ -6,6 +6,7 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/get-current-user';
+import { ItemService } from '@/lib/services/erp/item.service';
 import { ItemsListClient } from './items-list-client';
 
 export const metadata = {
@@ -13,23 +14,15 @@ export const metadata = {
   description: 'Manage pharmaceutical items and products',
 };
 
-async function getItems(_organizationId: string) {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-  
+async function getItems(organizationId: string) {
   try {
-    const response = await fetch(`${baseUrl}/api/erp/items?perPage=50`, {
-      cache: 'no-store',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+    const itemService = ItemService.getInstance();
+    const result = await itemService.listItems({
+      organizationId,
+      page: 1,
+      perPage: 50,
     });
-
-    if (!response.ok) {
-      console.error('Failed to fetch items:', response.statusText);
-      return { data: [], pagination: { page: 1, perPage: 50, total: 0, totalPages: 0 } };
-    }
-
-    return await response.json();
+    return result;
   } catch (error) {
     console.error('Error fetching items:', error);
     return { data: [], pagination: { page: 1, perPage: 50, total: 0, totalPages: 0 } };

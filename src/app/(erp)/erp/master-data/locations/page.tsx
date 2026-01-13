@@ -6,6 +6,7 @@
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/get-current-user';
+import { prisma } from '@/lib/prisma';
 import { LocationsClient } from './locations-client';
 
 export const metadata = {
@@ -13,20 +14,34 @@ export const metadata = {
   description: 'Browse warehouse locations',
 };
 
-async function getLocations(_organizationId: string) {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-  
+async function getLocations(organizationId: string) {
   try {
-    const response = await fetch(`${baseUrl}/api/erp/master-data/locations?perPage=100`, {
-      cache: 'no-store',
+    // Get all locations with their warehouse information
+    const locations = await prisma.erpLocation.findMany({
+      where: {
+        warehouse: {
+          organizationId,
+        },
+      },
+      include: {
+        warehouse: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+          },
+        },
+      },
+      orderBy: [
+        { warehouse: { name: 'asc' } },
+        { code: 'asc' },
+      ],
+      take: 100,
     });
 
-    if (!response.ok) {
-      return { data: [] };
-    }
-
-    return await response.json();
-  } catch (_error) {
+    return { data: locations };
+  } catch (error) {
+    console.error('Error fetching locations:', error);
     return { data: [] };
   }
 }

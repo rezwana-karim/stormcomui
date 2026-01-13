@@ -58,7 +58,7 @@ export default async function StockOnHandPage() {
   const stock = await getStockBalances(membership.organizationId);
 
   return (
-    <div className="container mx-auto py-6">
+    <div className="flex-1 space-y-4 p-4 pt-6 md:p-8">
       <Suspense fallback={<LoadingSkeleton />}>
         <StockOnHandClient initialData={stock} />
       </Suspense>

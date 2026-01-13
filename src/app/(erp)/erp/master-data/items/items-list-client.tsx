@@ -11,21 +11,9 @@ import { ListPage, type ListPageColumn, type ListPageAction } from '@/app/(erp)/
 import { Badge } from '@/components/ui/badge';
 import { IconEdit, IconEye, IconTrash } from '@tabler/icons-react';
 import { toast } from 'sonner';
+import type { ErpItem } from '@prisma/client';
 
-interface Item {
-  id: string;
-  sku: string;
-  name: string;
-  genericName?: string | null;
-  brandName?: string | null;
-  dosageForm?: string | null;
-  strength?: string | null;
-  uom: string;
-  status: string;
-  isControlledSubstance: boolean;
-  storageCondition?: string | null;
-  createdAt: string;
-}
+type Item = Pick<ErpItem, 'id' | 'sku' | 'name' | 'genericName' | 'brandName' | 'dosageForm' | 'strength' | 'uom' | 'status' | 'isControlledSubstance' | 'storageCondition' | 'createdAt'>;
 
 interface ItemsListClientProps {
   initialData: {
