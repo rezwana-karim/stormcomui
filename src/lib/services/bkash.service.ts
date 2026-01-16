@@ -255,7 +255,22 @@ export class BkashService {
   }
 
   /**
-   * Check if bKash is properly configured
+   * Get config for a specific store (or platform default)
+   */
+  async getConfigForStore(storeId?: string): Promise<BkashConfig | null> {
+    return getStoreCredentials(storeId);
+  }
+
+  /**
+   * Check if bKash is configured for a store
+   */
+  async isConfiguredForStore(storeId?: string): Promise<boolean> {
+    const config = await getStoreCredentials(storeId);
+    return config !== null;
+  }
+
+  /**
+   * Check if bKash is properly configured (platform-level)
    */
   isConfigured(): boolean {
     return !!(
@@ -279,15 +294,22 @@ export class BkashService {
   }
 
   // ============================================================================
-  // TOKEN MANAGEMENT
+  // TOKEN MANAGEMENT (Store-aware)
   // ============================================================================
 
   /**
-   * Get valid authentication token (from cache or API)
-   * Implements token refresh logic as per bKash documentation
+   * Get valid authentication token for a specific store or platform
+   * Uses store-specific cache when storeId is provided
    */
-  async getAuthToken(): Promise<string> {
+  async getAuthToken(storeId?: string): Promise<string> {
+    const config = await getStoreCredentials(storeId);
+    if (!config) {
+      throw new BkashApiError('bKash not configured', { statusCode: 'CONFIG_ERROR', statusMessage: `bKash not configured for store: ${storeId || 'platform'}` });
+    }
+
+    const cacheKey = storeId || 'platform';
     const now = new Date();
+    const tokenCache = storeId ? tokenCacheMap.get(cacheKey) : platformTokenCache;
 
     // Check if we have a valid cached token
     if (tokenCache) {
@@ -300,7 +322,7 @@ export class BkashService {
       // Token expired but refresh token still valid - try refresh
       if (tokenCache.refreshExpiresAt.getTime() > now.getTime()) {
         try {
-          return await this.refreshToken(tokenCache.refreshToken);
+          return await this.refreshTokenWithConfig(tokenCache.refreshToken, config, storeId);
         } catch (error) {
           console.warn('[bKash] Refresh token failed, getting new grant token:', error);
         }
@@ -308,27 +330,26 @@ export class BkashService {
     }
 
     // Get new grant token
-    return await this.grantToken();
+    return await this.grantTokenWithConfig(config, storeId);
   }
 
   /**
-   * Grant Token API - Get new access token
-   * POST /tokenized/checkout/token/grant
+   * Grant Token API with specific config
    */
-  async grantToken(): Promise<string> {
-    const url = `${this.config.baseUrl}/tokenized/checkout/token/grant`;
+  async grantTokenWithConfig(config: BkashConfig, storeId?: string): Promise<string> {
+    const url = `${config.baseUrl}/tokenized/checkout/token/grant`;
 
     const response = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'username': this.config.username,
-        'password': this.config.password,
+        'username': config.username,
+        'password': config.password,
       },
       body: JSON.stringify({
-        app_key: this.config.appKey,
-        app_secret: this.config.appSecret,
+        app_key: config.appKey,
+        app_secret: config.appSecret,
       }),
     });
 
@@ -340,35 +361,40 @@ export class BkashService {
 
     // Cache the token
     const now = new Date();
-    tokenCache = {
+    const newCache: CachedToken = {
       idToken: data.id_token,
       refreshToken: data.refresh_token,
       expiresAt: new Date(now.getTime() + (data.expires_in || 3600) * 1000),
-      refreshExpiresAt: new Date(now.getTime() + 28 * 24 * 60 * 60 * 1000), // 28 days
+      refreshExpiresAt: new Date(now.getTime() + 28 * 24 * 60 * 60 * 1000),
     };
 
-    console.log('[bKash] Grant token successful, expires in:', data.expires_in, 'seconds');
+    if (storeId) {
+      tokenCacheMap.set(storeId, newCache);
+    } else {
+      platformTokenCache = newCache;
+    }
+
+    console.log('[bKash] Grant token successful for', storeId || 'platform');
     return data.id_token;
   }
 
   /**
-   * Refresh Token API - Get new token using refresh token
-   * POST /tokenized/checkout/token/refresh
+   * Refresh Token API with specific config
    */
-  async refreshToken(refreshToken: string): Promise<string> {
-    const url = `${this.config.baseUrl}/tokenized/checkout/token/refresh`;
+  async refreshTokenWithConfig(refreshToken: string, config: BkashConfig, storeId?: string): Promise<string> {
+    const url = `${config.baseUrl}/tokenized/checkout/token/refresh`;
 
     const response = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'username': this.config.username,
-        'password': this.config.password,
+        'username': config.username,
+        'password': config.password,
       },
       body: JSON.stringify({
-        app_key: this.config.appKey,
-        app_secret: this.config.appSecret,
+        app_key: config.appKey,
+        app_secret: config.appSecret,
         refresh_token: refreshToken,
       }),
     });
@@ -379,17 +405,33 @@ export class BkashService {
       throw new BkashApiError('Refresh token failed', data);
     }
 
-    // Update cache with new token
+    // Update cache
     const now = new Date();
-    tokenCache = {
+    const existingCache = storeId ? tokenCacheMap.get(storeId) : platformTokenCache;
+    const newCache: CachedToken = {
       idToken: data.id_token,
       refreshToken: data.refresh_token,
       expiresAt: new Date(now.getTime() + (data.expires_in || 3600) * 1000),
-      refreshExpiresAt: tokenCache?.refreshExpiresAt || new Date(now.getTime() + 28 * 24 * 60 * 60 * 1000),
+      refreshExpiresAt: existingCache?.refreshExpiresAt || new Date(now.getTime() + 28 * 24 * 60 * 60 * 1000),
     };
 
-    console.log('[bKash] Token refreshed successfully');
+    if (storeId) {
+      tokenCacheMap.set(storeId, newCache);
+    } else {
+      platformTokenCache = newCache;
+    }
+
+    console.log('[bKash] Token refreshed for', storeId || 'platform');
     return data.id_token;
+  }
+
+  // Legacy methods for backward compatibility
+  async grantToken(): Promise<string> {
+    return this.grantTokenWithConfig(this.config);
+  }
+
+  async refreshToken(refreshToken: string): Promise<string> {
+    return this.refreshTokenWithConfig(refreshToken, this.config);
   }
 
   // ============================================================================
