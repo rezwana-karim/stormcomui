@@ -34,19 +34,24 @@ export default async function StoreIntegrationsPage({ params }: PageProps) {
     redirect('/login');
   }
 
-  // Fetch store with membership check
-  const store = await prisma.store.findFirst({
+  // Check if user is owner or admin via organization membership
+  const membership = await prisma.membership.findFirst({
     where: {
-      id: storeId,
-      memberships: {
-        some: {
-          userId: session.user.id,
-          role: {
-            in: ['OWNER', 'ADMIN'],
-          },
-        },
-      },
+      userId: session.user.id,
+      role: { in: ['OWNER', 'ADMIN'] },
+      organization: {
+        store: { id: storeId }
+      }
     },
+  });
+
+  if (!membership) {
+    redirect('/dashboard/stores');
+  }
+
+  // Fetch store details
+  const store = await prisma.store.findUnique({
+    where: { id: storeId },
     select: {
       id: true,
       name: true,

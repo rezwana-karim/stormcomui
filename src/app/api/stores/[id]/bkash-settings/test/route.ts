@@ -13,8 +13,8 @@ interface RouteContext {
 // POST: Test bKash connection
 export const POST = apiHandler(
   { permission: 'store:settings:read' },
-  async (request: NextRequest, context: RouteContext) => {
-    const { id: storeId } = await context.params;
+  async (request: NextRequest, context) => {
+    const { id: storeId } = await (context as RouteContext).params;
 
     // Verify store exists
     const store = await prisma.store.findUnique({

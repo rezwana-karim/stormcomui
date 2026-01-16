@@ -27,8 +27,8 @@ interface RouteContext {
 // GET: Get current bKash settings (credentials are masked)
 export const GET = apiHandler(
   { permission: 'store:settings:read' },
-  async (request: NextRequest, context: RouteContext) => {
-    const { id: storeId } = await context.params;
+  async (request: NextRequest, context) => {
+    const { id: storeId } = await (context as RouteContext).params;
 
     const store = await prisma.store.findUnique({
       where: { id: storeId },
@@ -84,8 +84,8 @@ export const GET = apiHandler(
 // PUT: Update bKash settings
 export const PUT = apiHandler(
   { permission: 'store:settings:write' },
-  async (request: NextRequest, context: RouteContext) => {
-    const { id: storeId } = await context.params;
+  async (request: NextRequest, context) => {
+    const { id: storeId } = await (context as RouteContext).params;
 
     // Verify store exists
     const store = await prisma.store.findUnique({
@@ -176,8 +176,8 @@ export const PUT = apiHandler(
 // DELETE: Remove store-specific bKash credentials (revert to platform defaults)
 export const DELETE = apiHandler(
   { permission: 'store:settings:write' },
-  async (request: NextRequest, context: RouteContext) => {
-    const { id: storeId } = await context.params;
+  async (request: NextRequest, context) => {
+    const { id: storeId } = await (context as RouteContext).params;
 
     // Verify store exists
     const store = await prisma.store.findUnique({
