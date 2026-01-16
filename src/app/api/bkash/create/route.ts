@@ -31,17 +31,17 @@ const CreatePaymentSchema = z.object({
 export const POST = apiHandler(
   { skipAuth: true },
   async (request: NextRequest) => {
-    // Check if bKash is configured
-    const configStatus = bkashService.getConfigStatus();
-    if (!configStatus.configured) {
+    const body = await request.json();
+    const validatedData = CreatePaymentSchema.parse(body);
+
+    // Check if bKash is configured for this store
+    const isConfigured = await bkashService.isConfiguredForStore(validatedData.storeId);
+    if (!isConfigured) {
       return createErrorResponse(
-        `bKash is not configured. Missing: ${configStatus.missing.join(', ')}`,
+        `bKash is not configured for this store`,
         503
       );
     }
-
-    const body = await request.json();
-    const validatedData = CreatePaymentSchema.parse(body);
 
     // Verify order exists and get details
     const order = await prisma.order.findFirst({
@@ -80,13 +80,13 @@ export const POST = apiHandler(
     }
 
     try {
-      // Create bKash payment
-      const paymentResponse = await bkashService.createPayment({
+      // Create bKash payment using store-specific credentials
+      const paymentResponse = await bkashService.createPaymentForStore({
         orderId: validatedData.orderId,
         amount: validatedData.amount.toFixed(2), // bKash expects string with 2 decimals
         merchantInvoiceNumber: order.orderNumber,
         payerReference: validatedData.payerReference || order.customer?.phone || order.orderNumber,
-      });
+      }, validatedData.storeId);
 
       // Update order with pending payment status
       await prisma.order.update({

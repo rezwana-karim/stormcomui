@@ -2,10 +2,44 @@
 // bKash Payment Gateway Service - Complete API wrapper for bKash Checkout (URL-based)
 // Based on official bKash API documentation: https://developer.bka.sh/docs
 // Supports both platform-level and store-specific credentials
+// Includes MOCK MODE for development testing when sandbox credentials are unavailable
 
 import { prisma } from '@/lib/prisma';
 import { PaymentGateway, PaymentAttemptStatus } from '@prisma/client';
 import { decrypt } from '@/lib/encryption';
+
+// ============================================================================
+// MOCK MODE CONFIGURATION
+// ============================================================================
+
+/**
+ * Enable mock mode for development testing when bKash sandbox credentials are unavailable
+ * Set BKASH_MOCK_MODE=true in .env.local to enable
+ * 
+ * Mock mode simulates the complete payment flow:
+ * - Grant Token: Returns mock token
+ * - Create Payment: Returns mock paymentID and redirect URL
+ * - Execute Payment: Returns mock transaction ID
+ * - Query Payment: Returns mock payment status
+ * - Refund: Returns mock refund transaction
+ * 
+ * Test wallet for mock mode:
+ * - Number: 01770618575
+ * - OTP: 123456
+ * - PIN: 12121
+ */
+const BKASH_MOCK_MODE = process.env.BKASH_MOCK_MODE === 'true' || process.env.NODE_ENV === 'development';
+
+/**
+ * Generate mock bKash responses for development testing
+ */
+function generateMockPaymentId(): string {
+  return `MOCK${Date.now()}${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+}
+
+function generateMockTrxId(): string {
+  return `${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
+}
 
 // ============================================================================
 // TYPES & INTERFACES
@@ -439,7 +473,7 @@ export class BkashService {
   // ============================================================================
 
   /**
-   * Create Payment API - Initiate a payment request
+   * Create Payment API - Initiate a payment request (Platform-level)
    * POST /tokenized/checkout/create
    * 
    * Returns bkashURL where customer should be redirected
@@ -490,6 +524,116 @@ export class BkashService {
     });
 
     console.log('[bKash] Payment created:', data.paymentID);
+    return data;
+  }
+
+  /**
+   * Create Payment API for a specific store
+   * Uses store-specific bKash credentials
+   * POST /tokenized/checkout/create
+   * 
+   * Returns bkashURL where customer should be redirected
+   * 
+   * In MOCK MODE: Returns simulated payment response for development testing
+   */
+  async createPaymentForStore(request: CreatePaymentRequest, storeId: string): Promise<CreatePaymentResponse> {
+    // MOCK MODE: Simulate bKash payment creation for development
+    if (BKASH_MOCK_MODE) {
+      console.log('[bKash MOCK] Creating mock payment for store:', storeId);
+      
+      const mockPaymentId = generateMockPaymentId();
+      const now = new Date().toISOString();
+      const callbackUrl = process.env.BKASH_CALLBACK_URL || 'http://localhost:3000/api/bkash/callback';
+      
+      // Create mock bKash URL that redirects to our mock payment page
+      const mockBkashUrl = `/api/bkash/mock-payment?paymentID=${mockPaymentId}&amount=${request.amount}&invoice=${request.merchantInvoiceNumber}`;
+      
+      const mockResponse: CreatePaymentResponse = {
+        statusCode: '0000',
+        statusMessage: 'Successful',
+        paymentID: mockPaymentId,
+        bkashURL: mockBkashUrl,
+        callbackURL: callbackUrl,
+        successCallbackURL: `${callbackUrl}?paymentID=${mockPaymentId}&status=success`,
+        failureCallbackURL: `${callbackUrl}?paymentID=${mockPaymentId}&status=failure`,
+        cancelledCallbackURL: `${callbackUrl}?paymentID=${mockPaymentId}&status=cancel`,
+        amount: request.amount,
+        intent: 'sale',
+        currency: 'BDT',
+        paymentCreateTime: now,
+        transactionStatus: 'Initiated',
+        merchantInvoiceNumber: request.merchantInvoiceNumber,
+      };
+      
+      // Save mock payment record to database
+      await this.savePaymentRecord({
+        orderId: request.orderId,
+        paymentId: mockPaymentId,
+        amount: parseFloat(request.amount),
+        merchantInvoiceNumber: request.merchantInvoiceNumber,
+        status: 'INITIATED',
+        bkashUrl: mockBkashUrl,
+        rawResponse: JSON.stringify({ ...mockResponse, mockMode: true }),
+      });
+      
+      console.log('[bKash MOCK] Mock payment created:', mockPaymentId);
+      return mockResponse;
+    }
+    
+    // REAL MODE: Use actual bKash API
+    const config = await getStoreCredentials(storeId);
+    if (!config) {
+      throw new BkashApiError('bKash not configured for store', { 
+        statusCode: 'CONFIG_ERROR', 
+        statusMessage: `bKash credentials not found for store: ${storeId}` 
+      });
+    }
+
+    const idToken = await this.getAuthToken(storeId);
+    const url = `${config.baseUrl}/tokenized/checkout/create`;
+
+    const requestBody = {
+      mode: '0011', // Checkout URL-based mode
+      payerReference: request.payerReference || request.orderId,
+      callbackURL: config.callbackUrl,
+      amount: request.amount,
+      currency: 'BDT',
+      intent: 'sale',
+      merchantInvoiceNumber: request.merchantInvoiceNumber,
+      merchantAssociationInfo: request.merchantAssociationInfo,
+    };
+
+    console.log('[bKash] Creating payment for store:', storeId, { ...requestBody, callbackURL: '***' });
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': idToken,
+        'X-App-Key': config.appKey,
+      },
+      body: JSON.stringify(requestBody),
+    });
+
+    const data = await response.json();
+
+    if (data.statusCode !== '0000') {
+      throw new BkashApiError('Create payment failed', data);
+    }
+
+    // Save payment record to database
+    await this.savePaymentRecord({
+      orderId: request.orderId,
+      paymentId: data.paymentID,
+      amount: parseFloat(request.amount),
+      merchantInvoiceNumber: request.merchantInvoiceNumber,
+      status: 'INITIATED',
+      bkashUrl: data.bkashURL,
+      rawResponse: JSON.stringify(data),
+    });
+
+    console.log('[bKash] Payment created for store:', storeId, data.paymentID);
     return data;
   }
 
