@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useForm, Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,6 +16,15 @@ import Link from "next/link";
 import { useCart } from "@/lib/stores/cart-store";
 import { toast } from "sonner";
 
+// bKash logo component
+const BkashIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 256 256" fill="none">
+    <rect width="256" height="256" rx="28" fill="#E2136E"/>
+    <path d="M128 40C81.6 40 44 77.6 44 124s37.6 84 84 84 84-37.6 84-84-37.6-84-84-84zm0 148c-35.3 0-64-28.7-64-64s28.7-64 64-64 64 28.7 64 64-28.7 64-64 64z" fill="white"/>
+    <path d="M128 80c-24.3 0-44 19.7-44 44s19.7 44 44 44 44-19.7 44-44-19.7-44-44-44zm0 68c-13.3 0-24-10.7-24-24s10.7-24 24-24 24 10.7 24 24-10.7 24-24 24z" fill="white"/>
+  </svg>
+);
+
 // Payment method options (will be filtered based on store configuration)
 const getPaymentMethods = (bkashEnabled: boolean) => [
   {
@@ -30,7 +39,7 @@ const getPaymentMethods = (bkashEnabled: boolean) => [
     id: "BKASH",
     label: "bKash",
     description: "Mobile payment via bKash",
-    icon: Smartphone,
+    icon: BkashIcon,
     available: bkashEnabled,
     placeholder: false,
   },
@@ -145,8 +154,11 @@ export default function CheckoutPage() {
     fetchStoreData();
   }, [storeSlug]);
 
-  // Get available payment methods based on store configuration
-  const PAYMENT_METHODS = getPaymentMethods(storeData?.bkashEnabled || false);
+  // Get available payment methods based on store configuration (memoized)
+  const PAYMENT_METHODS = useMemo(() => 
+    getPaymentMethods(storeData?.bkashEnabled || false),
+    [storeData?.bkashEnabled]
+  );
 
   // Initialize store slug
   useEffect(() => {
@@ -615,17 +627,23 @@ export default function CheckoutPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <RadioGroup
-                    value={selectedPaymentMethod}
-                    onValueChange={(value) => setValue("paymentMethod", value as CheckoutFormData["paymentMethod"])}
-                    className="space-y-3"
-                  >
-                    {PAYMENT_METHODS.map((method) => {
-                      const Icon = method.icon;
-                      const isDisabled = !method.available;
-                      
-                      return (
-                        <div
+                  {loadingStore ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                      <span className="ml-2 text-sm text-muted-foreground">Loading payment methods...</span>
+                    </div>
+                  ) : (
+                    <RadioGroup
+                      value={selectedPaymentMethod}
+                      onValueChange={(value) => setValue("paymentMethod", value as CheckoutFormData["paymentMethod"])}
+                      className="space-y-3"
+                    >
+                      {PAYMENT_METHODS.map((method) => {
+                        const Icon = method.icon;
+                        const isDisabled = !method.available;
+                        
+                        return (
+                          <div
                           key={method.id}
                           className={`flex items-center space-x-3 p-4 border rounded-lg transition-colors ${
                             isDisabled 
@@ -665,6 +683,7 @@ export default function CheckoutPage() {
                       );
                     })}
                   </RadioGroup>
+                  )}
                   
                   {/* COD Notice */}
                   {selectedPaymentMethod === "CASH_ON_DELIVERY" && (
@@ -672,6 +691,16 @@ export default function CheckoutPage() {
                       <p className="text-sm text-amber-800 dark:text-amber-200">
                         <strong>Note:</strong> Payment will be collected upon delivery. 
                         Please keep exact change ready for the delivery agent.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* bKash Notice */}
+                  {selectedPaymentMethod === "BKASH" && !loadingStore && (
+                    <div className="mt-4 p-3 bg-pink-50 dark:bg-pink-900/20 border border-pink-200 dark:border-pink-800 rounded-lg">
+                      <p className="text-sm text-pink-800 dark:text-pink-200">
+                        <strong>Note:</strong> You will be redirected to bKash to complete your payment securely.
+                        {storeData?.bkashEnabled && " Please have your bKash wallet ready."}
                       </p>
                     </div>
                   )}
