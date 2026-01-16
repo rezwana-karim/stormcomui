@@ -1,9 +1,11 @@
 // src/lib/services/bkash.service.ts
 // bKash Payment Gateway Service - Complete API wrapper for bKash Checkout (URL-based)
 // Based on official bKash API documentation: https://developer.bka.sh/docs
+// Supports both platform-level and store-specific credentials
 
 import { prisma } from '@/lib/prisma';
 import { PaymentGateway, PaymentAttemptStatus } from '@prisma/client';
+import { decrypt } from '@/lib/encryption';
 
 // ============================================================================
 // TYPES & INTERFACES
@@ -162,7 +164,69 @@ interface CachedToken {
   refreshExpiresAt: Date; // Refresh token valid for 28 days
 }
 
-let tokenCache: CachedToken | null = null;
+// Store-specific token cache (keyed by storeId)
+const tokenCacheMap = new Map<string, CachedToken>();
+// Platform-level token cache (fallback)
+let platformTokenCache: CachedToken | null = null;
+
+// ============================================================================
+// STORE CREDENTIALS HELPER
+// ============================================================================
+
+/**
+ * Get bKash credentials for a specific store
+ * Falls back to platform credentials if store has none configured
+ */
+async function getStoreCredentials(storeId?: string): Promise<BkashConfig | null> {
+  // If storeId provided, try to get store-specific credentials
+  if (storeId) {
+    const store = await prisma.store.findUnique({
+      where: { id: storeId },
+      select: {
+        bkashEnabled: true,
+        bkashAppKey: true,
+        bkashAppSecret: true,
+        bkashUsername: true,
+        bkashPassword: true,
+        bkashSandboxMode: true,
+      },
+    });
+
+    if (store?.bkashEnabled && store.bkashAppKey && store.bkashAppSecret && store.bkashUsername && store.bkashPassword) {
+      const baseUrl = store.bkashSandboxMode 
+        ? 'https://tokenized.sandbox.bka.sh/v1.2.0-beta'
+        : 'https://tokenized.pay.bka.sh/v1.2.0-beta';
+      
+      return {
+        appKey: decrypt(store.bkashAppKey),
+        appSecret: decrypt(store.bkashAppSecret),
+        username: decrypt(store.bkashUsername),
+        password: decrypt(store.bkashPassword),
+        baseUrl,
+        callbackUrl: process.env.BKASH_CALLBACK_URL || 'http://localhost:3000/api/bkash/callback',
+      };
+    }
+  }
+
+  // Fall back to platform-level credentials
+  const appKey = process.env.BKASH_APP_KEY;
+  const appSecret = process.env.BKASH_APP_SECRET;
+  const username = process.env.BKASH_USERNAME;
+  const password = process.env.BKASH_PASSWORD;
+
+  if (appKey && appSecret && username && password) {
+    return {
+      appKey,
+      appSecret,
+      username,
+      password,
+      baseUrl: process.env.BKASH_BASE_URL || 'https://tokenized.sandbox.bka.sh/v1.2.0-beta',
+      callbackUrl: process.env.BKASH_CALLBACK_URL || 'http://localhost:3000/api/bkash/callback',
+    };
+  }
+
+  return null;
+}
 
 // ============================================================================
 // SERVICE CLASS

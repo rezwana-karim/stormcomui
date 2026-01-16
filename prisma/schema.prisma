@@ -330,6 +330,15 @@ model Store {
   // Storefront customization settings (JSON)
   storefrontConfig   String?  // JSON field for all storefront settings
   
+  // Payment Gateway Settings (encrypted)
+  bkashEnabled       Boolean  @default(false)
+  bkashAppKey        String?  // Encrypted
+  bkashAppSecret     String?  // Encrypted
+  bkashUsername      String?  // Encrypted
+  bkashPassword      String?  // Encrypted
+  bkashSandboxMode   Boolean  @default(true)  // true = sandbox, false = production
+  bkashConfiguredAt  DateTime?
+  
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   deletedAt      DateTime?
