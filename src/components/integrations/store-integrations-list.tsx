@@ -46,7 +46,7 @@ export function StoreIntegrationsList({ store }: StoreIntegrationsListProps) {
       category: 'payment',
       enabled: store.bkashEnabled,
       configured: !!store.bkashConfiguredAt,
-      configUrl: `/dashboard/stores/${store.id}/integrations/bkash`,
+      configUrl: `/dashboard/stores/${store.id}/settings/payments/bkash`,
       sandboxMode: store.bkashSandboxMode ?? undefined,
     },
     // More integrations can be added here
