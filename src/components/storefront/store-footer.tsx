@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 interface StoreFooterProps {
   store: {
@@ -21,6 +24,8 @@ interface StoreFooterProps {
  */
 export function StoreFooter({ store }: StoreFooterProps) {
   const currentYear = new Date().getFullYear();
+  const t = useTranslations("store");
+  const tCommon = useTranslations("common");
 
   return (
     <footer className="border-t mt-auto bg-muted/30">
@@ -38,14 +43,14 @@ export function StoreFooter({ store }: StoreFooterProps) {
 
           {/* Quick Links */}
           <div className="space-y-4">
-            <h3 className="font-semibold">Quick Links</h3>
+            <h3 className="font-semibold">{t("quickLinks")}</h3>
             <ul className="space-y-2 text-sm">
               <li>
                 <Link
                   href={`/store/${store.slug}`}
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  Home
+                  {t("home")}
                 </Link>
               </li>
               <li>
@@ -53,7 +58,7 @@ export function StoreFooter({ store }: StoreFooterProps) {
                   href={`/store/${store.slug}/products`}
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  All Products
+                  {t("allProducts")}
                 </Link>
               </li>
               <li>
@@ -61,7 +66,7 @@ export function StoreFooter({ store }: StoreFooterProps) {
                   href={`/store/${store.slug}/categories`}
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  Categories
+                  {tCommon("categories")}
                 </Link>
               </li>
             </ul>
@@ -69,7 +74,7 @@ export function StoreFooter({ store }: StoreFooterProps) {
 
           {/* Contact */}
           <div className="space-y-4">
-            <h3 className="font-semibold">Contact</h3>
+            <h3 className="font-semibold">{t("contact")}</h3>
             <ul className="space-y-2 text-sm text-muted-foreground">
               {store.email && (
                 <li>
@@ -107,7 +112,7 @@ export function StoreFooter({ store }: StoreFooterProps) {
                     rel="noopener noreferrer"
                     className="hover:text-primary transition-colors"
                   >
-                    Visit Website
+                    {t("visitWebsite")}
                   </a>
                 </li>
               )}
@@ -116,14 +121,14 @@ export function StoreFooter({ store }: StoreFooterProps) {
 
           {/* Powered By */}
           <div className="space-y-4">
-            <h3 className="font-semibold">Powered By</h3>
+            <h3 className="font-semibold">{t("poweredBy")}</h3>
             <p className="text-sm text-muted-foreground">
               <Link href="/" className="hover:text-primary transition-colors">
                 StormCom
               </Link>
               <br />
               <span className="text-xs">
-                Multi-tenant E-commerce Platform
+                {t("multiTenantPlatform")}
               </span>
             </p>
           </div>
@@ -133,10 +138,10 @@ export function StoreFooter({ store }: StoreFooterProps) {
         <div className="mt-12 pt-8 border-t">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-muted-foreground">
             <p>
-              © {currentYear} {store.name}. All rights reserved.
+              © {currentYear} {store.name}. {t("allRightsReserved")}.
             </p>
             <p>
-              Powered by{" "}
+              {t("poweredBy")}{" "}
               <Link href="/" className="text-primary hover:underline">
                 StormCom
               </Link>
