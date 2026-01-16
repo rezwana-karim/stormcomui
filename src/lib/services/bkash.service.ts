@@ -297,16 +297,32 @@ export class BkashService {
 
   /**
    * Check if bKash is configured for a store
+   * In MOCK MODE: Always returns true (allows testing without real credentials)
    */
   async isConfiguredForStore(storeId?: string): Promise<boolean> {
+    // In mock mode, always consider bKash as configured
+    if (BKASH_MOCK_MODE) {
+      return true;
+    }
     const config = await getStoreCredentials(storeId);
     return config !== null;
+  }
+
+  /**
+   * Check if mock mode is enabled
+   */
+  isMockMode(): boolean {
+    return BKASH_MOCK_MODE;
   }
 
   /**
    * Check if bKash is properly configured (platform-level)
    */
   isConfigured(): boolean {
+    // In mock mode, consider as configured
+    if (BKASH_MOCK_MODE) {
+      return true;
+    }
     return !!(
       this.config.appKey &&
       this.config.appSecret &&
@@ -642,8 +658,51 @@ export class BkashService {
    * POST /tokenized/checkout/execute
    * 
    * Called after successful callback from bKash
+   * In MOCK MODE: Returns simulated successful execution
    */
   async executePayment(paymentID: string): Promise<ExecutePaymentResponse> {
+    // MOCK MODE: Simulate payment execution
+    if (BKASH_MOCK_MODE && paymentID.startsWith('MOCK')) {
+      console.log('[bKash MOCK] Executing mock payment:', paymentID);
+      
+      const mockTrxId = generateMockTrxId();
+      const now = new Date().toISOString();
+      
+      // Get payment record to get amount
+      const paymentRecord = await prisma.paymentAttempt.findFirst({
+        where: { gatewayPaymentId: paymentID },
+      });
+      
+      const mockResponse: ExecutePaymentResponse = {
+        statusCode: '0000',
+        statusMessage: 'Successful',
+        paymentID: paymentID,
+        payerReference: paymentID,
+        customerMsisdn: '01770618575', // Mock test wallet
+        trxID: mockTrxId,
+        amount: paymentRecord?.amount?.toString() || '0',
+        transactionStatus: 'Completed',
+        paymentExecuteTime: now,
+        currency: 'BDT',
+        intent: 'sale',
+        merchantInvoiceNumber: paymentRecord?.merchantInvoiceNumber || '',
+      };
+      
+      // Update payment record
+      await this.updatePaymentRecord(paymentID, {
+        status: 'COMPLETED',
+        trxId: mockTrxId,
+        customerMsisdn: '01770618575',
+        payerReference: paymentID,
+        executeTime: now,
+        rawResponse: JSON.stringify({ ...mockResponse, mockMode: true }),
+      });
+      
+      console.log('[bKash MOCK] Mock payment executed:', mockTrxId);
+      return mockResponse;
+    }
+    
+    // REAL MODE: Use actual bKash API
     const idToken = await this.getAuthToken();
     const url = `${this.config.baseUrl}/tokenized/checkout/execute`;
 
@@ -683,8 +742,39 @@ export class BkashService {
   /**
    * Query Payment API - Check payment status
    * POST /tokenized/checkout/payment/status
+   * In MOCK MODE: Returns mock payment status
    */
   async queryPayment(paymentID: string): Promise<QueryPaymentResponse> {
+    // MOCK MODE: Return mock payment status
+    if (BKASH_MOCK_MODE && paymentID.startsWith('MOCK')) {
+      console.log('[bKash MOCK] Querying mock payment:', paymentID);
+      
+      // Get payment record from database
+      const paymentRecord = await prisma.paymentAttempt.findFirst({
+        where: { gatewayPaymentId: paymentID },
+      });
+      
+      const mockResponse: QueryPaymentResponse = {
+        statusCode: '0000',
+        statusMessage: 'Successful',
+        paymentID: paymentID,
+        mode: '0011',
+        payerReference: paymentID,
+        paymentCreateTime: paymentRecord?.createdAt?.toISOString() || new Date().toISOString(),
+        paymentExecuteTime: paymentRecord?.status === 'COMPLETED' ? new Date().toISOString() : undefined,
+        trxID: paymentRecord?.gatewayTransactionId || undefined,
+        transactionStatus: paymentRecord?.status === 'COMPLETED' ? 'Completed' : 'Initiated',
+        amount: paymentRecord?.amount?.toString() || '0',
+        currency: 'BDT',
+        intent: 'sale',
+        merchantInvoice: paymentRecord?.merchantInvoiceNumber || '',
+        userVerificationStatus: 'Completed',
+      };
+      
+      return mockResponse;
+    }
+    
+    // REAL MODE
     const idToken = await this.getAuthToken();
     const url = `${this.config.baseUrl}/tokenized/checkout/payment/status`;
 
