@@ -668,10 +668,19 @@ export class BkashService {
       const mockTrxId = generateMockTrxId();
       const now = new Date().toISOString();
       
-      // Get payment record to get amount
+      // Get payment record to get amount and metadata
       const paymentRecord = await prisma.paymentAttempt.findFirst({
-        where: { gatewayPaymentId: paymentID },
+        where: { bkashPaymentId: paymentID },
       });
+      
+      // Parse metadata for merchantInvoiceNumber
+      let merchantInvoiceNumber = '';
+      if (paymentRecord?.metadata) {
+        try {
+          const metadata = JSON.parse(paymentRecord.metadata);
+          merchantInvoiceNumber = metadata.merchantInvoiceNumber || '';
+        } catch { /* ignore parse errors */ }
+      }
       
       const mockResponse: ExecutePaymentResponse = {
         statusCode: '0000',
@@ -685,7 +694,7 @@ export class BkashService {
         paymentExecuteTime: now,
         currency: 'BDT',
         intent: 'sale',
-        merchantInvoiceNumber: paymentRecord?.merchantInvoiceNumber || '',
+        merchantInvoiceNumber: merchantInvoiceNumber,
       };
       
       // Update payment record
@@ -751,8 +760,21 @@ export class BkashService {
       
       // Get payment record from database
       const paymentRecord = await prisma.paymentAttempt.findFirst({
-        where: { gatewayPaymentId: paymentID },
+        where: { bkashPaymentId: paymentID },
       });
+      
+      // Parse metadata for stored transaction info
+      let merchantInvoice = '';
+      let trxID: string | undefined;
+      if (paymentRecord?.metadata) {
+        try {
+          const metadata = JSON.parse(paymentRecord.metadata);
+          merchantInvoice = metadata.merchantInvoiceNumber || '';
+          trxID = metadata.trxId || undefined;
+        } catch { /* ignore parse errors */ }
+      }
+      
+      const isSucceeded = paymentRecord?.status === 'SUCCEEDED';
       
       const mockResponse: QueryPaymentResponse = {
         statusCode: '0000',
@@ -761,13 +783,13 @@ export class BkashService {
         mode: '0011',
         payerReference: paymentID,
         paymentCreateTime: paymentRecord?.createdAt?.toISOString() || new Date().toISOString(),
-        paymentExecuteTime: paymentRecord?.status === 'COMPLETED' ? new Date().toISOString() : undefined,
-        trxID: paymentRecord?.gatewayTransactionId || undefined,
-        transactionStatus: paymentRecord?.status === 'COMPLETED' ? 'Completed' : 'Initiated',
+        paymentExecuteTime: isSucceeded ? new Date().toISOString() : undefined,
+        trxID: trxID,
+        transactionStatus: isSucceeded ? 'Completed' : 'Initiated',
         amount: paymentRecord?.amount?.toString() || '0',
         currency: 'BDT',
         intent: 'sale',
-        merchantInvoice: paymentRecord?.merchantInvoiceNumber || '',
+        merchantInvoice: merchantInvoice,
         userVerificationStatus: 'Completed',
       };
       

@@ -308,6 +308,58 @@ import { BkashPaymentOption } from '@/components/bkash-payment-button';
 
 ## Testing
 
+### Mock Mode (Development)
+
+For development and testing without real bKash sandbox credentials, the integration includes a **Mock Mode** that simulates the complete bKash payment flow.
+
+#### Enabling Mock Mode
+
+Mock mode is automatically enabled when:
+- `NODE_ENV === 'development'` (default in dev server)
+- OR `BKASH_MOCK_MODE === 'true'` environment variable is set
+
+#### Mock Mode Features
+
+- ✅ **Simulated Payment Creation**: Generates mock payment IDs (`MOCK...`)
+- ✅ **Mock bKash Checkout Page**: Custom HTML page at `/api/bkash/mock-payment`
+- ✅ **Simulated Execution**: Returns successful payment after form submission
+- ✅ **Pre-filled Test Credentials**: Test wallet, OTP, and PIN displayed on page
+- ✅ **Realistic Flow**: 2-second processing delay simulation
+
+#### Mock Test Credentials
+
+| Field | Value |
+|-------|-------|
+| Wallet Number | `01770618575` |
+| OTP | `123456` |
+| PIN | `12121` |
+
+#### How It Works
+
+1. Customer proceeds to checkout and selects bKash
+2. System creates a mock payment with `MOCK` prefix in payment ID
+3. Customer is redirected to `/api/bkash/mock-payment?paymentID=...`
+4. Mock page displays test credentials (pre-filled)
+5. Customer clicks "Confirm Payment"
+6. Payment is executed and order is updated
+7. Customer is redirected to success page
+
+#### Mock Mode UI
+
+The mock payment page includes:
+- bKash-styled pink gradient header
+- "MOCK MODE - Development Testing Only" warning badge
+- Test credentials panel (pre-filled wallet, OTP, PIN)
+- Confirm/Cancel buttons
+- Payment ID and amount display
+
+#### Disabling Mock Mode in Production
+
+In production, ensure:
+- `NODE_ENV === 'production'`
+- `BKASH_MOCK_MODE !== 'true'`
+- Valid bKash credentials are configured
+
 ### Sandbox Testing
 
 1. Use sandbox credentials from bKash

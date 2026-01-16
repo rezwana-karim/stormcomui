@@ -33,7 +33,8 @@ export async function GET(request: NextRequest) {
   const callbackBaseUrl = process.env.BKASH_CALLBACK_URL || 'http://localhost:3000/api/bkash/callback';
   const successUrl = `${callbackBaseUrl}?paymentID=${paymentID}&status=success`;
   const cancelUrl = `${callbackBaseUrl}?paymentID=${paymentID}&status=cancel`;
-  const failUrl = `${callbackBaseUrl}?paymentID=${paymentID}&status=failure`;
+  // failUrl is available if needed for future failure simulation
+  const _failUrl = `${callbackBaseUrl}?paymentID=${paymentID}&status=failure`;
 
   // Return an HTML page that simulates the bKash checkout
   const html = `
