@@ -36,12 +36,13 @@ const getPaymentMethods = (bkashEnabled: boolean) => [
     placeholder: false,
   },
   {
-    id: "BKASH",
+    id: "MOBILE_BANKING",
     label: "bKash",
     description: "Mobile payment via bKash",
     icon: BkashIcon,
     available: bkashEnabled,
     placeholder: false,
+    gateway: "BKASH",
   },
   {
     id: "CREDIT_CARD",
@@ -134,15 +135,27 @@ export default function CheckoutPage() {
 
   // Fetch store data to check bKash availability
   useEffect(() => {
+    if (!storeSlug) {
+      console.log('No store slug available yet');
+      setLoadingStore(false);
+      return;
+    }
+
     const fetchStoreData = async () => {
       try {
-        const response = await fetch(`/api/store/${storeSlug}`);
+        console.log('Fetching store data for slug:', storeSlug);
+        const response = await fetch(`/api/stores/lookup?slug=${storeSlug}`);
+        console.log('Store lookup response status:', response.status);
+        
         if (response.ok) {
           const data = await response.json();
+          console.log('Store data received:', data);
           setStoreData({
             id: data.id,
             bkashEnabled: data.bkashEnabled || false,
           });
+        } else {
+          console.error('Failed to fetch store data, status:', response.status);
         }
       } catch (error) {
         console.error('Failed to fetch store data:', error);
@@ -250,8 +263,10 @@ export default function CheckoutPage() {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to create order");
+        const errorData = await response.json();
+        const errorMessage = errorData.error || errorData.message || "Failed to create order";
+        console.error("Order creation failed:", errorData);
+        throw new Error(errorMessage);
       }
 
       const result = await response.json();
@@ -259,8 +274,8 @@ export default function CheckoutPage() {
       // Clear cart on success
       clearCart();
 
-      // Handle bKash payment flow
-      if (data.paymentMethod === "BKASH" && storeData?.id) {
+      // Handle bKash payment flow (MOBILE_BANKING with bKash gateway)
+      if (data.paymentMethod === "MOBILE_BANKING" && storeData?.id) {
         // Initiate bKash payment
         try {
           const bkashResponse = await fetch('/api/bkash/create', {
@@ -275,6 +290,7 @@ export default function CheckoutPage() {
           });
 
           const bkashData = await bkashResponse.json();
+          console.log('bKash response:', bkashData);
 
           if (bkashResponse.ok && bkashData.bkashURL) {
             toast.success("Redirecting to bKash...", {
@@ -284,7 +300,9 @@ export default function CheckoutPage() {
             window.location.href = bkashData.bkashURL;
             return;
           } else {
-            throw new Error(bkashData.error || 'Failed to initiate bKash payment');
+            const errorMessage = bkashData.error || bkashData.message || 'Failed to initiate bKash payment';
+            console.error('bKash error data:', bkashData);
+            throw new Error(errorMessage);
           }
         } catch (bkashError) {
           console.error('bKash payment error:', bkashError);
@@ -696,7 +714,7 @@ export default function CheckoutPage() {
                   )}
 
                   {/* bKash Notice */}
-                  {selectedPaymentMethod === "BKASH" && !loadingStore && (
+                  {selectedPaymentMethod === "MOBILE_BANKING" && !loadingStore && (
                     <div className="mt-4 p-3 bg-pink-50 dark:bg-pink-900/20 border border-pink-200 dark:border-pink-800 rounded-lg">
                       <p className="text-sm text-pink-800 dark:text-pink-200">
                         <strong>Note:</strong> You will be redirected to bKash to complete your payment securely.

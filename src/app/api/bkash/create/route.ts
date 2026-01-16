@@ -17,8 +17,19 @@ const CreatePaymentSchema = z.object({
   payerReference: z.string().optional(),
 });
 
+/**
+ * POST /api/bkash/create
+ * Create a bKash payment for an order
+ * 
+ * This endpoint is public (skipAuth: true) to support guest checkout.
+ * Security is ensured by:
+ * - Requiring a valid storeId and orderId
+ * - Verifying the order exists and belongs to the store
+ * - Checking that the order hasn't already been paid
+ * - Validating the payment amount matches the order total
+ */
 export const POST = apiHandler(
-  { permission: 'checkout:payment' },
+  { skipAuth: true },
   async (request: NextRequest) => {
     // Check if bKash is configured
     const configStatus = bkashService.getConfigStatus();

@@ -10,6 +10,8 @@ async function main() {
       slug: true,
       subdomain: true,
       customDomain: true,
+      bkashEnabled: true,
+      bkashSandboxMode: true,
     }
   });
   
@@ -20,6 +22,8 @@ async function main() {
     console.log(`Slug: ${store.slug}`);
     console.log(`Subdomain: ${store.subdomain || 'N/A'}`);
     console.log(`Custom Domain: ${store.customDomain || 'N/A'}`);
+    console.log(`bKash Enabled: ${store.bkashEnabled ? 'YES' : 'NO'}`);
+    console.log(`bKash Sandbox: ${store.bkashSandboxMode ? 'YES' : 'NO'}`);
     console.log(`URL: http://localhost:3000/store/${store.slug}`);
     console.log('---');
   });
