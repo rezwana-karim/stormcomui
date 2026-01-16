@@ -30,6 +30,7 @@ function PaymentResultContent() {
           description: 'Your payment has been processed successfully.',
         };
       case 'failed':
+      case 'failure':
         return {
           icon: XCircle,
           iconColor: 'text-red-500',
@@ -39,6 +40,7 @@ function PaymentResultContent() {
           description: error || 'Your payment could not be processed. Please try again.',
         };
       case 'cancelled':
+      case 'cancel':
         return {
           icon: AlertCircle,
           iconColor: 'text-yellow-500',
