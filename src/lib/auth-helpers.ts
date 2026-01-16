@@ -155,8 +155,18 @@ export async function checkPermission(permission: Permission): Promise<boolean> 
   const context = await getUserContext();
   
   if (!context) {
+    console.log('[checkPermission] No user context');
     return false;
   }
+
+  console.log('[checkPermission] Context:', {
+    userId: context.userId,
+    email: context.email,
+    isSuperAdmin: context.isSuperAdmin,
+    organizationRole: context.organizationRole,
+    storeRole: context.storeRole,
+    storeId: context.storeId,
+  });
 
   // Determine effective role for logging
   const effectiveRole = context.isSuperAdmin 
