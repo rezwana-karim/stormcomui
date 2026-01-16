@@ -2,7 +2,7 @@
 // bKash Payment Settings Page - Store owners can configure their bKash integration
 "use client";
 
-import { useState, useEffect, use } from 'react';
+import { useState, useEffect, use, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -76,11 +76,7 @@ export default function BkashSettingsPage({ params }: { params: Promise<{ storeI
   const [showPassword, setShowPassword] = useState(false);
 
   // Fetch current settings
-  useEffect(() => {
-    fetchSettings();
-  }, [storeId]);
-
-  async function fetchSettings() {
+  const fetchSettings = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -88,19 +84,23 @@ export default function BkashSettingsPage({ params }: { params: Promise<{ storeI
       const response = await fetch(`/api/stores/${storeId}/bkash-settings`);
       const data = await response.json();
       
-      if (data.success) {
-        setSettings(data.data);
-        setEnabled(data.data.enabled);
-        setSandboxMode(data.data.sandboxMode);
+      if (response.ok) {
+        setSettings(data);
+        setEnabled(data.enabled);
+        setSandboxMode(data.sandboxMode);
       } else {
         setError(data.error || 'Failed to load settings');
       }
-    } catch (err) {
+    } catch (_err) {
       setError('Failed to fetch settings');
     } finally {
       setLoading(false);
     }
-  }
+  }, [storeId]);
+
+  useEffect(() => {
+    fetchSettings();
+  }, [fetchSettings]);
 
   async function handleSave() {
     try {
@@ -126,18 +126,18 @@ export default function BkashSettingsPage({ params }: { params: Promise<{ storeI
       
       const data = await response.json();
       
-      if (data.success) {
+      if (response.ok) {
         // Clear form fields and refresh settings
         setAppKey('');
         setAppSecret('');
         setUsername('');
         setPassword('');
         await fetchSettings();
-        setTestResult({ success: true, message: 'Settings saved successfully!' });
+        setTestResult({ success: true, message: data.message || 'Settings saved successfully!' });
       } else {
         setError(data.error || 'Failed to save settings');
       }
-    } catch (err) {
+    } catch (_err) {
       setError('Failed to save settings');
     } finally {
       setSaving(false);
@@ -155,12 +155,12 @@ export default function BkashSettingsPage({ params }: { params: Promise<{ storeI
       
       const data = await response.json();
       
-      if (data.success) {
-        setTestResult(data.data);
+      if (response.ok) {
+        setTestResult(data);
       } else {
         setTestResult({ success: false, message: data.error || 'Test failed' });
       }
-    } catch (err) {
+    } catch (_err) {
       setTestResult({ success: false, message: 'Failed to test connection' });
     } finally {
       setTesting(false);
@@ -181,13 +181,13 @@ export default function BkashSettingsPage({ params }: { params: Promise<{ storeI
       
       const data = await response.json();
       
-      if (data.success) {
+      if (response.ok) {
         await fetchSettings();
-        setTestResult({ success: true, message: 'Credentials removed successfully' });
+        setTestResult({ success: true, message: data.message || 'Credentials removed successfully' });
       } else {
         setError(data.error || 'Failed to remove credentials');
       }
-    } catch (err) {
+    } catch (_err) {
       setError('Failed to remove credentials');
     } finally {
       setSaving(false);

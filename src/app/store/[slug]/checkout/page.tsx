@@ -16,8 +16,8 @@ import Link from "next/link";
 import { useCart } from "@/lib/stores/cart-store";
 import { toast } from "sonner";
 
-// Payment method options
-const PAYMENT_METHODS = [
+// Payment method options (will be filtered based on store configuration)
+const getPaymentMethods = (bkashEnabled: boolean) => [
   {
     id: "CASH_ON_DELIVERY",
     label: "Cash on Delivery",
@@ -27,18 +27,18 @@ const PAYMENT_METHODS = [
     placeholder: false,
   },
   {
+    id: "BKASH",
+    label: "bKash",
+    description: "Mobile payment via bKash",
+    icon: Smartphone,
+    available: bkashEnabled,
+    placeholder: false,
+  },
+  {
     id: "CREDIT_CARD",
     label: "Credit/Debit Card",
     description: "Stripe payment gateway",
     icon: CreditCard,
-    available: false, // Placeholder - not yet implemented
-    placeholder: true,
-  },
-  {
-    id: "MOBILE_BANKING",
-    label: "Mobile Banking",
-    description: "bKash, Nagad, Rocket",
-    icon: Smartphone,
     available: false, // Placeholder - not yet implemented
     placeholder: true,
   },
@@ -78,7 +78,7 @@ const checkoutSchema = z.object({
   billingCountry: z.string().optional(),
   
   // Payment method
-  paymentMethod: z.enum(["CASH_ON_DELIVERY", "CREDIT_CARD", "MOBILE_BANKING", "BANK_TRANSFER"]).default("CASH_ON_DELIVERY"),
+  paymentMethod: z.enum(["CASH_ON_DELIVERY", "BKASH", "CREDIT_CARD", "MOBILE_BANKING", "BANK_TRANSFER"]).default("CASH_ON_DELIVERY"),
   
   // Discount code (optional)
   discountCode: z.string().optional(),
@@ -120,6 +120,33 @@ export default function CheckoutPage() {
   const getTotal = useCart((state) => state.getTotal);
   
   const [isProcessing, setIsProcessing] = useState(false);
+  const [storeData, setStoreData] = useState<{ id: string; bkashEnabled: boolean } | null>(null);
+  const [loadingStore, setLoadingStore] = useState(true);
+
+  // Fetch store data to check bKash availability
+  useEffect(() => {
+    const fetchStoreData = async () => {
+      try {
+        const response = await fetch(`/api/store/${storeSlug}`);
+        if (response.ok) {
+          const data = await response.json();
+          setStoreData({
+            id: data.id,
+            bkashEnabled: data.bkashEnabled || false,
+          });
+        }
+      } catch (error) {
+        console.error('Failed to fetch store data:', error);
+      } finally {
+        setLoadingStore(false);
+      }
+    };
+    
+    fetchStoreData();
+  }, [storeSlug]);
+
+  // Get available payment methods based on store configuration
+  const PAYMENT_METHODS = getPaymentMethods(storeData?.bkashEnabled || false);
 
   // Initialize store slug
   useEffect(() => {
@@ -220,7 +247,45 @@ export default function CheckoutPage() {
       // Clear cart on success
       clearCart();
 
-      // Show success message
+      // Handle bKash payment flow
+      if (data.paymentMethod === "BKASH" && storeData?.id) {
+        // Initiate bKash payment
+        try {
+          const bkashResponse = await fetch('/api/bkash/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              storeId: storeData.id,
+              orderId: result.order.id,
+              amount: total,
+              payerReference: data.phone || data.email,
+            }),
+          });
+
+          const bkashData = await bkashResponse.json();
+
+          if (bkashResponse.ok && bkashData.bkashURL) {
+            toast.success("Redirecting to bKash...", {
+              description: "You will be redirected to complete payment",
+            });
+            // Redirect to bKash checkout
+            window.location.href = bkashData.bkashURL;
+            return;
+          } else {
+            throw new Error(bkashData.error || 'Failed to initiate bKash payment');
+          }
+        } catch (bkashError) {
+          console.error('bKash payment error:', bkashError);
+          toast.error("Payment initiation failed", {
+            description: bkashError instanceof Error ? bkashError.message : "Please try again or use another payment method.",
+          });
+          // Still redirect to success page as order is created
+          router.push(`/store/${storeSlug}/checkout/success?orderId=${result.order.id}&payment=pending`);
+          return;
+        }
+      }
+
+      // Show success message for non-bKash payments
       toast.success("Order placed successfully!", {
         description: "You will receive a confirmation email shortly.",
       });
