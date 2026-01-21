@@ -9,7 +9,23 @@ import bcrypt from "bcryptjs";
 import { ORG_ROLE_PRIORITY, STORE_ROLE_PRIORITY } from "@/lib/constants";
 
 const fromEmail = process.env.EMAIL_FROM ?? "no-reply@example.com";
-const resend = new Resend(process.env.RESEND_API_KEY);
+
+// Lazy initialization to avoid build-time errors when RESEND_API_KEY is not set
+const getResendClient = () => {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.warn('[auth] RESEND_API_KEY not set. Email verification will be logged to console.');
+  }
+  return new Resend(apiKey);
+};
+
+let resend: Resend | null = null;
+const getResend = () => {
+  if (!resend) {
+    resend = getResendClient();
+  }
+  return resend;
+};
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma) as Adapter,
@@ -24,7 +40,7 @@ export const authOptions: NextAuthOptions = {
           console.warn(`[auth] RESEND_API_KEY not set. Dev magic link for ${identifier}: ${url}`);
           return;
         }
-        const result = await resend.emails.send({
+        const result = await getResend().emails.send({
           from: fromEmail,
           to: identifier,
           subject: `Sign in to ${host}`,

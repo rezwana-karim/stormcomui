@@ -22,7 +22,22 @@ import {
   orderConfirmationEmail,
 } from './email-templates';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Lazy initialization to avoid build-time errors when RESEND_API_KEY is not set
+const getResendClient = () => {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.warn('[email-service] RESEND_API_KEY not set. Emails will not be sent.');
+  }
+  return new Resend(apiKey);
+};
+
+let resend: Resend | null = null;
+const getResend = () => {
+  if (!resend) {
+    resend = getResendClient();
+  }
+  return resend;
+};
 
 const FROM_EMAIL = process.env.EMAIL_FROM || 'StormCom <noreply@stormcom.app>';
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@stormcom.app';
@@ -42,7 +57,7 @@ export async function sendWelcomeEmail(
   userName: string
 ): Promise<SendEmailResult> {
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to,
       subject: 'Welcome to StormCom - Application Received',
@@ -70,7 +85,7 @@ export async function sendApprovalEmail(
   storeName?: string
 ): Promise<SendEmailResult> {
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to,
       subject: '🎉 Application Approved - Welcome to StormCom!',
@@ -98,7 +113,7 @@ export async function sendRejectionEmail(
   reason: string
 ): Promise<SendEmailResult> {
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to,
       subject: 'Application Update - StormCom',
@@ -127,7 +142,7 @@ export async function sendStoreCreatedEmail(
   storeSlug: string
 ): Promise<SendEmailResult> {
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to,
       subject: '🏪 Your Store is Ready - StormCom',
@@ -155,7 +170,7 @@ export async function sendSuspensionEmail(
   reason: string
 ): Promise<SendEmailResult> {
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to,
       subject: 'Account Suspended - StormCom',
@@ -184,7 +199,7 @@ export async function sendAdminNewUserNotification(
   businessCategory: string
 ): Promise<SendEmailResult> {
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to: ADMIN_EMAIL,
       subject: `🆕 New User Registration: ${businessName}`,
@@ -214,7 +229,7 @@ export async function sendStaffInvitationEmail(
   inviterName: string
 ): Promise<SendEmailResult> {
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to,
       subject: `👋 You're invited to join ${storeName} - StormCom`,
@@ -244,7 +259,7 @@ export async function sendStaffAcceptedEmail(
   roleName: string
 ): Promise<SendEmailResult> {
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to,
       subject: `✅ ${staffName} joined ${storeName} - StormCom`,
@@ -274,7 +289,7 @@ export async function sendRoleRequestSubmittedEmail(
   permissions: string[]
 ): Promise<SendEmailResult> {
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to: ADMIN_EMAIL,
       subject: `📋 New Custom Role Request: ${roleName} - StormCom`,
@@ -303,7 +318,7 @@ export async function sendRoleApprovedEmail(
   roleName: string
 ): Promise<SendEmailResult> {
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to,
       subject: `🎉 Custom Role Approved: ${roleName} - StormCom`,
@@ -333,7 +348,7 @@ export async function sendRoleRejectedEmail(
   reason: string
 ): Promise<SendEmailResult> {
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to,
       subject: `Custom Role Request Update: ${roleName} - StormCom`,
@@ -363,7 +378,7 @@ export async function sendRoleModificationRequestedEmail(
   feedback: string
 ): Promise<SendEmailResult> {
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to,
       subject: `⚠️ Modification Requested: ${roleName} - StormCom`,
@@ -403,7 +418,7 @@ export async function sendOrderConfirmationEmail(
   }
 ): Promise<SendEmailResult> {
   try {
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await getResend().emails.send({
       from: FROM_EMAIL,
       to,
       subject: `Order Confirmation - ${orderData.orderNumber}`,
