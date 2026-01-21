@@ -20,6 +20,8 @@ import {
   IconBrush,
   IconDeviceDesktop,
   IconArrowRight,
+  IconFolder,
+  IconShoppingBag,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -91,6 +93,13 @@ async function WebsiteBuilderContent() {
       href: '/dashboard/website/templates',
       icon: IconTemplate,
       color: 'bg-blue-500',
+    },
+    {
+      title: 'E-commerce',
+      description: 'Customize categories, products, and cart',
+      href: '/dashboard/website/ecommerce',
+      icon: IconShoppingBag,
+      color: 'bg-emerald-500',
     },
     {
       title: 'Customize Theme',

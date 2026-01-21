@@ -21,6 +21,7 @@ import {
   IconMail,
   IconBrandFacebook,
   IconArrowRight,
+  IconFolder,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -109,6 +110,13 @@ async function CustomizeContent() {
       icon: IconPalette,
       href: '/dashboard/website/theme',
       color: 'bg-purple-500',
+    },
+    {
+      title: 'Category Pages',
+      description: 'Design product category pages with filters, grids, and quick view',
+      icon: IconFolder,
+      href: '#categories',
+      color: 'bg-teal-500',
     },
     {
       title: 'Featured Products',

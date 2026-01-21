@@ -6,7 +6,7 @@ import { authOptions } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { IconPlus } from '@tabler/icons-react';
+import { IconPlus, IconPalette } from '@tabler/icons-react';
 import { CategoriesPageClient } from '@/components/categories-page-client';
 import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
@@ -53,12 +53,22 @@ export default async function CategoriesPage() {
                       Organize your products with hierarchical categories.
                     </p>
                   </div>
-                  <Link href="/dashboard/categories/new">
-                    <Button className="gap-2">
-                      <IconPlus className="size-4" />
-                      Add Category
-                    </Button>
-                  </Link>
+                  <div className="flex gap-2">
+                    {storeId && (
+                      <Link href={`/dashboard/stores/${storeId}/appearance?tab=categories`}>
+                        <Button variant="outline" className="gap-2">
+                          <IconPalette className="size-4" />
+                          Customize Category Pages
+                        </Button>
+                      </Link>
+                    )}
+                    <Link href="/dashboard/categories/new">
+                      <Button className="gap-2">
+                        <IconPlus className="size-4" />
+                        Add Category
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
 
                 {storeId ? (
