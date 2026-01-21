@@ -14,12 +14,15 @@ import {
   IconFolder,
   IconHelp,
   IconInnerShadowTop,
+  IconLayout,
   IconListDetails,
   IconPackage,
+  IconPalette,
   IconReport,
   IconSearch,
   IconSettings,
   IconShieldCog,
+  IconTemplate,
   IconUsers,
 } from "@tabler/icons-react"
 
@@ -139,6 +142,34 @@ const getNavConfig = (session: { user?: { name?: string | null; email?: string |
           title: "Subscriptions",
           url: "/dashboard/subscriptions",
           permission: "subscriptions:read",
+        },
+      ],
+    },
+    {
+      title: "Website Builder",
+      url: "/dashboard/website",
+      icon: IconLayout,
+      permission: "store:read",
+      items: [
+        {
+          title: "Templates",
+          url: "/dashboard/website/templates",
+          permission: "store:read",
+        },
+        {
+          title: "Customize",
+          url: "/dashboard/website/customize",
+          permission: "store:update",
+        },
+        {
+          title: "Theme & Colors",
+          url: "/dashboard/website/theme",
+          permission: "store:update",
+        },
+        {
+          title: "Preview",
+          url: "/dashboard/website/preview",
+          permission: "store:read",
         },
       ],
     },

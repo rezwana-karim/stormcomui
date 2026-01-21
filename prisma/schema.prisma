@@ -1265,3 +1265,136 @@ model StoreRequest {
   @@index([reviewedBy])
   @@map("store_requests")
 }
+
+// ============================================================================
+// WEBSITE TEMPLATE SYSTEM
+// ============================================================================
+
+// Template categories (e.g., Ecommerce, Restaurant, Services, Portfolio)
+model TemplateCategory {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  icon        String?  // Icon name from Tabler/Lucide
+  image       String?  // Category cover image
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  
+  subcategories TemplateSubcategory[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([isActive, sortOrder])
+  @@map("template_categories")
+}
+
+// Template subcategories (e.g., Men's Fashion, Women's Fashion under Ecommerce)
+model TemplateSubcategory {
+  id          String   @id @default(cuid())
+  categoryId  String
+  category    TemplateCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  
+  name        String
+  slug        String
+  description String?
+  icon        String?
+  image       String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  
+  templates   StoreTemplate[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@unique([categoryId, slug])
+  @@index([categoryId, isActive, sortOrder])
+  @@map("template_subcategories")
+}
+
+// Store templates with full configuration
+model StoreTemplate {
+  id             String   @id @default(cuid())
+  subcategoryId  String
+  subcategory    TemplateSubcategory @relation(fields: [subcategoryId], references: [id], onDelete: Cascade)
+  
+  name           String
+  slug           String   @unique
+  description    String?
+  shortDescription String?
+  
+  // Template visuals
+  thumbnailUrl   String?  // Small preview image
+  previewImages  String?  // JSON array of preview image URLs
+  demoUrl        String?  // Live demo URL
+  
+  // Template configuration (JSON)
+  storefrontConfig String  // Full StorefrontConfig JSON
+  sampleProducts   String? // JSON array of sample product data
+  sampleCategories String? // JSON array of sample categories
+  
+  // Template metadata
+  tags           String?  // JSON array of tags
+  features       String?  // JSON array of features
+  colorSchemes   String?  // JSON array of available color schemes
+  
+  // Pricing & access
+  isPremium      Boolean  @default(false)
+  price          Float    @default(0)
+  
+  // Stats
+  usageCount     Int      @default(0)
+  rating         Float    @default(0)
+  reviewCount    Int      @default(0)
+  
+  // Status
+  isActive       Boolean  @default(true)
+  isFeatured     Boolean  @default(false)
+  sortOrder      Int      @default(0)
+  
+  // Stores using this template
+  appliedStores  StoreTemplateUsage[]
+  
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  @@index([subcategoryId, isActive, sortOrder])
+  @@index([isActive, isFeatured])
+  @@index([isActive, usageCount])
+  @@map("store_templates")
+}
+
+// Track template usage by stores
+model StoreTemplateUsage {
+  id          String   @id @default(cuid())
+  storeId     String
+  templateId  String
+  template    StoreTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  
+  appliedAt   DateTime @default(now())
+  appliedBy   String?  // User who applied the template
+  
+  // Snapshot of template at time of application
+  configSnapshot String? // JSON snapshot of template config when applied
+  
+  @@unique([storeId, templateId])
+  @@index([storeId])
+  @@index([templateId])
+  @@map("store_template_usage")
+}
+
+// Storefront draft for save/publish workflow
+model StorefrontDraft {
+  id         String   @id @default(cuid())
+  storeId    String   @unique
+  configJson String   // Draft configuration JSON
+  
+  lastEditedBy String?
+  
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  
+  @@map("storefront_drafts")
+}
