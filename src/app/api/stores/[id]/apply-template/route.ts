@@ -96,7 +96,7 @@ export async function POST(
 
     if (!validation.success) {
       return Response.json(
-        { error: 'Invalid request data', details: validation.error.errors },
+        { error: 'Invalid request data', details: validation.error.issues },
         { status: 400 }
       );
     }
