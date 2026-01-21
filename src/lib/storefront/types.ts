@@ -284,6 +284,9 @@ export interface StorefrontConfig {
   newsletter?: NewsletterSection;
   testimonials?: TestimonialsSection;
   brands?: BrandsSection;
+  // Category page builder
+  categoryPages?: CategoryPageConfig;
+  categoryOverrides?: CategoryOverride[];
 }
 
 /**
@@ -297,4 +300,221 @@ export interface ThemeTemplate {
   theme: ThemeSettings;
   defaultHero: Partial<HeroSection>;
   defaultProductCard: ProductCardStyle;
+}
+
+// ============================================================================
+// CATEGORY PAGE BUILDER TYPES
+// ============================================================================
+
+/**
+ * Category page layout options
+ */
+export type CategoryPageLayout = 'grid' | 'list' | 'masonry';
+
+/**
+ * Filter display style
+ */
+export type FilterDisplayStyle = 'sidebar' | 'topbar' | 'drawer' | 'modal';
+
+/**
+ * Sort option for products
+ */
+export interface SortOption {
+  id: string;
+  label: string;
+  value: string;
+  direction: 'asc' | 'desc';
+  enabled: boolean;
+}
+
+/**
+ * Filter configuration for category pages
+ */
+export interface CategoryFilterConfig {
+  enabled: boolean;
+  displayStyle: FilterDisplayStyle;
+  position: 'left' | 'right';
+  collapsible: boolean;
+  showCount: boolean;
+  
+  // Filter types
+  priceFilter: {
+    enabled: boolean;
+    showSlider: boolean;
+    showInputs: boolean;
+    presetRanges?: { min: number; max: number; label: string }[];
+  };
+  
+  sizeFilter: {
+    enabled: boolean;
+    displayStyle: 'chips' | 'dropdown' | 'checkboxes';
+    showAvailableOnly: boolean;
+  };
+  
+  colorFilter: {
+    enabled: boolean;
+    displayStyle: 'swatches' | 'dropdown' | 'checkboxes';
+    showColorName: boolean;
+  };
+  
+  brandFilter: {
+    enabled: boolean;
+    displayStyle: 'dropdown' | 'checkboxes' | 'search';
+    showLogo: boolean;
+  };
+  
+  ratingFilter: {
+    enabled: boolean;
+    displayStyle: 'stars' | 'dropdown';
+  };
+  
+  customFilters: CustomFilterConfig[];
+}
+
+/**
+ * Custom filter configuration
+ */
+export interface CustomFilterConfig {
+  id: string;
+  name: string;
+  attributeKey: string;
+  displayStyle: 'dropdown' | 'checkboxes' | 'chips';
+  enabled: boolean;
+}
+
+/**
+ * Category hero section configuration
+ */
+export interface CategoryHeroConfig {
+  enabled: boolean;
+  style: 'banner' | 'minimal' | 'split' | 'gradient';
+  showImage: boolean;
+  showBreadcrumb: boolean;
+  showProductCount: boolean;
+  showDescription: boolean;
+  height: 'sm' | 'md' | 'lg';
+  overlayOpacity: number;
+  textAlignment: 'left' | 'center' | 'right';
+  showSubcategories: boolean;
+  subcategoryStyle: 'cards' | 'pills' | 'links';
+}
+
+/**
+ * Product card configuration for category pages
+ */
+export interface CategoryProductCardConfig {
+  style: ProductCardStyle;
+  showQuickView: boolean;
+  showWishlist: boolean;
+  showAddToCart: boolean;
+  showRating: boolean;
+  showBrand: boolean;
+  showBadges: boolean;
+  showComparePrice: boolean;
+  hoverEffect: 'none' | 'zoom' | 'slide' | 'overlay';
+  imageAspectRatio: '1:1' | '4:3' | '3:4' | '16:9';
+}
+
+/**
+ * Product grid configuration
+ */
+export interface CategoryGridConfig {
+  layout: CategoryPageLayout;
+  columns: {
+    mobile: number;
+    tablet: number;
+    desktop: number;
+  };
+  gap: 'sm' | 'md' | 'lg';
+  showPagination: boolean;
+  paginationStyle: 'numbers' | 'loadMore' | 'infinite';
+  productsPerPage: number;
+  sortOptions: SortOption[];
+  defaultSort: string;
+}
+
+/**
+ * Quick view modal configuration
+ */
+export interface QuickViewConfig {
+  enabled: boolean;
+  showImages: boolean;
+  showVariants: boolean;
+  showDescription: boolean;
+  showAddToCart: boolean;
+  showWishlist: boolean;
+  showShare: boolean;
+}
+
+/**
+ * Size guide configuration
+ */
+export interface SizeGuideConfig {
+  enabled: boolean;
+  showInProductCard: boolean;
+  showInQuickView: boolean;
+  showInProductPage: boolean;
+  customSizeChart?: {
+    headers: string[];
+    rows: string[][];
+  };
+}
+
+/**
+ * Featured products section for category pages
+ */
+export interface CategoryFeaturedConfig {
+  enabled: boolean;
+  title: string;
+  displayStyle: 'carousel' | 'grid';
+  maxProducts: number;
+  position: 'top' | 'bottom';
+}
+
+/**
+ * Promotional banner for category pages
+ */
+export interface CategoryPromoConfig {
+  enabled: boolean;
+  banners: {
+    id: string;
+    title: string;
+    subtitle?: string;
+    image?: string;
+    link?: string;
+    backgroundColor: string;
+    textColor: string;
+    position: 'top' | 'middle' | 'bottom';
+  }[];
+}
+
+/**
+ * Complete category page configuration
+ */
+export interface CategoryPageConfig {
+  version: number;
+  hero: CategoryHeroConfig;
+  filters: CategoryFilterConfig;
+  productCard: CategoryProductCardConfig;
+  grid: CategoryGridConfig;
+  quickView: QuickViewConfig;
+  sizeGuide: SizeGuideConfig;
+  featured: CategoryFeaturedConfig;
+  promo: CategoryPromoConfig;
+  
+  // SEO & Meta
+  seo: {
+    titleTemplate: string;  // e.g., "{category} - {store}"
+    descriptionTemplate: string;
+    showStructuredData: boolean;
+  };
+}
+
+/**
+ * Category-specific overrides (per category customization)
+ */
+export interface CategoryOverride {
+  categoryId: string;
+  categorySlug: string;
+  config: Partial<CategoryPageConfig>;
 }
