@@ -162,7 +162,12 @@ export function TemplateGallery() {
       const storesData = await storesResponse.json();
       
       if (!storesData.stores || storesData.stores.length === 0) {
-        toast.error('No store found. Please create a store first.');
+        toast.error('No store found. Create a store first to apply templates.', {
+          action: {
+            label: 'Create Store',
+            onClick: () => window.location.href = '/dashboard/website/stores/new',
+          },
+        });
         return;
       }
 
@@ -427,20 +432,35 @@ export function TemplateGallery() {
                         </DialogDescription>
                       </DialogHeader>
                       <div className="py-4">
-                        {/* Template preview content */}
-                        <div className="rounded-lg border bg-muted/50 p-8 text-center">
-                          <IconPalette className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-                          <p className="text-muted-foreground">
-                            Full template preview will be shown here
-                          </p>
-                          {state.selectedTemplate?.demoUrl && (
-                            <Button variant="outline" className="mt-4" asChild>
+                        {/* Live Template Preview */}
+                        <div className="rounded-lg border bg-muted/30 overflow-hidden">
+                          <div className="h-8 bg-muted border-b flex items-center gap-2 px-3">
+                            <div className="flex gap-1.5">
+                              <div className="w-3 h-3 rounded-full bg-red-400" />
+                              <div className="w-3 h-3 rounded-full bg-yellow-400" />
+                              <div className="w-3 h-3 rounded-full bg-green-400" />
+                            </div>
+                            <div className="flex-1 mx-4">
+                              <div className="bg-background rounded-md px-3 py-1 text-xs text-muted-foreground truncate max-w-md">
+                                Preview: {state.selectedTemplate?.name}
+                              </div>
+                            </div>
+                          </div>
+                          <iframe
+                            src={`/store/demo-store?preview=true&template=${state.selectedTemplate?.slug || ''}`}
+                            className="w-full h-[400px] border-0"
+                            title={`Preview of ${state.selectedTemplate?.name}`}
+                          />
+                        </div>
+                        {state.selectedTemplate?.demoUrl && (
+                          <div className="mt-3 text-center">
+                            <Button variant="outline" size="sm" asChild>
                               <Link href={state.selectedTemplate.demoUrl} target="_blank">
-                                View Live Demo
+                                Open Full Demo in New Tab
                               </Link>
                             </Button>
-                          )}
-                        </div>
+                          </div>
+                        )}
 
                         {/* Features */}
                         {state.selectedTemplate?.features && state.selectedTemplate.features.length > 0 && (

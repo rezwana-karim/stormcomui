@@ -12,19 +12,22 @@ import { NewsletterSection } from "@/components/storefront/newsletter-section";
 import { TestimonialsSection } from "@/components/storefront/testimonials-section";
 import { BrandsCarousel } from "@/components/storefront/brands-carousel";
 import { parseStorefrontConfig } from "@/lib/storefront/defaults";
+import { getTemplateBySlug } from "@/lib/templates/templates";
 import { ArrowRight, Sparkles, TrendingUp } from "lucide-react";
 
 interface StoreHomePageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ template?: string; preview?: string }>;
 }
 
 /**
  * Modern store homepage with hero, categories, and featured products
  * Responsive design with gradient backgrounds and trust badges
- * Now supports dynamic storefront configuration
+ * Now supports dynamic storefront configuration and template preview
  */
-export default async function StoreHomePage({ params }: StoreHomePageProps) {
+export default async function StoreHomePage({ params, searchParams }: StoreHomePageProps) {
   const { slug } = await params;
+  const { template: templateSlug, preview } = await searchParams;
   
   // Get store ID from headers (set by middleware) or lookup by slug
   const headersList = await headers();
@@ -48,8 +51,19 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
     notFound();
   }
 
-  // Parse storefront configuration
-  const config = parseStorefrontConfig(store.storefrontConfig, store.name);
+  // Parse storefront configuration - use template config if preview mode
+  let config;
+  if (templateSlug && preview === 'true') {
+    // Get template configuration for preview
+    const template = getTemplateBySlug(templateSlug);
+    if (template?.storefrontConfig) {
+      config = parseStorefrontConfig(template.storefrontConfig, store.name);
+    } else {
+      config = parseStorefrontConfig(store.storefrontConfig, store.name);
+    }
+  } else {
+    config = parseStorefrontConfig(store.storefrontConfig, store.name);
+  }
 
   // Fetch featured products
   const featuredProducts = await prisma.product.findMany({
