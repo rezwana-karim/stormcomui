@@ -13,3 +13,4 @@ export { NewsletterEditor } from "./newsletter-editor";
 export { TestimonialsEditor } from "./testimonials-editor";
 export { SocialProofEditor } from "./social-proof-editor";
 export { FooterEditor } from "./footer-editor";
+export { CategoryPageEditor } from "./category-page-editor";
