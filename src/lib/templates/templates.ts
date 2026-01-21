@@ -534,7 +534,7 @@ const photographyTemplate: Partial<StoreTemplate> = {
  * All predefined templates organized by subcategory slug
  */
 export const predefinedTemplates: Record<string, Partial<StoreTemplate>[]> = {
-  'mens-fashion': [mensFashionModern],
+  'mens-fashion': [mensFashionModern, dapperDivine],
   'womens-fashion': [womensFashionBoutique],
   'electronics': [electronicsStore],
   'generic-store': [genericStore],

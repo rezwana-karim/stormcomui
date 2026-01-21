@@ -21,16 +21,21 @@ import {
   IconTag,
   IconArrowRight,
   IconLayout,
+  IconTemplate,
+  IconStar,
+  IconPalette,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
 import { AppSidebar } from '@/components/app-sidebar';
 import { SiteHeader } from '@/components/site-header';
 import {
   SidebarInset,
   SidebarProvider,
 } from '@/components/ui/sidebar';
+import { predefinedTemplates } from '@/lib/templates/templates';
 
 export const metadata: Metadata = {
   title: 'E-commerce Settings | Website Builder',
@@ -237,6 +242,118 @@ async function EcommerceContent() {
                 </CardContent>
               </Card>
             </Link>
+          ))}
+        </div>
+      </div>
+
+      {/* Featured E-commerce Templates */}
+      <div>
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="text-xl font-semibold">E-commerce Templates</h2>
+            <p className="text-sm text-muted-foreground">Professional templates for your online store</p>
+          </div>
+          <Button variant="outline" asChild>
+            <Link href="/dashboard/website/templates">
+              View All Templates
+              <IconArrowRight className="ml-2 h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {/* Get featured e-commerce templates */}
+          {[
+            ...predefinedTemplates['mens-fashion'],
+            ...predefinedTemplates['womens-fashion'],
+            ...predefinedTemplates['electronics'],
+          ].filter(t => t.isFeatured).slice(0, 6).map((template) => (
+            <Card key={template.slug} className="overflow-hidden group hover:shadow-lg transition-all">
+              {/* Template Preview */}
+              <div className="relative h-40 overflow-hidden">
+                <div 
+                  className="absolute inset-0"
+                  style={{
+                    background: template.storefrontConfig?.theme?.colors?.primary 
+                      ? `linear-gradient(135deg, ${template.storefrontConfig.theme.colors.primary}30 0%, ${template.storefrontConfig.theme.colors.accent}30 100%)`
+                      : 'linear-gradient(135deg, #4F46E520 0%, #F59E0B20 100%)',
+                  }}
+                >
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <IconTemplate className="h-16 w-16 text-muted-foreground/30" />
+                  </div>
+                </div>
+                
+                {/* Badges */}
+                <div className="absolute top-2 left-2 flex gap-2">
+                  {template.isFeatured && (
+                    <Badge className="bg-amber-500 text-white">
+                      <IconStar className="h-3 w-3 mr-1" />
+                      Featured
+                    </Badge>
+                  )}
+                </div>
+
+                {/* Color Schemes Preview */}
+                {template.colorSchemes && template.colorSchemes.length > 0 && (
+                  <div className="absolute bottom-2 right-2 flex gap-1">
+                    {template.colorSchemes.slice(0, 4).map((scheme) => (
+                      <div 
+                        key={scheme.id}
+                        className="w-5 h-5 rounded-full border-2 border-white shadow-sm"
+                        style={{ backgroundColor: scheme.primary }}
+                        title={scheme.name}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {/* Hover Overlay */}
+                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                  <Button size="sm" variant="secondary" asChild>
+                    <Link href={`/dashboard/website/templates?template=${template.slug}`}>
+                      <IconPalette className="h-4 w-4 mr-2" />
+                      Preview
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg">{template.name}</CardTitle>
+                <CardDescription className="line-clamp-2">
+                  {template.shortDescription || template.description}
+                </CardDescription>
+              </CardHeader>
+
+              <CardContent>
+                {/* Features */}
+                {template.features && template.features.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {template.features.slice(0, 3).map((feature) => (
+                      <Badge key={feature.id} variant="outline" className="text-xs">
+                        {feature.name}
+                      </Badge>
+                    ))}
+                    {template.features.length > 3 && (
+                      <Badge variant="outline" className="text-xs">
+                        +{template.features.length - 3} more
+                      </Badge>
+                    )}
+                  </div>
+                )}
+
+                {/* Tags */}
+                {template.tags && template.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {template.tags.slice(0, 4).map((tag) => (
+                      <span key={tag} className="text-xs text-muted-foreground">
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           ))}
         </div>
       </div>
