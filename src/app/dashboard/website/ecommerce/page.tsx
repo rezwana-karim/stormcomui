@@ -36,6 +36,69 @@ import {
   SidebarProvider,
 } from '@/components/ui/sidebar';
 import { predefinedTemplates } from '@/lib/templates/templates';
+import { StoreTemplate } from '@prisma/client';
+
+// Fetch e-commerce templates from database
+async function getEcommerceTemplates() {
+  try {
+    // First try to get templates from database
+    const dbTemplates = await prisma.storeTemplate.findMany({
+      where: {
+        isActive: true,
+        isFeatured: true,
+        subcategory: {
+          category: {
+            slug: 'ecommerce',
+          },
+        },
+      },
+      include: {
+        subcategory: {
+          include: {
+            category: true,
+          },
+        },
+      },
+      take: 6,
+      orderBy: {
+        sortOrder: 'asc',
+      },
+    });
+
+    if (dbTemplates.length > 0) {
+      return dbTemplates.map((t) => ({
+        id: t.id,
+        name: t.name,
+        slug: t.slug,
+        description: t.description,
+        shortDescription: t.shortDescription,
+        thumbnailUrl: t.thumbnailUrl,
+        demoUrl: t.demoUrl,
+        storefrontConfig: t.storefrontConfig ? JSON.parse(t.storefrontConfig) : null,
+        tags: t.tags ? JSON.parse(t.tags) : [],
+        features: t.features ? JSON.parse(t.features) : [],
+        colorSchemes: t.colorSchemes ? JSON.parse(t.colorSchemes) : [],
+        isFeatured: t.isFeatured,
+        isPremium: t.isPremium,
+        source: 'database' as const,
+      }));
+    }
+  } catch (error) {
+    console.log('Database templates not available:', error);
+  }
+
+  // Fallback to static templates
+  const staticTemplates = [
+    ...predefinedTemplates['mens-fashion'],
+    ...predefinedTemplates['womens-fashion'],
+    ...predefinedTemplates['electronics'],
+  ].filter(t => t.isFeatured).slice(0, 6);
+
+  return staticTemplates.map(t => ({
+    ...t,
+    source: 'static' as const,
+  }));
+}
 
 export const metadata: Metadata = {
   title: 'E-commerce Settings | Website Builder',
@@ -92,7 +155,10 @@ async function EcommerceContent() {
     redirect('/login');
   }
 
-  const store = await getActiveStore(session.user.id);
+  const [store, templates] = await Promise.all([
+    getActiveStore(session.user.id),
+    getEcommerceTemplates(),
+  ]);
 
   // E-commerce customization options
   const ecommerceOptions = [
@@ -270,21 +336,33 @@ async function EcommerceContent() {
             <Card key={template.slug} className="overflow-hidden group hover:shadow-lg transition-all">
               {/* Template Preview */}
               <div className="relative h-40 overflow-hidden">
-                <div 
-                  className="absolute inset-0"
-                  style={{
-                    background: template.storefrontConfig?.theme?.colors?.primary 
-                      ? `linear-gradient(135deg, ${template.storefrontConfig.theme.colors.primary}30 0%, ${template.storefrontConfig.theme.colors.accent}30 100%)`
-                      : 'linear-gradient(135deg, #4F46E520 0%, #F59E0B20 100%)',
-                  }}
-                >
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <IconTemplate className="h-16 w-16 text-muted-foreground/30" />
+                {template.thumbnailUrl ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img 
+                      src={template.thumbnailUrl} 
+                      alt={template.name || 'Template preview'}
+                      className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+                  </>
+                ) : (
+                  <div 
+                    className="absolute inset-0"
+                    style={{
+                      background: template.storefrontConfig?.theme?.colors?.primary 
+                        ? `linear-gradient(135deg, ${template.storefrontConfig.theme.colors.primary} 0%, ${template.storefrontConfig.theme.colors.accent || template.storefrontConfig.theme.colors.secondary} 100%)`
+                        : 'linear-gradient(135deg, #4F46E5 0%, #F59E0B 100%)',
+                    }}
+                  >
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                      <IconTemplate className="h-16 w-16 text-white/30" />
+                    </div>
                   </div>
-                </div>
+                )}
                 
                 {/* Badges */}
-                <div className="absolute top-2 left-2 flex gap-2">
+                <div className="absolute top-2 left-2 flex gap-2 z-10">
                   {template.isFeatured && (
                     <Badge className="bg-amber-500 text-white">
                       <IconStar className="h-3 w-3 mr-1" />
@@ -295,7 +373,7 @@ async function EcommerceContent() {
 
                 {/* Color Schemes Preview */}
                 {template.colorSchemes && template.colorSchemes.length > 0 && (
-                  <div className="absolute bottom-2 right-2 flex gap-1">
+                  <div className="absolute bottom-2 right-2 flex gap-1 z-10">
                     {template.colorSchemes.slice(0, 4).map((scheme) => (
                       <div 
                         key={scheme.id}
@@ -308,7 +386,7 @@ async function EcommerceContent() {
                 )}
 
                 {/* Hover Overlay */}
-                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 z-10">
                   <Button size="sm" variant="secondary" asChild>
                     <Link href={`/dashboard/website/templates?template=${template.slug}`}>
                       <IconPalette className="h-4 w-4 mr-2" />
