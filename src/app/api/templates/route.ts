@@ -4,12 +4,13 @@
  * GET /api/templates - Get all template categories with subcategories
  * GET /api/templates?category=ecommerce - Get templates by category
  * GET /api/templates?subcategory=mens-fashion - Get templates by subcategory
+ * 
+ * Note: Uses static template data. Database models available but seeding not required.
  */
 
 import { NextRequest } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import prisma from '@/lib/prisma';
 import { templateCategories, templateSubcategories } from '@/lib/templates/categories';
 import { predefinedTemplates, getTemplatesForSubcategory } from '@/lib/templates/templates';
 import type { TemplateCategory, TemplateSubcategory, StoreTemplate, TemplateCategorySlug, TemplateSubcategorySlug } from '@/lib/templates/types';

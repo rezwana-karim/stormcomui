@@ -5,3 +5,4 @@
  */
 
 export { TemplateGallery } from "./template-gallery";
+export { PreviewFrame } from "./preview-frame";
