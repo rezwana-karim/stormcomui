@@ -34,7 +34,6 @@ const deviceSizes: Record<DeviceType, { width: string; height: string }> = {
 export function PreviewFrame({ storeSlug, storeName }: PreviewFrameProps) {
   const [device, setDevice] = useState<DeviceType>('desktop');
   const [refreshKey, setRefreshKey] = useState(0);
-  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const previewUrl = `/store/${storeSlug}`;
 
@@ -47,10 +46,8 @@ export function PreviewFrame({ storeSlug, storeName }: PreviewFrameProps) {
     if (frame) {
       if (document.fullscreenElement) {
         document.exitFullscreen();
-        setIsFullscreen(false);
       } else {
         frame.requestFullscreen();
-        setIsFullscreen(true);
       }
     }
   };

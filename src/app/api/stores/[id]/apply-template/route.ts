@@ -130,27 +130,33 @@ export async function POST(
       );
     }
 
-    let templateConfig: StorefrontConfig = { ...staticTemplate.storefrontConfig };
+    const templateConfig: StorefrontConfig = { ...staticTemplate.storefrontConfig };
 
     // Apply color scheme if specified
     if (colorSchemeId && staticTemplate.colorSchemes) {
       const selectedScheme = staticTemplate.colorSchemes.find(s => s.id === colorSchemeId);
       if (selectedScheme) {
-        templateConfig.theme.colors = {
-          ...templateConfig.theme.colors,
-          primary: selectedScheme.primary,
-          secondary: selectedScheme.secondary,
-          accent: selectedScheme.accent,
-          background: selectedScheme.background,
+        templateConfig.theme = {
+          ...templateConfig.theme,
+          colors: {
+            ...templateConfig.theme.colors,
+            primary: selectedScheme.primary,
+            secondary: selectedScheme.secondary,
+            accent: selectedScheme.accent,
+            background: selectedScheme.background,
+          },
         };
       }
     }
 
     // Customize the template with store name
-    templateConfig.hero.title = templateConfig.hero.title.replace(
-      /Welcome to .*/,
-      `Welcome to ${store.name}`
-    );
+    templateConfig.hero = {
+      ...templateConfig.hero,
+      title: templateConfig.hero.title.replace(
+        /Welcome to .*/,
+        `Welcome to ${store.name}`
+      ),
+    };
 
     // Update store with new config
     await prisma.store.update({

@@ -22,14 +22,12 @@ import {
   IconEye,
   IconStar,
   IconSearch,
-  IconFilter,
   IconSparkles,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Dialog,
   DialogContent,
@@ -41,7 +39,6 @@ import {
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
 import type { TemplateCategory, TemplateSubcategory, StoreTemplate, TemplateCategorySlug } from '@/lib/templates/types';
 
 // Category icon mapping
@@ -373,7 +370,7 @@ export function TemplateGallery() {
           <IconSparkles className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
           <h3 className="text-lg font-semibold">No Templates Found</h3>
           <p className="text-muted-foreground mt-2">
-            We're working on adding more templates for this category.
+            We&apos;re working on adding more templates for this category.
           </p>
           <Button variant="outline" className="mt-4" onClick={goBack}>
             Browse Other Categories
