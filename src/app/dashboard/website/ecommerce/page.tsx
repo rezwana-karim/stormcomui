@@ -36,7 +36,6 @@ import {
   SidebarProvider,
 } from '@/components/ui/sidebar';
 import { predefinedTemplates } from '@/lib/templates/templates';
-import { StoreTemplate } from '@prisma/client';
 
 // Fetch e-commerce templates from database
 async function getEcommerceTemplates() {
@@ -45,7 +44,6 @@ async function getEcommerceTemplates() {
     const dbTemplates = await prisma.storeTemplate.findMany({
       where: {
         isActive: true,
-        isFeatured: true,
         subcategory: {
           category: {
             slug: 'ecommerce',
@@ -60,10 +58,13 @@ async function getEcommerceTemplates() {
         },
       },
       take: 6,
-      orderBy: {
-        sortOrder: 'asc',
-      },
+      orderBy: [
+        { isFeatured: 'desc' },
+        { sortOrder: 'asc' },
+      ],
     });
+
+    console.log(`[E-commerce] Found ${dbTemplates.length} templates in database`);
 
     if (dbTemplates.length > 0) {
       return dbTemplates.map((t) => ({
@@ -87,6 +88,7 @@ async function getEcommerceTemplates() {
     console.log('Database templates not available:', error);
   }
 
+  console.log('[E-commerce] Falling back to static templates');
   // Fallback to static templates
   const staticTemplates = [
     ...predefinedTemplates['mens-fashion'],
@@ -327,12 +329,8 @@ async function EcommerceContent() {
           </Button>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {/* Get featured e-commerce templates */}
-          {[
-            ...predefinedTemplates['mens-fashion'],
-            ...predefinedTemplates['womens-fashion'],
-            ...predefinedTemplates['electronics'],
-          ].filter(t => t.isFeatured).slice(0, 6).map((template) => (
+          {/* Get featured e-commerce templates from database or static fallback */}
+          {templates.map((template) => (
             <Card key={template.slug} className="overflow-hidden group hover:shadow-lg transition-all">
               {/* Template Preview */}
               <div className="relative h-40 overflow-hidden">
@@ -374,7 +372,7 @@ async function EcommerceContent() {
                 {/* Color Schemes Preview */}
                 {template.colorSchemes && template.colorSchemes.length > 0 && (
                   <div className="absolute bottom-2 right-2 flex gap-1 z-10">
-                    {template.colorSchemes.slice(0, 4).map((scheme) => (
+                    {template.colorSchemes.slice(0, 4).map((scheme: { id: string; name: string; primary: string }) => (
                       <div 
                         key={scheme.id}
                         className="w-5 h-5 rounded-full border-2 border-white shadow-sm"
@@ -407,7 +405,7 @@ async function EcommerceContent() {
                 {/* Features */}
                 {template.features && template.features.length > 0 && (
                   <div className="flex flex-wrap gap-1">
-                    {template.features.slice(0, 3).map((feature) => (
+                    {template.features.slice(0, 3).map((feature: { id: string; name: string }) => (
                       <Badge key={feature.id} variant="outline" className="text-xs">
                         {feature.name}
                       </Badge>
@@ -423,7 +421,7 @@ async function EcommerceContent() {
                 {/* Tags */}
                 {template.tags && template.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-2">
-                    {template.tags.slice(0, 4).map((tag) => (
+                    {template.tags.slice(0, 4).map((tag: string) => (
                       <span key={tag} className="text-xs text-muted-foreground">
                         #{tag}
                       </span>
