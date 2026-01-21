@@ -60,6 +60,7 @@ interface TemplateGalleryState {
   selectedTemplate: Partial<StoreTemplate> | null;
   isLoading: boolean;
   searchQuery: string;
+  previewStoreSlug: string | null;
 }
 
 export function TemplateGallery() {
@@ -72,15 +73,32 @@ export function TemplateGallery() {
     selectedTemplate: null,
     isLoading: true,
     searchQuery: '',
+    previewStoreSlug: null,
   });
 
   const [applyingTemplate, setApplyingTemplate] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
 
-  // Fetch categories on mount
+  // Fetch categories and stores on mount
   useEffect(() => {
     fetchCategories();
+    fetchStoreForPreview();
   }, []);
+
+  const fetchStoreForPreview = async () => {
+    try {
+      // Use dedicated preview endpoint that respects user's selected store
+      const response = await fetch('/api/stores/preview');
+      if (!response.ok) return;
+      const result = await response.json();
+      // API returns { success: true, store: { id, slug, name } | null }
+      if (result.store && result.store.slug) {
+        setState(prev => ({ ...prev, previewStoreSlug: result.store.slug }));
+      }
+    } catch (error) {
+      console.error('Error fetching store for preview:', error);
+    }
+  };
 
   const fetchCategories = async () => {
     try {
@@ -446,11 +464,20 @@ export function TemplateGallery() {
                               </div>
                             </div>
                           </div>
-                          <iframe
-                            src={`/store/demo-store?preview=true&template=${state.selectedTemplate?.slug || ''}`}
-                            className="w-full h-[400px] border-0"
-                            title={`Preview of ${state.selectedTemplate?.name}`}
-                          />
+                          {state.previewStoreSlug ? (
+                            <iframe
+                              src={`/store/${state.previewStoreSlug}?preview=true&template=${state.selectedTemplate?.slug || ''}`}
+                              className="w-full h-[400px] border-0"
+                              title={`Preview of ${state.selectedTemplate?.name}`}
+                            />
+                          ) : (
+                            <div className="w-full h-[400px] flex flex-col items-center justify-center bg-muted/50">
+                              <p className="text-muted-foreground mb-4">No store available for preview</p>
+                              <Button variant="outline" size="sm" asChild>
+                                <Link href="/dashboard/website/stores/new">Create a Store</Link>
+                              </Button>
+                            </div>
+                          )}
                         </div>
                         {state.selectedTemplate?.demoUrl && (
                           <div className="mt-3 text-center">

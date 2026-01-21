@@ -11,7 +11,7 @@ import { DiscountBanners } from "@/components/storefront/discount-banner";
 import { NewsletterSection } from "@/components/storefront/newsletter-section";
 import { TestimonialsSection } from "@/components/storefront/testimonials-section";
 import { BrandsCarousel } from "@/components/storefront/brands-carousel";
-import { parseStorefrontConfig } from "@/lib/storefront/defaults";
+import { parseStorefrontConfig, mergeWithDefaults } from "@/lib/storefront/defaults";
 import { getTemplateBySlug } from "@/lib/templates/templates";
 import { ArrowRight, Sparkles, TrendingUp } from "lucide-react";
 
@@ -57,7 +57,8 @@ export default async function StoreHomePage({ params, searchParams }: StoreHomeP
     // Get template configuration for preview
     const template = getTemplateBySlug(templateSlug);
     if (template?.storefrontConfig) {
-      config = parseStorefrontConfig(template.storefrontConfig, store.name);
+      // Template storefrontConfig is already a StorefrontConfig object, use mergeWithDefaults
+      config = mergeWithDefaults(template.storefrontConfig, store.name);
     } else {
       config = parseStorefrontConfig(store.storefrontConfig, store.name);
     }

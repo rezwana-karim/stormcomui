@@ -216,9 +216,12 @@ async function getStoreBySubdomainOrDomain(
 
 /**
  * Apply security headers to response
+ * @param response - The NextResponse object
+ * @param allowFraming - Whether to allow same-origin framing (for template previews)
  */
-function applySecurityHeaders(response: NextResponse): NextResponse {
-  response.headers.set("X-Frame-Options", "DENY");
+function applySecurityHeaders(response: NextResponse, allowFraming = false): NextResponse {
+  // Allow same-origin framing for template previews, deny all framing otherwise
+  response.headers.set("X-Frame-Options", allowFraming ? "SAMEORIGIN" : "DENY");
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set(
@@ -337,9 +340,12 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  // Check if this is a store preview request (allows iframe embedding)
+  const isStorePreview = pathname.startsWith("/store/") && url.searchParams.get("preview") === "true";
+
   // Apply security headers and return
   const response = NextResponse.next();
-  return applySecurityHeaders(response);
+  return applySecurityHeaders(response, isStorePreview);
 }
 
 export const config = {
