@@ -13,7 +13,6 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
 import { 
-  IconPalette,
   IconLayout,
   IconArrowRight,
 } from '@tabler/icons-react';

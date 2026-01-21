@@ -17,12 +17,10 @@ import {
   IconLayout,
   IconListDetails,
   IconPackage,
-  IconPalette,
   IconReport,
   IconSearch,
   IconSettings,
   IconShieldCog,
-  IconTemplate,
   IconUsers,
 } from "@tabler/icons-react"
 
