@@ -5,7 +5,7 @@
  * GET /api/templates?category=ecommerce - Get templates by category
  * GET /api/templates?subcategory=mens-fashion - Get templates by subcategory
  * 
- * Note: Uses static template data. Database models available but seeding not required.
+ * Uses static template data from lib/templates.
  */
 
 import { NextRequest } from 'next/server';
@@ -29,111 +29,14 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const categorySlug = searchParams.get('category') as TemplateCategorySlug | null;
     const subcategorySlug = searchParams.get('subcategory') as TemplateSubcategorySlug | null;
-    const featured = searchParams.get('featured') === 'true';
 
-    // Try to get from database first, fallback to static data
+    // Use static template data
     let categories: TemplateCategory[] = [];
     let subcategories: TemplateSubcategory[] = [];
     let templates: Partial<StoreTemplate>[] = [];
 
-    try {
-      // Check if database has template data
-      const dbCategories = await prisma.templateCategory.findMany({
-        where: { isActive: true },
-        orderBy: { sortOrder: 'asc' },
-        include: {
-          subcategories: {
-            where: { isActive: true },
-            orderBy: { sortOrder: 'asc' },
-            include: {
-              templates: {
-                where: { isActive: true },
-                orderBy: featured ? { usageCount: 'desc' } : { sortOrder: 'asc' },
-              },
-            },
-          },
-        },
-      });
-
-      if (dbCategories.length > 0) {
-        // Use database data
-        categories = dbCategories.map(cat => ({
-          id: cat.id,
-          name: cat.name,
-          slug: cat.slug as TemplateCategorySlug,
-          description: cat.description || undefined,
-          icon: cat.icon || 'box',
-          image: cat.image || undefined,
-          sortOrder: cat.sortOrder,
-          isActive: cat.isActive,
-          subcategoriesCount: cat.subcategories.length,
-          templatesCount: cat.subcategories.reduce((acc, sub) => acc + sub.templates.length, 0),
-        }));
-
-        if (categorySlug) {
-          const category = dbCategories.find(c => c.slug === categorySlug);
-          if (category) {
-            subcategories = category.subcategories.map(sub => ({
-              id: sub.id,
-              categoryId: sub.categoryId,
-              name: sub.name,
-              slug: sub.slug as TemplateSubcategorySlug,
-              description: sub.description || undefined,
-              icon: sub.icon || undefined,
-              image: sub.image || undefined,
-              sortOrder: sub.sortOrder,
-              isActive: sub.isActive,
-              templatesCount: sub.templates.length,
-            }));
-          }
-        }
-
-        if (subcategorySlug) {
-          for (const cat of dbCategories) {
-            const sub = cat.subcategories.find(s => s.slug === subcategorySlug);
-            if (sub) {
-              templates = sub.templates.map(t => ({
-                id: t.id,
-                subcategoryId: t.subcategoryId,
-                name: t.name,
-                slug: t.slug,
-                description: t.description || undefined,
-                shortDescription: t.shortDescription || undefined,
-                thumbnailUrl: t.thumbnailUrl || undefined,
-                previewImages: t.previewImages ? JSON.parse(t.previewImages) : [],
-                demoUrl: t.demoUrl || undefined,
-                storefrontConfig: JSON.parse(t.storefrontConfig),
-                tags: t.tags ? JSON.parse(t.tags) : [],
-                features: t.features ? JSON.parse(t.features) : [],
-                colorSchemes: t.colorSchemes ? JSON.parse(t.colorSchemes) : [],
-                isPremium: t.isPremium,
-                price: t.price,
-                usageCount: t.usageCount,
-                rating: t.rating,
-                reviewCount: t.reviewCount,
-                isActive: t.isActive,
-                isFeatured: t.isFeatured,
-                sortOrder: t.sortOrder,
-              }));
-              break;
-            }
-          }
-        }
-
-        return Response.json({
-          categories,
-          subcategories,
-          templates,
-          source: 'database',
-        });
-      }
-    } catch {
-      // Database tables might not exist yet, use static data
-      console.log('Template tables not found, using static data');
-    }
-
-    // Fallback to static data
-    categories = templateCategories.map((cat, index) => ({
+    // Build categories list
+    categories = templateCategories.map((cat) => ({
       id: `static-${cat.slug}`,
       name: cat.name,
       slug: cat.slug,
@@ -143,13 +46,14 @@ export async function GET(request: NextRequest) {
       isActive: cat.isActive,
       subcategoriesCount: templateSubcategories[cat.slug]?.length || 0,
       templatesCount: templateSubcategories[cat.slug]?.reduce(
-        (acc, sub) => acc + (predefinedTemplates[sub.slug]?.length || 0),
+        (acc: number, sub) => acc + (predefinedTemplates[sub.slug]?.length || 0),
         0
       ) || 0,
     }));
 
+    // Build subcategories for selected category
     if (categorySlug && templateSubcategories[categorySlug]) {
-      subcategories = templateSubcategories[categorySlug].map((sub, index) => ({
+      subcategories = templateSubcategories[categorySlug].map((sub) => ({
         id: `static-${sub.slug}`,
         categoryId: `static-${categorySlug}`,
         name: sub.name,
@@ -162,8 +66,9 @@ export async function GET(request: NextRequest) {
       }));
     }
 
+    // Build templates for selected subcategory
     if (subcategorySlug) {
-      templates = getTemplatesForSubcategory(subcategorySlug).map((t, index) => ({
+      templates = getTemplatesForSubcategory(subcategorySlug).map((t) => ({
         ...t,
         id: `static-${t.slug}`,
         subcategoryId: `static-${subcategorySlug}`,
