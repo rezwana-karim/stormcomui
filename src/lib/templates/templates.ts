@@ -205,6 +205,51 @@ const mensFashionModern: Partial<StoreTemplate> = {
   sortOrder: 1,
 };
 
+const dapperDivine: Partial<StoreTemplate> = {
+  name: 'Dapper Divine',
+  slug: 'dapper-divine',
+  description: 'Sophisticated and luxurious men\'s fashion template with premium aesthetics, elegant typography, and refined product displays perfect for high-end menswear boutiques',
+  shortDescription: 'Luxury menswear template',
+  tags: ['fashion', 'men', 'luxury', 'premium', 'elegant', 'boutique'],
+  features: [
+    { id: 'premium-hero', name: 'Premium Hero Section', description: 'Elegant full-width hero with sophisticated animations' },
+    { id: 'lookbook', name: 'Luxury Lookbook', description: 'Curated outfit collections and style guides' },
+    { id: 'size-guide', name: 'Advanced Size Guide', description: 'Interactive size guide with fit recommendations' },
+    { id: 'collection', name: 'Seasonal Collections', description: 'Showcase seasonal and limited edition items' },
+    { id: 'personalization', name: 'Style Recommendations', description: 'AI-powered style suggestions' },
+    { id: 'vip', name: 'VIP Experience', description: 'Exclusive access for premium members' },
+  ],
+  colorSchemes: [
+    { id: 'midnight', name: 'Midnight Black', primary: '#0A0A0A', secondary: '#1C1C1C', accent: '#D4AF37', background: '#FFFFFF' },
+    { id: 'navy-gold', name: 'Navy & Gold', primary: '#1A2B47', secondary: '#2C4A7C', accent: '#C5A572', background: '#F5F5F5' },
+    { id: 'charcoal-bronze', name: 'Charcoal Bronze', primary: '#2D2D2D', secondary: '#4A4A4A', accent: '#B87333', background: '#FAF9F7' },
+    { id: 'burgundy', name: 'Burgundy Luxury', primary: '#5C0F17', secondary: '#8B1E3F', accent: '#E0C097', background: '#FEFEFE' },
+  ],
+  storefrontConfig: createBaseConfig({
+    templateId: 'elegant',
+    primaryColor: '#0A0A0A',
+    secondaryColor: '#1C1C1C',
+    accentColor: '#D4AF37',
+    heroTitle: 'Dapper Divine',
+    heroSubtitle: 'Where Sophistication Meets Style',
+    heroStyle: 'image',
+    backgroundGradient: 'from-zinc-900 via-neutral-900 to-black',
+  }),
+  sampleProducts: [
+    { name: 'Premium Wool Suit', price: 899.99, image: '/templates/dapper/wool-suit.jpg' },
+    { name: 'Italian Leather Shoes', price: 349.99, image: '/templates/dapper/leather-shoes.jpg' },
+    { name: 'Silk Tie Collection', price: 119.99, image: '/templates/dapper/silk-tie.jpg' },
+    { name: 'Cashmere Overcoat', price: 1299.99, image: '/templates/dapper/cashmere-coat.jpg' },
+    { name: 'Swiss Watch', price: 2499.99, image: '/templates/dapper/swiss-watch.jpg' },
+    { name: 'Leather Briefcase', price: 499.99, image: '/templates/dapper/briefcase.jpg' },
+  ],
+  isPremium: false,
+  price: 0,
+  isActive: true,
+  isFeatured: true,
+  sortOrder: 2,
+};
+
 const womensFashionBoutique: Partial<StoreTemplate> = {
   name: "Women's Boutique",
   slug: 'womens-boutique',
