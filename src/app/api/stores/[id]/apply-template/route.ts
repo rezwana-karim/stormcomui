@@ -120,76 +120,29 @@ export async function POST(
       );
     }
 
-    // Try to get template from database first
-    let templateConfig: StorefrontConfig | null = null;
-    let templateId: string | null = null;
-
-    try {
-      const dbTemplate = await prisma.storeTemplate.findUnique({
-        where: { slug: templateSlug },
-        select: {
-          id: true,
-          storefrontConfig: true,
-          colorSchemes: true,
-        },
-      });
-
-      if (dbTemplate) {
-        templateConfig = JSON.parse(dbTemplate.storefrontConfig);
-        templateId = dbTemplate.id;
-
-        // Apply color scheme if specified
-        if (colorSchemeId && dbTemplate.colorSchemes) {
-          const colorSchemes = JSON.parse(dbTemplate.colorSchemes);
-          const selectedScheme = colorSchemes.find((s: { id: string }) => s.id === colorSchemeId);
-          if (selectedScheme && templateConfig) {
-            templateConfig.theme.colors = {
-              ...templateConfig.theme.colors,
-              primary: selectedScheme.primary,
-              secondary: selectedScheme.secondary,
-              accent: selectedScheme.accent,
-              background: selectedScheme.background,
-            };
-          }
-        }
-
-        // Increment usage count
-        await prisma.storeTemplate.update({
-          where: { id: dbTemplate.id },
-          data: { usageCount: { increment: 1 } },
-        });
-      }
-    } catch {
-      // Database tables might not exist
-      console.log('Template table not found, using static data');
+    // Get template from static data
+    const staticTemplate = getTemplateBySlug(templateSlug);
+    
+    if (!staticTemplate || !staticTemplate.storefrontConfig) {
+      return Response.json(
+        { error: 'Template not found' },
+        { status: 404 }
+      );
     }
 
-    // Fallback to static data
-    if (!templateConfig) {
-      const staticTemplate = getTemplateBySlug(templateSlug);
-      
-      if (!staticTemplate || !staticTemplate.storefrontConfig) {
-        return Response.json(
-          { error: 'Template not found' },
-          { status: 404 }
-        );
-      }
+    let templateConfig: StorefrontConfig = { ...staticTemplate.storefrontConfig };
 
-      templateConfig = staticTemplate.storefrontConfig;
-      templateId = `static-${templateSlug}`;
-
-      // Apply color scheme if specified
-      if (colorSchemeId && staticTemplate.colorSchemes) {
-        const selectedScheme = staticTemplate.colorSchemes.find(s => s.id === colorSchemeId);
-        if (selectedScheme) {
-          templateConfig.theme.colors = {
-            ...templateConfig.theme.colors,
-            primary: selectedScheme.primary,
-            secondary: selectedScheme.secondary,
-            accent: selectedScheme.accent,
-            background: selectedScheme.background,
-          };
-        }
+    // Apply color scheme if specified
+    if (colorSchemeId && staticTemplate.colorSchemes) {
+      const selectedScheme = staticTemplate.colorSchemes.find(s => s.id === colorSchemeId);
+      if (selectedScheme) {
+        templateConfig.theme.colors = {
+          ...templateConfig.theme.colors,
+          primary: selectedScheme.primary,
+          secondary: selectedScheme.secondary,
+          accent: selectedScheme.accent,
+          background: selectedScheme.background,
+        };
       }
     }
 
@@ -206,34 +159,6 @@ export async function POST(
         storefrontConfig: stringifyStorefrontConfig(templateConfig),
       },
     });
-
-    // Track template usage if db template exists
-    if (templateId && !templateId.startsWith('static-')) {
-      try {
-        await prisma.storeTemplateUsage.upsert({
-          where: {
-            storeId_templateId: {
-              storeId,
-              templateId,
-            },
-          },
-          update: {
-            appliedAt: new Date(),
-            appliedBy: session.user.id,
-            configSnapshot: stringifyStorefrontConfig(templateConfig),
-          },
-          create: {
-            storeId,
-            templateId,
-            appliedBy: session.user.id,
-            configSnapshot: stringifyStorefrontConfig(templateConfig),
-          },
-        });
-      } catch {
-        // Template usage table might not exist
-        console.log('Template usage tracking skipped - table may not exist');
-      }
-    }
 
     return Response.json({
       success: true,
