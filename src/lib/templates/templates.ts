@@ -5,7 +5,7 @@
  */
 
 import type { StorefrontConfig } from '@/lib/storefront/types';
-import type { StoreTemplate, TemplateSampleProduct, TemplateColorScheme, TemplateFeature } from './types';
+import type { StoreTemplate } from './types';
 
 // ============================================================================
 // HELPER FUNCTIONS
