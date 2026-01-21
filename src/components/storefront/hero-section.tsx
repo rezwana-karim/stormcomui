@@ -552,18 +552,6 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
           )}
         </div>
       </div>
-
-      {/* Add custom keyframes */}
-      <style jsx>{`
-        @keyframes ken-burns {
-          0%, 100% { transform: scale(1); }
-          50% { transform: scale(1.1); }
-        }
-        @keyframes float {
-          0%, 100% { transform: translateY(0) translateX(0); }
-          50% { transform: translateY(-20px) translateX(20px); }
-        }
-      `}</style>
     </section>
   );
 }
