@@ -59,34 +59,11 @@ function getStoreCookie(): string | null {
 export function StoreSelector({ onStoreChange }: StoreSelectorProps) {
   const { data: session, status } = useSession();
   const [selectedStore, setSelectedStore] = useState<string>('');
+  const [stores, setStores] = useState<Store[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const onStoreChangeRef = useRef(onStoreChange);
-  
-  // Use custom API query hook
-  const { data: storesData, loading, error } = useApiQuery<{ data?: Store[]; stores?: Store[] }>({
-    url: '/api/stores',
-    enabled: status !== 'loading' && !!session?.user,
-    onSuccess: (result) => {
-      const typedResult = result as { data?: Store[]; stores?: Store[] };
-      const storeList: Store[] = typedResult.data || typedResult.stores || [];
-      
-      // Check for previously selected store in cookie
-      const savedStoreId = getStoreCookie();
-      const savedStoreValid = savedStoreId && storeList.some(s => s.id === savedStoreId);
-      
-      // Use saved store if valid, otherwise default to first store
-      if (storeList.length > 0 && !selectedStore) {
-        const storeIdToSelect = savedStoreValid ? savedStoreId : storeList[0].id;
-        setSelectedStore(storeIdToSelect);
-        setStoreCookie(storeIdToSelect);
-        onStoreChangeRef.current?.(storeIdToSelect);
-      }
-    },
-  });
-  
-  const stores: Store[] = storesData?.data || storesData?.stores || [];
   
   // Update ref when callback changes
   useEffect(() => {

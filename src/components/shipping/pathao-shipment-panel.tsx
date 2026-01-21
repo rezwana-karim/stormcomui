@@ -20,8 +20,6 @@ import {
   IconTruck,
   IconPackage,
   IconMapPin,
-  IconCheck,
-  IconX,
   IconLoader2,
   IconRefresh,
   IconExternalLink,
@@ -164,7 +162,6 @@ export function PathaoShipmentPanel({
   onShipmentCreated,
   onStatusUpdated,
 }: PathaoShipmentPanelProps) {
-  const [loading, setLoading] = useState(false);
   const [tracking, setTracking] = useState<TrackingInfo | null>(null);
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);

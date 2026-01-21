@@ -20,7 +20,6 @@ import {
   IconLoader2,
   IconTestPipe,
   IconSettings,
-  IconAlertCircle,
   IconInfoCircle,
 } from '@tabler/icons-react';
 import { toast } from 'sonner';
