@@ -23,10 +23,11 @@ import {
   Shield, 
   TrendingUp, 
   Mail, 
-  Image as ImageIcon
+  Image as ImageIcon,
+  FolderOpen
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { parseStorefrontConfig, getDefaultNewsletterSection, getDefaultTestimonialsSection, getDefaultBrandsSection } from "@/lib/storefront/defaults";
+import { parseStorefrontConfig, getDefaultNewsletterSection, getDefaultTestimonialsSection, getDefaultBrandsSection, getDefaultCategoryPageConfig } from "@/lib/storefront/defaults";
 import type { StorefrontConfig } from "@/lib/storefront/types";
 import { ThemeSelector } from "@/components/dashboard/storefront/theme-selector";
 import { HeroEditor } from "@/components/dashboard/storefront/hero-editor";
@@ -37,6 +38,7 @@ import { NewsletterEditor } from "@/components/dashboard/storefront/newsletter-e
 import { TestimonialsEditor } from "@/components/dashboard/storefront/testimonials-editor";
 import { SocialProofEditor } from "@/components/dashboard/storefront/social-proof-editor";
 import { FooterEditor } from "@/components/dashboard/storefront/footer-editor";
+import { CategoryPageEditor } from "@/components/dashboard/storefront/category-page-editor";
 
 interface AppearanceEditorProps {
   storeId: string;
@@ -184,6 +186,10 @@ export function AppearanceEditor({
             <LayoutGrid className="h-4 w-4" />
             <span>Sections</span>
           </TabsTrigger>
+          <TabsTrigger value="categories" className="gap-2">
+            <FolderOpen className="h-4 w-4" />
+            <span>Category Pages</span>
+          </TabsTrigger>
           <TabsTrigger value="banners" className="gap-2">
             <Megaphone className="h-4 w-4" />
             <span>Banners</span>
@@ -257,6 +263,24 @@ export function AppearanceEditor({
                   updateConfig({ featuredProducts })
                 }
                 onCategoriesChange={(categories) => updateConfig({ categories })}
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="categories" className="mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Category Page Builder</CardTitle>
+              <CardDescription>
+                Customize how your category pages look and function. Configure filters, 
+                product grids, quick view modals, and more for a fully customizable shopping experience.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <CategoryPageEditor
+                config={config.categoryPages || getDefaultCategoryPageConfig()}
+                onConfigChange={(categoryPages) => updateConfig({ categoryPages })}
               />
             </CardContent>
           </Card>
