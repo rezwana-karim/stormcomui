@@ -3,6 +3,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
+import { useApiQuery } from '@/hooks/useApiQuery';
+import { usePagination } from '@/hooks/usePagination';
+import { useAsyncOperation } from '@/hooks/useAsyncOperation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -97,15 +100,13 @@ interface InventoryMeta {
 export function InventoryPageClient() {
   const { data: session } = useSession();
   const searchParams = useSearchParams();
+  const { page, perPage, updatePagination, setPage } = usePagination({ initialPerPage: 20 });
+  const { execute, loading: adjustLoading } = useAsyncOperation();
   
   // State
-  const [items, setItems] = useState<InventoryItem[]>([]);
-  const [meta, setMeta] = useState<InventoryMeta | null>(null);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [lowStockOnly, setLowStockOnly] = useState(searchParams.get('lowStockOnly') === 'true');
-  const [page, setPage] = useState(1);
   const [selectedStore, setSelectedStore] = useState('');
   
   // Dialogs
@@ -131,46 +132,32 @@ export function InventoryPageClient() {
       });
     }, 300);
     return () => clearTimeout(timeout);
-  }, [search]);
+  }, [search, setPage]);
 
-  // Fetch inventory when dependencies change
-  const fetchInventory = useCallback(async () => {
-    if (!selectedStore) return;
-    
-    try {
-      setLoading(true);
-      const params = new URLSearchParams({
-        storeId: selectedStore,
-        page: page.toString(),
-        perPage: '20',
-      });
-
-      if (debouncedSearch) params.append('search', debouncedSearch);
-      if (lowStockOnly) params.append('lowStockOnly', 'true');
-
-      const response = await fetch(`/api/inventory?${params}`);
-      const data = await response.json();
-
-      if (response.ok) {
-        setItems(data.data || []);
-        setMeta(data.meta);
-      } else {
-        toast.error(data.error || 'Failed to fetch inventory');
+  const { data, loading, refetch } = useApiQuery<{ data?: InventoryItem[]; meta?: InventoryMeta }>({
+    url: '/api/inventory',
+    params: {
+      storeId: selectedStore,
+      page,
+      perPage,
+      search: debouncedSearch || undefined,
+      lowStockOnly: lowStockOnly ? 'true' : undefined,
+    },
+    enabled: !!selectedStore && !!session?.user,
+    dependencies: [selectedStore, page, debouncedSearch, lowStockOnly, session?.user?.id],
+    onSuccess: (result) => {
+      const data = result as { meta?: InventoryMeta } | null;
+      if (data?.meta) {
+        updatePagination({ total: data.meta.total, totalPages: data.meta.totalPages });
       }
-    } catch {
-      toast.error('Failed to fetch inventory');
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedStore, page, debouncedSearch, lowStockOnly]);
+    },
+    onError: (error) => {
+      toast.error(error || 'Failed to fetch inventory');
+    },
+  });
 
-  useEffect(() => {
-    if (session?.user && selectedStore) {
-      fetchInventory();
-    }
-    // Intentionally not including fetchInventory to avoid circular dependency
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.user?.id, selectedStore, page, debouncedSearch, lowStockOnly]);
+  const items = data?.data || [];
+  const meta = data?.meta || null;
 
   const handleStoreChange = (storeId: string) => {
     setSelectedStore(storeId);
@@ -183,7 +170,7 @@ export function InventoryPageClient() {
       return;
     }
 
-    try {
+    const result = await execute(async () => {
       const response = await fetch('/api/inventory/adjust', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -199,16 +186,17 @@ export function InventoryPageClient() {
 
       const data = await response.json();
 
-      if (response.ok) {
-        toast.success(data.message || 'Stock adjusted successfully');
-        setAdjustDialogOpen(false);
-        resetAdjustmentForm();
-        fetchInventory();
-      } else {
-        toast.error(data.error || data.details || 'Failed to adjust stock');
+      if (!response.ok) {
+        throw new Error(data.error || data.details || 'Failed to adjust stock');
       }
-    } catch {
-      toast.error('Failed to adjust stock');
+      return data;
+    });
+
+    if (result) {
+      toast.success('Stock adjusted successfully');
+      setAdjustDialogOpen(false);
+      resetAdjustmentForm();
+      refetch();
     }
   };
 
@@ -279,7 +267,7 @@ export function InventoryPageClient() {
         </div>
         <div className="flex items-center gap-2">
           <StoreSelector onStoreChange={handleStoreChange} />
-          <Button variant="outline" size="icon" onClick={fetchInventory} title="Refresh">
+          <Button variant="outline" size="icon" onClick={refetch} title="Refresh">
             <RefreshCw className="h-4 w-4" />
           </Button>
           <Button variant="outline" onClick={() => setBulkImportOpen(true)}>
@@ -445,7 +433,7 @@ export function InventoryPageClient() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  onClick={() => setPage(page - 1)}
                   disabled={page <= 1}
                 >
                   <ChevronLeft className="h-4 w-4 mr-1" />
@@ -454,7 +442,7 @@ export function InventoryPageClient() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
+                  onClick={() => setPage(page + 1)}
                   disabled={page >= meta.totalPages}
                 >
                   Next
@@ -606,7 +594,7 @@ export function InventoryPageClient() {
         open={bulkImportOpen}
         onOpenChange={setBulkImportOpen}
         storeId={selectedStore}
-        onComplete={fetchInventory}
+        onComplete={refetch}
       />
     </div>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -27,6 +27,8 @@ import {
 import { Plus, MoreHorizontal, Copy, Edit, Trash2, Percent, DollarSign } from 'lucide-react';
 import { toast } from 'sonner';
 import { CreateCouponDialog } from './create-coupon-dialog';
+import { useApiQuery } from '@/hooks/useApiQuery';
+import { useAsyncOperation } from '@/hooks/useAsyncOperation';
 
 interface Coupon {
   id: string;
@@ -84,30 +86,19 @@ const mockCoupons: Coupon[] = [
 ];
 
 export function CouponsList() {
-  const [coupons, setCoupons] = useState<Coupon[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [localCoupons, setLocalCoupons] = useState<Coupon[] | null>(null);
 
-  useEffect(() => {
-    const fetchCoupons = async () => {
-      setLoading(true);
-      try {
-        const response = await fetch('/api/coupons');
-        if (!response.ok) throw new Error('Failed to fetch coupons');
+  // Use useApiQuery for data fetching with mock fallback
+  const { data, loading, error, refetch } = useApiQuery<{ data?: Coupon[]; coupons?: Coupon[] }>({
+    url: '/api/coupons',
+  });
 
-        const result = await response.json();
-        setCoupons(result.data || result.coupons || []);
-      } catch {
-        // Use mock data on error
-        setCoupons(mockCoupons);
-        console.log('Using mock coupons data');
-      } finally {
-        setLoading(false);
-      }
-    };
+  // Use API data or fall back to mock data on error
+  const coupons = localCoupons ?? (error ? mockCoupons : data?.data ?? data?.coupons ?? []);
 
-    fetchCoupons();
-  }, []);
+  // Delete operation with useAsyncOperation
+  const deleteOperation = useAsyncOperation<void>();
 
   const handleCopyCode = (code: string) => {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -121,9 +112,23 @@ export function CouponsList() {
   const handleDelete = async (couponId: string) => {
     if (!confirm('Are you sure you want to delete this coupon?')) return;
 
-    toast.success('The coupon has been removed');
+    const result = await deleteOperation.execute(async () => {
+      const response = await fetch(`/api/coupons/${couponId}`, { method: 'DELETE' });
+      if (!response.ok) throw new Error('Failed to delete coupon');
+    });
+    
+    if (result !== null) {
+      // Success - update local state
+      setLocalCoupons((prev) => (prev ?? coupons).filter((c) => c.id !== couponId));
+      toast.success('Coupon deleted successfully');
+    } else if (deleteOperation.error) {
+      toast.error(deleteOperation.error || 'Failed to delete coupon');
+    }
+  };
 
-    setCoupons(prev => prev.filter(c => c.id !== couponId));
+  const handleCreateSuccess = () => {
+    setIsCreateOpen(false);
+    refetch();
   };
 
   const getValueDisplay = (coupon: Coupon) => {
@@ -273,9 +278,7 @@ export function CouponsList() {
       <CreateCouponDialog
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
-        onSuccess={() => {
-          toast.success('New discount code has been created successfully');
-        }}
+        onSuccess={handleCreateSuccess}
       />
     </>
   );

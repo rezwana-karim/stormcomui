@@ -10,6 +10,7 @@
 
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
+import { useAsyncOperation } from '@/hooks/useAsyncOperation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
@@ -91,7 +92,7 @@ interface StoreFormDialogProps {
 }
 
 export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreFormDialogProps) {
-  const [loading, setLoading] = useState(false);
+  const { execute: submitStore, loading } = useAsyncOperation();
   const isEdit = !!store;
 
   const form = useForm<StoreFormValues>({
@@ -137,8 +138,7 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
   }, [store, form]);
 
   const onSubmit = async (data: StoreFormValues) => {
-    setLoading(true);
-    try {
+    const result = await submitStore(async () => {
       const url = isEdit ? `/api/stores/${store.id}` : '/api/stores';
       const method = isEdit ? 'PATCH' : 'POST';
 
@@ -153,14 +153,13 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
         throw new Error(error.error || 'Failed to save store');
       }
 
-      toast.success(`${data.name} has been ${isEdit ? 'updated' : 'created'} successfully`);
+      return data;
+    });
 
+    if (result) {
+      toast.success(`${data.name} has been ${isEdit ? 'updated' : 'created'} successfully`);
       form.reset();
       onSuccess();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to save store');
-    } finally {
-      setLoading(false);
     }
   };
 

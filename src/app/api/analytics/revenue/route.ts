@@ -1,35 +1,20 @@
 // src/app/api/analytics/revenue/route.ts
-// Revenue Analytics Endpoint
-
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { AnalyticsService } from '@/lib/services/analytics.service';
+import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
 
-// GET /api/analytics/revenue - Get revenue report
-export async function GET(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const GET = apiHandler(
+  { permission: 'analytics:read', requireStore: true },
+  async (request: NextRequest) => {
     const { searchParams } = new URL(request.url);
     const storeId = searchParams.get('storeId');
     const from = searchParams.get('from');
     const to = searchParams.get('to');
 
     if (!storeId) {
-      return NextResponse.json(
-        { error: 'storeId is required' },
-        { status: 400 }
-      );
+      return createErrorResponse('storeId is required', 400);
     }
 
-    // Default to last 30 days if no dates provided
     const toDate = to ? new Date(to) : new Date();
     const fromDate = from 
       ? new Date(from) 
@@ -41,12 +26,6 @@ export async function GET(request: NextRequest) {
       to: toDate,
     });
 
-    return NextResponse.json(revenueData);
-  } catch (error) {
-    console.error('GET /api/analytics/revenue error:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch revenue report' },
-      { status: 500 }
-    );
+    return createSuccessResponse(revenueData);
   }
-}
+);

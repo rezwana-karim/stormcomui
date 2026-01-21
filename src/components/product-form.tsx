@@ -8,6 +8,8 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useAsyncOperation } from '@/hooks/useAsyncOperation';
+import { useApiQuery } from '@/hooks/useApiQuery';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -60,7 +62,7 @@ type ProductFormValues = z.infer<typeof productFormSchema>;
 
 export function ProductForm() {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
+  const { execute: submitProduct, loading } = useAsyncOperation();
   const [storeId, setStoreId] = useState<string>('');
   const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [attributes, setAttributes] = useState<ProductAttribute[]>([]);
@@ -107,9 +109,7 @@ export function ProductForm() {
       return;
     }
 
-    setLoading(true);
-
-    try {
+    const result = await submitProduct(async () => {
       // Transform variants for API
       const apiVariants = variants.map((v) => ({
         name: v.name,
@@ -147,19 +147,18 @@ export function ProductForm() {
         }),
       });
 
-      const result = await response.json();
+      const resultData = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || 'Failed to create product');
+        throw new Error(resultData.error || 'Failed to create product');
       }
 
+      return resultData;
+    });
+
+    if (result) {
       toast.success('Product created successfully');
       router.push('/dashboard/products');
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to create product';
-      toast.error(errorMessage);
-    } finally {
-      setLoading(false);
     }
   };
 
