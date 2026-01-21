@@ -134,6 +134,14 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
                 </NavigationMenuLink>
               </NavigationMenuItem>
 
+              <NavigationMenuItem>
+                <NavigationMenuLink asChild>
+                  <Link href={`/store/${store.slug}/categories/men`} className={navigationMenuTriggerStyle()}>
+                    Men&apos;s
+                  </Link>
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+
               {categories.length > 0 && (
                 <NavigationMenuItem>
                   <NavigationMenuTrigger>Categories</NavigationMenuTrigger>
@@ -276,6 +284,16 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
                 >
                   <ShoppingBag className="h-4 w-4" />
                   All Products
+                </Link>
+              </li>
+              <li className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300 motion-safe:[animation-delay:125ms]">
+                <Link
+                  href={`/store/${store.slug}/categories/men`}
+                  className="flex items-center gap-2 py-3 px-3 text-base font-medium hover:text-primary hover:bg-muted/50 rounded-lg transition-all"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <ShoppingBag className="h-4 w-4" />
+                  Men&apos;s
                 </Link>
               </li>
               {categories.length > 0 && (

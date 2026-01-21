@@ -60,6 +60,44 @@ export default async function CategoriesPage({ params }: CategoriesPageProps) {
           <p className="text-muted-foreground">Explore our curated collections</p>
         </div>
 
+        {/* Featured Men's Category Card */}
+        <Link href={`/store/${store.slug}/categories/men`} className="group block mb-8">
+          <Card className="overflow-hidden border-2 border-primary/30 hover:border-primary transition-all duration-300 hover:shadow-2xl bg-gradient-to-r from-slate-900 to-slate-800">
+            <div className="relative h-48 sm:h-64 overflow-hidden">
+              <Image 
+                src="/men-category/men-hero.jpg" 
+                alt="Men's Fashion Collection" 
+                fill 
+                className="object-cover group-hover:scale-105 transition-transform duration-700" 
+                unoptimized 
+                sizes="100vw"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent" />
+              <div className="absolute inset-0 flex items-center">
+                <div className="container mx-auto px-8">
+                  <Badge className="mb-3 bg-primary text-primary-foreground">Featured Collection</Badge>
+                  <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-3">
+                    Men&apos;s Fashion
+                  </h2>
+                  <p className="text-white/90 text-lg mb-4 max-w-2xl">
+                    Discover timeless style and modern sophistication in our curated men&apos;s collection
+                  </p>
+                  <Button size="lg" className="group-hover:scale-105 transition-transform">
+                    Explore Collection →
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </Card>
+        </Link>
+
+        {/* All Categories Heading */}
+        {categories.length > 0 && (
+          <div className="mb-6">
+            <h2 className="text-2xl font-bold">All Categories</h2>
+          </div>
+        )}
+
         {categories.length === 0 ? (
           <Card className="border-2 border-dashed">
             <CardContent className="flex flex-col items-center justify-center py-16">
