@@ -8,7 +8,7 @@
  * Used by website builder and other store-dependent features.
  */
 
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { useSession } from 'next-auth/react';
 
 // Cookie name - must match server-side constant
@@ -84,10 +84,24 @@ export function StoreProvider({ children, initialStoreId }: StoreProviderProps) 
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(initialStoreId || null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  
+  // Ref to track if fetch completed successfully (prevents duplicate fetches)
+  const fetchCompletedRef = useRef(false);
+  // Ref to track if fetch is currently in progress
+  const fetchingRef = useRef(false);
+  // Ref to store AbortController for cleanup
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-  // Fetch stores from API
-  const fetchStores = useCallback(async () => {
-    if (status === 'loading' || !session?.user) {
+  // Fetch stores from API - no selectedStoreId in deps to prevent circular updates
+  const fetchStores = useCallback(async (signal?: AbortSignal) => {
+    // Wait for session to be resolved
+    if (status === 'loading') {
+      return;
+    }
+    
+    // No user session - no stores to fetch, set loading to false
+    if (!session?.user) {
+      setIsLoading(false);
       return;
     }
 
@@ -95,13 +109,17 @@ export function StoreProvider({ children, initialStoreId }: StoreProviderProps) 
       setIsLoading(true);
       setError(null);
       
-      const response = await fetch('/api/stores');
+      const response = await fetch('/api/stores', { signal });
       if (!response.ok) {
         throw new Error('Failed to fetch stores');
       }
       
       const result = await response.json();
       const storeList: Store[] = result.data || result.stores || [];
+      
+      // Check if aborted before updating state
+      if (signal?.aborted) return;
+      
       setStores(storeList);
 
       // Check for previously selected store in cookie
@@ -109,23 +127,67 @@ export function StoreProvider({ children, initialStoreId }: StoreProviderProps) 
       const savedStoreValid = savedStoreId && storeList.some(s => s.id === savedStoreId);
 
       // Use saved store if valid, otherwise default to first store
-      if (storeList.length > 0 && !selectedStoreId) {
-        const storeIdToSelect = savedStoreValid ? savedStoreId : storeList[0].id;
-        setSelectedStoreId(storeIdToSelect);
-        setStoreCookie(storeIdToSelect);
-      }
+      // Use functional update to avoid needing selectedStoreId in deps
+      setSelectedStoreId(prev => {
+        if (prev) return prev; // Already selected, don't change
+        if (storeList.length > 0) {
+          const storeIdToSelect = savedStoreValid ? savedStoreId! : storeList[0].id;
+          setStoreCookie(storeIdToSelect);
+          return storeIdToSelect;
+        }
+        return prev;
+      });
     } catch (err) {
+      // Ignore abort errors
+      if (err instanceof Error && err.name === 'AbortError') {
+        return;
+      }
       console.error('Error fetching stores:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch stores');
     } finally {
-      setIsLoading(false);
+      if (!signal?.aborted) {
+        setIsLoading(false);
+      }
     }
-  }, [session?.user, status, selectedStoreId]);
+  }, [session?.user, status]); // Removed selectedStoreId from deps
 
-  // Fetch stores on mount
+  // Fetch stores on mount with AbortController cleanup
   useEffect(() => {
-    fetchStores();
-  }, [fetchStores]);
+    // Don't fetch while session is still loading
+    if (status === 'loading') {
+      return;
+    }
+    
+    // Skip if fetch already completed or is in progress
+    if (fetchCompletedRef.current || fetchingRef.current) {
+      // Ensure isLoading is false if we're skipping
+      setIsLoading(false);
+      return;
+    }
+    
+    // Abort any previous request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    fetchingRef.current = true;
+    
+    fetchStores(controller.signal).then(() => {
+      if (!controller.signal.aborted) {
+        fetchCompletedRef.current = true;
+      }
+      fetchingRef.current = false;
+    }).catch(() => {
+      fetchingRef.current = false;
+    });
+    
+    return () => {
+      controller.abort();
+      fetchingRef.current = false;
+    };
+  }, [fetchStores, status]);
 
   // Handle store selection
   const selectStore = useCallback((storeId: string) => {
@@ -136,9 +198,17 @@ export function StoreProvider({ children, initialStoreId }: StoreProviderProps) 
     }
   }, [stores]);
 
-  // Refresh stores
+  // Refresh stores - resets the fetch flag and triggers a new fetch
   const refreshStores = useCallback(async () => {
-    await fetchStores();
+    fetchCompletedRef.current = false;
+    fetchingRef.current = false;
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    await fetchStores(controller.signal);
+    fetchCompletedRef.current = true;
   }, [fetchStores]);
 
   // Get current store object

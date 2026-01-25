@@ -1,4 +1,6 @@
 "use client";
+/* eslint react-compiler/react-compiler: ["error", { compilationMode: "annotation" }] */
+// @react-compiler disable - temporarily disabled to debug re-rendering issue
 
 /**
  * Template Gallery Component
@@ -37,7 +39,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
 } from '@/components/ui/dialog';
 import {
@@ -92,27 +93,38 @@ export function TemplateGallery() {
   // Dialog is open when we have a template to preview
   const showPreview = !!previewTemplate;
 
-  // Fetch categories on mount
+  // Fetch categories on mount with cleanup
   useEffect(() => {
+    const controller = new AbortController();
+    
+    const fetchCategories = async () => {
+      try {
+        const response = await fetch('/api/templates', { signal: controller.signal });
+        if (!response.ok) throw new Error('Failed to fetch categories');
+        const data = await response.json();
+        if (!controller.signal.aborted) {
+          setState(prev => ({
+            ...prev,
+            categories: data.categories,
+            isLoading: false,
+          }));
+        }
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') {
+          return; // Ignore abort errors - next mount will retry
+        }
+        console.error('Error fetching categories:', error);
+        toast.error('Failed to load template categories');
+        setState(prev => ({ ...prev, isLoading: false }));
+      }
+    };
+    
     fetchCategories();
+    
+    return () => {
+      controller.abort();
+    };
   }, []);
-
-  const fetchCategories = async () => {
-    try {
-      const response = await fetch('/api/templates');
-      if (!response.ok) throw new Error('Failed to fetch categories');
-      const data = await response.json();
-      setState(prev => ({
-        ...prev,
-        categories: data.categories,
-        isLoading: false,
-      }));
-    } catch (error) {
-      console.error('Error fetching categories:', error);
-      toast.error('Failed to load template categories');
-      setState(prev => ({ ...prev, isLoading: false }));
-    }
-  };
 
   const fetchSubcategories = useCallback(async (categorySlug: TemplateCategorySlug) => {
     setState(prev => ({ 

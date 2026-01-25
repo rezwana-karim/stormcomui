@@ -6,6 +6,7 @@
  */
 
 import { getServerSession } from 'next-auth';
+import { cache } from 'react';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { Role } from '@prisma/client';
@@ -35,10 +36,10 @@ export interface UserContext {
 }
 
 /**
- * Get current user context with roles and permissions
- * This should be called in server components and API routes
+ * Internal implementation of getUserContext
+ * Wrapped with React cache() to deduplicate within same request
  */
-export async function getUserContext(): Promise<UserContext | null> {
+async function getUserContextInternal(): Promise<UserContext | null> {
   const session = await getServerSession(authOptions);
   
   if (!session?.user?.id) {
@@ -136,6 +137,16 @@ export async function getUserContext(): Promise<UserContext | null> {
 }
 
 /**
+ * Get current user context with roles and permissions
+ * This should be called in server components and API routes
+ * 
+ * Uses React cache() to deduplicate calls within the same request.
+ * Multiple calls to getUserContext() in the same render tree will
+ * only result in ONE database query.
+ */
+export const getUserContext = cache(getUserContextInternal);
+
+/**
  * Require authentication - throws error if not authenticated
  */
 export async function requireAuth(): Promise<UserContext> {
@@ -150,8 +161,14 @@ export async function requireAuth(): Promise<UserContext> {
 
 /**
  * Check if current user has a specific permission
+ * 
+ * Performance optimization: Only logs to audit table for:
+ * - Permission denials (security monitoring)
+ * - Write operations (create, update, delete)
+ * 
+ * Read operations with successful permissions are NOT logged to reduce DB overhead.
  */
-export async function checkPermission(permission: Permission): Promise<boolean> {
+export async function checkPermission(permission: Permission, options?: { skipAuditOnSuccess?: boolean }): Promise<boolean> {
   const context = await getUserContext();
   
   if (!context) {
@@ -163,32 +180,42 @@ export async function checkPermission(permission: Permission): Promise<boolean> 
     ? 'SUPER_ADMIN' 
     : (context.storeRole || context.organizationRole || 'NONE');
 
+  // Check if this is a read operation (skip audit logging for successful reads)
+  const isReadOperation = permission.endsWith(':read') || permission.endsWith(':list');
+  const shouldLogSuccess = !isReadOperation && !options?.skipAuditOnSuccess;
+
   // Super admin has all permissions
   if (context.isSuperAdmin) {
-    // Log successful permission check
-    await logPermissionCheck(context.userId, permission, effectiveRole, true, {
-      storeId: context.storeId,
-    });
+    // Only log successful permission check for write operations
+    if (shouldLogSuccess) {
+      await logPermissionCheck(context.userId, permission, effectiveRole, true, {
+        storeId: context.storeId,
+      });
+    }
     return true;
   }
 
   // Check store role first (more specific)
   if (context.storeRole && hasPermission(context.storeRole, permission)) {
-    await logPermissionCheck(context.userId, permission, effectiveRole, true, {
-      storeId: context.storeId,
-    });
+    if (shouldLogSuccess) {
+      await logPermissionCheck(context.userId, permission, effectiveRole, true, {
+        storeId: context.storeId,
+      });
+    }
     return true;
   }
 
   // Check organization role
   if (context.organizationRole && hasPermission(context.organizationRole, permission)) {
-    await logPermissionCheck(context.userId, permission, effectiveRole, true, {
-      storeId: context.storeId,
-    });
+    if (shouldLogSuccess) {
+      await logPermissionCheck(context.userId, permission, effectiveRole, true, {
+        storeId: context.storeId,
+      });
+    }
     return true;
   }
 
-  // Permission denied - log it
+  // Permission denied - ALWAYS log denials for security monitoring
   await logPermissionCheck(context.userId, permission, effectiveRole, false, {
     storeId: context.storeId,
   });
