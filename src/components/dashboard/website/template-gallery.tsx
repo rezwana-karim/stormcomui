@@ -5,11 +5,13 @@
  * 
  * Interactive gallery for browsing and selecting templates.
  * Supports category/subcategory filtering and template preview.
+ * Uses store context for applying templates to selected store.
  */
 
 import { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useStore } from '@/components/store-context';
 import { 
   IconShoppingCart,
   IconChefHat,
@@ -23,6 +25,7 @@ import {
   IconStar,
   IconSearch,
   IconSparkles,
+  IconAlertCircle,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,6 +40,11 @@ import {
   DialogTrigger,
   DialogFooter,
 } from '@/components/ui/dialog';
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import type { TemplateCategory, TemplateSubcategory, StoreTemplate, TemplateCategorySlug } from '@/lib/templates/types';
@@ -60,10 +68,11 @@ interface TemplateGalleryState {
   selectedTemplate: Partial<StoreTemplate> | null;
   isLoading: boolean;
   searchQuery: string;
-  previewStoreSlug: string | null;
 }
 
 export function TemplateGallery() {
+  const { store, stores, isLoading: storeLoading } = useStore();
+  
   const [state, setState] = useState<TemplateGalleryState>({
     categories: [],
     subcategories: [],
@@ -73,32 +82,15 @@ export function TemplateGallery() {
     selectedTemplate: null,
     isLoading: true,
     searchQuery: '',
-    previewStoreSlug: null,
   });
 
   const [applyingTemplate, setApplyingTemplate] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
 
-  // Fetch categories and stores on mount
+  // Fetch categories on mount
   useEffect(() => {
     fetchCategories();
-    fetchStoreForPreview();
   }, []);
-
-  const fetchStoreForPreview = async () => {
-    try {
-      // Use dedicated preview endpoint that respects user's selected store
-      const response = await fetch('/api/stores/preview');
-      if (!response.ok) return;
-      const result = await response.json();
-      // API returns { success: true, store: { id, slug, name } | null }
-      if (result.store && result.store.slug) {
-        setState(prev => ({ ...prev, previewStoreSlug: result.store.slug }));
-      }
-    } catch (error) {
-      console.error('Error fetching store for preview:', error);
-    }
-  };
 
   const fetchCategories = async () => {
     try {
@@ -171,28 +163,22 @@ export function TemplateGallery() {
       return;
     }
 
+    // Use store from context
+    if (!store) {
+      toast.error('No store selected. Please select a store first.', {
+        action: {
+          label: 'Go to Website Builder',
+          onClick: () => window.location.href = '/dashboard/website',
+        },
+      });
+      return;
+    }
+
     setApplyingTemplate(true);
 
     try {
-      // Get the active store (simplified - in production, get from context or selection)
-      const storesResponse = await fetch('/api/stores');
-      if (!storesResponse.ok) throw new Error('Failed to get stores');
-      const storesData = await storesResponse.json();
-      
-      if (!storesData.stores || storesData.stores.length === 0) {
-        toast.error('No store found. Create a store first to apply templates.', {
-          action: {
-            label: 'Create Store',
-            onClick: () => window.location.href = '/dashboard/website/stores/new',
-          },
-        });
-        return;
-      }
-
-      const storeId = storesData.stores[0].id;
-
-      // Apply the template
-      const response = await fetch(`/api/stores/${storeId}/apply-template`, {
+      // Apply the template to the selected store
+      const response = await fetch(`/api/stores/${store.id}/apply-template`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -205,7 +191,12 @@ export function TemplateGallery() {
         throw new Error(error.error || 'Failed to apply template');
       }
 
-      toast.success('Template applied successfully!');
+      toast.success(`Template "${template.name}" applied to ${store.name}!`, {
+        action: {
+          label: 'View Store',
+          onClick: () => window.open(`/store/${store.slug}`, '_blank'),
+        },
+      });
       setState(prev => ({ ...prev, selectedTemplate: template }));
     } catch (error) {
       console.error('Error applying template:', error);
@@ -231,6 +222,27 @@ export function TemplateGallery() {
     }
   };
 
+  // Show loading state while store data is loading
+  if (storeLoading) {
+    return (
+      <div className="space-y-8">
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-20 w-full rounded-lg" />
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <Card key={i} className="h-48">
+              <CardContent className="pt-6">
+                <Skeleton className="h-12 w-12 rounded-lg" />
+                <Skeleton className="h-6 w-32 mt-4" />
+                <Skeleton className="h-4 w-48 mt-2" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   // Render category selection
   if (!state.selectedCategory) {
     return (
@@ -241,6 +253,40 @@ export function TemplateGallery() {
             Select a category to browse templates designed for your business
           </p>
         </div>
+
+        {/* Store Selection Alert */}
+        {!store && stores.length === 0 && (
+          <Alert variant="destructive">
+            <IconAlertCircle className="h-4 w-4" />
+            <AlertTitle>No Store Available</AlertTitle>
+            <AlertDescription className="flex items-center justify-between">
+              <span>You need to create a store before you can apply templates.</span>
+              <Button asChild size="sm" variant="outline" className="ml-4">
+                <Link href="/dashboard/store-request">Create Store</Link>
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {!store && stores.length > 0 && (
+          <Alert>
+            <IconAlertCircle className="h-4 w-4" />
+            <AlertTitle>No Store Selected</AlertTitle>
+            <AlertDescription>
+              Please select a store from the dropdown in the website builder to apply templates.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {store && (
+          <Alert className="border-primary/20 bg-primary/5">
+            <IconCheck className="h-4 w-4 text-primary" />
+            <AlertTitle className="text-primary">Selected Store: {store.name}</AlertTitle>
+            <AlertDescription>
+              Templates will be applied to this store. You can change the store from the website builder page.
+            </AlertDescription>
+          </Alert>
+        )}
 
         {/* Search */}
         <div className="flex items-center gap-4 max-w-md">
@@ -464,9 +510,9 @@ export function TemplateGallery() {
                               </div>
                             </div>
                           </div>
-                          {state.previewStoreSlug ? (
+                          {store?.slug ? (
                             <iframe
-                              src={`/store/${state.previewStoreSlug}?preview=true&template=${state.selectedTemplate?.slug || ''}`}
+                              src={`/store/${store.slug}?preview=true&template=${state.selectedTemplate?.slug || ''}`}
                               className="w-full h-[400px] border-0"
                               title={`Preview of ${state.selectedTemplate?.name}`}
                             />
