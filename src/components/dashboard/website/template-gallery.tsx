@@ -85,7 +85,12 @@ export function TemplateGallery() {
   });
 
   const [applyingTemplate, setApplyingTemplate] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
+  
+  // Store the template being previewed separately to survive re-renders
+  const [previewTemplate, setPreviewTemplate] = useState<Partial<StoreTemplate> | null>(null);
+  
+  // Dialog is open when we have a template to preview
+  const showPreview = !!previewTemplate;
 
   // Fetch categories on mount
   useEffect(() => {
@@ -481,8 +486,8 @@ export function TemplateGallery() {
                     variant="secondary" 
                     size="sm"
                     onClick={() => {
-                      setState(prev => ({ ...prev, selectedTemplate: template }));
-                      setShowPreview(true);
+                      if (!template.slug) return;
+                      setPreviewTemplate(template);
                     }}
                   >
                     <IconEye className="h-4 w-4 mr-2" />
@@ -562,13 +567,17 @@ export function TemplateGallery() {
       {/* Preview Dialog - Single instance for all templates */}
       <Dialog 
         open={showPreview} 
-        onOpenChange={setShowPreview}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPreviewTemplate(null);
+          }
+        }}
       >
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
           <DialogHeader>
-            <DialogTitle>{state.selectedTemplate?.name}</DialogTitle>
+            <DialogTitle>{previewTemplate?.name}</DialogTitle>
             <DialogDescription>
-              {state.selectedTemplate?.description}
+              {previewTemplate?.description}
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -582,16 +591,16 @@ export function TemplateGallery() {
                 </div>
                 <div className="flex-1 mx-4">
                   <div className="bg-background rounded-md px-3 py-1 text-xs text-muted-foreground truncate max-w-md">
-                    Preview: {state.selectedTemplate?.name}
+                    Preview: {previewTemplate?.name}
                   </div>
                 </div>
               </div>
-              {store?.slug && state.selectedTemplate?.slug ? (
+              {store?.slug && previewTemplate?.slug ? (
                 <iframe
-                  key={`preview-${state.selectedTemplate.slug}`}
-                  src={`/store/${store.slug}?preview=true&template=${state.selectedTemplate.slug}`}
+                  key={`preview-${previewTemplate.slug}`}
+                  src={`/store/${store.slug}?preview=true&template=${previewTemplate.slug}`}
                   className="w-full h-[400px] border-0"
-                  title={`Preview of ${state.selectedTemplate.name}`}
+                  title={`Preview of ${previewTemplate.name}`}
                   sandbox="allow-same-origin allow-scripts allow-forms"
                 />
               ) : (
@@ -665,14 +674,14 @@ export function TemplateGallery() {
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowPreview(false)}>
+            <Button variant="outline" onClick={() => setPreviewTemplate(null)}>
               Cancel
             </Button>
             <Button 
               onClick={() => {
-                if (state.selectedTemplate) {
-                  handleApplyTemplate(state.selectedTemplate);
-                  setShowPreview(false);
+                if (previewTemplate) {
+                  handleApplyTemplate(previewTemplate);
+                  setPreviewTemplate(null);
                 }
               }}
               disabled={applyingTemplate}
