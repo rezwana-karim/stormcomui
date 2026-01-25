@@ -1,5 +1,4 @@
 "use client";
-/* eslint react-compiler/react-compiler: ["error", { compilationMode: "annotation" }] */
 // @react-compiler disable - temporarily disabled to debug re-rendering issue
 
 /**
