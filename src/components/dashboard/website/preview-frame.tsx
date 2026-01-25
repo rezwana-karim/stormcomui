@@ -35,7 +35,8 @@ export function PreviewFrame({ storeSlug, storeName }: PreviewFrameProps) {
   const [device, setDevice] = useState<DeviceType>('desktop');
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const previewUrl = `/store/${storeSlug}`;
+  // Add preview=true query param to allow iframe embedding (bypasses X-Frame-Options)
+  const previewUrl = `/store/${storeSlug}?preview=true`;
 
   const handleRefresh = () => {
     setRefreshKey(prev => prev + 1);
