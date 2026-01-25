@@ -10,6 +10,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/h
 import { Heart, Eye, Star, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import type { ProductCardStyle } from "@/lib/storefront/types";
 
 interface Product {
   id: string;
@@ -29,6 +30,7 @@ interface ProductGridProps {
   products: Product[];
   storeSlug: string;
   showCategory?: boolean;
+  cardStyle?: ProductCardStyle;
   columns?: {
     mobile: number;
     tablet: number;
@@ -187,6 +189,182 @@ function ProductCard({ product, storeSlug, showCategory }: {
 }
 
 /**
+ * Minimal Product Card Component
+ * 
+ * Clean, uncluttered design inspired by Aura Style Co template.
+ * Features: 3/4 aspect ratio, subtle hover effects, clean typography.
+ */
+function MinimalProductCard({ product, storeSlug, showCategory }: { 
+  product: Product; 
+  storeSlug: string; 
+  showCategory: boolean 
+}) {
+  const imageUrl = getProductImageUrl(product.thumbnailUrl, product.images);
+  const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
+
+  return (
+    <Link
+      href={`/store/${storeSlug}/products/${product.slug}`}
+      className="group block overflow-hidden"
+    >
+      {/* Image Container with 3:4 aspect ratio */}
+      <div className="relative aspect-[3/4] overflow-hidden bg-muted">
+        {imageUrl ? (
+          <Image
+            src={imageUrl}
+            alt={product.name}
+            fill
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            unoptimized
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-muted">
+            <span className="text-6xl opacity-30">🛍️</span>
+          </div>
+        )}
+        
+        {/* Subtle discount badge */}
+        {hasDiscount && (
+          <Badge 
+            variant="secondary" 
+            className="absolute top-3 left-3 bg-background/90 backdrop-blur-sm text-foreground text-xs font-medium"
+          >
+            Sale
+          </Badge>
+        )}
+      </div>
+      
+      {/* Product Info - Clean and minimal */}
+      <div className="mt-4 space-y-1">
+        {/* Category - subtle */}
+        {showCategory && product.category && (
+          <p className="text-xs text-muted-foreground tracking-wide uppercase">
+            {product.category.name}
+          </p>
+        )}
+        
+        {/* Product Name - underline on hover */}
+        <h3 className="text-sm font-medium tracking-wide group-hover:underline underline-offset-4 transition-all">
+          {product.name}
+        </h3>
+        
+        {/* Price - simple display */}
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-foreground font-medium">
+            ${product.price.toFixed(2)}
+          </span>
+          {hasDiscount && (
+            <span className="text-sm text-muted-foreground line-through">
+              ${product.compareAtPrice!.toFixed(2)}
+            </span>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+/**
+ * Overlay Product Card Component
+ * 
+ * Cards with hover overlay effects, inspired by Dapper Divine template.
+ */
+function OverlayProductCard({ product, storeSlug, showCategory }: { 
+  product: Product; 
+  storeSlug: string; 
+  showCategory: boolean 
+}) {
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  const imageUrl = getProductImageUrl(product.thumbnailUrl, product.images);
+  const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
+
+  return (
+    <Link
+      href={`/store/${storeSlug}/products/${product.slug}`}
+      className="group block"
+    >
+      <div className="relative aspect-[3/4] overflow-hidden bg-secondary">
+        {imageUrl ? (
+          <Image
+            src={imageUrl}
+            alt={product.name}
+            fill
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            unoptimized
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-secondary">
+            <span className="text-6xl opacity-30">🛍️</span>
+          </div>
+        )}
+        
+        {/* Wishlist button */}
+        <button
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsWishlisted(!isWishlisted);
+          }}
+          className="absolute top-4 right-4 p-2 bg-background/80 backdrop-blur-sm rounded-full text-foreground hover:text-primary transition-colors opacity-0 group-hover:opacity-100"
+          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+        >
+          <Heart 
+            size={18} 
+            className={cn(
+              "transition-all",
+              isWishlisted ? "fill-red-500 stroke-red-500" : ""
+            )}
+          />
+        </button>
+
+        {/* New/Sale badge */}
+        {hasDiscount && (
+          <span className="absolute top-4 left-4 px-3 py-1 bg-primary text-primary-foreground text-xs font-medium tracking-wider uppercase">
+            Sale
+          </span>
+        )}
+
+        {/* Quick add overlay */}
+        <div className="absolute bottom-0 left-0 right-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
+          <Button 
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            className="w-full py-3 text-sm font-medium tracking-wider uppercase"
+          >
+            Quick Add
+          </Button>
+        </div>
+      </div>
+
+      <div className="p-4">
+        {showCategory && product.category && (
+          <p className="text-xs text-muted-foreground tracking-wide uppercase mb-1">
+            {product.category.name}
+          </p>
+        )}
+        <h3 className="font-serif text-lg text-foreground mb-2 group-hover:text-primary transition-colors">
+          {product.name}
+        </h3>
+        <div className="flex items-center gap-2">
+          <span className="font-sans text-foreground font-medium">
+            ${product.price.toFixed(2)}
+          </span>
+          {hasDiscount && (
+            <span className="text-sm text-muted-foreground line-through">
+              ${product.compareAtPrice!.toFixed(2)}
+            </span>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+/**
  * Product Card Skeleton for loading states
  */
 export function ProductCardSkeleton() {
@@ -237,12 +415,13 @@ export function ProductGridSkeleton({
 }
 
 /**
- * Enhanced product grid with responsive columns
+ * Enhanced product grid with responsive columns and card styles
  */
 export function ProductGrid({
   products,
   storeSlug,
   showCategory = false,
+  cardStyle = 'standard',
   columns = { mobile: 1, tablet: 2, desktop: 4 },
 }: ProductGridProps) {
   if (products.length === 0) {
@@ -260,6 +439,13 @@ export function ProductGrid({
       </div>
     );
   }
+
+  // Select card component based on style
+  const CardComponent = cardStyle === 'minimal' 
+    ? MinimalProductCard 
+    : cardStyle === 'overlay' 
+    ? OverlayProductCard 
+    : ProductCard;
 
   return (
     <div 
@@ -281,7 +467,7 @@ export function ProductGrid({
           } as React.CSSProperties}
           className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:duration-500 motion-safe:[animation-delay:var(--animation-delay)]"
         >
-          <ProductCard
+          <CardComponent
             product={product}
             storeSlug={storeSlug}
             showCategory={showCategory}

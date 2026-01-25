@@ -205,6 +205,172 @@ const mensFashionModern: Partial<StoreTemplate> = {
   sortOrder: 1,
 };
 
+// ============================================================================
+// AURA MINIMALIST TEMPLATE (Women's Fashion)
+// ============================================================================
+
+const auraMinimalist: Partial<StoreTemplate> = {
+  name: 'Aura Minimalist',
+  slug: 'aura-minimalist',
+  description: 'Clean and contemporary women\'s fashion template with minimalist aesthetics, full-screen hero imagery, and elegant product displays perfect for modern boutiques',
+  shortDescription: 'Contemporary minimalist boutique',
+  thumbnailUrl: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=800&h=600&fit=crop',
+  demoUrl: 'https://aura-minimalist-demo.vercel.app',
+  tags: ['fashion', 'women', 'minimalist', 'modern', 'clean', 'boutique', 'contemporary'],
+  features: [
+    { id: 'full-hero', name: 'Full-Screen Hero', description: 'Impactful full-height hero with gradient overlay' },
+    { id: 'minimal-cards', name: 'Minimal Product Cards', description: 'Clean, uncluttered product displays' },
+    { id: 'elegant-nav', name: 'Elegant Navigation', description: 'Fixed top navigation with uppercase tracking' },
+    { id: 'lookbook', name: 'Style Lookbook', description: 'Create stunning outfit galleries' },
+    { id: 'wishlist', name: 'Wishlist', description: 'Let customers save favorites' },
+  ],
+  colorSchemes: [
+    { id: 'classic-bw', name: 'Classic B&W', primary: '#000000', secondary: '#666666', accent: '#D4AF37', background: '#FFFFFF' },
+    { id: 'navy-gold', name: 'Navy & Gold', primary: '#1E3A5F', secondary: '#3B82F6', accent: '#F59E0B', background: '#FFFFFF' },
+    { id: 'rose-blush', name: 'Rose Blush', primary: '#9D174D', secondary: '#F472B6', accent: '#FCD34D', background: '#FDF2F8' },
+    { id: 'sage-cream', name: 'Sage & Cream', primary: '#4D7C0F', secondary: '#84CC16', accent: '#D4AF37', background: '#F7FEE7' },
+  ],
+  storefrontConfig: {
+    version: 1,
+    theme: {
+      templateId: 'minimal',
+      colors: {
+        primary: '#000000',
+        secondary: '#666666',
+        accent: '#D4AF37',
+        background: '#FFFFFF',
+        foreground: '#111827',
+        muted: '#F3F4F6',
+      },
+      typography: {
+        fontFamily: 'geist',
+        baseFontSize: 16,
+        headingScale: 1.2,
+      },
+      layout: 'full-width',
+      borderRadius: 'sm',
+    },
+    hero: {
+      enabled: true,
+      style: 'image',
+      title: 'NEW COLLECTION',
+      subtitle: 'Discover contemporary fashion pieces crafted for the modern wardrobe',
+      backgroundImage: '/templates/aura/hero-bg.jpg',
+      backgroundGradient: 'from-black/40 via-black/20 to-transparent',
+      overlayOpacity: 40,
+      alignment: 'center',
+      minHeight: 'xl',
+      primaryCTA: {
+        text: 'SHOP NOW',
+        link: '/products',
+        variant: 'primary',
+      },
+      secondaryCTA: {
+        text: 'VIEW ALL PRODUCTS',
+        link: '/categories',
+        variant: 'outline',
+      },
+    },
+    featuredProducts: {
+      enabled: true,
+      title: 'Featured Collection',
+      subtitle: 'Carefully curated pieces that define modern elegance',
+      showViewAll: true,
+      productsCount: 4,
+      cardStyle: 'minimal',
+      columns: {
+        mobile: 2,
+        tablet: 2,
+        desktop: 4,
+      },
+    },
+    categories: {
+      enabled: true,
+      title: 'Shop by Category',
+      subtitle: 'Find what you need',
+      showViewAll: true,
+      maxCategories: 4,
+      displayStyle: 'grid',
+    },
+    discountBanners: [],
+    trustBadges: {
+      enabled: true,
+      badges: [
+        {
+          id: 'shipping',
+          enabled: true,
+          icon: 'truck',
+          title: 'Free Shipping',
+          description: 'On orders over $50',
+        },
+        {
+          id: 'secure',
+          enabled: true,
+          icon: 'shield',
+          title: 'Secure Payment',
+          description: '100% secure checkout',
+        },
+        {
+          id: 'support',
+          enabled: true,
+          icon: 'clock',
+          title: '24/7 Support',
+          description: 'Always here to help',
+        },
+        {
+          id: 'returns',
+          enabled: true,
+          icon: 'refresh',
+          title: 'Easy Returns',
+          description: '30-day return policy',
+        },
+      ],
+    },
+    footer: {
+      showDescription: true,
+      showContact: true,
+      showSocialLinks: true,
+      customLinkGroups: [],
+      showPoweredBy: false,
+    },
+    newsletter: {
+      enabled: true,
+      title: 'Subscribe to our Newsletter',
+      subtitle: 'Get the latest updates and exclusive offers',
+      placeholder: 'Enter your email',
+      buttonText: 'Subscribe',
+      successMessage: 'Thank you for subscribing!',
+    },
+    testimonials: {
+      enabled: true,
+      title: 'What Our Customers Say',
+      subtitle: 'Real reviews from real customers',
+      testimonials: [],
+      displayStyle: 'carousel',
+      autoplay: true,
+    },
+    brands: {
+      enabled: false,
+      brands: [],
+      grayscale: true,
+      autoplay: true,
+    },
+  },
+  sampleProducts: [
+    { name: 'Essential Cotton Tee', price: 45, image: '/templates/aura/cotton-tee.jpg' },
+    { name: 'Leather Biker Jacket', price: 320, image: '/templates/aura/biker-jacket.jpg' },
+    { name: 'Classic Denim Jeans', price: 95, image: '/templates/aura/denim-jeans.jpg' },
+    { name: 'Oversized Hoodie', price: 85, image: '/templates/aura/hoodie.jpg' },
+    { name: 'Wool Blend Coat', price: 280, image: '/templates/aura/wool-coat.jpg' },
+    { name: 'Merino Turtleneck', price: 120, image: '/templates/aura/turtleneck.jpg' },
+  ],
+  isPremium: false,
+  price: 0,
+  isActive: true,
+  isFeatured: true,
+  sortOrder: 2,
+};
+
 const dapperDivine: Partial<StoreTemplate> = {
   name: 'Dapper Divine',
   slug: 'dapper-divine',
@@ -653,12 +819,12 @@ const photographyTemplate: Partial<StoreTemplate> = {
  */
 export const predefinedTemplates: Record<string, Partial<StoreTemplate>[]> = {
   'mens-fashion': [mensFashionModern, dapperDivine],
-  'womens-fashion': [womensFashionBoutique],
+  'womens-fashion': [womensFashionBoutique, auraMinimalist],
   'electronics': [electronicsStore],
   'generic-store': [genericStore],
   'kids-baby': [genericStore], // Use generic as base
   'home-living': [genericStore], // Use generic as base
-  'jewelry-accessories': [womensFashionBoutique], // Use boutique as base
+  'jewelry-accessories': [womensFashionBoutique, auraMinimalist], // Use boutique + aura as base
   'sports-outdoor': [mensFashionModern], // Use men's fashion as base
   'restaurant': [restaurantTemplate],
   'cafe-bakery': [cafeTemplate],

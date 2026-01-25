@@ -19,6 +19,9 @@ const eslintConfig = defineConfig([
     "check-store-requests.js",
     "check-user-roles.js",
     "fix-user-roles.js",
+    // Vite template folders (reference only - not part of Next.js project)
+    "aura-style-co-main/**",
+    "dapper-divine-design-main/**",
   ]),
   // Custom rules
   {
