@@ -560,7 +560,11 @@ export function TemplateGallery() {
       )}
 
       {/* Preview Dialog - Single instance for all templates */}
-      <Dialog open={showPreview} onOpenChange={setShowPreview}>
+      <Dialog 
+        open={showPreview} 
+        onOpenChange={setShowPreview}
+        key={state.selectedTemplate?.id || 'preview-dialog'}
+      >
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
           <DialogHeader>
             <DialogTitle>{state.selectedTemplate?.name}</DialogTitle>
@@ -585,6 +589,7 @@ export function TemplateGallery() {
               </div>
               {store?.slug && state.selectedTemplate?.slug ? (
                 <iframe
+                  key={`preview-${state.selectedTemplate.slug}`}
                   src={`/store/${store.slug}?preview=true&template=${state.selectedTemplate.slug}`}
                   className="w-full h-[400px] border-0"
                   title={`Preview of ${state.selectedTemplate.name}`}
