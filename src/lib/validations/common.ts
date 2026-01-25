@@ -13,6 +13,7 @@
  * while keeping a single source of truth for validation logic.
  */
 
+import { z } from 'zod';
 import {
   emailSchema as baseEmailSchema,
   phoneSchema as basePhoneSchema,
@@ -39,8 +40,6 @@ export const emailSchema = baseEmailSchema;
  * Password validation
  * Note: This is a specific pattern not in validation-utils
  */
-import { z } from 'zod';
-
 export const passwordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters')

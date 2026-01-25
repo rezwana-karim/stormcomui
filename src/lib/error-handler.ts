@@ -28,7 +28,7 @@ interface ErrorWithStatusCode extends Error {
 }
 
 function isErrorWithStatusCode(error: unknown): error is ErrorWithStatusCode {
-  return error instanceof Error && 'statusCode' in error && typeof (error as any).statusCode === 'number';
+  return error instanceof Error && 'statusCode' in error && typeof error['statusCode'] === 'number';
 }
 
 /**
@@ -39,7 +39,7 @@ interface ErrorWithCode extends Error {
 }
 
 function isErrorWithCode(error: unknown): error is ErrorWithCode {
-  return error instanceof Error && 'code' in error && typeof (error as any).code === 'string';
+  return error instanceof Error && 'code' in error && typeof error['code'] === 'string';
 }
 
 /**
