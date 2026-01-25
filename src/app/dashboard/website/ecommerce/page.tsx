@@ -223,7 +223,7 @@ async function EcommerceContent() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">E-commerce Settings</h1>
         <p className="text-muted-foreground mt-1">
-          Customize your online store's shopping experience
+          Customize your online store&apos;s shopping experience
         </p>
       </div>
 
