@@ -563,7 +563,6 @@ export function TemplateGallery() {
       <Dialog 
         open={showPreview} 
         onOpenChange={setShowPreview}
-        key={state.selectedTemplate?.id || 'preview-dialog'}
       >
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
           <DialogHeader>
@@ -593,6 +592,7 @@ export function TemplateGallery() {
                   src={`/store/${store.slug}?preview=true&template=${state.selectedTemplate.slug}`}
                   className="w-full h-[400px] border-0"
                   title={`Preview of ${state.selectedTemplate.name}`}
+                  sandbox="allow-same-origin allow-scripts allow-forms"
                 />
               ) : (
                 <div className="w-full h-[400px] flex flex-col items-center justify-center bg-muted/50">
