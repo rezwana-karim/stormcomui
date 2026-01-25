@@ -5,6 +5,9 @@
  * database access patterns with proper multi-tenancy filtering.
  * 
  * Uses React cache() for request-level memoization as recommended by Next.js 16.
+ * 
+ * Note: For store queries with persistent caching, use cached-queries.ts which
+ * provides both React cache() and unstable_cache() with cache tags.
  */
 
 import { cache } from 'react';
@@ -42,24 +45,14 @@ export const getUserById = cache(async (userId: string) => {
 });
 
 /**
- * Get store by ID with caching
+ * Get store by ID with caching (request-level only)
  * Includes organization relationship
+ * 
+ * Note: For persistent caching with revalidation, use getStoreBySlug from cached-queries.ts
  */
 export const getStoreById = cache(async (storeId: string) => {
   return prisma.store.findUnique({
     where: { id: storeId },
-    include: {
-      organization: true,
-    },
-  });
-});
-
-/**
- * Get store by slug with caching
- */
-export const getStoreBySlug = cache(async (slug: string) => {
-  return prisma.store.findUnique({
-    where: { slug },
     include: {
       organization: true,
     },

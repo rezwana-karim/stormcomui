@@ -1,24 +1,46 @@
 /**
- * Shared Validation Schemas
+ * Shared Validation Schemas (compatibility layer)
  * 
- * Common Zod validation schemas used across the application.
- * Reduces duplication and ensures consistency.
+ * This module provides validation schemas by delegating to the
+ * canonical implementation in `src/lib/validation-utils.ts`.
+ * 
+ * The `validation-utils` module already provides comprehensive
+ * validation schemas with consistent rules used across services.
+ * 
+ * This file exists as a thin wrapper to:
+ * - Preserve backwards-compatible imports from `@/lib/validations/common`
+ * - Provide aliases for common validation patterns
+ * while keeping a single source of truth for validation logic.
  */
 
-import { z } from 'zod';
+import {
+  emailSchema as baseEmailSchema,
+  phoneSchema as basePhoneSchema,
+  slugSchema as baseSlugSchema,
+  nameSchema as baseNameSchema,
+  priceSchema as basePriceSchema,
+  descriptionSchema,
+  shortDescriptionSchema,
+  quantitySchema,
+  skuSchema,
+  urlSchema,
+  imageUrlSchema,
+  sortOrderSchema,
+  paginationSchema,
+  cuidSchema,
+} from '@/lib/validation-utils';
 
 /**
- * Email validation
+ * Email validation - delegates to validation-utils
  */
-export const emailSchema = z
-  .string()
-  .min(1, 'Email is required')
-  .email('Invalid email address')
-  .toLowerCase();
+export const emailSchema = baseEmailSchema;
 
 /**
  * Password validation
+ * Note: This is a specific pattern not in validation-utils
  */
+import { z } from 'zod';
+
 export const passwordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters')
@@ -27,37 +49,36 @@ export const passwordSchema = z
   .regex(/[^a-zA-Z0-9]/, 'Password must contain at least one special character');
 
 /**
- * Slug validation
+ * Slug validation - delegates to validation-utils
  */
-export const slugSchema = z
-  .string()
-  .min(1, 'Slug is required')
-  .regex(/^[a-z0-9-]+$/, 'Slug can only contain lowercase letters, numbers, and hyphens');
+export const slugSchema = baseSlugSchema;
 
 /**
- * Name validation
+ * Name validation - delegates to validation-utils
  */
-export const nameSchema = z
-  .string()
-  .min(2, 'Name must be at least 2 characters')
-  .max(100, 'Name must be less than 100 characters')
-  .trim();
+export const nameSchema = baseNameSchema;
 
 /**
- * Price validation
+ * Price validation - delegates to validation-utils
  */
-export const priceSchema = z
-  .number()
-  .min(0, 'Price must be positive')
-  .max(999999.99, 'Price is too large');
+export const priceSchema = basePriceSchema;
 
 /**
- * Phone number validation
+ * Phone number validation - delegates to validation-utils
  */
-export const phoneSchema = z
-  .string()
-  .regex(
-    /^[+]?[(]?[0-9]{1,4}[)]?[-\s.]?[(]?[0-9]{1,4}[)]?[-\s.]?[0-9]{1,9}$/,
-    'Invalid phone number format'
-  )
-  .optional();
+export const phoneSchema = basePhoneSchema;
+
+/**
+ * Re-export other common schemas from validation-utils
+ */
+export {
+  descriptionSchema,
+  shortDescriptionSchema,
+  quantitySchema,
+  skuSchema,
+  urlSchema,
+  imageUrlSchema,
+  sortOrderSchema,
+  paginationSchema,
+  cuidSchema,
+};

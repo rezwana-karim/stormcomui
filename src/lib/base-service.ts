@@ -45,18 +45,23 @@ export interface PaginatedResult<T> {
 }
 
 /**
+ * Type-safe Prisma model names
+ */
+type PrismaModelName = Uncapitalize<Exclude<keyof typeof prisma, symbol | `$${string}`>>;
+
+/**
  * Base Service with common CRUD operations
  */
-export abstract class BaseService<T = unknown> {
-  protected abstract modelName: string;
+export abstract class BaseService<T = unknown, M extends PrismaModelName = PrismaModelName> {
+  protected abstract modelName: M;
   protected defaultPerPage = 20;
   protected maxPerPage = 100;
 
   /**
-   * Get Prisma model delegate
+   * Get Prisma model delegate (type-safe)
    */
   protected get model() {
-    return (prisma as any)[this.modelName];
+    return prisma[this.modelName];
   }
 
   /**

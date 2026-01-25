@@ -38,6 +38,18 @@ export interface FormDialogProps {
 }
 
 /**
+ * Map max width to Tailwind classes
+ * This ensures Tailwind can statically analyze the classes
+ */
+const maxWidthClasses = {
+  sm: 'max-w-sm',
+  md: 'max-w-md',
+  lg: 'max-w-lg',
+  xl: 'max-w-xl',
+  '2xl': 'max-w-2xl',
+};
+
+/**
  * Generic Form Dialog Component
  * Wraps form content with consistent dialog UI and behavior
  */
@@ -55,23 +67,31 @@ export function FormDialog({
   maxWidth = 'md',
 }: FormDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setLocalError(null);
     
     try {
       await onSubmit();
+    } catch (err) {
+      // Capture and display errors if parent doesn't handle them
+      const errorMessage = err instanceof Error ? err.message : 'An error occurred';
+      setLocalError(errorMessage);
+      console.error('Form submission error:', err);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const isLoading = loading || isSubmitting;
+  const displayError = error || localError;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={`max-w-${maxWidth}`}>
+      <DialogContent className={maxWidthClasses[maxWidth]}>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -80,10 +100,10 @@ export function FormDialog({
             )}
           </DialogHeader>
 
-          {error && (
+          {displayError && (
             <Alert variant="destructive" className="my-4">
               <IconAlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
+              <AlertDescription>{displayError}</AlertDescription>
             </Alert>
           )}
 

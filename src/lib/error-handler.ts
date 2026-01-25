@@ -20,6 +20,29 @@ export interface ApiErrorResponse {
 }
 
 /**
+ * Type guard for errors with statusCode
+ */
+interface ErrorWithStatusCode extends Error {
+  statusCode: number;
+  code?: string;
+}
+
+function isErrorWithStatusCode(error: unknown): error is ErrorWithStatusCode {
+  return error instanceof Error && 'statusCode' in error && typeof (error as any).statusCode === 'number';
+}
+
+/**
+ * Type guard for errors with code property
+ */
+interface ErrorWithCode extends Error {
+  code: string;
+}
+
+function isErrorWithCode(error: unknown): error is ErrorWithCode {
+  return error instanceof Error && 'code' in error && typeof (error as any).code === 'string';
+}
+
+/**
  * Handle errors in API routes
  * Returns appropriate NextResponse based on error type
  */
@@ -44,16 +67,15 @@ export function handleApiError(error: unknown): NextResponse<ApiErrorResponse> {
     return handlePrismaError(error);
   }
 
-  // Custom service errors
-  if (error instanceof Error && 'statusCode' in error) {
-    const serviceError = error as any;
+  // Custom service errors with statusCode
+  if (isErrorWithStatusCode(error)) {
     return NextResponse.json(
       {
-        error: serviceError.name,
-        message: serviceError.message,
-        code: serviceError.code,
+        error: error.name,
+        message: error.message,
+        code: error.code,
       },
-      { status: serviceError.statusCode || 500 }
+      { status: error.statusCode }
     );
   }
 
@@ -178,12 +200,12 @@ export function handleActionError(error: unknown): {
     }
   }
 
-  // Custom service errors
-  if (error instanceof Error && 'code' in error) {
+  // Custom service errors with code
+  if (isErrorWithCode(error)) {
     return {
       success: false,
       error: error.message,
-      code: (error as any).code,
+      code: error.code,
     };
   }
 
