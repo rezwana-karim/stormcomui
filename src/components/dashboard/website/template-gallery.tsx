@@ -477,133 +477,17 @@ export function TemplateGallery() {
 
                 {/* Overlay with actions */}
                 <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                  <Dialog open={showPreview} onOpenChange={setShowPreview}>
-                    <DialogTrigger asChild>
-                      <Button 
-                        variant="secondary" 
-                        size="sm"
-                        onClick={() => setState(prev => ({ ...prev, selectedTemplate: template }))}
-                      >
-                        <IconEye className="h-4 w-4 mr-2" />
-                        Preview
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
-                      <DialogHeader>
-                        <DialogTitle>{state.selectedTemplate?.name}</DialogTitle>
-                        <DialogDescription>
-                          {state.selectedTemplate?.description}
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="py-4">
-                        {/* Live Template Preview */}
-                        <div className="rounded-lg border bg-muted/30 overflow-hidden">
-                          <div className="h-8 bg-muted border-b flex items-center gap-2 px-3">
-                            <div className="flex gap-1.5">
-                              <div className="w-3 h-3 rounded-full bg-red-400" />
-                              <div className="w-3 h-3 rounded-full bg-yellow-400" />
-                              <div className="w-3 h-3 rounded-full bg-green-400" />
-                            </div>
-                            <div className="flex-1 mx-4">
-                              <div className="bg-background rounded-md px-3 py-1 text-xs text-muted-foreground truncate max-w-md">
-                                Preview: {state.selectedTemplate?.name}
-                              </div>
-                            </div>
-                          </div>
-                          {store?.slug ? (
-                            <iframe
-                              src={`/store/${store.slug}?preview=true&template=${state.selectedTemplate?.slug || ''}`}
-                              className="w-full h-[400px] border-0"
-                              title={`Preview of ${state.selectedTemplate?.name}`}
-                            />
-                          ) : (
-                            <div className="w-full h-[400px] flex flex-col items-center justify-center bg-muted/50">
-                              <p className="text-muted-foreground mb-4">No store available for preview</p>
-                              <Button variant="outline" size="sm" asChild>
-                                <Link href="/dashboard/website/stores/new">Create a Store</Link>
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                        {state.selectedTemplate?.demoUrl && (
-                          <div className="mt-3 text-center">
-                            <Button variant="outline" size="sm" asChild>
-                              <Link href={state.selectedTemplate.demoUrl} target="_blank">
-                                Open Full Demo in New Tab
-                              </Link>
-                            </Button>
-                          </div>
-                        )}
-
-                        {/* Features */}
-                        {state.selectedTemplate?.features && state.selectedTemplate.features.length > 0 && (
-                          <div className="mt-6">
-                            <h4 className="font-semibold mb-3">Features</h4>
-                            <div className="grid gap-2 sm:grid-cols-2">
-                              {state.selectedTemplate.features.map((feature) => (
-                                <div key={feature.id} className="flex items-start gap-2">
-                                  <IconCheck className="h-5 w-5 text-green-500 shrink-0 mt-0.5" />
-                                  <div>
-                                    <p className="font-medium text-sm">{feature.name}</p>
-                                    {feature.description && (
-                                      <p className="text-sm text-muted-foreground">{feature.description}</p>
-                                    )}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Color Schemes */}
-                        {state.selectedTemplate?.colorSchemes && state.selectedTemplate.colorSchemes.length > 0 && (
-                          <div className="mt-6">
-                            <h4 className="font-semibold mb-3">Available Color Schemes</h4>
-                            <div className="flex gap-3">
-                              {state.selectedTemplate.colorSchemes.map((scheme) => (
-                                <div 
-                                  key={scheme.id} 
-                                  className="flex items-center gap-2 p-2 rounded-lg border hover:border-primary cursor-pointer"
-                                >
-                                  <div className="flex">
-                                    <div 
-                                      className="w-6 h-6 rounded-l" 
-                                      style={{ backgroundColor: scheme.primary }}
-                                    />
-                                    <div 
-                                      className="w-6 h-6" 
-                                      style={{ backgroundColor: scheme.secondary }}
-                                    />
-                                    <div 
-                                      className="w-6 h-6 rounded-r" 
-                                      style={{ backgroundColor: scheme.accent }}
-                                    />
-                                  </div>
-                                  <span className="text-sm">{scheme.name}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                      <DialogFooter>
-                        <Button variant="outline" onClick={() => setShowPreview(false)}>
-                          Cancel
-                        </Button>
-                        <Button 
-                          onClick={() => {
-                            if (state.selectedTemplate) {
-                              handleApplyTemplate(state.selectedTemplate);
-                              setShowPreview(false);
-                            }
-                          }}
-                          disabled={applyingTemplate}
-                        >
-                          {applyingTemplate ? 'Applying...' : 'Apply Template'}
-                        </Button>
-                      </DialogFooter>
-                    </DialogContent>
-                  </Dialog>
+                  <Button 
+                    variant="secondary" 
+                    size="sm"
+                    onClick={() => {
+                      setState(prev => ({ ...prev, selectedTemplate: template }));
+                      setShowPreview(true);
+                    }}
+                  >
+                    <IconEye className="h-4 w-4 mr-2" />
+                    Preview
+                  </Button>
 
                   <Button 
                     size="sm"
@@ -674,6 +558,125 @@ export function TemplateGallery() {
           ))}
         </div>
       )}
+
+      {/* Preview Dialog - Single instance for all templates */}
+      <Dialog open={showPreview} onOpenChange={setShowPreview}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto">
+          <DialogHeader>
+            <DialogTitle>{state.selectedTemplate?.name}</DialogTitle>
+            <DialogDescription>
+              {state.selectedTemplate?.description}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            {/* Live Template Preview */}
+            <div className="rounded-lg border bg-muted/30 overflow-hidden">
+              <div className="h-8 bg-muted border-b flex items-center gap-2 px-3">
+                <div className="flex gap-1.5">
+                  <div className="w-3 h-3 rounded-full bg-red-400" />
+                  <div className="w-3 h-3 rounded-full bg-yellow-400" />
+                  <div className="w-3 h-3 rounded-full bg-green-400" />
+                </div>
+                <div className="flex-1 mx-4">
+                  <div className="bg-background rounded-md px-3 py-1 text-xs text-muted-foreground truncate max-w-md">
+                    Preview: {state.selectedTemplate?.name}
+                  </div>
+                </div>
+              </div>
+              {store?.slug && state.selectedTemplate?.slug ? (
+                <iframe
+                  src={`/store/${store.slug}?preview=true&template=${state.selectedTemplate.slug}`}
+                  className="w-full h-[400px] border-0"
+                  title={`Preview of ${state.selectedTemplate.name}`}
+                />
+              ) : (
+                <div className="w-full h-[400px] flex flex-col items-center justify-center bg-muted/50">
+                  <p className="text-muted-foreground mb-4">No store available for preview</p>
+                  <Button variant="outline" size="sm" asChild>
+                    <Link href="/dashboard/website">Go to Website Builder</Link>
+                  </Button>
+                </div>
+              )}
+            </div>
+            {state.selectedTemplate?.demoUrl && (
+              <div className="mt-3 text-center">
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={state.selectedTemplate.demoUrl} target="_blank">
+                    Open Full Demo in New Tab
+                  </Link>
+                </Button>
+              </div>
+            )}
+
+            {/* Features */}
+            {state.selectedTemplate?.features && state.selectedTemplate.features.length > 0 && (
+              <div className="mt-6">
+                <h4 className="font-semibold mb-3">Features</h4>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {state.selectedTemplate.features.map((feature) => (
+                    <div key={feature.id} className="flex items-start gap-2">
+                      <IconCheck className="h-5 w-5 text-green-500 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-medium text-sm">{feature.name}</p>
+                        {feature.description && (
+                          <p className="text-sm text-muted-foreground">{feature.description}</p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Color Schemes */}
+            {state.selectedTemplate?.colorSchemes && state.selectedTemplate.colorSchemes.length > 0 && (
+              <div className="mt-6">
+                <h4 className="font-semibold mb-3">Available Color Schemes</h4>
+                <div className="flex gap-3">
+                  {state.selectedTemplate.colorSchemes.map((scheme) => (
+                    <div 
+                      key={scheme.id} 
+                      className="flex items-center gap-2 p-2 rounded-lg border hover:border-primary cursor-pointer"
+                    >
+                      <div className="flex">
+                        <div 
+                          className="w-6 h-6 rounded-l" 
+                          style={{ backgroundColor: scheme.primary }}
+                        />
+                        <div 
+                          className="w-6 h-6" 
+                          style={{ backgroundColor: scheme.secondary }}
+                        />
+                        <div 
+                          className="w-6 h-6 rounded-r" 
+                          style={{ backgroundColor: scheme.accent }}
+                        />
+                      </div>
+                      <span className="text-sm">{scheme.name}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowPreview(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => {
+                if (state.selectedTemplate) {
+                  handleApplyTemplate(state.selectedTemplate);
+                  setShowPreview(false);
+                }
+              }}
+              disabled={applyingTemplate}
+            >
+              {applyingTemplate ? 'Applying...' : 'Apply Template'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
