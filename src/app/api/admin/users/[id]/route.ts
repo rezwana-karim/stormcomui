@@ -1,14 +1,26 @@
 /**
  * Admin User Management API
  * 
- * Get, update, or delete specific user (admin only).
+ * GET /api/admin/users/[id] - Get user details
+ * PATCH /api/admin/users/[id] - Update user
+ * DELETE /api/admin/users/[id] - Delete user (soft delete)
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
+import { z } from 'zod';
+import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
+import prisma from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import prisma from '@/lib/prisma';
-import { z } from 'zod';
+
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+const userIdSchema = z.object({
+  userId: cuidSchema,
+});
 
 const updateUserSchema = z.object({
   name: z.string().min(1).max(100).optional(),
@@ -16,40 +28,14 @@ const updateUserSchema = z.object({
   isSuperAdmin: z.boolean().optional(),
 });
 
-/**
- * GET /api/admin/users/[id]
- * Get user details
- */
-export async function GET(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  try {
-    const params = await props.params;
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+export const GET = apiHandler(
+  { permission: 'admin:users:read' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { userId } = userIdSchema.parse({ userId: params.id });
 
-    // Check if user is Super Admin
-    const currentUser = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { isSuperAdmin: true },
-    });
-
-    if (!currentUser?.isSuperAdmin) {
-      return NextResponse.json(
-        { error: 'Forbidden - Super Admin access required' },
-        { status: 403 }
-      );
-    }
-
-    // Get user from database
     const user = await prisma.user.findUnique({
-      where: { id: params.id },
+      where: { id: userId },
       include: {
         storeStaff: {
           where: { isActive: true },
@@ -75,193 +61,108 @@ export async function GET(
     });
 
     if (!user) {
-      return NextResponse.json(
-        { error: 'User not found' },
-        { status: 404 }
-      );
+      return createErrorResponse('User not found', 404);
     }
 
-    return NextResponse.json({ user }, { status: 200 });
-  } catch (error) {
-    console.error('Get user error:', error);
-    return NextResponse.json(
-      { error: 'Failed to get user' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ user });
   }
-}
+);
 
-/**
- * PATCH /api/admin/users/[id]
- * Update user
- */
-export async function PATCH(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  try {
-    const params = await props.params;
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
-    // Check if user is Super Admin
-    const currentUser = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { isSuperAdmin: true },
-    });
-
-    if (!currentUser?.isSuperAdmin) {
-      return NextResponse.json(
-        { error: 'Forbidden - Super Admin access required' },
-        { status: 403 }
-      );
-    }
+export const PATCH = apiHandler(
+  { permission: 'admin:users:update' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { userId } = userIdSchema.parse({ userId: params.id });
 
     const body = await request.json();
-    const validation = updateUserSchema.safeParse(body);
+    const data = updateUserSchema.parse(body);
 
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid request data', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
-
-    const data = validation.data;
-
+    const session = await getServerSession(authOptions);
+    
     // Prevent modifying own super admin status
-    if (data.isSuperAdmin !== undefined && session.user.id === params.id) {
-      return NextResponse.json(
-        { error: 'Cannot modify your own super admin status' },
-        { status: 400 }
-      );
+    if (data.isSuperAdmin !== undefined && session?.user?.id === userId) {
+      return createErrorResponse('Cannot modify your own super admin status', 400);
     }
 
     const updatedUser = await prisma.user.update({
-      where: { id: params.id },
+      where: { id: userId },
       data: {
         ...data,
         statusChangedAt: data.accountStatus ? new Date() : undefined,
-        statusChangedBy: data.accountStatus ? session.user.id : undefined,
+        statusChangedBy: data.accountStatus ? session?.user?.id : undefined,
       },
     });
 
     // Log activity
-    await prisma.platformActivity.create({
-      data: {
-        actorId: session.user.id,
-        targetUserId: params.id,
-        action: 'USER_UPDATED',
-        entityType: 'User',
-        entityId: params.id,
-        description: `Updated user ${updatedUser.name || updatedUser.email}`,
-        metadata: JSON.stringify(data),
-      },
-    });
+    if (session?.user?.id) {
+      await prisma.platformActivity.create({
+        data: {
+          actorId: session.user.id,
+          targetUserId: userId,
+          action: 'USER_UPDATED',
+          entityType: 'User',
+          entityId: userId,
+          description: `Updated user ${updatedUser.name || updatedUser.email}`,
+          metadata: JSON.stringify(data),
+        },
+      });
+    }
 
-    return NextResponse.json({ user: updatedUser, message: 'User updated successfully' }, { status: 200 });
-  } catch (error) {
-    console.error('Update user error:', error);
-    return NextResponse.json(
-      { error: 'Failed to update user' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ user: updatedUser, message: 'User updated successfully' });
   }
-}
+);
 
-/**
- * DELETE /api/admin/users/[id]
- * Delete user (soft delete)
- */
-export async function DELETE(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  try {
-    const params = await props.params;
+export const DELETE = apiHandler(
+  { permission: 'admin:users:delete' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { userId } = userIdSchema.parse({ userId: params.id });
+
     const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
-    // Check if user is Super Admin
-    const currentUser = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { isSuperAdmin: true },
-    });
-
-    if (!currentUser?.isSuperAdmin) {
-      return NextResponse.json(
-        { error: 'Forbidden - Super Admin access required' },
-        { status: 403 }
-      );
-    }
 
     // Prevent self-deletion
-    if (session.user.id === params.id) {
-      return NextResponse.json(
-        { error: 'Cannot delete your own account' },
-        { status: 400 }
-      );
+    if (session?.user?.id === userId) {
+      return createErrorResponse('Cannot delete your own account', 400);
     }
 
-    // Get user info before deletion
     const user = await prisma.user.findUnique({
-      where: { id: params.id },
+      where: { id: userId },
       select: { name: true, email: true, isSuperAdmin: true },
     });
 
     if (!user) {
-      return NextResponse.json(
-        { error: 'User not found' },
-        { status: 404 }
-      );
+      return createErrorResponse('User not found', 404);
     }
 
     // Prevent deleting other super admins
     if (user.isSuperAdmin) {
-      return NextResponse.json(
-        { error: 'Cannot delete a super admin account' },
-        { status: 400 }
-      );
+      return createErrorResponse('Cannot delete a super admin account', 400);
     }
 
     // Soft delete - set status to DELETED
     await prisma.user.update({
-      where: { id: params.id },
+      where: { id: userId },
       data: {
         accountStatus: 'DELETED',
         statusChangedAt: new Date(),
-        statusChangedBy: session.user.id,
+        statusChangedBy: session?.user?.id,
       },
     });
 
     // Log activity
-    await prisma.platformActivity.create({
-      data: {
-        actorId: session.user.id,
-        targetUserId: params.id,
-        action: 'USER_DELETED',
-        entityType: 'User',
-        entityId: params.id,
-        description: `Deleted user ${user.name || user.email}`,
-      },
-    });
+    if (session?.user?.id) {
+      await prisma.platformActivity.create({
+        data: {
+          actorId: session.user.id,
+          targetUserId: userId,
+          action: 'USER_DELETED',
+          entityType: 'User',
+          entityId: userId,
+          description: `Deleted user ${user.name || user.email}`,
+        },
+      });
+    }
 
-    return NextResponse.json({ message: 'User deleted successfully' }, { status: 200 });
-  } catch (error) {
-    console.error('Delete user error:', error);
-    return NextResponse.json(
-      { error: 'Failed to delete user' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ message: 'User deleted successfully' });
   }
-}
+);

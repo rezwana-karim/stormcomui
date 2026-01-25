@@ -5,7 +5,9 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { apiHandler, RouteContext, extractParams } from '@/lib/api-middleware';
 import { ReviewService } from '@/lib/services/review.service';
+import { cuidSchema } from '@/lib/validation-utils';
 import { z } from 'zod';
 
 const ListReviewsQuerySchema = z.object({
@@ -20,58 +22,45 @@ const ListReviewsQuerySchema = z.object({
  * GET /api/products/[id]/reviews
  * Get product reviews and statistics
  */
-export async function GET(
+export const GET = apiHandler({}, async (
   request: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const { id: productId } = await context.params;
-    const { searchParams } = new URL(request.url);
-    const params = Object.fromEntries(searchParams.entries());
+  context
+) => {
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const productId = cuidSchema.parse(params?.id || '');
+  const { searchParams } = new URL(request.url);
+  const queryParams = Object.fromEntries(searchParams.entries());
 
-    const query = ListReviewsQuerySchema.parse(params);
+  const query = ListReviewsQuerySchema.parse(queryParams);
 
-    if (!query.storeId) {
-      return NextResponse.json(
-        { error: 'Store ID is required' },
-        { status: 400 }
-      );
-    }
-
-    const reviewService = ReviewService.getInstance();
-
-    // Get rating stats
-    const stats = await reviewService.getProductRatingStats(productId, query.storeId);
-
-    // Get approved reviews
-    const reviewsResult = await reviewService.listReviews(query.storeId, {
-      productId,
-      isApproved: true,
-      page: query.page || 1,
-      limit: query.limit || 20,
-      sortBy: query.sortBy || 'createdAt',
-      sortOrder: query.sortOrder || 'desc',
-    });
-
+  if (!query.storeId) {
     return NextResponse.json(
-      {
-        stats,
-        reviews: reviewsResult.reviews,
-        pagination: reviewsResult.pagination,
-      },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error('Error fetching product reviews:', error);
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Invalid query parameters', details: error.issues },
-        { status: 400 }
-      );
-    }
-    return NextResponse.json(
-      { error: 'Failed to fetch product reviews' },
-      { status: 500 }
+      { error: 'Store ID is required' },
+      { status: 400 }
     );
   }
-}
+
+  const reviewService = ReviewService.getInstance();
+
+  // Get rating stats
+  const stats = await reviewService.getProductRatingStats(productId, query.storeId);
+
+  // Get approved reviews
+  const reviewsResult = await reviewService.listReviews(query.storeId, {
+    productId,
+    isApproved: true,
+    page: query.page || 1,
+    limit: query.limit || 20,
+    sortBy: query.sortBy || 'createdAt',
+    sortOrder: query.sortOrder || 'desc',
+  });
+
+  return NextResponse.json(
+    {
+      stats,
+      reviews: reviewsResult.reviews,
+      pagination: reviewsResult.pagination,
+    },
+    { status: 200 }
+  );
+});

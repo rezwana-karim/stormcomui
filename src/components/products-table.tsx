@@ -3,9 +3,13 @@
 // src/components/products-table.tsx
 // Client component for displaying and managing products with selection support
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { ProductImage } from '@/components/product/product-image';
+import { usePermissions } from '@/hooks/use-permissions';
+import { useApiQuery } from '@/hooks/useApiQuery';
+import { usePagination } from '@/hooks/usePagination';
+import { useAsyncOperation } from '@/hooks/useAsyncOperation';
 import {
   Table,
   TableBody,
@@ -47,7 +51,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { usePermissions } from '@/hooks/use-permissions';
+import { BulkActionBar, createDeleteAction, createArchiveAction, createPublishAction } from '@/components/ui/bulk-action-bar';
 
 interface Product {
   id: string;
@@ -97,18 +101,57 @@ export function ProductsTable({
   isPending = false,
 }: ProductsTableProps) {
   const { can, isSuperAdmin } = usePermissions();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  
+  // Use custom pagination hook
+  const {
+    page,
+    perPage,
+    setPerPage,
+    updatePagination,
+    hasNextPage,
+    hasPreviousPage,
+    nextPage: goToNextPage,
+    previousPage: goToPreviousPage,
+    getDisplayRange,
+    total,
+    totalPages,
+  } = usePagination({ initialPerPage: 25 });
+
+  // Use custom API query hook
+  const { data, loading, error, refetch } = useApiQuery<{
+    products: Product[];
+    pagination: { total: number; totalPages: number };
+  }>({
+    url: '/api/products',
+    params: {
+      storeId,
+      page: page.toString(),
+      perPage: perPage.toString(),
+      sortBy,
+      sortOrder,
+      ...(search && { search }),
+      ...(status && { status }),
+      ...(inventoryStatus && { inventoryStatus }),
+    },
+    enabled: !!storeId,
+    dependencies: [page, perPage, search, status, inventoryStatus, sortBy, sortOrder, storeId],
+    onSuccess: (result) => {
+      const apiResult = result as { products: Product[]; pagination: { total: number; totalPages: number } };
+      updatePagination({
+        total: apiResult.pagination?.total || 0,
+        totalPages: apiResult.pagination?.totalPages || 0,
+      });
+    },
+  });
+
+  const products = data?.products || [];
+
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
-  const [deleting, setDeleting] = useState(false);
   
-  // Pagination state
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(25);
-  const [totalProducts, setTotalProducts] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
+  // Use async operation hook for delete and status change
+  const { execute: executeDelete, loading: deleting } = useAsyncOperation();
+  const { execute: executeStatusChange } = useAsyncOperation();
 
   // Calculate if all visible products are selected
   const allSelected = useMemo(() => {
@@ -122,48 +165,6 @@ export function ProductsTable({
     const selectedCount = products.filter((p) => selectedProducts[p.id]).length;
     return selectedCount > 0 && selectedCount < products.length;
   }, [products, selectedProducts]);
-
-  const fetchProducts = useCallback(async () => {
-    try {
-      setLoading(true);
-      
-      const params = new URLSearchParams({
-        storeId,
-        page: page.toString(),
-        perPage: perPage.toString(),
-        sortBy,
-        sortOrder,
-      });
-
-      if (search) params.append('search', search);
-      if (status) params.append('status', status);
-      if (inventoryStatus) params.append('inventoryStatus', inventoryStatus);
-
-      const response = await fetch(`/api/products?${params}`);
-      if (!response.ok) throw new Error('Failed to fetch products');
-      
-      const data = await response.json();
-      setProducts(data.products || []);
-      setTotalProducts(data.pagination?.total || 0);
-      setTotalPages(data.pagination?.totalPages || 0);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load products');
-    } finally {
-      setLoading(false);
-    }
-  }, [storeId, page, perPage, search, status, inventoryStatus, sortBy, sortOrder]);
-
-  // Reset to page 1 when filters change
-  useEffect(() => {
-    setPage(1);
-  }, [search, status, inventoryStatus, sortBy, sortOrder]);
-
-  useEffect(() => {
-    if (storeId) {
-      fetchProducts();
-    }
-  }, [storeId, fetchProducts]);
 
   // Handle select all toggle
   const handleSelectAll = useCallback(() => {
@@ -199,8 +200,7 @@ export function ProductsTable({
   const handleDeleteConfirm = async () => {
     if (!productToDelete) return;
 
-    setDeleting(true);
-    try {
+    const result = await executeDelete(async () => {
       const response = await fetch(`/api/products/${productToDelete.id}?storeId=${storeId}`, {
         method: 'DELETE',
       });
@@ -214,21 +214,22 @@ export function ProductsTable({
         description: `${productToDelete.name} has been deleted successfully.`,
       });
 
-      await fetchProducts();
+      await refetch();
       setDeleteDialogOpen(false);
       setProductToDelete(null);
-    } catch (err) {
+      return true;
+    });
+
+    if (!result) {
       toast.error('Delete failed', {
-        description: err instanceof Error ? err.message : 'Failed to delete product',
+        description: 'Failed to delete product',
       });
-    } finally {
-      setDeleting(false);
     }
   };
 
   // Quick status change
   const handleStatusChange = async (product: Product, newStatus: 'ACTIVE' | 'ARCHIVED') => {
-    try {
+    await executeStatusChange(async () => {
       const response = await fetch(`/api/products/${product.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -238,11 +239,91 @@ export function ProductsTable({
       if (!response.ok) throw new Error('Failed to update status');
 
       toast.success(`Product ${newStatus === 'ACTIVE' ? 'published' : 'archived'}`);
-      await fetchProducts();
-    } catch {
-      toast.error('Failed to update product status');
+      await refetch();
+      return true;
+    });
+  };
+
+  // ============================================================================
+  // Bulk Actions
+  // ============================================================================
+
+  const selectedIds = Object.keys(selectedProducts).filter((id) => selectedProducts[id]);
+
+  const handleBulkDelete = async (ids: string[]) => {
+    const results = await Promise.allSettled(
+      ids.map(async (id) => {
+        const response = await fetch(`/api/products/${id}?storeId=${storeId}`, {
+          method: 'DELETE',
+        });
+        if (!response.ok) throw new Error(`Failed to delete product ${id}`);
+        return id;
+      })
+    );
+
+    const succeeded = results.filter((r) => r.status === 'fulfilled').length;
+    const failed = results.filter((r) => r.status === 'rejected').length;
+
+    if (failed > 0) {
+      toast.warning(`Deleted ${succeeded} products, ${failed} failed`);
+    }
+
+    await refetch();
+  };
+
+  const handleBulkArchive = async (ids: string[]) => {
+    const results = await Promise.allSettled(
+      ids.map(async (id) => {
+        const response = await fetch(`/api/products/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ storeId, status: 'ARCHIVED' }),
+        });
+        if (!response.ok) throw new Error(`Failed to archive product ${id}`);
+        return id;
+      })
+    );
+
+    const failed = results.filter((r) => r.status === 'rejected').length;
+    if (failed > 0) {
+      toast.warning(`Some products could not be archived`);
+    }
+
+    await refetch();
+  };
+
+  const handleBulkPublish = async (ids: string[]) => {
+    const results = await Promise.allSettled(
+      ids.map(async (id) => {
+        const response = await fetch(`/api/products/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ storeId, status: 'ACTIVE' }),
+        });
+        if (!response.ok) throw new Error(`Failed to publish product ${id}`);
+        return id;
+      })
+    );
+
+    const failed = results.filter((r) => r.status === 'rejected').length;
+    if (failed > 0) {
+      toast.warning(`Some products could not be published`);
+    }
+
+    await refetch();
+  };
+
+  const clearSelection = () => {
+    if (onSelectionChange) {
+      onSelectionChange({});
     }
   };
+
+  const bulkActions = [
+    createPublishAction(handleBulkPublish),
+    createArchiveAction(handleBulkArchive),
+    createDeleteAction(handleBulkDelete, 'products'),
+  ];
 
   // Get product image URL with fallback to placeholder
   const getProductImage = (product: Product): string => {
@@ -341,7 +422,7 @@ export function ProductsTable({
     return (
       <div className="rounded-lg border border-destructive bg-destructive/10 p-4">
         <p className="text-sm text-destructive">{error}</p>
-        <Button variant="outline" size="sm" className="mt-2" onClick={fetchProducts}>
+        <Button variant="outline" size="sm" className="mt-2" onClick={() => refetch()}>
           Retry
         </Button>
       </div>
@@ -377,6 +458,19 @@ export function ProductsTable({
 
   return (
     <div className="space-y-4">
+      {/* Bulk Action Bar */}
+      {onSelectionChange && (
+        <BulkActionBar
+          selectedCount={selectedIds.length}
+          totalCount={total}
+          selectedIds={selectedIds}
+          actions={bulkActions}
+          onClearSelection={clearSelection}
+          onActionComplete={refetch}
+          position="floating"
+        />
+      )}
+
       <div className={`rounded-lg border bg-card shadow-sm ${isPending ? 'opacity-60' : ''}`}>
         <div className="overflow-x-auto">
           <Table>
@@ -539,18 +633,14 @@ export function ProductsTable({
       <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>
-            Showing {(page - 1) * perPage + 1}–
-            {Math.min(page * perPage, totalProducts)} of {totalProducts} products
+            Showing {getDisplayRange().start}–{getDisplayRange().end} of {total} products
           </span>
           <span className="hidden sm:inline">•</span>
           <div className="hidden items-center gap-2 sm:flex">
             <span>Per page:</span>
             <select
               value={perPage}
-              onChange={(e) => {
-                setPerPage(Number(e.target.value));
-                setPage(1);
-              }}
+              onChange={(e) => setPerPage(Number(e.target.value))}
               className="h-8 rounded-md border bg-background px-2 text-sm"
               aria-label="Items per page"
             >
@@ -566,8 +656,8 @@ export function ProductsTable({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1 || loading}
+            onClick={goToPreviousPage}
+            disabled={!hasPreviousPage || loading}
           >
             <ChevronLeft className="h-4 w-4" />
             <span className="sr-only sm:not-sr-only sm:ml-1">Previous</span>
@@ -578,8 +668,8 @@ export function ProductsTable({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages || loading}
+            onClick={goToNextPage}
+            disabled={!hasNextPage || loading}
           >
             <span className="sr-only sm:not-sr-only sm:mr-1">Next</span>
             <ChevronRight className="h-4 w-4" />

@@ -247,7 +247,7 @@ Client: radix-:r1n:
 ## Database Schema Validation
 
 ### Schema: `prisma/schema.prisma`
-**Provider:** SQLite (development)  
+**Provider:** PostgreSQL (development and production)  
 **Status:** ✅ Valid
 
 ### Models Overview:

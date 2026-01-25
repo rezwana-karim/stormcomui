@@ -7,31 +7,22 @@
  * This is a placeholder implementation that returns mock data
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 
 const PaymentIntentSchema = z.object({
-  storeId: z.string().cuid(),
-  orderId: z.string().cuid(),
+  storeId: cuidSchema,
+  orderId: cuidSchema,
   amount: z.number().min(0),
   currency: z.string().default('usd'),
 });
 
-export async function POST(request: NextRequest) {
-  try {
-    // Authentication
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
-
-    // Parse and validate request body
+export const POST = apiHandler(
+  { permission: 'checkout:payment' },
+  async (request: NextRequest) => {
     const body = await request.json();
     const validatedData = PaymentIntentSchema.parse(body);
 
@@ -51,18 +42,12 @@ export async function POST(request: NextRequest) {
     });
 
     if (!order) {
-      return NextResponse.json(
-        { error: 'Order not found or access denied' },
-        { status: 404 }
-      );
+      return createErrorResponse('Order not found or access denied', 404);
     }
 
     // Verify amount matches order total
     if (Math.abs(validatedData.amount - Number(order.totalAmount)) > 0.01) {
-      return NextResponse.json(
-        { error: 'Payment amount does not match order total' },
-        { status: 400 }
-      );
+      return createErrorResponse('Payment amount does not match order total', 400);
     }
 
     // TODO: Create actual Stripe payment intent
@@ -89,26 +74,9 @@ export async function POST(request: NextRequest) {
       },
     };
 
-    return NextResponse.json({
-      success: true,
+    return createSuccessResponse({
       data: mockPaymentIntent,
       message: 'Payment intent created successfully (MOCK DATA - Configure Stripe to enable real payments)',
     });
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        {
-          error: 'Validation error',
-          details: error.issues,
-        },
-        { status: 400 }
-      );
-    }
-
-    console.error('[POST /api/checkout/payment-intent] Error:', error);
-    return NextResponse.json(
-      { error: 'Failed to create payment intent' },
-      { status: 500 }
-    );
   }
-}
+);

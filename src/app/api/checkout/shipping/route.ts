@@ -1,17 +1,17 @@
 // src/app/api/checkout/shipping/route.ts
 // Checkout Shipping API - Calculate shipping options based on address
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { CheckoutService } from '@/lib/services/checkout.service';
 import { z } from 'zod';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
+import { cuidSchema, emailSchema } from '@/lib/validation-utils';
 
 // Validation schema for shipping calculation
 const shippingAddressSchema = z.object({
   firstName: z.string().min(1),
   lastName: z.string().min(1),
-  email: z.string().email(),
+  email: emailSchema,
   phone: z.string(),
   address: z.string().min(1),
   city: z.string().min(1),
@@ -21,12 +21,12 @@ const shippingAddressSchema = z.object({
 });
 
 const calculateShippingSchema = z.object({
-  storeId: z.string().cuid(),
+  storeId: cuidSchema,
   shippingAddress: shippingAddressSchema,
   items: z.array(
     z.object({
-      productId: z.string().cuid(),
-      variantId: z.string().cuid().optional(),
+      productId: cuidSchema,
+      variantId: cuidSchema.optional(),
       quantity: z.number().int().positive(),
       price: z.number().min(0),
     })
@@ -34,16 +34,9 @@ const calculateShippingSchema = z.object({
 });
 
 // POST /api/checkout/shipping - Calculate shipping options
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const POST = apiHandler(
+  { permission: 'checkout:shipping' },
+  async (request: NextRequest) => {
     const body = await request.json();
     const validatedInput = calculateShippingSchema.parse(body);
 
@@ -54,20 +47,6 @@ export async function POST(request: NextRequest) {
       validatedInput.items
     );
 
-    return NextResponse.json({ options });
-  } catch (error) {
-    console.error('POST /api/checkout/shipping error:', error);
-    
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Validation error', details: error.issues },
-        { status: 400 }
-      );
-    }
-
-    return NextResponse.json(
-      { error: 'Failed to calculate shipping' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ options });
   }
-}
+);

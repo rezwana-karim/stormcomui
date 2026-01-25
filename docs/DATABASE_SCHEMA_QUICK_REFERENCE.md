@@ -51,7 +51,6 @@ npm run db:switch:sqlite    # Switch back to SQLite
 
 ### 1. Always Use Unified Schema
 - ✅ Edit: `prisma/schema.prisma`
-- ❌ Don't edit: `schema.sqlite.prisma` or `schema.postgres.prisma` (deprecated)
 
 ### 2. Multi-Tenant Index Pattern
 When adding new models:

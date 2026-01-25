@@ -1,9 +1,10 @@
 "use client";
 
+import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ShoppingCart, Search, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { ShoppingCart, Search, Menu, X, Home, ShoppingBag } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   NavigationMenu,
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/navigation-menu";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useCart } from "@/lib/stores/cart-store";
 
 interface Category {
   id: string;
@@ -42,6 +44,47 @@ interface StoreHeaderProps {
 export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  
+  // Use proper Zustand selectors for reactive updates
+  // Subscribe to items array directly to trigger re-renders on cart changes
+  const items = useCart((state) => state.items);
+  const setStoreSlug = useCart((state) => state.setStoreSlug);
+  const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
+
+  // Initialize store slug - loads cart from localStorage for this store
+  useEffect(() => {
+    setStoreSlug(store.slug);
+  }, [store.slug, setStoreSlug]);
+  
+  // Close mobile menu on ESC key and handle outside click
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    
+    const handleClickOutside = (e: MouseEvent) => {
+      if (mobileMenuRef.current && !mobileMenuRef.current.contains(e.target as Node)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    
+    document.addEventListener('keydown', handleEscape);
+    document.addEventListener('mousedown', handleClickOutside);
+    
+    // Prevent body scroll when menu is open
+    document.body.classList.add('overflow-hidden');
+    
+    return () => {
+      document.removeEventListener('keydown', handleEscape);
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.body.classList.remove('overflow-hidden');
+    };
+  }, [mobileMenuOpen]);
 
   return (
     <header className="border-b bg-background sticky top-0 z-50">
@@ -153,11 +196,19 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
               <span className="sr-only">Search</span>
             </Button>
 
-            {/* Cart Button */}
-            <Button variant="ghost" size="icon" asChild>
-              <Link href="/checkout">
+            {/* Cart Button with Badge */}
+            <Button variant="ghost" size="icon" asChild className="relative">
+              <Link href={`/store/${store.slug}/cart`} aria-label={`Shopping cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}>
                 <ShoppingCart className="h-5 w-5" />
-                <span className="sr-only">Cart</span>
+                {cartCount > 0 && (
+                  <span 
+                    key={`cart-${cartCount}`}
+                    className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center font-medium animate-in zoom-in-50 duration-300"
+                  >
+                    {cartCount > 9 ? "9+" : cartCount}
+                  </span>
+                )}
+                <span className="sr-only">Cart ({cartCount} {cartCount === 1 ? 'item' : 'items'})</span>
               </Link>
             </Button>
 
@@ -198,40 +249,51 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
           </div>
         )}
 
-        {/* Mobile Menu */}
+        {/* Mobile Menu - Enhanced with animations */}
         {mobileMenuOpen && (
-          <nav className="lg:hidden py-4 border-t">
-            <ul className="space-y-2">
-              <li>
+          <nav 
+            ref={mobileMenuRef}
+            className="lg:hidden py-4 border-t animate-in slide-in-from-top-4 fade-in duration-300"
+            role="navigation"
+            aria-label="Mobile navigation"
+          >
+            <ul className="space-y-1">
+              <li className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300 motion-safe:[animation-delay:50ms]">
                 <Link
                   href={`/store/${store.slug}`}
-                  className="block py-2 text-sm font-medium hover:text-primary"
+                  className="flex items-center gap-2 py-3 px-3 text-base font-medium hover:text-primary hover:bg-muted/50 rounded-lg transition-all"
                   onClick={() => setMobileMenuOpen(false)}
                 >
+                  <Home className="h-4 w-4" />
                   Home
                 </Link>
               </li>
-              <li>
+              <li className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300 motion-safe:[animation-delay:100ms]">
                 <Link
                   href={`/store/${store.slug}/products`}
-                  className="block py-2 text-sm font-medium hover:text-primary"
+                  className="flex items-center gap-2 py-3 px-3 text-base font-medium hover:text-primary hover:bg-muted/50 rounded-lg transition-all"
                   onClick={() => setMobileMenuOpen(false)}
                 >
+                  <ShoppingBag className="h-4 w-4" />
                   All Products
                 </Link>
               </li>
               {categories.length > 0 && (
                 <>
-                  <li className="pt-2">
-                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <li className="pt-4 pb-2 px-3 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 motion-safe:[animation-delay:150ms]">
+                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                       Categories
                     </span>
                   </li>
-                  {categories.map((category) => (
-                    <li key={category.id}>
+                  {categories.map((category, index) => (
+                    <li 
+                      key={category.id}
+                      className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300 motion-safe:[animation-delay:var(--animation-delay)]"
+                      style={{ '--animation-delay': `${200 + index * 30}ms` } as React.CSSProperties}
+                    >
                       <Link
                         href={`/store/${store.slug}/categories/${category.slug}`}
-                        className="block py-2 text-sm hover:text-primary pl-2"
+                        className="block py-3 px-3 pl-6 text-sm hover:text-primary hover:bg-muted/50 rounded-lg transition-all"
                         onClick={() => setMobileMenuOpen(false)}
                       >
                         {category.name}
@@ -240,18 +302,22 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
                   ))}
                 </>
               )}
-              <li className="pt-4 border-t">
+              <li className="pt-4 mt-2 border-t motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 motion-safe:[animation-delay:300ms]">
                 <form
                   action={`/store/${store.slug}/products`}
                   method="get"
-                  className="flex gap-2"
+                  className="flex gap-2 px-3"
+                  onSubmit={() => setMobileMenuOpen(false)}
                 >
-                  <Input
-                    type="text"
-                    name="q"
-                    placeholder="Search products..."
-                    className="flex-1"
-                  />
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                    <Input
+                      type="text"
+                      name="q"
+                      placeholder="Search products..."
+                      className="pl-9"
+                    />
+                  </div>
                   <Button type="submit" size="sm">
                     Search
                   </Button>

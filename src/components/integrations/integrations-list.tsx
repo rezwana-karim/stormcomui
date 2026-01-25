@@ -8,8 +8,9 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { MoreHorizontal, CheckCircle, Settings } from 'lucide-react';
+import { useApiQuery } from '@/hooks/useApiQuery';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -90,30 +91,16 @@ const mockIntegrations: Integration[] = [
 ];
 
 export function IntegrationsList() {
-  const [integrations, setIntegrations] = useState<Integration[]>([]);
-  const [loading, setLoading] = useState(true);
   const [connectingIntegration, setConnectingIntegration] = useState<Integration | null>(null);
 
-  const fetchIntegrations = async () => {
-    setLoading(true);
-    try {
-      const response = await fetch('/api/integrations');
-      if (!response.ok) throw new Error('Failed to fetch integrations');
-
-      const result = await response.json();
-      setIntegrations(result.data || result.integrations || []);
-    } catch {
-      // Use mock data on error
-      setIntegrations(mockIntegrations);
+  const { data, loading, refetch } = useApiQuery<{ data?: Integration[]; integrations?: Integration[] }>({
+    url: '/api/integrations',
+    onError: () => {
       console.log('Using mock integrations data');
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+  });
 
-  useEffect(() => {
-    fetchIntegrations();
-  }, []);
+  const integrations = data?.data || data?.integrations || mockIntegrations;
 
   const handleDisconnect = async (integrationId: string) => {
     if (!confirm('Are you sure you want to disconnect this integration?')) return;
@@ -126,7 +113,7 @@ export function IntegrationsList() {
       if (!response.ok) throw new Error('Failed to disconnect integration');
 
       toast.success('Integration disconnected');
-      fetchIntegrations();
+      refetch();
     } catch (error) {
       toast.error('Failed to disconnect integration');
       console.error('Disconnect integration error:', error);
@@ -249,7 +236,7 @@ export function IntegrationsList() {
         <ConnectIntegrationDialog
           integration={connectingIntegration}
           onClose={() => setConnectingIntegration(null)}
-          onSuccess={fetchIntegrations}
+          onSuccess={refetch}
         />
       )}
     </div>

@@ -1,13 +1,10 @@
 /**
  * Coupons API
- * 
- * Manage discount coupons and promo codes.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 
 const createCouponSchema = z.object({
   code: z.string().min(3).max(20),
@@ -19,20 +16,9 @@ const createCouponSchema = z.object({
   expiresAt: z.string().optional(),
 });
 
-/**
- * GET /api/coupons
- * List all coupons
- */
-export async function GET(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const GET = apiHandler(
+  { permission: 'coupons:read' },
+  async (request: NextRequest) => {
     const { searchParams } = new URL(request.url);
     const active = searchParams.get('active');
 
@@ -65,67 +51,29 @@ export async function GET(request: NextRequest) {
       },
     ];
 
-    const filteredCoupons = active === 'true' 
-      ? coupons.filter(c => c.active) 
-      : coupons;
+    const filteredCoupons = active === 'true' ? coupons.filter(c => c.active) : coupons;
 
-    return NextResponse.json({ 
+    return createSuccessResponse({ 
       data: filteredCoupons,
       meta: { total: filteredCoupons.length },
-    }, { status: 200 });
-  } catch (error) {
-    console.error('List coupons error:', error);
-    return NextResponse.json(
-      { error: 'Failed to list coupons' },
-      { status: 500 }
-    );
+    });
   }
-}
+);
 
-/**
- * POST /api/coupons
- * Create a new coupon
- */
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const POST = apiHandler(
+  { permission: 'coupons:create' },
+  async (request: NextRequest) => {
     const body = await request.json();
-    const validation = createCouponSchema.safeParse(body);
+    const data = createCouponSchema.parse(body);
 
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid request data', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
-
-    const data = validation.data;
-
-    // Mock coupon creation
-    const coupon = {
+    const newCoupon = {
       id: `coup_${Date.now()}`,
       ...data,
-      active: true,
       usageCount: 0,
+      active: true,
       createdAt: new Date().toISOString(),
-      createdBy: session.user.id,
     };
 
-    console.log('Coupon created (mock):', coupon);
-
-    return NextResponse.json({ coupon, message: 'Coupon created successfully' }, { status: 201 });
-  } catch (error) {
-    console.error('Create coupon error:', error);
-    return NextResponse.json(
-      { error: 'Failed to create coupon' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ data: newCoupon }, 201);
   }
-}
+);

@@ -1,28 +1,11 @@
-// Unified Prisma schema supporting both SQLite (development) and PostgreSQL (production)
-// 
-// This schema is designed to work with both databases with minimal differences.
-// The actual provider is set at runtime based on your DATABASE_URL format:
-//   - file:./dev.db → SQLite
-//   - postgresql://... → PostgreSQL
-//
-// For development (SQLite):
-//   DATABASE_URL="file:./dev.db"
-//   Use: npm run prisma:migrate:dev
-//
-// For production (PostgreSQL):
-//   DATABASE_URL="postgresql://user:password@localhost:5432/dbname"
-//   Use: npm run prisma:migrate:deploy
-//
-// Note: By default, this schema is configured for SQLite (development).
-// For production deployment, the provider should be changed to "postgresql"
-// via environment-specific schema files or build scripts.
+// Prisma schema supporting for both PostgreSQL (local andproduction)
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -253,6 +236,8 @@ enum PaymentMethod {
 enum PaymentGateway {
   STRIPE
   SSLCOMMERZ
+  BKASH
+  NAGAD
   MANUAL
 }
 
@@ -331,6 +316,8 @@ model Store {
   auditLogs      AuditLog[]
   inventoryLogs  InventoryLog[] @relation("StoreInventoryLogs")
   staff          StoreStaff[] // Store staff assignments
+  discountCodes  DiscountCode[] // Discount/coupon codes
+  webhooks       Webhook[] // External integrations
   
   // Custom role management
   customRoles        CustomRole[]
@@ -339,6 +326,9 @@ model Store {
   // Platform management
   platformActivities PlatformActivity[]
   createdFromRequest StoreRequest? @relation("CreatedFromRequest")
+  
+  // Storefront customization settings (JSON)
+  storefrontConfig   String?  // JSON field for all storefront settings
   
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -520,6 +510,7 @@ model Product {
   attributes  ProductAttributeValue[]
   reviews     Review[]
   inventoryLogs InventoryLog[] @relation("InventoryLogs")
+  inventoryReservations InventoryReservation[]
   
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
@@ -534,6 +525,9 @@ model Product {
   @@index([brandId, status])
   @@index([storeId, categoryId, status]) // Filtered product lists
   @@index([storeId, createdAt]) // Sorted product lists (newest first)
+  @@index([storeId, isFeatured, status]) // Featured products query
+  @@index([storeId, price, status]) // Price range filtering
+  @@index([name]) // Full-text search preparation
 }
 
 model ProductVariant {
@@ -559,6 +553,7 @@ model ProductVariant {
   
   orderItems OrderItem[]
   inventoryLogs InventoryLog[] @relation("VariantInventoryLogs")
+  inventoryReservations InventoryReservation[]
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -690,6 +685,50 @@ model Customer {
   @@index([storeId, userId])
   // Note: @@unique([storeId, email]) already creates an implicit index
   // Removed redundant @@index([storeId, email]) and @@index([email, storeId])
+  @@index([storeId, totalSpent]) // High-value customer queries
+  @@index([storeId, lastOrderAt, totalOrders]) // Active customer segmentation
+  @@index([storeId, createdAt]) // Recent customers
+}
+
+// Discount/Coupon codes
+model DiscountCode {
+  id        String   @id @default(cuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  code      String   // The actual coupon code (e.g., "SAVE10", "FREESHIP")
+  name      String   // Friendly name for admin display
+  description String?
+  
+  type      DiscountType @default(PERCENTAGE)
+  value     Float       // Discount value (percentage or fixed amount)
+  
+  // Usage limits
+  minOrderAmount    Float?  // Minimum order amount to use this code
+  maxDiscountAmount Float?  // Maximum discount cap (for percentage discounts)
+  maxUses           Int?    // Total uses allowed (null = unlimited)
+  maxUsesPerCustomer Int @default(1) // Uses per customer
+  currentUses       Int @default(0) // Track usage count
+  
+  // Validity period
+  startsAt  DateTime @default(now())
+  expiresAt DateTime?
+  
+  // Targeting
+  applicableCategories String? // JSON array of category IDs (null = all)
+  applicableProducts   String? // JSON array of product IDs (null = all)
+  customerEmails       String? // JSON array of specific customer emails (null = all)
+  
+  // Status
+  isActive  Boolean @default(true)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  
+  @@unique([storeId, code])
+  @@index([storeId, isActive])
+  @@index([storeId, expiresAt])
 }
 
 // Order models
@@ -701,8 +740,16 @@ model Order {
   customerId String?
   customer   Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
   
+  // Guest checkout fields (optional if customerId is null)
+  customerEmail String?
+  customerName  String?
+  customerPhone String?
+  
   orderNumber String
   status      OrderStatus @default(PENDING)
+  
+  // Idempotency support for duplicate prevention
+  idempotencyKey String?
   
   subtotal        Float
   taxAmount       Float @default(0)
@@ -715,6 +762,7 @@ model Order {
   paymentMethod  PaymentMethod?
   paymentGateway PaymentGateway?
   paymentStatus  PaymentStatus @default(PENDING)
+  stripePaymentIntentId String? // For Stripe refunds
   
   shippingMethod String? // Pathao, manual, pickup, etc.
   trackingNumber String?
@@ -725,8 +773,13 @@ model Order {
   billingAddress  String? // JSON object
   
   fulfilledAt DateTime?
+  deliveredAt DateTime? // Delivered timestamp
   canceledAt  DateTime?
   cancelReason String?
+  
+  // Refund tracking
+  refundedAmount Float?
+  refundReason   String?
   
   customerNote String?
   adminNote    String? // Internal notes for staff
@@ -734,20 +787,30 @@ model Order {
   
   ipAddress   String?
   
-  items    OrderItem[]
+  // Observability and financial tracking
+  correlationId     String?
+  refundableBalance Float?
+  
+  items             OrderItem[]
+  paymentAttempts   PaymentAttempt[]
+  inventoryReservations InventoryReservation[]
+  fulfillments      Fulfillment[]
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   deletedAt DateTime?
   
   @@unique([storeId, orderNumber])
+  @@unique([storeId, idempotencyKey])
   @@index([storeId, customerId])
   @@index([storeId, status])
   @@index([storeId, createdAt])
+  @@index([storeId, customerEmail]) // Search by email for guest orders
   // Note: Removed @@index([orderNumber]) to prevent cross-tenant queries
   // Note: Removed @@index([paymentStatus]) to prevent cross-tenant queries
   @@index([storeId, customerId, createdAt]) // Customer order history (tenant-isolated)
   @@index([storeId, status, createdAt]) // Admin dashboard filters
+  @@index([storeId, paymentStatus, createdAt]) // Payment dashboards and reporting
 }
 
 model OrderItem {
@@ -777,6 +840,175 @@ model OrderItem {
   
   @@index([orderId])
   @@index([productId])
+}
+
+// Payment attempt tracking for financial integrity
+enum PaymentAttemptStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+model PaymentAttempt {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  provider  PaymentGateway
+  status    PaymentAttemptStatus @default(PENDING)
+  
+  amount    Float // Amount in smallest currency unit (e.g., paisa for BDT)
+  currency  String @default("BDT")
+  
+  // External payment gateway IDs for idempotency and reconciliation
+  stripePaymentIntentId String? @unique
+  bkashPaymentId        String? @unique
+  nagadPaymentId        String? @unique
+  
+  // Metadata for debugging and audit trail
+  metadata  String? // JSON object with error codes, refund reasons, etc.
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([orderId, status])
+  @@index([stripePaymentIntentId])
+}
+
+// Inventory reservation for oversell prevention
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  EXPIRED
+  RELEASED
+}
+
+model InventoryReservation {
+  id        String   @id @default(cuid())
+  orderId   String?
+  order     Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  
+  quantity  Int
+  status    ReservationStatus @default(PENDING)
+  
+  // 15-minute hold for checkout completion
+  expiresAt DateTime
+  
+  // Tracking
+  reservedBy String? // User ID who created the reservation
+  releasedAt DateTime?
+  releaseReason String? // "expired", "order_completed", "order_cancelled", "manual"
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([orderId])
+  @@index([productId, variantId, status])
+  @@index([expiresAt, status]) // For cleanup job
+}
+
+// Fulfillment tracking for shipments
+enum FulfillmentStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  RETURNED
+  CANCELLED
+}
+
+model Fulfillment {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  // Tracking information
+  trackingNumber String?
+  trackingUrl    String?
+  carrier        String? // "Pathao", "Steadfast", "DHL", "Manual", etc.
+  
+  status    FulfillmentStatus @default(PENDING)
+  
+  // Items included in this fulfillment (JSON array of {orderItemId, quantity})
+  // Supports partial shipments
+  items     String? // JSON: [{orderItemId: "xxx", quantity: 2}]
+  
+  // Timestamps
+  shippedAt   DateTime?
+  deliveredAt DateTime?
+  
+  // Notes
+  notes       String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([orderId, status])
+  @@index([trackingNumber])
+}
+
+// Webhook configuration for external integrations
+model Webhook {
+  id        String   @id @default(cuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  name      String   // Friendly name (e.g., "Order notifications")
+  url       String   // Endpoint URL to send events to
+  secret    String?  // Optional secret for signing payloads (HMAC-SHA256)
+  
+  // Events to trigger
+  events    String   // JSON array of event types (e.g., ["order.created", "order.shipped"])
+  
+  // Health & monitoring
+  isActive    Boolean @default(true)
+  lastTriggeredAt DateTime?
+  lastSuccessAt   DateTime?
+  lastErrorAt     DateTime?
+  lastError       String? // Last error message
+  failureCount    Int @default(0) // Consecutive failures
+  
+  // Headers (JSON object for custom headers)
+  customHeaders String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  
+  @@index([storeId, isActive])
+}
+
+// Webhook delivery log for debugging
+model WebhookDelivery {
+  id        String   @id @default(cuid())
+  webhookId String
+  
+  event     String   // Event type (e.g., "order.created")
+  payload   String   // JSON payload sent
+  
+  // Response details
+  statusCode Int?
+  responseBody String? // Response (truncated if too large)
+  responseTime Int?   // Response time in ms
+  
+  success   Boolean
+  error     String?
+  
+  createdAt DateTime @default(now())
+  
+  @@index([webhookId, createdAt])
+  @@index([webhookId, success])
 }
 
 // Review model

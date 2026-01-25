@@ -7,12 +7,15 @@
  * @module app/api/customers/route
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
-import { checkPermission } from '@/lib/auth-helpers';
+import { NextRequest } from 'next/server';
 import { CustomerService } from '@/lib/services/customer.service';
 import { z } from 'zod';
+import {
+  apiHandler,
+  createErrorResponse,
+  createSuccessResponse,
+} from '@/lib/api-middleware';
+import { cuidSchema, emailSchema } from '@/lib/validation-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +23,7 @@ export const dynamic = 'force-dynamic';
  * Query parameters schema
  */
 const QuerySchema = z.object({
-  storeId: z.string().cuid(),
+  storeId: cuidSchema,
   search: z.string().optional(),
   acceptsMarketing: z.enum(['true', 'false']).transform(v => v === 'true').optional(),
   minTotalSpent: z.string().regex(/^\d+(\.\d+)?$/).transform(Number).optional(),
@@ -37,9 +40,9 @@ const QuerySchema = z.object({
  * Create customer schema
  */
 const CreateCustomerSchema = z.object({
-  storeId: z.string().cuid(),
-  userId: z.string().cuid().optional(),
-  email: z.string().email(),
+  storeId: cuidSchema,
+  userId: cuidSchema.optional(),
+  email: emailSchema,
   firstName: z.string().min(1),
   lastName: z.string().min(1),
   phone: z.string().optional(),
@@ -56,37 +59,15 @@ const CreateCustomerSchema = z.object({
  * @returns 400 - Bad Request
  * @returns 500 - Internal Server Error
  */
-export async function GET(request: NextRequest) {
-  try {
-    // Check permission for reading customers
-    const hasPermission = await checkPermission('customers:read');
-    if (!hasPermission) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have permission to view customers.' },
-        { status: 403 }
-      );
-    }
-
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
-
+export const GET = apiHandler(
+  { permission: 'customers:read' },
+  async (request: NextRequest) => {
     const { searchParams } = new URL(request.url);
     const queryParams = Object.fromEntries(searchParams.entries());
 
     const validationResult = QuerySchema.safeParse(queryParams);
     if (!validationResult.success) {
-      return NextResponse.json(
-        {
-          error: 'Invalid query parameters',
-          details: validationResult.error.flatten().fieldErrors,
-        },
-        { status: 400 }
-      );
+      return createErrorResponse('Invalid query parameters', 400);
     }
 
     const filters = validationResult.data;
@@ -94,36 +75,17 @@ export async function GET(request: NextRequest) {
     const customerService = CustomerService.getInstance();
     const result = await customerService.list(filters);
 
-    return NextResponse.json(
-      {
-        data: result.customers,
-        meta: {
-          total: result.total,
-          page: result.page,
-          perPage: result.perPage,
-          totalPages: result.totalPages,
-        },
+    return createSuccessResponse({
+      data: result.customers,
+      meta: {
+        total: result.total,
+        page: result.page,
+        perPage: result.perPage,
+        totalPages: result.totalPages,
       },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error('Error retrieving customers:', error);
-
-    if (error instanceof Error) {
-      if (error.message.includes('page must be') || error.message.includes('perPage must be')) {
-        return NextResponse.json(
-          { error: error.message },
-          { status: 400 }
-        );
-      }
-    }
-
-    return NextResponse.json(
-      { error: 'Failed to retrieve customers' },
-      { status: 500 }
-    );
+    });
   }
-}
+);
 
 /**
  * POST /api/customers
@@ -135,65 +97,34 @@ export async function GET(request: NextRequest) {
  * @returns 400 - Bad Request
  * @returns 500 - Internal Server Error
  */
-export async function POST(request: NextRequest) {
-  try {
-    // Check permission for creating customers
-    const hasPermission = await checkPermission('customers:create');
-    if (!hasPermission) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have permission to create customers.' },
-        { status: 403 }
-      );
-    }
-
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
-
+export const POST = apiHandler(
+  { permission: 'customers:create' },
+  async (request: NextRequest) => {
     const body = await request.json();
 
     const validationResult = CreateCustomerSchema.safeParse(body);
     if (!validationResult.success) {
-      return NextResponse.json(
-        {
-          error: 'Invalid request data',
-          details: validationResult.error.flatten().fieldErrors,
-        },
-        { status: 400 }
-      );
+      return createErrorResponse('Invalid request data', 400);
     }
 
     const data = validationResult.data;
 
-    const customerService = CustomerService.getInstance();
-    const customer = await customerService.create(data);
+    try {
+      const customerService = CustomerService.getInstance();
+      const customer = await customerService.create(data);
 
-    return NextResponse.json(
-      {
-        data: customer,
-        message: 'Customer created successfully',
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error('Error creating customer:', error);
-
-    if (error instanceof Error) {
-      if (error.message.includes('already exists')) {
-        return NextResponse.json(
-          { error: error.message },
-          { status: 409 }
-        );
+      return createSuccessResponse(
+        {
+          data: customer,
+          message: 'Customer created successfully',
+        },
+        201
+      );
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('already exists')) {
+        return createErrorResponse(error.message, 409);
       }
+      throw error; // Let apiHandler handle other errors
     }
-
-    return NextResponse.json(
-      { error: 'Failed to create customer' },
-      { status: 500 }
-    );
   }
-}
+);

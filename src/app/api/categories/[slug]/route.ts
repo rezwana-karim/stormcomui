@@ -1,68 +1,64 @@
-// src/app/api/categories/[slug]/route.ts
-// Category Detail API Routes - Get, Update, Delete by slug
+/**
+ * Category Detail API Routes
+ * 
+ * GET /api/categories/[slug] - Get category by slug
+ * PATCH /api/categories/[slug] - Update category
+ * DELETE /api/categories/[slug] - Delete category
+ */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
+import { z } from 'zod';
+import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
 import { CategoryService } from '@/lib/services/category.service';
 import { getCurrentStoreId } from '@/lib/get-current-user';
-import { z } from 'zod';
 
-// GET /api/categories/[slug] - Get category by slug
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ slug: string }> }
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+type RouteContext = {
+  params: Promise<{ slug: string }>;
+};
+
+const slugSchema = z.object({
+  slug: z.string().min(1),
+});
+
+export const GET = apiHandler(
+  { permission: 'categories:read' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { slug } = slugSchema.parse({ slug: params.slug });
 
     const storeId = await getCurrentStoreId();
     if (!storeId) {
-      return NextResponse.json({ error: 'No store found for user' }, { status: 400 });
+      return createErrorResponse('No store found for user', 400);
     }
 
-    const { slug } = await params;
     const categoryService = CategoryService.getInstance();
     const category = await categoryService.getCategoryBySlug(slug, storeId);
 
     if (!category) {
-      return NextResponse.json({ error: 'Category not found' }, { status: 404 });
+      return createErrorResponse('Category not found', 404);
     }
 
-    return NextResponse.json(category);
-  } catch (error) {
-    console.error(`GET /api/categories/[slug] error:`, error);
-    return NextResponse.json({ error: 'Failed to fetch category' }, { status: 500 });
+    return createSuccessResponse(category);
   }
-}
+);
 
-// PATCH /api/categories/[slug] - Update category
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ slug: string }> }
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+export const PATCH = apiHandler(
+  { permission: 'categories:update' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { slug } = slugSchema.parse({ slug: params.slug });
 
     const storeId = await getCurrentStoreId();
     if (!storeId) {
-      return NextResponse.json({ error: 'No store found for user' }, { status: 400 });
+      return createErrorResponse('No store found for user', 400);
     }
 
-    const { slug } = await params;
     const body = await request.json();
     const categoryService = CategoryService.getInstance();
 
-    // Resolve category by slug first to obtain its ID (service expects ID)
     const existing = await categoryService.getCategoryBySlug(slug, storeId);
     if (!existing) {
-      return NextResponse.json({ error: 'Category not found' }, { status: 404 });
+      return createErrorResponse('Category not found', 404);
     }
 
     const updated = await categoryService.updateCategory(
@@ -71,50 +67,28 @@ export async function PATCH(
       body
     );
 
-    return NextResponse.json(updated);
-  } catch (error) {
-    console.error(`PATCH /api/categories/[slug] error:`, error);
-    
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Validation error', details: error.issues },
-        { status: 400 }
-      );
-    }
-    
-    if (error instanceof Error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
-
-    return NextResponse.json({ error: 'Failed to update category' }, { status: 500 });
+    return createSuccessResponse(updated);
   }
-}
+);
 
-// DELETE /api/categories/[slug] - Delete category
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: Promise<{ slug: string }> }
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+export const DELETE = apiHandler(
+  { permission: 'categories:delete' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { slug } = slugSchema.parse({ slug: params.slug });
 
     const storeId = await getCurrentStoreId();
     if (!storeId) {
-      return NextResponse.json({ error: 'No store found for user' }, { status: 400 });
+      return createErrorResponse('No store found for user', 400);
     }
 
-    const { slug } = await params;
     const { searchParams } = new URL(request.url);
     const force = searchParams.get('force') === 'true';
 
     const categoryService = CategoryService.getInstance();
-    // Resolve category by slug to get ID, then delete accordingly
     const existing = await categoryService.getCategoryBySlug(slug, storeId);
     if (!existing) {
-      return NextResponse.json({ error: 'Category not found' }, { status: 404 });
+      return createErrorResponse('Category not found', 404);
     }
 
     if (force) {
@@ -123,14 +97,6 @@ export async function DELETE(
       await categoryService.deleteCategory(existing.id, storeId);
     }
 
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error(`DELETE /api/categories/[slug] error:`, error);
-    
-    if (error instanceof Error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
-    }
-
-    return NextResponse.json({ error: 'Failed to delete category' }, { status: 500 });
+    return createSuccessResponse({ success: true });
   }
-}
+);

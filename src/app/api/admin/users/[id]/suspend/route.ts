@@ -5,12 +5,22 @@
  * Super Admin only.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
+import { z } from 'zod';
+import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-import { z } from 'zod';
 import { sendSuspensionEmail, sendApprovalEmail } from '@/lib/email-service';
+
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+const suspendUserQuerySchema = z.object({
+  userId: cuidSchema,
+});
 
 const suspendSchema = z.object({
   reason: z.string().min(1, 'Suspension reason is required').max(500),
@@ -20,15 +30,14 @@ const suspendSchema = z.object({
  * POST /api/admin/users/[id]/suspend
  * Suspend a user
  */
-export async function POST(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  try {
-    const params = await props.params;
+export const POST = apiHandler(
+  { permission: 'admin:manage' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { userId } = suspendUserQuerySchema.parse({ userId: params.id });
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return createErrorResponse('Unauthorized', 401);
     }
 
     // Check if user is Super Admin
@@ -38,36 +47,21 @@ export async function POST(
     });
 
     if (!currentUser?.isSuperAdmin) {
-      return NextResponse.json(
-        { error: 'Forbidden - Super Admin access required' },
-        { status: 403 }
-      );
+      return createErrorResponse('Forbidden - Super Admin access required', 403);
     }
 
     // Prevent self-suspension
-    if (session.user.id === params.id) {
-      return NextResponse.json(
-        { error: 'Cannot suspend your own account' },
-        { status: 400 }
-      );
+    if (session.user.id === userId) {
+      return createErrorResponse('Cannot suspend your own account', 400);
     }
 
     // Validate request body
     const body = await request.json();
-    const validation = suspendSchema.safeParse(body);
-
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation error', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
-
-    const { reason } = validation.data;
+    const { reason } = suspendSchema.parse(body);
 
     // Find the user to suspend
     const targetUser = await prisma.user.findUnique({
-      where: { id: params.id },
+      where: { id: userId },
       select: {
         id: true,
         name: true,
@@ -78,26 +72,20 @@ export async function POST(
     });
 
     if (!targetUser) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      return createErrorResponse('User not found', 404);
     }
 
     if (targetUser.isSuperAdmin) {
-      return NextResponse.json(
-        { error: 'Cannot suspend a Super Admin account' },
-        { status: 400 }
-      );
+      return createErrorResponse('Cannot suspend a Super Admin account', 400);
     }
 
     if (targetUser.accountStatus === 'SUSPENDED') {
-      return NextResponse.json(
-        { error: 'User is already suspended' },
-        { status: 400 }
-      );
+      return createErrorResponse('User is already suspended', 400);
     }
 
     // Update user status to SUSPENDED
     const suspendedUser = await prisma.user.update({
-      where: { id: params.id },
+      where: { id: userId },
       data: {
         accountStatus: 'SUSPENDED',
         statusChangedAt: new Date(),
@@ -115,7 +103,7 @@ export async function POST(
     // Create notification for user
     await prisma.notification.create({
       data: {
-        userId: params.id,
+        userId,
         type: 'ACCOUNT_SUSPENDED',
         title: 'Account Suspended',
         message: `Your account has been suspended. Reason: ${reason}. Please contact support for more information.`,
@@ -128,10 +116,10 @@ export async function POST(
     await prisma.platformActivity.create({
       data: {
         actorId: session.user.id,
-        targetUserId: params.id,
+        targetUserId: userId,
         action: 'USER_SUSPENDED',
         entityType: 'User',
-        entityId: params.id,
+        entityId: userId,
         description: `Suspended user account for ${targetUser.name || targetUser.email}`,
         metadata: JSON.stringify({ reason }),
       },
@@ -146,32 +134,25 @@ export async function POST(
       ).catch((err) => console.error('Failed to send suspension email:', err));
     }
 
-    return NextResponse.json({
+    return createSuccessResponse({
       user: suspendedUser,
       message: 'User suspended successfully',
     });
-  } catch (error) {
-    console.error('Suspend user error:', error);
-    return NextResponse.json(
-      { error: 'Failed to suspend user' },
-      { status: 500 }
-    );
   }
-}
+);
 
 /**
  * DELETE /api/admin/users/[id]/suspend
  * Unsuspend (reactivate) a user
  */
-export async function DELETE(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  try {
-    const params = await props.params;
+export const DELETE = apiHandler(
+  { permission: 'admin:manage' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { userId } = suspendUserQuerySchema.parse({ userId: params.id });
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return createErrorResponse('Unauthorized', 401);
     }
 
     // Check if user is Super Admin
@@ -181,15 +162,12 @@ export async function DELETE(
     });
 
     if (!currentUser?.isSuperAdmin) {
-      return NextResponse.json(
-        { error: 'Forbidden - Super Admin access required' },
-        { status: 403 }
-      );
+      return createErrorResponse('Forbidden - Super Admin access required', 403);
     }
 
     // Find the user
     const targetUser = await prisma.user.findUnique({
-      where: { id: params.id },
+      where: { id: userId },
       select: {
         id: true,
         name: true,
@@ -199,19 +177,16 @@ export async function DELETE(
     });
 
     if (!targetUser) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      return createErrorResponse('User not found', 404);
     }
 
     if (targetUser.accountStatus !== 'SUSPENDED') {
-      return NextResponse.json(
-        { error: 'User is not suspended' },
-        { status: 400 }
-      );
+      return createErrorResponse('User is not suspended', 400);
     }
 
     // Reactivate user
     const reactivatedUser = await prisma.user.update({
-      where: { id: params.id },
+      where: { id: userId },
       data: {
         accountStatus: 'APPROVED',
         statusChangedAt: new Date(),
@@ -229,7 +204,7 @@ export async function DELETE(
     // Create notification for user
     await prisma.notification.create({
       data: {
-        userId: params.id,
+        userId,
         type: 'ACCOUNT_APPROVED',
         title: 'Account Reactivated',
         message: 'Your account has been reactivated. Welcome back!',
@@ -242,10 +217,10 @@ export async function DELETE(
     await prisma.platformActivity.create({
       data: {
         actorId: session.user.id,
-        targetUserId: params.id,
+        targetUserId: userId,
         action: 'USER_UNSUSPENDED',
         entityType: 'User',
-        entityId: params.id,
+        entityId: userId,
         description: `Reactivated user account for ${targetUser.name || targetUser.email}`,
       },
     });
@@ -258,15 +233,9 @@ export async function DELETE(
       ).catch((err) => console.error('Failed to send reactivation email:', err));
     }
 
-    return NextResponse.json({
+    return createSuccessResponse({
       user: reactivatedUser,
       message: 'User reactivated successfully',
     });
-  } catch (error) {
-    console.error('Unsuspend user error:', error);
-    return NextResponse.json(
-      { error: 'Failed to reactivate user' },
-      { status: 500 }
-    );
   }
-}
+);

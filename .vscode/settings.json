@@ -10,5 +10,6 @@
     "[prisma]": {
         "editor.defaultFormatter": "Prisma.prisma"
     },
-    "prisma.schemaPath": "prisma/schema.prisma"
+    "prisma.schemaPath": "prisma/schema.prisma",
+    "files.autoSave": "afterDelay"
 }

@@ -130,7 +130,7 @@ The codebase has zero TypeScript errors, indicating strong type safety across al
 
 ### Prisma Schema Overview
 
-**Provider**: SQLite (dev) / PostgreSQL (production)  
+**Provider**: PostgreSQL (dev and production)  
 **Location**: `prisma/schema.prisma`
 
 ### Core Models

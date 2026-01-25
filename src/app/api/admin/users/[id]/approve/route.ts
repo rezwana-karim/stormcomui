@@ -5,25 +5,35 @@
  * Super Admin only.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
+import { z } from 'zod';
+import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { sendApprovalEmail } from '@/lib/email-service';
 
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+const approveUserQuerySchema = z.object({
+  userId: cuidSchema,
+});
+
 /**
  * POST /api/admin/users/[id]/approve
  * Approve a pending user
  */
-export async function POST(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  try {
-    const params = await props.params;
+export const POST = apiHandler(
+  { permission: 'admin:manage' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { userId } = approveUserQuerySchema.parse({ userId: params.id });
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return createErrorResponse('Unauthorized', 401);
     }
 
     // Check if user is Super Admin
@@ -33,15 +43,12 @@ export async function POST(
     });
 
     if (!currentUser?.isSuperAdmin) {
-      return NextResponse.json(
-        { error: 'Forbidden - Super Admin access required' },
-        { status: 403 }
-      );
+      return createErrorResponse('Forbidden - Super Admin access required', 403);
     }
 
     // Find the user to approve
     const targetUser = await prisma.user.findUnique({
-      where: { id: params.id },
+      where: { id: userId },
       select: {
         id: true,
         name: true,
@@ -51,19 +58,19 @@ export async function POST(
     });
 
     if (!targetUser) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      return createErrorResponse('User not found', 404);
     }
 
     if (targetUser.accountStatus !== 'PENDING') {
-      return NextResponse.json(
-        { error: `User is not pending approval (current status: ${targetUser.accountStatus})` },
-        { status: 400 }
+      return createErrorResponse(
+        `User is not pending approval (current status: ${targetUser.accountStatus})`,
+        400
       );
     }
 
     // Update user status to APPROVED
     const approvedUser = await prisma.user.update({
-      where: { id: params.id },
+      where: { id: userId },
       data: {
         accountStatus: 'APPROVED',
         statusChangedAt: new Date(),
@@ -83,7 +90,7 @@ export async function POST(
     // Create notification for user
     await prisma.notification.create({
       data: {
-        userId: params.id,
+        userId,
         type: 'ACCOUNT_APPROVED',
         title: 'Account Approved!',
         message: 'Your account has been approved. You can now request a store to be created for your business.',
@@ -96,10 +103,10 @@ export async function POST(
     await prisma.platformActivity.create({
       data: {
         actorId: session.user.id,
-        targetUserId: params.id,
+        targetUserId: userId,
         action: 'USER_APPROVED',
         entityType: 'User',
-        entityId: params.id,
+        entityId: userId,
         description: `Approved user account for ${targetUser.name || targetUser.email}`,
       },
     });
@@ -112,15 +119,9 @@ export async function POST(
       ).catch((err) => console.error('Failed to send approval email:', err));
     }
 
-    return NextResponse.json({
+    return createSuccessResponse({
       user: approvedUser,
       message: 'User approved successfully',
     });
-  } catch (error) {
-    console.error('Approve user error:', error);
-    return NextResponse.json(
-      { error: 'Failed to approve user' },
-      { status: 500 }
-    );
   }
-}
+);

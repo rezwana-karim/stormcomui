@@ -1,14 +1,11 @@
 /**
  * Reviews API
- * 
- * Endpoints for listing and creating reviews.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { ReviewService } from '@/lib/services/review.service';
 import { z } from 'zod';
+import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
 
 const CreateReviewSchema = z.object({
   storeId: z.string(),
@@ -34,22 +31,15 @@ const ListReviewsQuerySchema = z.object({
   sortOrder: z.enum(['asc', 'desc']).optional(),
 });
 
-/**
- * GET /api/reviews
- * List reviews with pagination and filters
- */
-export async function GET(request: NextRequest) {
-  try {
+export const GET = apiHandler(
+  { permission: 'reviews:read' },
+  async (request: NextRequest) => {
     const { searchParams } = new URL(request.url);
     const params = Object.fromEntries(searchParams.entries());
-
     const query = ListReviewsQuerySchema.parse(params);
 
     if (!query.storeId) {
-      return NextResponse.json(
-        { error: 'Store ID is required' },
-        { status: 400 }
-      );
+      return createErrorResponse('Store ID is required', 400);
     }
 
     const reviewService = ReviewService.getInstance();
@@ -65,64 +55,22 @@ export async function GET(request: NextRequest) {
       sortOrder: query.sortOrder,
     });
 
-    // Transform to match frontend expected format
-    return NextResponse.json({
+    return createSuccessResponse({
       data: result.reviews,
       meta: result.pagination,
-    }, { status: 200 });
-  } catch (error) {
-    console.error('Error fetching reviews:', error);
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Invalid query parameters', details: error.issues },
-        { status: 400 }
-      );
-    }
-    return NextResponse.json(
-      { error: 'Failed to fetch reviews' },
-      { status: 500 }
-    );
+    });
   }
-}
+);
 
-/**
- * POST /api/reviews
- * Create a new review
- */
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const POST = apiHandler(
+  { permission: 'reviews:create' },
+  async (request: NextRequest) => {
     const body = await request.json();
     const data = CreateReviewSchema.parse(body);
 
     const reviewService = ReviewService.getInstance();
     const review = await reviewService.createReview(data);
 
-    return NextResponse.json(review, { status: 201 });
-  } catch (error) {
-    console.error('Error creating review:', error);
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Invalid request data', details: error.issues },
-        { status: 400 }
-      );
-    }
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      );
-    }
-    return NextResponse.json(
-      { error: 'Failed to create review' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ data: review }, 201);
   }
-}
+);

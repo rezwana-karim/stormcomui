@@ -5,7 +5,9 @@
  * Comprehensive activity tracking and audit log interface
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import { useApiQuery } from '@/hooks/useApiQuery';
+import { usePagination } from '@/hooks/usePagination';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -80,10 +82,7 @@ const ACTION_COLORS: Record<string, string> = {
 };
 
 export function AuditLogViewer({ storeId, entityType, entityId }: AuditLogViewerProps) {
-  const [logs, setLogs] = useState<AuditLog[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const { page, updatePagination, setPage } = usePagination({ initialPerPage: 20 });
   
   // Filters
   const [filterEntityType, setFilterEntityType] = useState<string>(entityType || '');
@@ -93,39 +92,37 @@ export function AuditLogViewer({ storeId, entityType, entityId }: AuditLogViewer
   const [endDate, setEndDate] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  const loadLogs = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        page: page.toString(),
-        limit: '20',
-      });
+  const buildParams = useCallback(() => ({
+    page,
+    perPage: 20,
+    storeId: storeId || undefined,
+    entityType: entityType || filterEntityType || undefined,
+    entityId: entityId || undefined,
+    action: filterAction || undefined,
+    userId: filterUserId || undefined,
+    startDate: startDate || undefined,
+    endDate: endDate || undefined,
+    search: searchQuery || undefined,
+  }), [page, storeId, entityType, entityId, filterEntityType, filterAction, filterUserId, startDate, endDate, searchQuery]);
 
-      if (storeId) params.append('storeId', storeId);
-      if (entityType) params.append('entityType', entityType);
-      if (entityId) params.append('entityId', entityId);
-      if (filterEntityType) params.append('entityType', filterEntityType);
-      if (filterAction) params.append('action', filterAction);
-      if (filterUserId) params.append('userId', filterUserId);
-      if (startDate) params.append('startDate', startDate);
-      if (endDate) params.append('endDate', endDate);
+  const { data, loading, refetch } = useApiQuery<{ data?: AuditLog[]; logs?: AuditLog[]; meta?: { totalPages?: number }; totalPages?: number }>({
+    url: '/api/audit-logs',
+    params: buildParams(),
+    dependencies: [page, storeId, entityType, entityId, filterEntityType, filterAction, filterUserId, startDate, endDate, searchQuery],
+    onSuccess: (result) => {
+      const data = result as { meta?: { totalPages?: number }; totalPages?: number } | null;
+      if (data?.meta?.totalPages || data?.totalPages) {
+        updatePagination({ totalPages: data.meta?.totalPages || data.totalPages || 1 });
+      }
+    },
+    onError: (error) => {
+      console.error('Failed to load audit logs:', error);
+    },
+  });
 
-      const response = await fetch(`/api/audit-logs?${params}`);
-      if (!response.ok) throw new Error('Failed to fetch logs');
-      
-      const data = await response.json();
-      setLogs(data.logs);
-      setTotalPages(data.totalPages);
-    } catch (error) {
-      console.error('Error loading audit logs:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, [storeId, entityType, entityId, filterEntityType, filterAction, filterUserId, startDate, endDate, page]);
-
-  useEffect(() => {
-    loadLogs();
-  }, [loadLogs]);
+  const logs = data?.data || data?.logs || [];
+  const totalPages = data?.meta?.totalPages || data?.totalPages || 1;
+  const loadLogs = refetch;
 
   const handleExport = () => {
     // Export logs as CSV
@@ -295,7 +292,7 @@ export function AuditLogViewer({ storeId, entityType, entityId }: AuditLogViewer
               <div className="flex items-center justify-between mt-6">
                 <Button
                   variant="outline"
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  onClick={() => setPage(page - 1)}
                   disabled={page === 1}
                 >
                   Previous
@@ -305,7 +302,7 @@ export function AuditLogViewer({ storeId, entityType, entityId }: AuditLogViewer
                 </span>
                 <Button
                   variant="outline"
-                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  onClick={() => setPage(page + 1)}
                   disabled={page === totalPages}
                 >
                   Next

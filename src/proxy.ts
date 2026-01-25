@@ -85,6 +85,7 @@ const PLATFORM_DOMAINS = [
   "localhost",
   "stormcom.app",
   "stormcom.com",
+  "codestormhub.live",
   "vercel.app",
 ];
 

@@ -3,9 +3,8 @@
 // Supports file uploads up to 10MB
 // Note: In production, integrate with Vercel Blob Storage or similar service
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 import { verifyStoreAccess } from '@/lib/get-current-user';
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
@@ -56,67 +55,41 @@ function generateUniqueFileName(originalName: string): string {
 }
 
 // POST /api/products/upload - Upload product image
-export async function POST(request: NextRequest) {
-  try {
-    // Authentication
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const POST = apiHandler(
+  { permission: 'products:create' },
+  async (request) => {
     // Get form data
     const formData = await request.formData();
     const file = formData.get('image') as File | null;
     const storeId = formData.get('storeId') as string | null;
 
     if (!file) {
-      return NextResponse.json(
-        { error: 'No image file provided' },
-        { status: 400 }
-      );
+      throw new Error('No image file provided');
     }
 
     if (!storeId) {
-      return NextResponse.json(
-        { error: 'storeId is required' },
-        { status: 400 }
-      );
+      throw new Error('storeId is required');
     }
 
     // Validate storeId to prevent directory traversal attacks
     if (!isValidStoreId(storeId)) {
-      return NextResponse.json(
-        { error: 'Invalid storeId format' },
-        { status: 400 }
-      );
+      throw new Error('Invalid storeId format');
     }
 
     // Verify user has access to this store (multi-tenant security)
     const hasStoreAccess = await verifyStoreAccess(storeId);
     if (!hasStoreAccess) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have permission to upload to this store.' },
-        { status: 403 }
-      );
+      throw new Error('Access denied. You do not have permission to upload to this store.');
     }
 
     // Validate file size
     if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json(
-        { error: `File size exceeds maximum allowed size of ${MAX_FILE_SIZE / (1024 * 1024)}MB` },
-        { status: 400 }
-      );
+      throw new Error(`File size exceeds maximum allowed size of ${MAX_FILE_SIZE / (1024 * 1024)}MB`);
     }
 
     // Validate file type
     if (!ALLOWED_TYPES.includes(file.type)) {
-      return NextResponse.json(
-        { error: `Invalid file type. Allowed types: ${ALLOWED_TYPES.join(', ')}` },
-        { status: 400 }
-      );
+      throw new Error(`Invalid file type. Allowed types: ${ALLOWED_TYPES.join(', ')}`);
     }
 
     // Read file buffer
@@ -139,77 +112,48 @@ export async function POST(request: NextRequest) {
     // Generate URL
     const url = `/uploads/products/${storeId}/${uniqueFileName}`;
 
-    return NextResponse.json({
+    return createSuccessResponse({
       success: true,
       url,
       filename: uniqueFileName,
       originalName: file.name,
       size: file.size,
       type: file.type,
-    }, { status: 201 });
-  } catch (error) {
-    console.error('POST /api/products/upload error:', error);
-    return NextResponse.json(
-      { error: 'Failed to upload image' },
-      { status: 500 }
-    );
+    }, 201);
   }
-}
+);
 
 // Handle multiple image uploads
-export async function PUT(request: NextRequest) {
-  try {
-    // Authentication
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const PUT = apiHandler(
+  { permission: 'products:create' },
+  async (request) => {
     // Get form data
     const formData = await request.formData();
     const files = formData.getAll('images') as File[];
     const storeId = formData.get('storeId') as string | null;
 
     if (!files || files.length === 0) {
-      return NextResponse.json(
-        { error: 'No image files provided' },
-        { status: 400 }
-      );
+      throw new Error('No image files provided');
     }
 
     if (!storeId) {
-      return NextResponse.json(
-        { error: 'storeId is required' },
-        { status: 400 }
-      );
+      throw new Error('storeId is required');
     }
 
     // Validate storeId to prevent directory traversal attacks
     if (!isValidStoreId(storeId)) {
-      return NextResponse.json(
-        { error: 'Invalid storeId format' },
-        { status: 400 }
-      );
+      throw new Error('Invalid storeId format');
     }
 
     // Verify user has access to this store (multi-tenant security)
     const hasStoreAccess = await verifyStoreAccess(storeId);
     if (!hasStoreAccess) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have permission to upload to this store.' },
-        { status: 403 }
-      );
+      throw new Error('Access denied. You do not have permission to upload to this store.');
     }
 
     // Limit number of files per upload
     if (files.length > 10) {
-      return NextResponse.json(
-        { error: 'Maximum 10 images can be uploaded at once' },
-        { status: 400 }
-      );
+      throw new Error('Maximum 10 images can be uploaded at once');
     }
 
     // Create upload directory for store if it doesn't exist
@@ -280,18 +224,12 @@ export async function PUT(request: NextRequest) {
     const successCount = results.filter(r => r.success).length;
     const urls = results.filter(r => r.success).map(r => r.url);
 
-    return NextResponse.json({
+    return createSuccessResponse({
       success: successCount > 0,
       uploaded: successCount,
       total: files.length,
       urls,
       results,
     });
-  } catch (error) {
-    console.error('PUT /api/products/upload error:', error);
-    return NextResponse.json(
-      { error: 'Failed to upload images' },
-      { status: 500 }
-    );
   }
-}
+);

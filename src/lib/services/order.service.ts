@@ -2,7 +2,7 @@
 // Order Service - Handles order management operations
 
 import { prisma } from '@/lib/prisma';
-import { OrderStatus, PaymentStatus, Prisma } from '@prisma/client';
+import { OrderStatus, PaymentStatus, FulfillmentStatus, Prisma } from '@prisma/client';
 import { z } from 'zod';
 
 // ============================================================================
@@ -327,7 +327,8 @@ export class OrderService {
         shippingAmount: validatedData.shippingAmount,
         discountAmount: validatedData.discountAmount,
         totalAmount: validatedData.totalAmount,
-        discountCode: validatedData.discountCode,
+        // SECURITY: Normalize discount code to uppercase for consistent comparison
+        discountCode: validatedData.discountCode?.trim().toUpperCase() ?? null,
         shippingMethod: validatedData.shippingMethod,
         trackingNumber: validatedData.trackingNumber,
         trackingUrl: validatedData.trackingUrl,
@@ -423,8 +424,37 @@ export class OrderService {
       where: { id: orderId },
       data: updateData,
       include: {
-        items: true,
         customer: true,
+        items: {
+          include: {
+            product: {
+              select: {
+                id: true,
+                name: true,
+                slug: true,
+                thumbnailUrl: true,
+                price: true,
+                sku: true,
+              },
+            },
+            variant: {
+              select: {
+                id: true,
+                name: true,
+                sku: true,
+                price: true,
+              },
+            },
+          },
+        },
+        store: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            email: true,
+          },
+        },
       },
     });
 
@@ -672,5 +702,144 @@ export class OrderService {
       trackingNumber: order.trackingNumber,
       trackingUrl: order.trackingUrl,
     };
+  }
+
+  /**
+   * Create fulfillment for an order
+   * Supports partial shipments by tracking which items are included
+   */
+  async createFulfillment(params: {
+    orderId: string;
+    storeId: string;
+    trackingNumber?: string;
+    trackingUrl?: string;
+    carrier?: string;
+    items?: Array<{ orderItemId: string; quantity: number }>;
+    notes?: string;
+  }) {
+    const { orderId, storeId, trackingNumber, trackingUrl, carrier, items, notes } = params;
+
+    // Verify order exists and belongs to store
+    const order = await prisma.order.findFirst({
+      where: {
+        id: orderId,
+        storeId,
+        deletedAt: null,
+      },
+      include: {
+        items: true,
+      },
+    });
+
+    if (!order) {
+      throw new Error('Order not found');
+    }
+
+    // Cannot fulfill canceled or refunded orders
+    if (order.status === OrderStatus.CANCELED || order.status === OrderStatus.REFUNDED) {
+      throw new Error(`Cannot fulfill order in ${order.status} status`);
+    }
+
+    // Create fulfillment record
+    const fulfillment = await prisma.fulfillment.create({
+      data: {
+        orderId,
+        trackingNumber,
+        trackingUrl,
+        carrier,
+        items: items ? JSON.stringify(items) : null,
+        notes,
+        status: FulfillmentStatus.PENDING,
+      },
+    });
+
+    // Auto-update order status to SHIPPED if tracking number is provided
+    if (trackingNumber) {
+      await prisma.order.update({
+        where: { id: orderId },
+        data: {
+          status: OrderStatus.SHIPPED,
+          trackingNumber,
+          trackingUrl,
+          fulfilledAt: new Date(),
+        },
+      });
+    }
+
+    return fulfillment;
+  }
+
+  /**
+   * Update fulfillment status
+   */
+  async updateFulfillmentStatus(params: {
+    fulfillmentId: string;
+    storeId: string;
+    status: FulfillmentStatus;
+  }) {
+    const { fulfillmentId, storeId, status } = params;
+
+    // Verify fulfillment exists and belongs to store's order
+    const fulfillment = await prisma.fulfillment.findFirst({
+      where: {
+        id: fulfillmentId,
+        order: {
+          storeId,
+        },
+      },
+      include: {
+        order: true,
+      },
+    });
+
+    if (!fulfillment) {
+      throw new Error('Fulfillment not found');
+    }
+
+    // Update fulfillment
+    const updated = await prisma.fulfillment.update({
+      where: { id: fulfillmentId },
+      data: {
+        status,
+        shippedAt: status === FulfillmentStatus.SHIPPED ? new Date() : fulfillment.shippedAt,
+        deliveredAt: status === FulfillmentStatus.DELIVERED ? new Date() : fulfillment.deliveredAt,
+      },
+    });
+
+    // Auto-update order status based on fulfillment status
+    if (status === FulfillmentStatus.DELIVERED) {
+      await prisma.order.update({
+        where: { id: fulfillment.orderId },
+        data: {
+          status: OrderStatus.DELIVERED,
+          deliveredAt: new Date(),
+        },
+      });
+    }
+
+    return updated;
+  }
+
+  /**
+   * List fulfillments for an order
+   */
+  async listFulfillments(orderId: string, storeId: string) {
+    // Verify order belongs to store
+    const order = await prisma.order.findFirst({
+      where: {
+        id: orderId,
+        storeId,
+        deletedAt: null,
+      },
+    });
+
+    if (!order) {
+      throw new Error('Order not found');
+    }
+
+    return prisma.fulfillment.findMany({
+      where: { orderId },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 }

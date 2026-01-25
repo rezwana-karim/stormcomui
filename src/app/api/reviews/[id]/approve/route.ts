@@ -5,9 +5,9 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { apiHandler, RouteContext, extractParams } from '@/lib/api-middleware';
 import { ReviewService } from '@/lib/services/review.service';
+import { cuidSchema } from '@/lib/validation-utils';
 import { z } from 'zod';
 
 const ApproveReviewSchema = z.object({
@@ -18,50 +18,17 @@ const ApproveReviewSchema = z.object({
  * POST /api/reviews/[id]/approve
  * Approve a review
  */
-export async function POST(
+export const POST = apiHandler({}, async (
   request: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+  context
+) => {
+  const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
+  const id = cuidSchema.parse(params?.id || '');
+  const body = await request.json();
+  const { storeId } = ApproveReviewSchema.parse(body);
 
-    const { id } = await context.params;
-    const body = await request.json();
-    const data = ApproveReviewSchema.parse(body);
+  const reviewService = ReviewService.getInstance();
+  const review = await reviewService.approveReview(id, storeId);
 
-    const reviewService = ReviewService.getInstance();
-    const review = await reviewService.approveReview(id, data.storeId);
-
-    return NextResponse.json(review, { status: 200 });
-  } catch (error) {
-    console.error('Error approving review:', error);
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Invalid request data', details: error.issues },
-        { status: 400 }
-      );
-    }
-    if (error instanceof Error && error.message === 'Review not found') {
-      return NextResponse.json(
-        { error: 'Review not found' },
-        { status: 404 }
-      );
-    }
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      );
-    }
-    return NextResponse.json(
-      { error: 'Failed to approve review' },
-      { status: 500 }
-    );
-  }
-}
+  return NextResponse.json(review, { status: 200 });
+});

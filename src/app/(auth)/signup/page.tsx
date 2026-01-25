@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +17,6 @@ import {
 } from "@/components/ui/select";
 import { signIn } from "next-auth/react";
 import { toast } from "sonner";
-import { signup } from "@/app/actions/auth";
 import { Building2, Mail, Lock, User, Phone, Briefcase } from "lucide-react";
 
 const BUSINESS_CATEGORIES = [
@@ -32,6 +31,12 @@ const BUSINESS_CATEGORIES = [
   { value: "services", label: "Professional Services" },
   { value: "other", label: "Other" },
 ];
+
+// Local form state type for signup errors/success
+type SignupState = {
+  success?: boolean;
+  errors?: Record<string, string[]>;
+};
 
 export default function SignupPage() {
   const router = useRouter();
@@ -48,8 +53,8 @@ export default function SignupPage() {
     password: '',
   });
   
-  // Password signup with server action
-  const [state, action, isPending] = useActionState(signup, undefined);
+  const [state, setState] = useState<SignupState | undefined>(undefined);
+  const [isPending, setIsPending] = useState(false);
 
   // Handle successful signup - show pending message
   useEffect(() => {
@@ -102,7 +107,7 @@ export default function SignupPage() {
             </TabsList>
 
             <TabsContent value="password" className="space-y-4 mt-4">
-              <form action={action} className="space-y-4">
+              <form className="space-y-4">
                 {/* Step indicator */}
                 <div className="flex items-center justify-center gap-2 mb-6">
                   <div className={`size-8 rounded-full flex items-center justify-center text-sm font-medium ${step === 1 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
@@ -175,7 +180,7 @@ export default function SignupPage() {
                         <div className="space-y-1">
                           <p className="text-sm text-destructive">Password must:</p>
                           <ul className="text-sm text-destructive list-disc list-inside">
-                            {state.errors.password.map((err, i) => (
+                            {state?.errors?.password?.map((err: string, i: number) => (
                               <li key={i}>{err}</li>
                             ))}
                           </ul>
@@ -290,7 +295,38 @@ export default function SignupPage() {
                       >
                         Back
                       </Button>
-                      <Button type="submit" disabled={isPending} className="flex-1">
+                      <Button type="button" disabled={isPending} className="flex-1" onClick={async () => {
+                        // Collect form values from the DOM (hidden inputs + business fields)
+                        setIsPending(true);
+                        const payload = {
+                          name: step1Data.name,
+                          email: step1Data.email,
+                          password: step1Data.password,
+                          businessName: (document.getElementById('businessName') as HTMLInputElement)?.value || undefined,
+                          businessCategory: businessCategory || undefined,
+                          businessDescription: (document.getElementById('businessDescription') as HTMLTextAreaElement)?.value || undefined,
+                          phoneNumber: (document.getElementById('phoneNumber') as HTMLInputElement)?.value || undefined,
+                        };
+
+                        try {
+                          const res = await fetch('/api/auth/signup', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload),
+                          });
+
+                          const data = await res.json();
+                          setState(data);
+                          if (data?.success) {
+                            // show toast and redirect handled by effect below
+                          }
+                        } catch (err) {
+                          console.error('Signup request failed', err);
+                          setState({ errors: { _form: ['An unexpected error occurred. Please try again.'] } });
+                        } finally {
+                          setIsPending(false);
+                        }
+                      }}>
                         {isPending ? "Submitting..." : "Submit Application"}
                       </Button>
                     </div>

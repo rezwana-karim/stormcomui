@@ -4,14 +4,18 @@
  * Manage shopping cart operations.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
+import {
+  apiHandler,
+  createErrorResponse,
+  createSuccessResponse,
+} from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 
 const addToCartSchema = z.object({
-  productId: z.string().min(1),
-  variantId: z.string().optional(),
+  productId: cuidSchema,
+  variantId: cuidSchema.optional(),
   quantity: z.number().int().min(1).default(1),
 });
 
@@ -19,20 +23,17 @@ const addToCartSchema = z.object({
  * GET /api/cart
  * Get current user's cart
  */
-export async function GET() {
-  try {
+export const GET = apiHandler(
+  { permission: 'cart:read' },
+  async () => {
+    const { getServerSession } = await import('next-auth');
+    const { authOptions } = await import('@/lib/auth');
     const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+    
     // Mock cart data
     const cart = {
-      id: `cart_${session.user.id}`,
-      userId: session.user.id,
+      id: `cart_${session?.user?.id}`,
+      userId: session?.user?.id,
       items: [
         {
           id: 'item1',
@@ -52,38 +53,22 @@ export async function GET() {
       updatedAt: new Date().toISOString(),
     };
 
-    return NextResponse.json({ cart }, { status: 200 });
-  } catch (error) {
-    console.error('Get cart error:', error);
-    return NextResponse.json(
-      { error: 'Failed to get cart' },
-      { status: 500 }
-    );
+    return createSuccessResponse({ cart });
   }
-}
+);
 
 /**
  * POST /api/cart
  * Add item to cart
  */
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const POST = apiHandler(
+  { permission: 'cart:create' },
+  async (request: NextRequest) => {
     const body = await request.json();
     const validation = addToCartSchema.safeParse(body);
 
     if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid request data', details: validation.error.issues },
-        { status: 400 }
-      );
+      return createErrorResponse('Invalid request data', 400);
     }
 
     const data = validation.data;
@@ -97,43 +82,12 @@ export async function POST(request: NextRequest) {
       addedAt: new Date().toISOString(),
     };
 
-    console.log('Item added to cart (mock):', cartItem);
-
-    return NextResponse.json({ 
-      cartItem, 
-      message: 'Item added to cart' 
-    }, { status: 201 });
-  } catch (error) {
-    console.error('Add to cart error:', error);
-    return NextResponse.json(
-      { error: 'Failed to add item to cart' },
-      { status: 500 }
+    return createSuccessResponse(
+      {
+        message: 'Item added to cart',
+        item: cartItem,
+      },
+      201
     );
   }
-}
-
-/**
- * DELETE /api/cart
- * Clear cart
- */
-export async function DELETE() {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
-    console.log('Cart cleared (mock) for user:', session.user.id);
-
-    return NextResponse.json({ message: 'Cart cleared' }, { status: 200 });
-  } catch (error) {
-    console.error('Clear cart error:', error);
-    return NextResponse.json(
-      { error: 'Failed to clear cart' },
-      { status: 500 }
-    );
-  }
-}
+);
