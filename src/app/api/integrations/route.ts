@@ -52,7 +52,7 @@ const mockIntegrations = [
  * List available integrations
  */
 export const GET = apiHandler(
-  { permission: 'admin:integrations:read' },
+  { permission: 'integrations:read' },
   async (request: NextRequest) => {
     const { searchParams } = new URL(request.url);
     const connected = searchParams.get('connected');
@@ -79,7 +79,7 @@ export const GET = apiHandler(
  * Connect new integration
  */
 export const POST = apiHandler(
-  { permission: 'admin:integrations:create' },
+  { permission: 'integrations:create' },
   async (request: NextRequest) => {
     const body = await request.json();
     const { type, settings } = connectIntegrationSchema.parse(body);
