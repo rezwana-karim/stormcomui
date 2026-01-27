@@ -713,6 +713,7 @@ export async function completeOAuthFlow(params: {
     // Determine selected page. If the callback did not include a page id,
     // try to pick a sensible default: if the user only has one page, use it;
     // if multiple pages exist, auto-select the first one (but log a warning).
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let selectedPage = undefined as any;
     if (selectedPageId) {
       selectedPage = pages.find(page => page.id === selectedPageId);

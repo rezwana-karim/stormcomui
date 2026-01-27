@@ -56,7 +56,9 @@ export abstract class BaseService<T = unknown> {
    * Get Prisma model delegate
    * Type assertion needed due to dynamic model access
    */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   protected get model(): any {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return (prisma as any)[this.modelName];
   }
 
