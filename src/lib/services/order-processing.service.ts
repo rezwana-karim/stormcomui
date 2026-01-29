@@ -49,6 +49,9 @@ export class OrderProcessingService {
   /**
    * Create order atomically with inventory decrement
    * Uses Prisma transaction to ensure data consistency
+   * 
+   * Note: Extended timeout (30s) to handle slow database connections,
+   * especially in development with network latency to remote PostgreSQL.
    */
   async createOrder(
     input: CreateOrderInput,
@@ -259,6 +262,10 @@ export class OrderProcessingService {
       );
 
       return order;
+    }, {
+      // Extended timeout for slow database connections (remote PostgreSQL in dev)
+      maxWait: 10000,  // Max wait to acquire connection (10s)
+      timeout: 30000,  // Transaction timeout (30s) - handles slow queries
     });
   }
 
