@@ -402,6 +402,9 @@ export class OrderProcessingService {
         where: { id: orderId },
         data: updateData,
       });
+    }, {
+      maxWait: 10000,
+      timeout: 30000,
     });
   }
 
