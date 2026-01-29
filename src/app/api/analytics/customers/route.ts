@@ -27,14 +27,14 @@ export const GET = apiHandler(
       endDate: toDate,
     });
 
-    // Transform to match frontend expectations
+    // Service now returns all fields correctly
     const customerMetrics = {
       totalCustomers: serviceMetrics.totalCustomers,
       newCustomers: serviceMetrics.newCustomers,
       returningCustomers: serviceMetrics.returningCustomers,
-      avgLifetimeValue: 0, // TODO: Calculate from order data
+      avgLifetimeValue: serviceMetrics.avgLifetimeValue,
       retentionRate: serviceMetrics.customerRetentionRate,
-      churnRate: Math.max(0, 100 - serviceMetrics.customerRetentionRate), // Approximate churn rate
+      churnRate: serviceMetrics.churnRate,
     };
 
     // Wrap in { data: ... } to match frontend expectations
