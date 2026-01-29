@@ -32,35 +32,28 @@ export function TopProductsTable({ storeId, timeRange }: TopProductsTableProps) 
   useEffect(() => {
     if (!storeId) return;
     
-    const abortController = new AbortController();
-    
     const fetchData = async () => {
+      if (!storeId) {
+        setLoading(false);
+        return;
+      }
+      
       setLoading(true);
       try {
-        const timestamp = Date.now();
-        const url = `/api/analytics/products/top?storeId=${storeId}&range=${timeRange}&limit=5&_t=${timestamp}`;
-        
-        const response = await fetch(url, {
-          signal: abortController.signal,
-          cache: 'no-store',
-        });
+        const response = await fetch(`/api/analytics/products/top?storeId=${storeId}&range=${timeRange}&limit=5`);
         if (!response.ok) throw new Error('Failed to fetch top products');
         
         const result = await response.json();
         setProducts(result.data || []);
       } catch (error) {
-        if ((error as Error).name !== 'AbortError') {
-          console.error('Top products error:', error);
-          setProducts([]);
-        }
+        console.error('Top products error:', error);
+        setProducts([]);
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
-    
-    return () => abortController.abort();
   }, [storeId, timeRange]);
 
   const formatCurrency = (value: number) => {

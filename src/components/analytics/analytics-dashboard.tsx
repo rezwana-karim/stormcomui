@@ -97,25 +97,23 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
   const storeId = propStoreId || selectedStoreId || (session?.user as { storeId?: string })?.storeId;
 
   useEffect(() => {
-    if (!storeId) {
-      setLoading(false);
-      return;
-    }
-    
     const abortController = new AbortController();
     
     const fetchMetrics = async () => {
+      if (!storeId) {
+        setLoading(false);
+        return;
+      }
+      
       setLoading(true);
       // Clear metrics when time range changes to show fresh loading state
       setMetrics(null);
       try {
         const { from, to } = getDateRange(timeRange);
-        const timestamp = Date.now();
         const params = new URLSearchParams({
           storeId,
           from,
           to,
-          _t: timestamp.toString(),
         });
         
         console.log(`[Analytics] Fetching dashboard for ${timeRange}: ${from} to ${to}`);
@@ -142,7 +140,9 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
 
     fetchMetrics();
     
-    return () => abortController.abort();
+    return () => {
+      abortController.abort();
+    };
   }, [timeRange, storeId]);
 
   const formatCurrency = (value: number) => {
@@ -157,7 +157,10 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
     return `${sign}${change.toFixed(1)}%`;
   };
 
-  // IMPORTANT: Check storeId FIRST before showing loading state
+  if (loading && !metrics) {
+    return <div className="text-center py-12">Loading analytics...</div>;
+  }
+
   if (!storeId) {
     return (
       <div className="space-y-4">
@@ -172,7 +175,7 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
     );
   }
 
-  // Show loading skeleton when fetching data
+// Show loading skeleton when fetching data
   const isRefreshing = loading || !metrics;
 
   return (
