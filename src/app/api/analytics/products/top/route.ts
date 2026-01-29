@@ -28,6 +28,16 @@ export const GET = apiHandler(
     const analyticsService = AnalyticsService.getInstance();
     const topProducts = await analyticsService.getTopProducts(storeId, limit);
 
-    return createSuccessResponse(topProducts);
+    // Transform to match frontend expectations (sales -> unitsSold)
+    const transformedProducts = topProducts.map(product => ({
+      id: product.id,
+      name: product.name,
+      revenue: product.revenue,
+      unitsSold: product.sales, // Map 'sales' to 'unitsSold'
+      category: undefined, // Not available in current service
+    }));
+
+    // Wrap in { data: ... } to match frontend expectations
+    return createSuccessResponse({ data: transformedProducts });
   }
 );

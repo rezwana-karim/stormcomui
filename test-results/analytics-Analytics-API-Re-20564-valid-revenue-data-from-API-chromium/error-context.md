@@ -1,0 +1,86 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e5]:
+      - list [ref=e7]:
+        - listitem [ref=e8]:
+          - link "StormCom" [ref=e9] [cursor=pointer]:
+            - /url: /dashboard
+            - img [ref=e10]
+            - generic [ref=e13]: StormCom
+      - generic [ref=e14]:
+        - generic [ref=e16]:
+          - list [ref=e17]:
+            - listitem [ref=e18]:
+              - button "Quick Create" [ref=e19]:
+                - img [ref=e20]
+                - generic [ref=e22]: Quick Create
+              - button "Inbox" [ref=e23]:
+                - img
+                - generic [ref=e24]: Inbox
+          - list
+        - generic [ref=e25]:
+          - generic [ref=e26]: Documents
+          - list [ref=e27]:
+            - listitem [ref=e28]:
+              - link "Data Library" [ref=e29] [cursor=pointer]:
+                - /url: "#"
+                - img [ref=e30]
+                - generic [ref=e34]: Data Library
+              - button "More" [ref=e35]:
+                - img [ref=e36]
+                - generic [ref=e40]: More
+            - listitem [ref=e41]:
+              - link "Reports" [ref=e42] [cursor=pointer]:
+                - /url: "#"
+                - img [ref=e43]
+                - generic [ref=e49]: Reports
+              - button "More" [ref=e50]:
+                - img [ref=e51]
+                - generic [ref=e55]: More
+            - listitem [ref=e56]:
+              - link "Word Assistant" [ref=e57] [cursor=pointer]:
+                - /url: "#"
+                - img [ref=e58]
+                - generic [ref=e62]: Word Assistant
+              - button "More" [ref=e63]:
+                - img [ref=e64]
+                - generic [ref=e68]: More
+            - listitem [ref=e69]:
+              - button "More" [ref=e70]:
+                - img [ref=e71]
+                - generic [ref=e75]: More
+        - generic [ref=e76]:
+          - generic:
+            - list
+      - list [ref=e78]:
+        - listitem [ref=e79]:
+          - button "CN Guest" [ref=e80]:
+            - generic [ref=e82]: CN
+            - generic [ref=e84]: Guest
+            - img [ref=e85]
+    - main [ref=e89]:
+      - generic [ref=e91]:
+        - button "Toggle Sidebar" [ref=e92]:
+          - img
+          - generic [ref=e93]: Toggle Sidebar
+        - button "Acme Inc." [ref=e94]:
+          - generic [ref=e95]: Acme Inc.
+        - heading "Documents" [level=1] [ref=e96]
+        - generic [ref=e97]:
+          - generic [ref=e98]:
+            - heading "Search" [level=2] [ref=e99]
+            - paragraph [ref=e100]: Search products, categories, orders, and navigate to pages
+          - button [ref=e101]:
+            - img
+          - link "GitHub" [ref=e102] [cursor=pointer]:
+            - /url: https://github.com/shadcn-ui/ui/tree/main/apps/v4/app/(examples)/dashboard
+      - generic [ref=e107]:
+        - generic [ref=e109]:
+          - heading "Analytics" [level=1] [ref=e110]
+          - paragraph [ref=e111]: Track your business performance and growth
+        - generic [ref=e112]: Loading analytics...
+  - region "Notifications alt+T"
+```

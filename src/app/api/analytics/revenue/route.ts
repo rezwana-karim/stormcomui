@@ -26,6 +26,7 @@ export const GET = apiHandler(
       to: toDate,
     });
 
-    return createSuccessResponse(revenueData);
+    // Wrap in { data: ... } to match frontend expectations
+    return createSuccessResponse({ data: revenueData });
   }
 );
