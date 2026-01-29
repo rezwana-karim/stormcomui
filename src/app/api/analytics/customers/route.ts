@@ -16,10 +16,22 @@ export const GET = apiHandler(
       return createErrorResponse('storeId is required', 400);
     }
 
-    const toDate = endDate ? new Date(endDate) : new Date();
-    const fromDate = startDate 
-      ? new Date(startDate) 
-      : new Date(toDate.getTime() - 30 * 24 * 60 * 60 * 1000);
+    // Parse toDate and set to end of day to include all orders for that day
+    let toDate = endDate ? new Date(endDate) : new Date();
+    if (endDate && !endDate.includes('T')) {
+      toDate.setHours(23, 59, 59, 999);
+    }
+    
+    // Parse fromDate and set to start of day
+    let fromDate: Date;
+    if (startDate) {
+      fromDate = new Date(startDate);
+      if (!startDate.includes('T')) {
+        fromDate.setHours(0, 0, 0, 0);
+      }
+    } else {
+      fromDate = new Date(toDate.getTime() - 30 * 24 * 60 * 60 * 1000);
+    }
 
     const analyticsService = AnalyticsService.getInstance();
     const serviceMetrics = await analyticsService.getCustomerMetrics(storeId, {
