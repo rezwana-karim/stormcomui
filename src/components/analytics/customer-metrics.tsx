@@ -48,29 +48,42 @@ export function CustomerMetrics({ storeId, timeRange }: CustomerMetricsProps) {
   useEffect(() => {
     if (!storeId) return;
     
+    // Create abort controller for cleanup
+    const abortController = new AbortController();
+    
     const fetchData = async () => {
-      if (!storeId) {
-        setLoading(false);
-        return;
-      }
-      
       setLoading(true);
       try {
         const dateRange = getDateRange(timeRange);
-        const response = await fetch(`/api/analytics/customers?storeId=${storeId}&startDate=${dateRange.startDate}&endDate=${dateRange.endDate}`);
+        // Add cache-busting timestamp to ensure fresh data
+        const timestamp = Date.now();
+        const url = `/api/analytics/customers?storeId=${storeId}&startDate=${dateRange.startDate}&endDate=${dateRange.endDate}&_t=${timestamp}`;
+        
+        const response = await fetch(url, {
+          signal: abortController.signal,
+          cache: 'no-store', // Disable caching
+        });
+        
         if (!response.ok) throw new Error('Failed to fetch customer metrics');
         
         const result = await response.json();
-        setMetrics(result.data || result);
+        // Handle both wrapped and unwrapped response formats
+        const data = result.data || result;
+        setMetrics(data);
       } catch (error) {
-        console.error('Customer metrics error:', error);
-        setMetrics(null);
+        if ((error as Error).name !== 'AbortError') {
+          console.error('Customer metrics error:', error);
+          setMetrics(null);
+        }
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
+    
+    // Cleanup: abort fetch on unmount or dependency change
+    return () => abortController.abort();
   }, [storeId, timeRange]);
 
   const formatCurrency = (value: number | undefined | null) => {

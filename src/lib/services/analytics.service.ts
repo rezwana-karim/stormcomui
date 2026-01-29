@@ -398,152 +398,128 @@ export class AnalyticsService {
   }
 
   /**
-   * Get customer metrics and analytics
+   * Get customer metrics and analytics for a specific time period
+   * All metrics are now properly scoped to the selected date range
    */
   async getCustomerMetrics(
     storeId: string,
     dateRange: { startDate: Date; endDate: Date }
   ) {
     const { startDate, endDate } = dateRange;
+    const periodLength = endDate.getTime() - startDate.getTime();
+    const previousPeriodStart = new Date(startDate.getTime() - periodLength);
 
-    // Get all customers for the store
-    const totalCustomers = await prisma.customer.count({
-      where: {
-        storeId,
-        deletedAt: null,
-      },
-    });
-
-    // Get new customers in the period
-    const newCustomers = await prisma.customer.count({
-      where: {
-        storeId,
-        createdAt: {
-          gte: startDate,
-          lte: endDate,
+    // Batch all queries using $transaction for better performance
+    const [
+      // Total customers who have interacted (ordered) in this period
+      customersWithOrdersInPeriod,
+      // New customers created in this period
+      newCustomersCount,
+      // Customers who ordered in previous period
+      customersInPreviousPeriod,
+      // Revenue in this period (for period-specific average order value)
+      periodRevenueData,
+      // All customers for the store (for reference)
+      allCustomersCount,
+    ] = await prisma.$transaction([
+      // Customers who ordered in this period
+      prisma.order.findMany({
+        where: {
+          storeId,
+          createdAt: { gte: startDate, lte: endDate },
+          deletedAt: null,
         },
-        deletedAt: null,
-      },
-    });
-
-    // Get customers who made orders in this period
-    const customersWithOrdersInPeriod = await prisma.order.findMany({
-      where: {
-        storeId,
-        createdAt: {
-          gte: startDate,
-          lte: endDate,
+        select: { customerId: true },
+        distinct: ['customerId'],
+      }),
+      // New customers in period
+      prisma.customer.count({
+        where: {
+          storeId,
+          createdAt: { gte: startDate, lte: endDate },
+          deletedAt: null,
         },
-        deletedAt: null,
-      },
-      select: {
-        customerId: true,
-      },
-      distinct: ['customerId'],
-    });
+      }),
+      // Customers who ordered in previous period
+      prisma.order.findMany({
+        where: {
+          storeId,
+          createdAt: { gte: previousPeriodStart, lt: startDate },
+          deletedAt: null,
+        },
+        select: { customerId: true },
+        distinct: ['customerId'],
+      }),
+      // Period revenue for avg value calculation
+      prisma.order.aggregate({
+        where: {
+          storeId,
+          createdAt: { gte: startDate, lte: endDate },
+          status: { in: [OrderStatus.PAID, OrderStatus.PROCESSING, OrderStatus.SHIPPED, OrderStatus.DELIVERED] },
+          deletedAt: null,
+        },
+        _sum: { totalAmount: true },
+      }),
+      // All customers (cumulative up to endDate)
+      prisma.customer.count({
+        where: {
+          storeId,
+          createdAt: { lte: endDate },
+          deletedAt: null,
+        },
+      }),
+    ]);
 
     const customerIdsInPeriod = customersWithOrdersInPeriod
       .map(o => o.customerId)
       .filter((id): id is string => id !== null);
 
-    // Get returning customers (those who had orders before this period AND ordered in this period)
+    const previousPeriodCustomerIds = customersInPreviousPeriod
+      .map(o => o.customerId)
+      .filter((id): id is string => id !== null);
+
+    // Active customers in this period (those who made orders)
+    const activeCustomersInPeriod = customerIdsInPeriod.length;
+
+    // Returning customers: ordered in this period AND had ordered before this period
     let returningCustomers = 0;
     if (customerIdsInPeriod.length > 0) {
       const customersWithPreviousOrders = await prisma.order.findMany({
         where: {
           storeId,
-          customerId: {
-            in: customerIdsInPeriod,
-          },
-          createdAt: {
-            lt: startDate,
-          },
+          customerId: { in: customerIdsInPeriod },
+          createdAt: { lt: startDate },
           deletedAt: null,
         },
-        select: {
-          customerId: true,
-        },
+        select: { customerId: true },
         distinct: ['customerId'],
       });
       returningCustomers = customersWithPreviousOrders.length;
     }
 
-    // Get customers who ordered in previous period (for retention calculation)
-    const periodLength = endDate.getTime() - startDate.getTime();
-    const previousPeriodStart = new Date(startDate.getTime() - periodLength);
-    
-    const customersInPreviousPeriod = await prisma.order.findMany({
-      where: {
-        storeId,
-        createdAt: {
-          gte: previousPeriodStart,
-          lt: startDate,
-        },
-        deletedAt: null,
-      },
-      select: {
-        customerId: true,
-      },
-      distinct: ['customerId'],
-    });
-
-    const previousPeriodCustomerIds = customersInPreviousPeriod
-      .map(o => o.customerId)
-      .filter((id): id is string => id !== null);
-
-    // Retention: customers from previous period who also ordered in current period
-    let retainedCustomers = 0;
-    if (previousPeriodCustomerIds.length > 0) {
-      const retained = customerIdsInPeriod.filter(id => previousPeriodCustomerIds.includes(id));
-      retainedCustomers = retained.length;
-    }
-
-    // Calculate retention rate
-    const customerRetentionRate = previousPeriodCustomerIds.length > 0
-      ? (retainedCustomers / previousPeriodCustomerIds.length) * 100
-      : (totalCustomers > 0 ? 100 : 0); // If no previous period, assume 100% retention if we have customers
-
-    // Calculate Average Lifetime Value (total revenue / customers with orders)
-    const revenueData = await prisma.order.aggregate({
-      where: {
-        storeId,
-        status: {
-          in: [OrderStatus.PAID, OrderStatus.PROCESSING, OrderStatus.SHIPPED, OrderStatus.DELIVERED],
-        },
-        deletedAt: null,
-      },
-      _sum: {
-        totalAmount: true,
-      },
-    });
-
-    const totalRevenue = Number(revenueData._sum.totalAmount ?? 0);
-
-    // Get unique customers who have made orders
-    const customersWithOrders = await prisma.order.findMany({
-      where: {
-        storeId,
-        deletedAt: null,
-        customerId: { not: null },
-      },
-      select: {
-        customerId: true,
-      },
-      distinct: ['customerId'],
-    });
-
-    const uniqueCustomersWithOrders = customersWithOrders.length;
-    const avgLifetimeValue = uniqueCustomersWithOrders > 0 
-      ? totalRevenue / uniqueCustomersWithOrders 
+    // Retained customers: were in previous period AND came back in current period
+    const retainedCustomers = previousPeriodCustomerIds.length > 0
+      ? customerIdsInPeriod.filter(id => previousPeriodCustomerIds.includes(id)).length
       : 0;
 
-    // Churn rate: percentage of customers who didn't return
+    // Retention rate: % of previous period customers who came back
+    const customerRetentionRate = previousPeriodCustomerIds.length > 0
+      ? (retainedCustomers / previousPeriodCustomerIds.length) * 100
+      : (activeCustomersInPeriod > 0 ? 100 : 0);
+
+    // Churn rate: % of previous period customers who didn't return
     const churnRate = 100 - customerRetentionRate;
 
+    // Average Lifetime Value for this period (period revenue / active customers)
+    const periodRevenue = Number(periodRevenueData._sum.totalAmount ?? 0);
+    const avgLifetimeValue = activeCustomersInPeriod > 0
+      ? periodRevenue / activeCustomersInPeriod
+      : 0;
+
     return {
-      totalCustomers,
-      newCustomers,
-      returningCustomers,
+      totalCustomers: allCustomersCount, // Cumulative customers up to this period
+      newCustomers: newCustomersCount, // New in this period
+      returningCustomers, // Returning in this period
       customerRetentionRate: Math.round(customerRetentionRate * 100) / 100,
       avgLifetimeValue: Math.round(avgLifetimeValue * 100) / 100,
       churnRate: Math.max(0, Math.round(churnRate * 100) / 100),
