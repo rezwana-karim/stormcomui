@@ -42,8 +42,8 @@ interface HealthStatus {
  * GET /api/health
  * System health check
  */
-export async function GET(request: NextRequest): Promise<Response> {
-  const startTime = Date.now();
+export async function GET(_request: NextRequest): Promise<Response> {
+  const _startTime = Date.now();
   
   const result: HealthCheckResult = {
     timestamp: new Date().toISOString(),

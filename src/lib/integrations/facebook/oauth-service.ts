@@ -704,7 +704,7 @@ export async function completeOAuthFlow(params: {
     const shortLivedToken = await exchangeCodeForToken(code, redirectUri);
 
     // Step 2: Exchange for long-lived token
-    const { token: longLivedToken, expiresAt: userTokenExpiresAt } = 
+    const { token: longLivedToken, expiresAt: _userTokenExpiresAt } = 
       await exchangeForLongLivedToken(shortLivedToken);
 
     // Step 3: Get page access tokens
@@ -786,6 +786,13 @@ export async function completeOAuthFlow(params: {
     if (error instanceof OAuthError) {
       throw error;
     }
+    
+    // Log detailed error for debugging
+    console.error('Complete OAuth flow error:', {
+      error,
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
     
     throw new OAuthError(
       'Failed to complete OAuth flow',

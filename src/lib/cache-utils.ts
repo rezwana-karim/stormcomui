@@ -338,7 +338,7 @@ export function createStoreCachedQuery<TResult, TFilters = unknown>(
   entity: keyof typeof ENTITY_CACHE_CONFIG,
   fn: (storeId: string, filters?: TFilters) => Promise<TResult>
 ): (storeId: string, filters?: TFilters) => Promise<TResult> {
-  const config = ENTITY_CACHE_CONFIG[entity];
+  const _config = ENTITY_CACHE_CONFIG[entity];
   const revalidate = getRevalidateTime(entity);
   
   // Wrap with unstable_cache

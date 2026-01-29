@@ -105,7 +105,7 @@ export function useRenderPerformance(componentName: string) {
     
     // Set render start for next render
     renderStartRef.current = performance.now();
-  });
+  }, [componentName, renderCount]);
 
   return {
     renderCount,

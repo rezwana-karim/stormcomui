@@ -12,6 +12,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -68,6 +69,20 @@ export function MessageThread({ conversationId, conversation, onMessageSent }: P
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const scrollToBottomRef = useRef<HTMLDivElement>(null);
   const isInitialLoad = useRef(true);
+
+  // Mark conversation as read
+  const markAsRead = useCallback(async () => {
+    try {
+      await fetch(
+        `/api/integrations/facebook/messages/${conversationId}/read`,
+        {
+          method: 'PATCH',
+        }
+      );
+    } catch (error) {
+      console.error('Failed to mark as read:', error);
+    }
+  }, [conversationId]);
 
   // Fetch messages
   const fetchMessages = useCallback(async (sync = false, cursor?: string | null) => {
@@ -126,21 +141,7 @@ export function MessageThread({ conversationId, conversation, onMessageSent }: P
       setLoading(false);
       setSyncing(false);
     }
-  }, [conversationId, conversation?.unreadCount]);
-
-  // Mark conversation as read
-  const markAsRead = async () => {
-    try {
-      await fetch(
-        `/api/integrations/facebook/messages/${conversationId}/read`,
-        {
-          method: 'PATCH',
-        }
-      );
-    } catch (error) {
-      console.error('Failed to mark as read:', error);
-    }
-  };
+  }, [conversationId, conversation?.unreadCount, markAsRead]);
 
   // Initial load
   useEffect(() => {
@@ -372,11 +373,16 @@ export function MessageThread({ conversationId, conversation, onMessageSent }: P
                         {message.attachments.map((attachment) => (
                           <div key={attachment.id}>
                             {attachment.image_data?.url && (
-                              <img
-                                src={attachment.image_data.url}
-                                alt={attachment.name}
-                                className="rounded max-w-full"
-                              />
+                              <div className="relative">
+                                <Image
+                                  src={attachment.image_data.url}
+                                  alt={attachment.name}
+                                  width={400}
+                                  height={300}
+                                  className="rounded max-w-full h-auto"
+                                  unoptimized
+                                />
+                              </div>
                             )}
                             {!attachment.image_data && (
                               <p className="text-xs">{attachment.name}</p>

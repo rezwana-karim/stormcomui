@@ -10,7 +10,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
@@ -26,8 +25,6 @@ import {
   Package,
   ArrowUpCircle,
   XCircle,
-  Play,
-  Pause,
   Settings,
   ExternalLink,
 } from 'lucide-react';

@@ -139,7 +139,7 @@ export function checkMethod(request: Request, allowedMethods: string[]) {
 export async function parseBody<T = unknown>(request: Request): Promise<T> {
   try {
     return await request.json();
-  } catch (error) {
+  } catch (_error) {
     throw new Error('Invalid JSON body');
   }
 }

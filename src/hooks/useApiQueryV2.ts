@@ -397,7 +397,7 @@ export function invalidateQueries(pattern?: string | RegExp) {
   if (!pattern) {
     cache.clear();
     // Cancel all in-flight requests
-    for (const [key, { abortController }] of inFlightRequests) {
+    for (const [_key, { abortController }] of inFlightRequests) {
       abortController.abort();
     }
     inFlightRequests.clear();
