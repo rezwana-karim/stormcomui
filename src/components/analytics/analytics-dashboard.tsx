@@ -95,46 +95,35 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
   const storeId = propStoreId || selectedStoreId || (session?.user as { storeId?: string })?.storeId;
 
   useEffect(() => {
-    if (!storeId) {
-      setLoading(false);
-      return;
-    }
-    
-    const abortController = new AbortController();
-    
     const fetchMetrics = async () => {
+      if (!storeId) {
+        setLoading(false);
+        return;
+      }
+      
       setLoading(true);
       try {
         const { from, to } = getDateRange(timeRange);
-        const timestamp = Date.now();
         const params = new URLSearchParams({
           storeId,
           from,
           to,
-          _t: timestamp.toString(),
         });
         
-        const response = await fetch(`/api/analytics/dashboard?${params}`, {
-          signal: abortController.signal,
-          cache: 'no-store',
-        });
+        const response = await fetch(`/api/analytics/dashboard?${params}`);
         if (!response.ok) throw new Error('Failed to fetch analytics');
         
         const data = await response.json();
         setMetrics(data);
       } catch (error) {
-        if ((error as Error).name !== 'AbortError') {
-          toast.error('Failed to load analytics data');
-          console.error('Analytics error:', error);
-        }
+        toast.error('Failed to load analytics data');
+        console.error('Analytics error:', error);
       } finally {
         setLoading(false);
       }
     };
 
     fetchMetrics();
-    
-    return () => abortController.abort();
   }, [timeRange, storeId]);
 
   const formatCurrency = (value: number) => {
@@ -149,7 +138,10 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
     return `${sign}${change.toFixed(1)}%`;
   };
 
-  // IMPORTANT: Check storeId FIRST before showing loading state
+  if (loading && !metrics) {
+    return <div className="text-center py-12">Loading analytics...</div>;
+  }
+
   if (!storeId) {
     return (
       <div className="space-y-4">
@@ -162,10 +154,6 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
         </div>
       </div>
     );
-  }
-
-  if (loading && !metrics) {
-    return <div className="text-center py-12">Loading analytics...</div>;
   }
 
   return (

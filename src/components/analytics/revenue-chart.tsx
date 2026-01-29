@@ -54,36 +54,29 @@ export function RevenueChart({ storeId, timeRange }: RevenueChartProps) {
   useEffect(() => {
     if (!storeId) return;
     
-    const abortController = new AbortController();
-    
     const fetchData = async () => {
+      if (!storeId) {
+        setLoading(false);
+        return;
+      }
+      
       setLoading(true);
       try {
         const dateRange = getDateRange(timeRange);
-        const timestamp = Date.now();
-        const url = `/api/analytics/revenue?storeId=${storeId}&from=${dateRange.from}&to=${dateRange.to}&_t=${timestamp}`;
-        
-        const response = await fetch(url, {
-          signal: abortController.signal,
-          cache: 'no-store',
-        });
+        const response = await fetch(`/api/analytics/revenue?storeId=${storeId}&from=${dateRange.from}&to=${dateRange.to}`);
         if (!response.ok) throw new Error('Failed to fetch revenue data');
         
         const result = await response.json();
         setData(result.data || []);
       } catch (error) {
-        if ((error as Error).name !== 'AbortError') {
-          console.error('Revenue chart error:', error);
-          setData([]);
-        }
+        console.error('Revenue chart error:', error);
+        setData([]);
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
-    
-    return () => abortController.abort();
   }, [storeId, timeRange]);
 
   if (loading) {
