@@ -54,7 +54,7 @@ export function RefundDialog({
 
   const refundableBalance = totalAmount - refundedAmount;
   const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+    new Intl.NumberFormat('bn-BD', { style: 'currency', currency: 'BDT' }).format(amount);
 
   const handleRefund = async () => {
     setError('');

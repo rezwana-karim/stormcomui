@@ -59,7 +59,7 @@ const storeFormSchema = z.object({
   subscriptionStatus: z.enum(['TRIALING', 'ACTIVE', 'PAST_DUE', 'CANCELED', 'UNPAID']),
   isActive: z.boolean().default(true),
   settings: z.object({
-    currency: z.string().default('USD'),
+    currency: z.string().default('BDT'),
     taxRate: z.number().min(0).max(100).default(0),
   }).optional(),
 });
@@ -110,7 +110,7 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
       subscriptionStatus: 'TRIALING',
       isActive: true,
       settings: {
-        currency: 'USD',
+        currency: 'BDT',
         taxRate: 0,
       },
     },
@@ -130,7 +130,7 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
         subscriptionStatus: store.subscriptionStatus as 'TRIALING' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'UNPAID',
         isActive: store.isActive,
         settings: {
-          currency: store.settings?.currency || 'USD',
+          currency: store.settings?.currency || 'BDT',
           taxRate: store.settings?.taxRate || 0,
         },
       });
@@ -350,10 +350,11 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
+                          <SelectItem value="BDT">BDT - Bangladeshi Taka</SelectItem>
                           <SelectItem value="USD">USD - US Dollar</SelectItem>
                           <SelectItem value="EUR">EUR - Euro</SelectItem>
                           <SelectItem value="GBP">GBP - British Pound</SelectItem>
-                          <SelectItem value="CAD">CAD - Canadian Dollar</SelectItem>
+                          <SelectItem value="INR">INR - Indian Rupee</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />

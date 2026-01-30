@@ -150,9 +150,9 @@ const paymentStatusColors: Record<string, string> = {
 
 // Format currency
 const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('en-US', {
+  return new Intl.NumberFormat('bn-BD', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'BDT',
   }).format(amount);
 };
 

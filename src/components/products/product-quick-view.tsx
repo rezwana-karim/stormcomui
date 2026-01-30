@@ -59,7 +59,7 @@ interface ProductQuickViewProps {
 /**
  * Format price with currency
  */
-function formatPrice(price: number, currency: string = "$"): string {
+function formatPrice(price: number, currency: string = "৳"): string {
   return `${currency}${price.toFixed(2)}`;
 }
 

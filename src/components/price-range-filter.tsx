@@ -50,7 +50,7 @@ export function PriceRangeFilter({
   onChange,
   onCommit,
   step = 1,
-  currency = "USD",
+  currency = "BDT",
   showInputs = true,
   showReset = true,
   className,

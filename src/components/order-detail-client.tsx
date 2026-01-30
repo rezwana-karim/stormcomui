@@ -312,9 +312,9 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
 
   // Format currency
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('bn-BD', {
       style: 'currency',
-      currency: 'USD',
+      currency: 'BDT',
     }).format(amount);
   };
 
