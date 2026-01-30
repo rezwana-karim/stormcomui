@@ -134,7 +134,7 @@ export function StoreAdminDashboard({ storeId }: StoreAdminDashboardProps) {
         
         <StatCard
           title="Revenue"
-          value={`$${(stats.orders.revenue / 1000).toFixed(1)}k`}
+          value={`৳${(stats.orders.revenue / 1000).toFixed(1)}k`}
           description="Total sales"
           icon={DollarSign}
         />

@@ -129,13 +129,13 @@ export default function CartPage() {
                 {/* Subtotal */}
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Subtotal</span>
-                  <span className="font-medium">${subtotal.toFixed(2)}</span>
+                  <span className="font-medium">৳{subtotal.toFixed(2)}</span>
                 </div>
 
                 {/* Estimated Tax */}
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Estimated Tax</span>
-                  <span className="font-medium">${estimatedTax.toFixed(2)}</span>
+                  <span className="font-medium">৳{estimatedTax.toFixed(2)}</span>
                 </div>
 
                 {/* Shipping */}
@@ -145,15 +145,15 @@ export default function CartPage() {
                     {estimatedShipping === 0 ? (
                       <span className="text-green-600">FREE</span>
                     ) : (
-                      `$${estimatedShipping.toFixed(2)}`
+                      `৳${estimatedShipping.toFixed(2)}`
                     )}
                   </span>
                 </div>
 
                 {/* Free Shipping Notice */}
-                {subtotal < 50 && subtotal > 0 && (
+                {subtotal < 5000 && subtotal > 0 && (
                   <div className="text-xs text-muted-foreground bg-muted p-3 rounded-md">
-                    Add ${(50 - subtotal).toFixed(2)} more to qualify for free shipping!
+                    Add ৳{(5000 - subtotal).toFixed(2)} more to qualify for free shipping!
                   </div>
                 )}
 
@@ -162,7 +162,7 @@ export default function CartPage() {
                 {/* Total */}
                 <div className="flex justify-between text-lg font-bold">
                   <span>Total</span>
-                  <span>${total.toFixed(2)}</span>
+                  <span>৳{total.toFixed(2)}</span>
                 </div>
 
                 {/* Checkout Button */}

@@ -161,7 +161,7 @@ export function CartItemComponent({
 
         {/* Item Total */}
         <div className="text-right min-w-20">
-          <p className="font-bold">${itemTotal.toFixed(2)}</p>
+          <p className="font-bold">৳{itemTotal.toFixed(2)}</p>
         </div>
 
         {/* Remove Button */}
@@ -177,7 +177,7 @@ export function CartItemComponent({
 
       {/* Item Total - Mobile */}
       <div className="sm:hidden text-right">
-        <p className="font-bold">${itemTotal.toFixed(2)}</p>
+        <p className="font-bold">৳{itemTotal.toFixed(2)}</p>
       </div>
     </div>
   );

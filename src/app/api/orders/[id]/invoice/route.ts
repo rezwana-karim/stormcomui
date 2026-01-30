@@ -109,7 +109,7 @@ BT
 50 700 Td
 (Customer: ${invoiceData.customer ? `${invoiceData.customer.firstName} ${invoiceData.customer.lastName}` : 'N/A'}) Tj
 50 680 Td
-(Total: $${invoiceData.totalAmount.toFixed(2)}) Tj
+(Total: ৳${invoiceData.totalAmount.toFixed(2)}) Tj
 50 660 Td
 (Status: ${invoiceData.paymentStatus}) Tj
 50 640 Td
