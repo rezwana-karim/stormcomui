@@ -84,7 +84,7 @@ function ConfirmationContent() {
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Order Total</span>
-                <span className="font-medium">$118.78</span>
+                <span className="font-medium">৳11,878</span>
               </div>
             </div>
           </CardContent>
