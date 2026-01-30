@@ -34,9 +34,8 @@ interface CartActions {
   clearCart: () => void;
   getItemCount: () => number;
   getSubtotal: () => number;
-  getEstimatedTax: (taxRate?: number) => number;
   getEstimatedShipping: (freeShippingThreshold?: number, shippingCost?: number) => number;
-  getTotal: (taxRate?: number, freeShippingThreshold?: number, shippingCost?: number) => number;
+  getTotal: (freeShippingThreshold?: number, shippingCost?: number) => number;
 }
 
 type CartStore = CartState & CartActions;
@@ -204,10 +203,6 @@ export const useCart = create<CartStore>()(
         );
       },
 
-      getEstimatedTax: (taxRate = 0.1) => {
-        return get().getSubtotal() * taxRate;
-      },
-
       getEstimatedShipping: (
         freeShippingThreshold = 50,
         shippingCost = 10
@@ -217,15 +212,13 @@ export const useCart = create<CartStore>()(
       },
 
       getTotal: (
-        taxRate = 0.1,
         freeShippingThreshold = 50,
         shippingCost = 10
       ) => {
         // Cache subtotal to avoid redundant calculations
         const subtotal = get().getSubtotal();
-        const tax = subtotal * taxRate;
         const shipping = subtotal >= freeShippingThreshold ? 0 : shippingCost;
-        return subtotal + tax + shipping;
+        return subtotal + shipping;
       },
     }),
     {

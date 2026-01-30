@@ -115,7 +115,6 @@ export default function CheckoutPage() {
   const setStoreSlug = useCart((state) => state.setStoreSlug);
   const clearCart = useCart((state) => state.clearCart);
   const getSubtotal = useCart((state) => state.getSubtotal);
-  const getEstimatedTax = useCart((state) => state.getEstimatedTax);
   const getEstimatedShipping = useCart((state) => state.getEstimatedShipping);
   const getTotal = useCart((state) => state.getTotal);
   
@@ -154,7 +153,6 @@ export default function CheckoutPage() {
 
   // Calculate totals
   const subtotal = getSubtotal();
-  const tax = getEstimatedTax();
   const shipping = getEstimatedShipping();
   const total = getTotal();
 
@@ -202,7 +200,7 @@ export default function CheckoutPage() {
             price: item.price,
           })),
           subtotal,
-          taxAmount: tax,
+          taxAmount: 0,
           shippingAmount: shipping,
           totalAmount: total,
           paymentMethod: data.paymentMethod,
@@ -658,10 +656,6 @@ export default function CheckoutPage() {
                           `৳${shipping.toFixed(2)}`
                         )}
                       </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Tax (estimated)</span>
-                      <span className="font-medium">৳{tax.toFixed(2)}</span>
                     </div>
                   </div>
 

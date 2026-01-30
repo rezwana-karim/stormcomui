@@ -31,7 +31,6 @@ interface Cart {
   id: string;
   items: CartItem[];
   subtotal: number;
-  tax: number;
   shipping: number;
   total: number;
   itemCount: number;
@@ -58,9 +57,8 @@ const mockCart: Cart = {
     },
   ],
   subtotal: 459.97,
-  tax: 36.80,
   shipping: 10.00,
-  total: 506.77,
+  total: 469.97,
   itemCount: 3,
 };
 
@@ -305,10 +303,6 @@ export function CartList() {
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Subtotal</span>
               <span>৳{cart.subtotal.toFixed(2)}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Tax</span>
-              <span>৳{cart.tax.toFixed(2)}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Shipping</span>

@@ -217,17 +217,11 @@ export default function CheckoutPage() {
                     {currentStep >= 1 && shippingAddress ? '৳1,000' : 'Calculated at next step'}
                   </span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span>Tax</span>
-                  <span className="font-medium">
-                    {currentStep >= 1 && shippingAddress ? '৳880' : 'Calculated at next step'}
-                  </span>
-                </div>
                 <Separator />
                 <div className="flex justify-between text-base font-semibold">
                   <span>Total</span>
                   <span>
-                    {currentStep >= 1 && shippingAddress ? '৳11,878' : '৳9,998'}
+                    {currentStep >= 1 && shippingAddress ? '৳10,998' : '৳9,998'}
                   </span>
                 </div>
               </div>

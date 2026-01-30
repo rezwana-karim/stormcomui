@@ -227,14 +227,10 @@ export function PaymentMethodStep({
               <span>Shipping</span>
               <span>৳1,000</span>
             </div>
-            <div className="flex justify-between text-sm">
-              <span>Tax</span>
-              <span>৳880</span>
-            </div>
             <Separator />
             <div className="flex justify-between text-lg font-bold">
               <span>Total</span>
-              <span>৳11,878</span>
+              <span>৳10,998</span>
             </div>
           </div>
         </CardContent>

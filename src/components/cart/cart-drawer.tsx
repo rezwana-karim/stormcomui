@@ -326,7 +326,7 @@ export function CartDrawer({
               </div>
 
               <p className="text-center text-xs text-muted-foreground">
-                Shipping and taxes calculated at checkout
+                Shipping calculated at checkout
               </p>
 
               {/* Checkout Button */}

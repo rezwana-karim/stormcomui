@@ -27,7 +27,6 @@ export default function CartPage() {
   const removeItem = useCart((state) => state.removeItem);
   const clearCart = useCart((state) => state.clearCart);
   const getSubtotal = useCart((state) => state.getSubtotal);
-  const getEstimatedTax = useCart((state) => state.getEstimatedTax);
   const getEstimatedShipping = useCart((state) => state.getEstimatedShipping);
   const getTotal = useCart((state) => state.getTotal);
 
@@ -55,7 +54,6 @@ export default function CartPage() {
 
   // Calculate totals
   const subtotal = getSubtotal();
-  const estimatedTax = getEstimatedTax();
   const estimatedShipping = getEstimatedShipping();
   const total = getTotal();
 
@@ -130,12 +128,6 @@ export default function CartPage() {
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Subtotal</span>
                   <span className="font-medium">৳{subtotal.toFixed(2)}</span>
-                </div>
-
-                {/* Estimated Tax */}
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Estimated Tax</span>
-                  <span className="font-medium">৳{estimatedTax.toFixed(2)}</span>
                 </div>
 
                 {/* Shipping */}

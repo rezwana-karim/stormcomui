@@ -209,7 +209,7 @@ export function CartReviewStep({ onNext, isProcessing }: CartReviewStepProps) {
           <span className="font-medium">৳{subtotal.toFixed(2)}</span>
         </div>
         <p className="text-xs text-muted-foreground">
-          Shipping and taxes calculated at next step
+          Shipping calculated at next step
         </p>
       </div>
 

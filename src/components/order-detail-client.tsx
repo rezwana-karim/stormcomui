@@ -463,10 +463,6 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
                   <span className="text-muted-foreground">Shipping</span>
                   <span>{formatCurrency(order.shippingAmount)}</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Tax</span>
-                  <span>{formatCurrency(order.taxAmount)}</span>
-                </div>
                 {order.discountAmount > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Discount</span>
