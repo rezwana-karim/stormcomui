@@ -1,10 +1,14 @@
 "use client";
+/* eslint-disable react-compiler/react-compiler */
 
 /**
  * Discount Banner Component
  * 
  * Customizable promotional banner for storefronts.
  * Can be positioned at top or bottom, and optionally dismissible.
+ * 
+ * Note: This component uses client-side state for localStorage and Date checks
+ * to avoid hydration mismatches. React Compiler is disabled for this file.
  */
 
 import { useState, useEffect } from "react";
@@ -51,8 +55,7 @@ export function DiscountBanner({ banner, storeSlug }: DiscountBannerProps) {
   const [isMounted, setIsMounted] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
 
-  // Set mounted state on client - intentionally synchronous to avoid hydration flicker
-  // eslint-disable-next-line react-hooks/set-state-in-effect
+  // Set mounted state on client after hydration
   useEffect(() => {
     setIsMounted(true);
   }, []);
