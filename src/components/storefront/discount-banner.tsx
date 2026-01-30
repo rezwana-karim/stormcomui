@@ -7,7 +7,7 @@
  * Can be positioned at top or bottom, and optionally dismissible.
  */
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ interface DiscountBannerProps {
 }
 
 /**
- * Check if banner is expired
+ * Check if banner is expired (client-side only to avoid hydration mismatch)
  */
 function isBannerExpired(expiresAt?: string): boolean {
   if (!expiresAt) return false;
@@ -31,7 +31,6 @@ function isBannerExpired(expiresAt?: string): boolean {
  * Check if banner was previously dismissed (client-side only)
  */
 function wasBannerDismissed(bannerId: string, storeSlug: string): boolean {
-  if (typeof window === 'undefined') return false;
   try {
     const dismissedBanners = localStorage.getItem(`dismissed_banners_${storeSlug}`);
     if (dismissedBanners) {
@@ -48,17 +47,23 @@ function wasBannerDismissed(bannerId: string, storeSlug: string): boolean {
  * Single discount banner component
  */
 export function DiscountBanner({ banner, storeSlug }: DiscountBannerProps) {
-  const [isDismissed, setIsDismissed] = useState(() => 
-    wasBannerDismissed(banner.id, storeSlug)
-  );
+  // Start with visible state to match server render, then check client-only conditions
+  const [isHidden, setIsHidden] = useState(false);
 
-  // Don't render if disabled, dismissed, or expired
-  if (!banner.enabled || isDismissed || isBannerExpired(banner.expiresAt)) {
+  // Check client-only conditions after hydration to avoid mismatch
+  useEffect(() => {
+    if (wasBannerDismissed(banner.id, storeSlug) || isBannerExpired(banner.expiresAt)) {
+      setIsHidden(true);
+    }
+  }, [banner.id, banner.expiresAt, storeSlug]);
+
+  // Don't render if disabled or hidden (dismissed/expired checked client-side)
+  if (!banner.enabled || isHidden) {
     return null;
   }
 
   const handleDismiss = () => {
-    setIsDismissed(true);
+    setIsHidden(true);
     // Store dismissed state in localStorage
     try {
       const dismissedBanners = localStorage.getItem(`dismissed_banners_${storeSlug}`);
