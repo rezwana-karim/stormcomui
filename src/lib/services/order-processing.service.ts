@@ -263,9 +263,9 @@ export class OrderProcessingService {
 
       return order;
     }, {
-      // Extended timeout for slow database connections (remote PostgreSQL in dev)
-      maxWait: 10000,  // Max wait to acquire connection (10s)
-      timeout: 30000,  // Transaction timeout (30s) - handles slow queries
+      // Conservative timeouts to avoid long-running transactions and excessive lock contention
+      maxWait: 5000,   // Max wait to acquire connection (5s)
+      timeout: 10000,  // Transaction timeout (10s)
     });
   }
 

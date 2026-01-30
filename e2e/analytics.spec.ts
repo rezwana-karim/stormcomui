@@ -12,10 +12,13 @@ import { test, expect, Page } from "@playwright/test";
 // Configure serial execution to avoid authentication race conditions
 test.describe.configure({ mode: 'serial' });
 
-// Test credentials with analytics access
+// Test credentials with analytics access (from environment variables)
+const ANALYTICS_USER_EMAIL = process.env.E2E_ANALYTICS_EMAIL || "owner@example.com";
+const ANALYTICS_USER_PASSWORD = process.env.E2E_ANALYTICS_PASSWORD || "Test123!@#";
+
 const ANALYTICS_USER = {
-  email: "owner@example.com",
-  password: "Test123!@#",
+  email: ANALYTICS_USER_EMAIL,
+  password: ANALYTICS_USER_PASSWORD,
 };
 
 // Shared page context between tests
@@ -37,7 +40,8 @@ async function loginWithCredentials(page: Page): Promise<void> {
   const passwordTab = page.locator('[role="tab"]').filter({ hasText: 'Password' });
   if (await passwordTab.isVisible()) {
     await passwordTab.click();
-    await page.waitForTimeout(500);
+    // Wait for the password input to be visible instead of arbitrary timeout
+    await page.locator('#password').waitFor({ state: 'visible' });
   }
 
   // Fill login form

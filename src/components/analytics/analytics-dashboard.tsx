@@ -90,8 +90,6 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState<TimeRange>('30d');
   const [selectedStoreId, setSelectedStoreId] = useState<string>(propStoreId || '');
-  // Track the active time range for which we have data
-  const [activeTimeRange, setActiveTimeRange] = useState<TimeRange>('30d');
   
   // Get storeId from props, state, or session
   const storeId = propStoreId || selectedStoreId || (session?.user as { storeId?: string })?.storeId;
@@ -106,8 +104,8 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
       }
       
       setLoading(true);
-      // Clear metrics when time range changes to show fresh loading state
-      setMetrics(null);
+      // Keep previous metrics displayed with loading state for better UX
+      // instead of clearing them (prevents jarring blank state)
       try {
         const { from, to } = getDateRange(timeRange);
         const params = new URLSearchParams({
@@ -116,8 +114,6 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
           to,
         });
         
-        console.log(`[Analytics] Fetching dashboard for ${timeRange}: ${from} to ${to}`);
-        
         const response = await fetch(`/api/analytics/dashboard?${params}`, {
           signal: abortController.signal,
           cache: 'no-store',
@@ -125,9 +121,7 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
         if (!response.ok) throw new Error('Failed to fetch analytics');
         
         const data = await response.json();
-        console.log(`[Analytics] Received dashboard data:`, data);
         setMetrics(data);
-        setActiveTimeRange(timeRange);
       } catch (error) {
         if ((error as Error).name !== 'AbortError') {
           toast.error('Failed to load analytics data');
@@ -198,8 +192,8 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
         </TabsList>
 
         <TabsContent value={timeRange} className="space-y-6" key={`tab-${timeRange}`}>
-          {/* Metric Cards - use key to force re-render on time range change */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4" key={`metrics-${timeRange}-${activeTimeRange}`}>
+          {/* Metric Cards */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card className={isRefreshing ? 'opacity-50' : ''}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>

@@ -34,7 +34,6 @@ export const GET = apiHandler(
       name: product.name,
       revenue: product.revenue,
       unitsSold: product.sales, // Map 'sales' to 'unitsSold'
-      category: undefined, // Not available in current service
     }));
 
     // Wrap in { data: ... } to match frontend expectations

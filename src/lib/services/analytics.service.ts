@@ -501,9 +501,11 @@ export class AnalyticsService {
     // Calculate retention rate
     const customerRetentionRate = previousPeriodCustomerIds.length > 0
       ? (retainedCustomers / previousPeriodCustomerIds.length) * 100
-      : (totalCustomers > 0 ? 100 : 0); // If no previous period, assume 100% retention if we have customers
+      : 0; // If no previous period data, report 0% retention (no basis for calculation)
 
-    // Calculate Average Lifetime Value (total revenue / customers with orders)
+    // Calculate Average Lifetime Value (all-time total revenue / all-time customers with orders)
+    // Note: This metric is intentionally all-time, not scoped to the date range,
+    // to provide a consistent lifetime value calculation regardless of period
     const revenueData = await prisma.order.aggregate({
       where: {
         storeId,
@@ -519,7 +521,7 @@ export class AnalyticsService {
 
     const totalRevenue = Number(revenueData._sum.totalAmount ?? 0);
 
-    // Get unique customers who have made orders
+    // Get unique customers who have made orders (all-time)
     const customersWithOrders = await prisma.order.findMany({
       where: {
         storeId,
