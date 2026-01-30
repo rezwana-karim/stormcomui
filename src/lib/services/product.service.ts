@@ -1320,11 +1320,12 @@ export class ProductService {
   }
 
   /**
-   * Validate that variant SKUs are unique globally
+   * Validate that variant SKUs are unique within a store
    * @param skus - Array of SKUs to validate
+   * @param storeId - Store ID for multi-tenant isolation
    * @param excludeProductId - Product ID to exclude from validation (for updates)
    */
-  private async validateVariantSkus(skus: string[], excludeProductId?: string): Promise<void> {
+  private async validateVariantSkus(skus: string[], storeId: string, excludeProductId?: string): Promise<void> {
     if (skus.length === 0) return;
 
     // Check for duplicate SKUs in the input array itself
@@ -1334,10 +1335,11 @@ export class ProductService {
       throw new Error(`Duplicate variant SKUs provided: ${[...new Set(duplicates)].join(', ')}`);
     }
 
-    // Check if any SKU already exists in the database
+    // Check if any SKU already exists in the database for this store
     const existingVariants = await prisma.productVariant.findMany({
       where: {
         sku: { in: skus },
+        product: { storeId }, // Filter by store for multi-tenant isolation
         ...(excludeProductId && { productId: { not: excludeProductId } }),
       },
       select: { sku: true },
@@ -1345,7 +1347,7 @@ export class ProductService {
 
     if (existingVariants.length > 0) {
       const existingSkus = existingVariants.map(v => v.sku);
-      throw new Error(`Variant SKUs already exist: ${existingSkus.join(', ')}`);
+      throw new Error(`Variant SKUs already exist in this store: ${existingSkus.join(', ')}`);
     }
   }
 
