@@ -47,23 +47,30 @@ function wasBannerDismissed(bannerId: string, storeSlug: string): boolean {
  * Single discount banner component
  */
 export function DiscountBanner({ banner, storeSlug }: DiscountBannerProps) {
-  // Start with visible state to match server render, then check client-only conditions
-  const [isHidden, setIsHidden] = useState(false);
+  // Track mounted state for client-side checks
+  const [isMounted, setIsMounted] = useState(false);
+  const [isDismissed, setIsDismissed] = useState(false);
 
-  // Check client-only conditions after hydration to avoid mismatch
+  // Set mounted state on client - intentionally synchronous to avoid hydration flicker
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
-    if (wasBannerDismissed(banner.id, storeSlug) || isBannerExpired(banner.expiresAt)) {
-      setIsHidden(true);
-    }
-  }, [banner.id, banner.expiresAt, storeSlug]);
+    setIsMounted(true);
+  }, []);
+
+  // Check dismissal status only when mounted (client-side only)
+  const shouldHide = isMounted && (
+    isDismissed || 
+    wasBannerDismissed(banner.id, storeSlug) || 
+    isBannerExpired(banner.expiresAt)
+  );
 
   // Don't render if disabled or hidden (dismissed/expired checked client-side)
-  if (!banner.enabled || isHidden) {
+  if (!banner.enabled || shouldHide) {
     return null;
   }
 
   const handleDismiss = () => {
-    setIsHidden(true);
+    setIsDismissed(true);
     // Store dismissed state in localStorage
     try {
       const dismissedBanners = localStorage.getItem(`dismissed_banners_${storeSlug}`);

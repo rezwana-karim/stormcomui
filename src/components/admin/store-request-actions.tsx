@@ -146,9 +146,9 @@ export function StoreRequestActions({ requestId, storeName }: StoreRequestAction
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="FREE">Free</SelectItem>
-                  <SelectItem value="BASIC">Basic - $29/mo</SelectItem>
-                  <SelectItem value="PRO">Pro - $79/mo</SelectItem>
-                  <SelectItem value="ENTERPRISE">Enterprise - $199/mo</SelectItem>
+                  <SelectItem value="BASIC">Basic - ৳2,900/mo</SelectItem>
+                  <SelectItem value="PRO">Pro - ৳7,900/mo</SelectItem>
+                  <SelectItem value="ENTERPRISE">Enterprise - ৳19,900/mo</SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">

@@ -260,7 +260,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
                 <div>
                   <p className="font-medium text-sm">Free Shipping</p>
                   <p className="text-xs text-muted-foreground">
-                    On orders over $50
+                    On orders over ৳5,000
                   </p>
                 </div>
               </div>
