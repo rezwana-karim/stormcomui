@@ -17,7 +17,7 @@ export const GET = apiHandler(
     }
 
     // Parse toDate and set to end of day to include all orders for that day
-    let toDate = endDate ? new Date(endDate) : new Date();
+    const toDate = endDate ? new Date(endDate) : new Date();
     if (endDate && !endDate.includes('T')) {
       toDate.setHours(23, 59, 59, 999);
     }

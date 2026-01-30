@@ -40,8 +40,8 @@ export function PaymentMethodStep({
       //   method: 'POST',
       //   headers: { 'Content-Type': 'application/json' },
       //   body: JSON.stringify({
-      //     amount: 11878, // $118.78 in cents
-      //     currency: 'usd',
+      //     amount: 11878, // ৳118.78 in paisa
+      //     currency: 'bdt',
       //   }),
       // });
       
