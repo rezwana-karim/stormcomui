@@ -474,8 +474,8 @@ export class ProductService {
 
     // Add variants if provided
     if (validatedData.variants && validatedData.variants.length > 0) {
-      // Validate variant SKUs are unique
-      await this.validateVariantSkus(validatedData.variants.map(v => v.sku));
+      // Validate variant SKUs are unique within this store
+      await this.validateVariantSkus(validatedData.variants.map(v => v.sku), storeId);
       
       productData.variants = {
         create: validatedData.variants.map((variant, index) => ({
@@ -639,10 +639,10 @@ export class ProductService {
         .filter(v => !variantIdsToKeep.has(v.id))
         .map(v => v.id);
 
-      // Validate variant SKUs for new variants
+      // Validate variant SKUs for new variants within this store
       const newVariantSkus = variantsToCreate.map(v => v.sku);
       if (newVariantSkus.length > 0) {
-        await this.validateVariantSkus(newVariantSkus, productId);
+        await this.validateVariantSkus(newVariantSkus, storeId, productId);
       }
 
       // Validate SKU changes for existing variants being updated
@@ -654,9 +654,9 @@ export class ProductService {
       
       if (changedSkuVariants.length > 0) {
         const changedSkus = changedSkuVariants.map(v => v.sku);
-        // Check if any changed SKU conflicts with other variants (excluding the ones being updated)
+        // Check if any changed SKU conflicts with other variants within this store (excluding the ones being updated)
         const variantIdsBeingUpdated = changedSkuVariants.map(v => v.id!);
-        await this.validateVariantSkusForUpdate(changedSkus, productId, variantIdsBeingUpdated);
+        await this.validateVariantSkusForUpdate(changedSkus, storeId, productId, variantIdsBeingUpdated);
       }
 
       // Check for duplicate SKUs within the request itself (new + updated)
@@ -1352,25 +1352,28 @@ export class ProductService {
   }
 
   /**
-   * Validate that updated variant SKUs don't conflict with other variants
+   * Validate that updated variant SKUs don't conflict with other variants within the same store
    * This is used when existing variants change their SKU value
    * @param skus - Array of new SKU values for variants being updated
+   * @param storeId - Store ID for multi-tenant isolation
    * @param productId - Product ID the variants belong to
    * @param excludeVariantIds - Variant IDs to exclude (the ones being updated)
    */
   private async validateVariantSkusForUpdate(
     skus: string[], 
+    storeId: string,
     productId: string, 
     excludeVariantIds: string[]
   ): Promise<void> {
     if (skus.length === 0) return;
 
-    // Check if any of the new SKUs conflict with existing variants
+    // Check if any of the new SKUs conflict with existing variants within this store
     // (excluding the variants that are being updated themselves)
     const conflictingVariants = await prisma.productVariant.findMany({
       where: {
         sku: { in: skus },
         id: { notIn: excludeVariantIds },
+        product: { storeId }, // Scope to current store for multi-tenancy
       },
       select: { sku: true },
     });
