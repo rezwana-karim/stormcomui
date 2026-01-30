@@ -478,19 +478,38 @@ export class ProductService {
       await this.validateVariantSkus(validatedData.variants.map(v => v.sku), storeId);
       
       productData.variants = {
-        create: validatedData.variants.map((variant, index) => ({
-          name: variant.name,
-          sku: variant.sku,
-          barcode: variant.barcode,
-          price: variant.price,
-          compareAtPrice: variant.compareAtPrice,
-          inventoryQty: variant.inventoryQty ?? 0,
-          lowStockThreshold: variant.lowStockThreshold ?? 5,
-          weight: variant.weight,
-          image: variant.image,
-          options: typeof variant.options === 'string' ? variant.options : JSON.stringify(variant.options),
-          isDefault: variant.isDefault ?? (index === 0), // First variant is default if not specified
-        })),
+        create: validatedData.variants.map((variant, index) => {
+          // Auto-generate options from variant name if options is empty or default
+          let options: string;
+          if (typeof variant.options === 'string') {
+            const parsed = JSON.parse(variant.options || '{}');
+            if (Object.keys(parsed).length === 0) {
+              // Empty options - generate from variant name
+              options = JSON.stringify({ variant: variant.name });
+            } else {
+              options = variant.options;
+            }
+          } else if (variant.options && Object.keys(variant.options).length > 0) {
+            options = JSON.stringify(variant.options);
+          } else {
+            // No options provided - generate from variant name
+            options = JSON.stringify({ variant: variant.name });
+          }
+          
+          return {
+            name: variant.name,
+            sku: variant.sku,
+            barcode: variant.barcode,
+            price: variant.price,
+            compareAtPrice: variant.compareAtPrice,
+            inventoryQty: variant.inventoryQty ?? 0,
+            lowStockThreshold: variant.lowStockThreshold ?? 5,
+            weight: variant.weight,
+            image: variant.image,
+            options,
+            isDefault: variant.isDefault ?? (index === 0), // First variant is default if not specified
+          };
+        }),
       };
     }
 
@@ -685,6 +704,25 @@ export class ProductService {
 
         // Update existing variants individually (updateMany can't handle different data per record)
         for (const variant of variantsToUpdate) {
+          // Auto-generate options from variant name if options is empty
+          let options: string;
+          if (typeof variant.options === 'string') {
+            try {
+              const parsed = JSON.parse(variant.options || '{}');
+              if (Object.keys(parsed).length === 0) {
+                options = JSON.stringify({ variant: variant.name });
+              } else {
+                options = variant.options;
+              }
+            } catch {
+              options = JSON.stringify({ variant: variant.name });
+            }
+          } else if (variant.options && Object.keys(variant.options).length > 0) {
+            options = JSON.stringify(variant.options);
+          } else {
+            options = JSON.stringify({ variant: variant.name });
+          }
+          
           await tx.productVariant.update({
             where: { id: variant.id! },
             data: {
@@ -697,7 +735,7 @@ export class ProductService {
               lowStockThreshold: variant.lowStockThreshold ?? 5,
               weight: variant.weight,
               image: variant.image,
-              options: typeof variant.options === 'string' ? variant.options : JSON.stringify(variant.options),
+              options,
               isDefault: variant.isDefault ?? false,
             },
           });
@@ -706,20 +744,41 @@ export class ProductService {
         // Create new variants
         if (variantsToCreate.length > 0) {
           await tx.productVariant.createMany({
-            data: variantsToCreate.map((variant, index) => ({
-              productId,
-              name: variant.name,
-              sku: variant.sku,
-              barcode: variant.barcode,
-              price: variant.price,
-              compareAtPrice: variant.compareAtPrice,
-              inventoryQty: variant.inventoryQty ?? 0,
-              lowStockThreshold: variant.lowStockThreshold ?? 5,
-              weight: variant.weight,
-              image: variant.image,
-              options: typeof variant.options === 'string' ? variant.options : JSON.stringify(variant.options),
-              isDefault: variant.isDefault ?? (variantsToUpdate.length === 0 && index === 0),
-            })),
+            data: variantsToCreate.map((variant, index) => {
+              // Auto-generate options from variant name if options is empty
+              let options: string;
+              if (typeof variant.options === 'string') {
+                try {
+                  const parsed = JSON.parse(variant.options || '{}');
+                  if (Object.keys(parsed).length === 0) {
+                    options = JSON.stringify({ variant: variant.name });
+                  } else {
+                    options = variant.options;
+                  }
+                } catch {
+                  options = JSON.stringify({ variant: variant.name });
+                }
+              } else if (variant.options && Object.keys(variant.options).length > 0) {
+                options = JSON.stringify(variant.options);
+              } else {
+                options = JSON.stringify({ variant: variant.name });
+              }
+              
+              return {
+                productId,
+                name: variant.name,
+                sku: variant.sku,
+                barcode: variant.barcode,
+                price: variant.price,
+                compareAtPrice: variant.compareAtPrice,
+                inventoryQty: variant.inventoryQty ?? 0,
+                lowStockThreshold: variant.lowStockThreshold ?? 5,
+                weight: variant.weight,
+                image: variant.image,
+                options,
+                isDefault: variant.isDefault ?? (variantsToUpdate.length === 0 && index === 0),
+              };
+            }),
           });
         }
 

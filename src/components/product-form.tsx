@@ -116,6 +116,8 @@ export function ProductForm() {
         sku: v.sku,
         price: v.price,
         inventoryQty: v.stock,
+        // Generate options from variant name - this enables variant selection in storefront
+        options: JSON.stringify({ variant: v.name }),
       }));
 
       // Transform attributes for API

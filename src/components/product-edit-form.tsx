@@ -178,6 +178,8 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
         sku: v.sku,
         price: v.price,
         inventoryQty: v.stock,
+        // Generate options from variant name - this enables variant selection in storefront
+        options: JSON.stringify({ variant: v.name }),
       }));
 
       const response = await fetch(`/api/products/${productId}`, {
