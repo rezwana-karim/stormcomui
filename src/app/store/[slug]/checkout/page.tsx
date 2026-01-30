@@ -631,11 +631,11 @@ export default function CheckoutPage() {
                         <div className="flex-1">
                           <p className="font-medium line-clamp-1">{item.productName}</p>
                           <p className="text-muted-foreground text-xs">
-                            Qty: {item.quantity} × ${item.price.toFixed(2)}
+                            Qty: {item.quantity} × ৳{item.price.toFixed(2)}
                           </p>
                         </div>
                         <span className="font-medium">
-                          ${(item.price * item.quantity).toFixed(2)}
+                          ৳{(item.price * item.quantity).toFixed(2)}
                         </span>
                       </div>
                     ))}
@@ -647,7 +647,7 @@ export default function CheckoutPage() {
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Subtotal</span>
-                      <span className="font-medium">${subtotal.toFixed(2)}</span>
+                      <span className="font-medium">৳{subtotal.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Shipping</span>
@@ -655,13 +655,13 @@ export default function CheckoutPage() {
                         {shipping === 0 ? (
                           <span className="text-green-600">FREE</span>
                         ) : (
-                          `$${shipping.toFixed(2)}`
+                          `৳${shipping.toFixed(2)}`
                         )}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Tax (estimated)</span>
-                      <span className="font-medium">${tax.toFixed(2)}</span>
+                      <span className="font-medium">৳{tax.toFixed(2)}</span>
                     </div>
                   </div>
 
@@ -670,7 +670,7 @@ export default function CheckoutPage() {
                   {/* Total */}
                   <div className="flex justify-between text-lg font-bold">
                     <span>Total</span>
-                    <span>${total.toFixed(2)}</span>
+                    <span>৳{total.toFixed(2)}</span>
                   </div>
 
                   {/* Submit Button */}

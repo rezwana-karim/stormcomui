@@ -241,7 +241,7 @@ export function CartList() {
                     <div>
                       <h4 className="font-semibold">{item.productName}</h4>
                       <p className="text-sm text-muted-foreground">
-                        ${item.price.toFixed(2)} each
+                        ৳{item.price.toFixed(2)} each
                       </p>
                     </div>
                     <Button
@@ -284,7 +284,7 @@ export function CartList() {
                     </div>
                     <div className="ml-auto">
                       <Badge variant="secondary">
-                        ${(item.price * item.quantity).toFixed(2)}
+                        ৳{(item.price * item.quantity).toFixed(2)}
                       </Badge>
                     </div>
                   </div>
@@ -304,20 +304,20 @@ export function CartList() {
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Subtotal</span>
-              <span>${cart.subtotal.toFixed(2)}</span>
+              <span>৳{cart.subtotal.toFixed(2)}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Tax</span>
-              <span>${cart.tax.toFixed(2)}</span>
+              <span>৳{cart.tax.toFixed(2)}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Shipping</span>
-              <span>${cart.shipping.toFixed(2)}</span>
+              <span>৳{cart.shipping.toFixed(2)}</span>
             </div>
             <div className="border-t pt-4">
               <div className="flex items-center justify-between text-lg font-semibold">
                 <span>Total</span>
-                <span>${cart.total.toFixed(2)}</span>
+                <span>৳{cart.total.toFixed(2)}</span>
               </div>
             </div>
           </CardContent>

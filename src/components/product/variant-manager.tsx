@@ -431,7 +431,7 @@ export function VariantManager({
                         </TableCell>
                         <TableCell className="text-right">
                           {variant.price !== null
-                            ? `$${variant.price.toFixed(2)}`
+                            ? `৳${variant.price.toFixed(2)}`
                             : '—'}
                         </TableCell>
                         <TableCell className="text-right">

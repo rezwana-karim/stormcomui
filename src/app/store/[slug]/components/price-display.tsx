@@ -40,7 +40,7 @@ export function PriceDisplay({
   return (
     <div className={cn("flex items-center gap-2 flex-wrap", className)}>
       <span className={cn("font-bold text-foreground", sizeClasses[size])}>
-        ${price.toFixed(2)}
+        ৳{price.toFixed(2)}
       </span>
 
       {isOnSale && (
@@ -51,7 +51,7 @@ export function PriceDisplay({
               compareSizeClasses[size]
             )}
           >
-            ${compareAtPrice.toFixed(2)}
+            ৳{compareAtPrice.toFixed(2)}
           </span>
 
           {showDiscount && discountPercentage > 0 && (

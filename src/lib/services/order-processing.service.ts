@@ -616,7 +616,7 @@ export class OrderProcessingService {
         html: `
           <h1>Thank you for your order!</h1>
           <p>Order Number: <strong>${order.orderNumber}</strong></p>
-          <p>Total: $${order.totalAmount.toFixed(2)}</p>
+          <p>Total: ৳${order.totalAmount.toFixed(2)}</p>
           <p>We'll send you a shipping confirmation when your order ships.</p>
         `,
       });

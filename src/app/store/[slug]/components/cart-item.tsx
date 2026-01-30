@@ -90,7 +90,7 @@ export function CartItemComponent({
         )}
 
         <p className="text-sm font-semibold mt-2">
-          ${item.price.toFixed(2)} each
+          ৳{item.price.toFixed(2)} each
         </p>
 
         {/* Quantity Controls - Mobile */}
