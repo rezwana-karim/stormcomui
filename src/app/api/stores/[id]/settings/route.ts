@@ -23,7 +23,6 @@ const settingsSchema = z.object({
   currency: z.string().length(3).optional(), // ISO 4217
   timezone: z.string().optional(),
   language: z.string().length(2).optional(), // ISO 639-1
-  taxRate: z.number().min(0).max(100).optional(),
   shippingZones: z.array(z.string()).optional(),
   allowGuestCheckout: z.boolean().optional(),
   requireAccountVerification: z.boolean().optional(),
@@ -55,7 +54,6 @@ export const GET = apiHandler(
       currency: 'BDT',
       timezone: 'Asia/Dhaka',
       language: 'bn',
-      taxRate: 8.5,
       shippingZones: ['US', 'CA', 'MX'],
       allowGuestCheckout: true,
       requireAccountVerification: true,
