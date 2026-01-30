@@ -225,7 +225,7 @@ export function PriceRangeFilterCompact({
   onChange,
   onCommit,
   step = 1,
-  currency = "USD",
+  currency = "BDT",
   disabled = false,
 }: Omit<
   PriceRangeFilterProps,
