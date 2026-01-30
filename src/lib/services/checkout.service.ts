@@ -282,7 +282,7 @@ export class CheckoutService {
     ];
 
     // Add free shipping for domestic orders over ৳5,000
-    if (isDomestic && cartSubtotal >= 50) {
+    if (isDomestic && cartSubtotal >= 5000) {
       options.push({
         id: 'free',
         name: 'Free Shipping',

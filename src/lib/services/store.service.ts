@@ -25,7 +25,7 @@ export const CreateStoreSchema = z.object({
   country: z.string().default('BD'),
   currency: z.string().default('BDT'),
   timezone: z.string().default('Asia/Dhaka'),
-  locale: z.string().default('en'),
+  locale: z.string().default('bn'),
   subscriptionPlan: z.nativeEnum(SubscriptionPlan).default(SubscriptionPlan.FREE),
   organizationId: z.string().optional(), // Optional - will be derived from session if not provided
 });

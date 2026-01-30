@@ -116,8 +116,6 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
           to,
         });
         
-        console.log(`[Analytics] Fetching dashboard for ${timeRange}: ${from} to ${to}`);
-        
         const response = await fetch(`/api/analytics/dashboard?${params}`, {
           signal: abortController.signal,
           cache: 'no-store',
@@ -125,13 +123,11 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
         if (!response.ok) throw new Error('Failed to fetch analytics');
         
         const data = await response.json();
-        console.log(`[Analytics] Received dashboard data:`, data);
         setMetrics(data);
         setActiveTimeRange(timeRange);
       } catch (error) {
         if ((error as Error).name !== 'AbortError') {
           toast.error('Failed to load analytics data');
-          console.error('Analytics error:', error);
         }
       } finally {
         setLoading(false);

@@ -494,7 +494,8 @@ export class AnalyticsService {
     // Retention: customers from previous period who also ordered in current period
     let retainedCustomers = 0;
     if (previousPeriodCustomerIds.length > 0) {
-      const retained = customerIdsInPeriod.filter(id => previousPeriodCustomerIds.includes(id));
+      const previousPeriodSet = new Set(previousPeriodCustomerIds);
+      const retained = customerIdsInPeriod.filter(id => previousPeriodSet.has(id));
       retainedCustomers = retained.length;
     }
 

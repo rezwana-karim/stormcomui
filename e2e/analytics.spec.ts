@@ -1,4 +1,4 @@
-import { test, expect, Page } from "@playwright/test";
+import { test, expect, Page, BrowserContext } from "@playwright/test";
 
 /**
  * Analytics Dashboard E2E Tests - Serial Execution
@@ -18,8 +18,9 @@ const ANALYTICS_USER = {
   password: "Test123!@#",
 };
 
-// Shared page context between tests
+// Shared page and context between tests
 let authenticatedPage: Page;
+let browserContext: BrowserContext;
 
 /**
  * Helper to login with credentials
@@ -57,8 +58,8 @@ async function loginWithCredentials(page: Page): Promise<void> {
 test.describe("Analytics Tests", () => {
   test.beforeAll(async ({ browser }) => {
     // Create a new context and page
-    const context = await browser.newContext();
-    authenticatedPage = await context.newPage();
+    browserContext = await browser.newContext();
+    authenticatedPage = await browserContext.newPage();
     
     // Login once
     await loginWithCredentials(authenticatedPage);
@@ -69,8 +70,8 @@ test.describe("Analytics Tests", () => {
   });
 
   test.afterAll(async () => {
-    if (authenticatedPage) {
-      await authenticatedPage.close();
+    if (browserContext) {
+      await browserContext.close();
     }
   });
 
