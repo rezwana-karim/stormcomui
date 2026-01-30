@@ -72,7 +72,7 @@ export function ProductDetails({
       </div>
 
       {/* Variants */}
-      {variants.length > 1 && (
+      {variants.length >= 1 && (
         <VariantSelector
           variants={variants}
           onVariantChange={handleVariantChange}

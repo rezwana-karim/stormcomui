@@ -36,8 +36,8 @@ export function VariantSelector({
   const defaultVariant = variants.find((v) => v.isDefault) || variants[0] || null;
   const [selectedVariant, setSelectedVariant] = useState<Variant | null>(defaultVariant);
 
-  // Early return if no variants or only one variant
-  if (variants.length <= 1 || !selectedVariant) {
+  // Early return if no variants
+  if (variants.length === 0 || !selectedVariant) {
     return null;
   }
 
