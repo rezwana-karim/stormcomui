@@ -290,12 +290,12 @@ model Store {
   city           String?
   state          String?
   postalCode     String?
-  country        String   @default("US")
+  country        String   @default("BD")
   
   // Settings
-  currency       String   @default("USD")
-  timezone       String   @default("UTC")
-  locale         String   @default("en")
+  currency       String   @default("BDT")
+  timezone       String   @default("Asia/Dhaka")
+  locale         String   @default("bn")
   
   // Subscription
   subscriptionPlan   SubscriptionPlan   @default(FREE)
