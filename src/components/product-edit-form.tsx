@@ -107,6 +107,27 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
     },
   });
 
+  // First, fetch the product's store ID to ensure correct store is selected
+  useEffect(() => {
+    async function fetchProductStore() {
+      try {
+        // Fetch minimal product info to get its storeId
+        const response = await fetch(`/api/products/${productId}/store`);
+        if (response.ok) {
+          const data = await response.json();
+          if (data.storeId && data.storeId !== storeId) {
+            // Product belongs to a different store - update selection
+            setStoreId(data.storeId);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch product store:', error);
+      }
+    }
+    
+    fetchProductStore();
+  }, [productId]); // Only run once when component mounts
+
   // Fetch product data when store changes
   useEffect(() => {
     async function fetchProduct() {
