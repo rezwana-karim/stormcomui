@@ -34,10 +34,10 @@ export const POST = apiHandler({}, async (request: NextRequest) => {
     currentPeriodStart: new Date().toISOString(),
     currentPeriodEnd: new Date(Date.now() + (interval === 'monthly' ? 30 : 365) * 24 * 60 * 60 * 1000).toISOString(),
     trialEnd: trialDays ? new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000).toISOString() : null,
-    amount: plan === 'basic' ? (interval === 'monthly' ? 9.99 : 99.99) :
-            plan === 'pro' ? (interval === 'monthly' ? 29.99 : 299.99) :
-            (interval === 'monthly' ? 99.99 : 999.99),
-    currency: 'USD',
+    amount: plan === 'basic' ? (interval === 'monthly' ? 999 : 9999) :
+            plan === 'pro' ? (interval === 'monthly' ? 2999 : 29999) :
+            (interval === 'monthly' ? 9999 : 99999),
+    currency: 'BDT',
     createdAt: new Date().toISOString(),
   };
 

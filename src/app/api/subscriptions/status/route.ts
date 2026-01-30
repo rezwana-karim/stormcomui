@@ -31,8 +31,8 @@ export const GET = apiHandler({}, async (request: NextRequest) => {
     status: 'active',
     currentPeriodStart: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
     currentPeriodEnd: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
-    amount: 29.99,
-    currency: 'USD',
+    amount: 2999,
+    currency: 'BDT',
     cancelAtPeriodEnd: false,
     trialEnd: null,
     features: [
@@ -51,7 +51,7 @@ export const GET = apiHandler({}, async (request: NextRequest) => {
       apiCallsLimit: 50000,
     },
     nextBillingDate: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
-    nextBillingAmount: 29.99,
+    nextBillingAmount: 2999,
     createdAt: new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString(),
   };
 

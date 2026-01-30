@@ -76,8 +76,8 @@ function generateOrderNumber(): string {
 /**
  * Format currency for display
  */
-function formatCurrency(amount: number, currency: string = 'USD'): string {
-  return new Intl.NumberFormat('en-US', {
+function formatCurrency(amount: number, currency: string = 'BDT'): string {
+  return new Intl.NumberFormat('bn-BD', {
     style: 'currency',
     currency,
   }).format(amount);

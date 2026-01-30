@@ -49,7 +49,7 @@ export const GET = apiHandler(
       settings: {
         publishableKey: 'pk_test_***************',
         webhookSecret: 'whsec_***************',
-        currency: 'USD',
+        currency: 'BDT',
       },
       stats: {
         transactionsProcessed: 142,

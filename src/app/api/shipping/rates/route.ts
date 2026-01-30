@@ -34,33 +34,33 @@ export const POST = apiHandler({}, async (request: NextRequest) => {
   // Mock shipping rates calculation
   const baseRate = 5.00;
   const perKgRate = 2.50;
-  const internationalMultiplier = destination.country !== 'US' ? 2.5 : 1;
+  const internationalMultiplier = destination.country !== 'BD' ? 2.5 : 1;
 
   const rates = [
     {
       id: 'standard',
       name: 'Standard Shipping',
-      carrier: 'USPS',
-      deliveryDays: destination.country === 'US' ? '5-7' : '10-15',
-      price: Number(((baseRate + weight * perKgRate) * internationalMultiplier).toFixed(2)),
-      currency: 'USD',
+      carrier: 'Sundarban Courier',
+      deliveryDays: destination.country === 'BD' ? '3-5' : '10-15',
+      price: Number(((baseRate + weight * perKgRate) * internationalMultiplier * 100).toFixed(2)),
+      currency: 'BDT',
     },
     {
       id: 'express',
       name: 'Express Shipping',
-      carrier: 'FedEx',
-      deliveryDays: destination.country === 'US' ? '2-3' : '5-7',
-      price: Number(((baseRate + weight * perKgRate) * internationalMultiplier * 2).toFixed(2)),
-      currency: 'USD',
+      carrier: 'SA Paribahan',
+      deliveryDays: destination.country === 'BD' ? '1-2' : '5-7',
+      price: Number(((baseRate + weight * perKgRate) * internationalMultiplier * 200).toFixed(2)),
+      currency: 'BDT',
     },
     {
       id: 'overnight',
       name: 'Overnight Shipping',
-      carrier: 'UPS',
+      carrier: 'Pathao Express',
       deliveryDays: '1',
-      price: Number(((baseRate + weight * perKgRate) * internationalMultiplier * 4).toFixed(2)),
-      currency: 'USD',
-      available: destination.country === 'US',
+      price: Number(((baseRate + weight * perKgRate) * internationalMultiplier * 400).toFixed(2)),
+      currency: 'BDT',
+      available: destination.country === 'BD',
     },
   ].filter(rate => rate.available !== false);
 
