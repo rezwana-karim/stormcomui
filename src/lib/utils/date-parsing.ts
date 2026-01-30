@@ -24,18 +24,18 @@ export interface DateRangeOptions {
  * Checks if a date string appears to be date-only (no time component)
  * 
  * This checks if the parsed Date object has time components at midnight (00:00:00.000)
- * rather than checking for 'T' character, which is more robust for various formats.
+ * using UTC methods to avoid timezone-dependent behavior.
  * 
  * @param dateStr - The date string to check
- * @returns true if the date appears to be date-only (time at midnight)
+ * @returns true if the date appears to be date-only (time at midnight UTC)
  */
 function isDateOnly(dateStr: string): boolean {
   const date = new Date(dateStr);
   return (
-    date.getHours() === 0 &&
-    date.getMinutes() === 0 &&
-    date.getSeconds() === 0 &&
-    date.getMilliseconds() === 0
+    date.getUTCHours() === 0 &&
+    date.getUTCMinutes() === 0 &&
+    date.getUTCSeconds() === 0 &&
+    date.getUTCMilliseconds() === 0
   );
 }
 
@@ -65,9 +65,10 @@ function isDateOnly(dateStr: string): boolean {
 export function parseDateRange(options: DateRangeOptions = {}): ParsedDateRange {
   const { from, to, defaultRangeDays = 30 } = options;
 
-  // Parse toDate and set to end of day if it's a date-only string
+  // Parse toDate and set to end of day if it's a date-only string or not provided
   const toDate = to ? new Date(to) : new Date();
-  if (to && isDateOnly(to)) {
+  if (!to || isDateOnly(to)) {
+    // Set to end of day to include all data for that day
     toDate.setHours(23, 59, 59, 999);
   }
 
