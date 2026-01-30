@@ -596,6 +596,7 @@ export class ProductService {
     }
 
     // Prepare update data (exclude JSON fields like images, variants, and attributes from direct spread to satisfy Prisma types)
+    // Also exclude categoryId, brandId, and id as they need special handling for Prisma relations
     const validatedProductData = validatedData as UpdateProductData & {
       images?: string[];
       variants?: VariantData[];
@@ -605,6 +606,9 @@ export class ProductService {
       images: imagesArr,
       variants: variantsArr,
       attributes: attributesArr,
+      categoryId,
+      brandId,
+      id: _productId,
       ...rest
     } = validatedProductData;
     const updateData: Prisma.ProductUpdateInput = {
@@ -627,16 +631,16 @@ export class ProductService {
       updateData.publishedAt = null;
     }
 
-    // Handle category and brand connections
-    if (validatedData.categoryId !== undefined) {
-      updateData.category = validatedData.categoryId 
-        ? { connect: { id: validatedData.categoryId } }
+    // Handle category and brand connections (using extracted values from destructuring)
+    if (categoryId !== undefined) {
+      updateData.category = categoryId 
+        ? { connect: { id: categoryId } }
         : { disconnect: true };
     }
 
-    if (validatedData.brandId !== undefined) {
-      updateData.brand = validatedData.brandId
-        ? { connect: { id: validatedData.brandId } }
+    if (brandId !== undefined) {
+      updateData.brand = brandId
+        ? { connect: { id: brandId } }
         : { disconnect: true };
     }
 
