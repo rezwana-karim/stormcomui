@@ -250,6 +250,15 @@ export class ProductSyncService {
     let successCount = 0;
     let errorCount = 0;
 
+    // Create batch job record
+    const batchJob = await prisma.facebookBatchJob.create({
+      data: {
+        storeId: await this.getStoreId(),
+        totalItems: productIds.length,
+        status: 'in_progress',
+      },
+    });
+
     // Process in chunks to avoid overwhelming the API
     const chunkSize = SYNC_CONFIG.BATCH_SIZE;
     
@@ -265,11 +274,35 @@ export class ProductSyncService {
       successCount += chunkResults.filter(r => r.success).length;
       errorCount += chunkResults.filter(r => !r.success).length;
 
+      // Update batch job progress
+      await prisma.facebookBatchJob.update({
+        where: { id: batchJob.id },
+        data: {
+          successCount,
+          errorCount,
+          errors: errorCount > 0 
+            ? JSON.stringify(chunkResults.filter(r => !r.success).map(r => ({
+                productId: r.productId,
+                error: r.error,
+              })))
+            : null,
+        },
+      });
+
       // Small delay between chunks to respect rate limits
       if (i + chunkSize < productIds.length) {
         await new Promise(resolve => setTimeout(resolve, 1000));
       }
     }
+
+    // Mark batch job as completed
+    await prisma.facebookBatchJob.update({
+      where: { id: batchJob.id },
+      data: {
+        status: errorCount === productIds.length ? 'failed' : 'completed',
+        completedAt: new Date(),
+      },
+    });
 
     // Update integration sync stats
     await prisma.facebookIntegration.update({
@@ -287,6 +320,107 @@ export class ProductSyncService {
       results,
       catalogId: this.catalogId,
     };
+  }
+
+  /**
+   * Check batch job status by ID
+   */
+  async checkBatchStatus(batchJobId: string): Promise<{
+    status: string;
+    totalItems: number;
+    successCount: number;
+    errorCount: number;
+    errors?: Array<{ productId: string; error: string }>;
+    progress: number;
+  }> {
+    const batchJob = await prisma.facebookBatchJob.findUnique({
+      where: { id: batchJobId },
+    });
+
+    if (!batchJob) {
+      throw new Error(`Batch job ${batchJobId} not found`);
+    }
+
+    const progress = batchJob.totalItems > 0 
+      ? ((batchJob.successCount + batchJob.errorCount) / batchJob.totalItems) * 100 
+      : 0;
+
+    return {
+      status: batchJob.status,
+      totalItems: batchJob.totalItems,
+      successCount: batchJob.successCount,
+      errorCount: batchJob.errorCount,
+      errors: batchJob.errors ? JSON.parse(batchJob.errors) : undefined,
+      progress: Math.round(progress),
+    };
+  }
+
+  /**
+   * Poll batch job until completion with exponential backoff
+   */
+  async pollBatchStatus(
+    batchJobId: string,
+    options: {
+      maxAttempts?: number;
+      initialDelay?: number;
+      maxDelay?: number;
+      onProgress?: (progress: number) => void;
+    } = {}
+  ): Promise<{
+    status: string;
+    totalItems: number;
+    successCount: number;
+    errorCount: number;
+    errors?: Array<{ productId: string; error: string }>;
+  }> {
+    const {
+      maxAttempts = 60,
+      initialDelay = 1000,
+      maxDelay = 30000,
+      onProgress,
+    } = options;
+
+    let attempts = 0;
+    let delay = initialDelay;
+
+    while (attempts < maxAttempts) {
+      const status = await this.checkBatchStatus(batchJobId);
+
+      // Report progress if callback provided
+      if (onProgress) {
+        onProgress(status.progress);
+      }
+
+      // Check if batch job is complete
+      if (status.status === 'completed' || status.status === 'failed') {
+        return status;
+      }
+
+      // Wait before next poll with exponential backoff
+      await new Promise(resolve => setTimeout(resolve, delay));
+      
+      // Increase delay for next attempt (exponential backoff)
+      delay = Math.min(delay * 1.5, maxDelay);
+      attempts++;
+    }
+
+    throw new Error('Batch job polling timeout');
+  }
+
+  /**
+   * Get store ID from integration
+   */
+  private async getStoreId(): Promise<string> {
+    const integration = await prisma.facebookIntegration.findUnique({
+      where: { id: this.integrationId },
+      select: { storeId: true },
+    });
+
+    if (!integration) {
+      throw new Error('Integration not found');
+    }
+
+    return integration.storeId;
   }
 
   /**
