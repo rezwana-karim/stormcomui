@@ -75,6 +75,8 @@ export function AddToCartButton({
         price,
         quantity,
         thumbnailUrl: product.thumbnailUrl,
+        courierPriceInsideDhaka: product.courierPriceInsideDhaka,
+        courierPriceOutsideDhaka: product.courierPriceOutsideDhaka,
       });
 
       toast.success("Added to cart", {

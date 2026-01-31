@@ -214,6 +214,8 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
                 inventoryQty: product.inventoryQty,
                 lowStockThreshold: product.lowStockThreshold,
                 thumbnailUrl: product.thumbnailUrl,
+                courierPriceInsideDhaka: product.courierPriceInsideDhaka,
+                courierPriceOutsideDhaka: product.courierPriceOutsideDhaka,
               }}
               variants={product.variants.map((v) => ({
                 id: v.id,

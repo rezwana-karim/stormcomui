@@ -5,6 +5,7 @@ import { VariantSelector, type Variant } from "./variant-selector";
 import { AddToCartButton } from "./add-to-cart-button";
 import { PriceDisplay } from "./price-display";
 import { StockBadge } from "./stock-badge";
+import { Truck } from "lucide-react";
 
 interface ProductDetailsProps {
   product: {
@@ -16,6 +17,8 @@ interface ProductDetailsProps {
     inventoryQty: number;
     lowStockThreshold: number;
     thumbnailUrl: string | null;
+    courierPriceInsideDhaka: number | null;
+    courierPriceOutsideDhaka: number | null;
   };
   variants: Variant[];
   storeSlug: string;
@@ -44,6 +47,9 @@ export function ProductDetails({
   const currentCompareAtPrice = selectedVariant?.compareAtPrice ?? product.compareAtPrice;
   const currentInventory = selectedVariant?.inventoryQty ?? product.inventoryQty;
 
+  // Check if product has courier pricing
+  const hasCourierPricing = (product.courierPriceInsideDhaka ?? 0) > 0 || (product.courierPriceOutsideDhaka ?? 0) > 0;
+
   const handleVariantChange = (variant: Variant) => {
     setSelectedVariant(variant);
     // Update image gallery if variant has an image
@@ -71,6 +77,34 @@ export function ProductDetails({
         />
       </div>
 
+      {/* Delivery Charges */}
+      {hasCourierPricing && (
+        <div className="rounded-lg border bg-muted/30 p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Truck className="h-5 w-5 text-primary" />
+            <span className="font-medium">Delivery Charges</span>
+          </div>
+          <div className="grid grid-cols-2 gap-4 text-sm">
+            <div className="flex justify-between items-center p-2 rounded bg-background">
+              <span className="text-muted-foreground">Inside Dhaka</span>
+              <span className="font-semibold">
+                {(product.courierPriceInsideDhaka ?? 0) > 0
+                  ? `৳${(product.courierPriceInsideDhaka ?? 0).toFixed(2)}`
+                  : "Free"}
+              </span>
+            </div>
+            <div className="flex justify-between items-center p-2 rounded bg-background">
+              <span className="text-muted-foreground">Outside Dhaka</span>
+              <span className="font-semibold">
+                {(product.courierPriceOutsideDhaka ?? 0) > 0
+                  ? `৳${(product.courierPriceOutsideDhaka ?? 0).toFixed(2)}`
+                  : "Free"}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Variants */}
       {variants.length >= 1 && (
         <VariantSelector
@@ -79,7 +113,7 @@ export function ProductDetails({
         />
       )}
 
-      {/* Add to Cart - receives selected variant */}
+      {/* Add to Cart - receives selected variant and courier prices */}
       <AddToCartButton
         product={{
           id: product.id,
@@ -88,6 +122,8 @@ export function ProductDetails({
           price: product.price,
           inventoryQty: product.inventoryQty,
           thumbnailUrl: product.thumbnailUrl,
+          courierPriceInsideDhaka: product.courierPriceInsideDhaka,
+          courierPriceOutsideDhaka: product.courierPriceOutsideDhaka,
         }}
         variant={
           selectedVariant

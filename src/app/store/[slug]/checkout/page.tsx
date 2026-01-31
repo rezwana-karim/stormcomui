@@ -13,7 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ArrowLeft, Check, CreditCard, Loader2, Banknote, Smartphone, Building2 } from "lucide-react";
 import Link from "next/link";
-import { useCart } from "@/lib/stores/cart-store";
+import { useCart, type DeliveryLocation } from "@/lib/stores/cart-store";
 import { toast } from "sonner";
 
 // Payment method options
