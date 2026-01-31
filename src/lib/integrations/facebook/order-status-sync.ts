@@ -270,7 +270,7 @@ export class OrderStatusSyncService {
           );
           break;
 
-        case 'CANCELLED':
+        case 'CANCELED':
           result = await service.cancelOrder(facebookOrderId);
           break;
 

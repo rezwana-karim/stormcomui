@@ -6,12 +6,13 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
+import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
 import { 
   CheckCircle2, 
@@ -24,7 +25,31 @@ import {
   MessageSquare,
   MessageCircle,
   Package,
+  Activity,
+  Heart,
+  AlertTriangle,
+  Truck,
 } from 'lucide-react';
+
+/**
+ * Health status from the status API
+ */
+interface HealthStatus {
+  status: 'healthy' | 'warning' | 'error' | 'inactive';
+  message: string;
+  details: {
+    tokenValid: boolean;
+    tokenExpiresIn?: number;
+    lastSyncAge?: number;
+    errorCount: number;
+    lastError?: string;
+    webhooksActive: boolean;
+    productCount: number;
+    orderCount: number;
+    messageCount: number;
+  };
+  recommendations: string[];
+}
 
 interface FacebookIntegration {
   id: string;
@@ -59,6 +84,35 @@ export function FacebookDashboard({ integration }: Props) {
   const [connecting, setConnecting] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [creatingCatalog, setCreatingCatalog] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [syncingOrders, setSyncingOrders] = useState(false);
+  const [healthStatus, setHealthStatus] = useState<HealthStatus | null>(null);
+  const [healthLoading, setHealthLoading] = useState(false);
+
+  // Fetch health status when integration exists
+  const fetchHealthStatus = useCallback(async () => {
+    if (!integration?.id) return;
+    
+    setHealthLoading(true);
+    try {
+      const response = await fetch('/api/integrations/facebook/status');
+      const data = await response.json();
+      
+      if (data.health) {
+        setHealthStatus(data.health);
+      }
+    } catch (error) {
+      console.error('Failed to fetch health status:', error);
+    } finally {
+      setHealthLoading(false);
+    }
+  }, [integration?.id]);
+
+  useEffect(() => {
+    if (integration?.isActive) {
+      fetchHealthStatus();
+    }
+  }, [integration?.isActive, fetchHealthStatus]);
 
   const handleConnect = async () => {
     setConnecting(true);
@@ -144,13 +198,72 @@ export function FacebookDashboard({ integration }: Props) {
       return;
     }
 
+    const keepData = confirm('Do you want to keep your sync data? Click OK to keep data, Cancel to delete everything.');
+
+    setDisconnecting(true);
     try {
-      // TODO: Implement disconnect
-      toast.success('Facebook disconnected');
-      window.location.reload();
+      const response = await fetch('/api/integrations/facebook/disconnect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ keepData }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        toast.success(data.message || 'Facebook disconnected successfully');
+        window.location.reload();
+      } else {
+        toast.error(data.error || 'Failed to disconnect Facebook');
+      }
     } catch (error) {
       console.error('Disconnect error:', error);
       toast.error('Failed to disconnect Facebook');
+    } finally {
+      setDisconnecting(false);
+    }
+  };
+
+  const handleSyncOrders = async () => {
+    setSyncingOrders(true);
+    try {
+      // Get pending Facebook orders and sync their status
+      const response = await fetch('/api/integrations/facebook/orders/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ syncAll: true }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        toast.success(`Order status synced successfully!`);
+      } else {
+        toast.error(data.error || 'Failed to sync order status');
+      }
+    } catch (error) {
+      console.error('Order sync error:', error);
+      toast.error('Failed to sync orders');
+    } finally {
+      setSyncingOrders(false);
+    }
+  };
+
+  const getHealthStatusColor = (status: string) => {
+    switch (status) {
+      case 'healthy': return 'text-green-600';
+      case 'warning': return 'text-yellow-600';
+      case 'error': return 'text-red-600';
+      default: return 'text-gray-600';
+    }
+  };
+
+  const getHealthStatusIcon = (status: string) => {
+    switch (status) {
+      case 'healthy': return <CheckCircle2 className="h-5 w-5 text-green-600" />;
+      case 'warning': return <AlertTriangle className="h-5 w-5 text-yellow-600" />;
+      case 'error': return <XCircle className="h-5 w-5 text-red-600" />;
+      default: return <Activity className="h-5 w-5 text-gray-600" />;
     }
   };
 
@@ -287,8 +400,20 @@ export function FacebookDashboard({ integration }: Props) {
                 </CardDescription>
               </div>
             </div>
-            <Button variant="outline" size="sm" onClick={handleDisconnect}>
-              Disconnect
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={handleDisconnect}
+              disabled={disconnecting}
+            >
+              {disconnecting ? (
+                <>
+                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                  Disconnecting...
+                </>
+              ) : (
+                'Disconnect'
+              )}
             </Button>
           </div>
         </CardHeader>
@@ -331,6 +456,89 @@ export function FacebookDashboard({ integration }: Props) {
           )}
         </CardContent>
       </Card>
+
+      {/* Health Status Card */}
+      {healthStatus && (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2">
+                <Heart className="h-5 w-5" />
+                Integration Health
+              </CardTitle>
+              <div className="flex items-center gap-2">
+                {getHealthStatusIcon(healthStatus.status)}
+                <span className={`font-medium capitalize ${getHealthStatusColor(healthStatus.status)}`}>
+                  {healthStatus.status}
+                </span>
+              </div>
+            </div>
+            <CardDescription>{healthStatus.message}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-4">
+              <div className="text-center">
+                <div className="text-2xl font-bold">{healthStatus.details.productCount}</div>
+                <div className="text-xs text-muted-foreground">Products Synced</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold">{healthStatus.details.orderCount}</div>
+                <div className="text-xs text-muted-foreground">Orders (30d)</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold">{healthStatus.details.messageCount}</div>
+                <div className="text-xs text-muted-foreground">Conversations</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold">{healthStatus.details.errorCount}</div>
+                <div className="text-xs text-muted-foreground">Errors</div>
+              </div>
+            </div>
+            
+            {healthStatus.details.lastSyncAge !== undefined && (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-sm">
+                  <span>Last sync</span>
+                  <span className="text-muted-foreground">{healthStatus.details.lastSyncAge} minutes ago</span>
+                </div>
+                <Progress 
+                  value={Math.max(0, 100 - (healthStatus.details.lastSyncAge / 60) * 100)} 
+                  className="h-2"
+                />
+              </div>
+            )}
+
+            {healthStatus.recommendations.length > 0 && (
+              <Alert variant={healthStatus.status === 'error' ? 'destructive' : 'default'}>
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>Recommendations</AlertTitle>
+                <AlertDescription>
+                  <ul className="list-disc list-inside space-y-1 mt-2">
+                    {healthStatus.recommendations.map((rec, idx) => (
+                      <li key={idx} className="text-sm">{rec}</li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            )}
+          </CardContent>
+          <CardFooter>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={fetchHealthStatus}
+              disabled={healthLoading}
+            >
+              {healthLoading ? (
+                <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="mr-2 h-4 w-4" />
+              )}
+              Refresh Status
+            </Button>
+          </CardFooter>
+        </Card>
+      )}
 
       {/* Features status */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -467,6 +675,30 @@ export function FacebookDashboard({ integration }: Props) {
                     <>
                       <RefreshCw className="mr-2 h-4 w-4" />
                       Sync Now
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              <Separator />
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-sm font-medium">Sync Order Status</div>
+                  <div className="text-xs text-muted-foreground">
+                    Update Facebook with latest order status (shipped, delivered)
+                  </div>
+                </div>
+                <Button onClick={handleSyncOrders} disabled={syncingOrders} size="sm" variant="outline">
+                  {syncingOrders ? (
+                    <>
+                      <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                      Syncing...
+                    </>
+                  ) : (
+                    <>
+                      <Truck className="mr-2 h-4 w-4" />
+                      Sync Orders
                     </>
                   )}
                 </Button>
