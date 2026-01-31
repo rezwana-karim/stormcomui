@@ -109,6 +109,9 @@ export const createProductSchema = z.object({
   length: z.number().min(0).optional().nullable(),
   width: z.number().min(0).optional().nullable(),
   height: z.number().min(0).optional().nullable(),
+  // Courier/Shipping prices (per product)
+  courierPriceInsideDhaka: z.number().min(0).optional().nullable(),
+  courierPriceOutsideDhaka: z.number().min(0).optional().nullable(),
   categoryId: z.string().cuid().optional().nullable(),
   brandId: z.string().cuid().optional().nullable(),
   images: z.array(z.string().min(1).refine((v) => {

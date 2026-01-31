@@ -486,6 +486,10 @@ model Product {
   width       Float?
   height      Float?
   
+  // Courier/Shipping Price (Vendor-defined per product)
+  courierPriceInsideDhaka  Float? @default(0) // Delivery charge for inside Dhaka
+  courierPriceOutsideDhaka Float? @default(0) // Delivery charge for outside Dhaka
+  
   categoryId  String?
   category    Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   brandId     String?
