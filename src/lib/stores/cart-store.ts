@@ -224,33 +224,30 @@ export const useCart = create<CartStore>()(
 
       getCourierTotal: () => {
         const { items, deliveryLocation } = get();
-        if (!deliveryLocation) return 0;
+        if (!deliveryLocation || items.length === 0) return 0;
         
-        return items.reduce((sum, item) => {
-          const courierPrice = deliveryLocation === 'inside_dhaka'
-            ? (item.courierPriceInsideDhaka ?? 0)
-            : (item.courierPriceOutsideDhaka ?? 0);
-          return sum + courierPrice * item.quantity;
-        }, 0);
+        // Single delivery charge per order - take the maximum courier price among all items
+        const maxCourierPrice = Math.max(
+          ...items.map((item) => {
+            return deliveryLocation === 'inside_dhaka'
+              ? (item.courierPriceInsideDhaka ?? 0)
+              : (item.courierPriceOutsideDhaka ?? 0);
+          })
+        );
+        
+        return maxCourierPrice;
       },
 
-      getEstimatedShipping: (
-        freeShippingThreshold = 50,
-        shippingCost = 10
-      ) => {
-        const subtotal = get().getSubtotal();
-        return subtotal >= freeShippingThreshold ? 0 : shippingCost;
+      getEstimatedShipping: () => {
+        // Shipping is now handled by courier pricing
+        return 0;
       },
 
-      getTotal: (
-        freeShippingThreshold = 50,
-        shippingCost = 10
-      ) => {
-        // Cache subtotal and courier to avoid redundant calculations
+      getTotal: () => {
+        // Total = Subtotal + Courier (no separate shipping)
         const subtotal = get().getSubtotal();
         const courierTotal = get().getCourierTotal();
-        const shipping = subtotal >= freeShippingThreshold ? 0 : shippingCost;
-        return subtotal + shipping + courierTotal;
+        return subtotal + courierTotal;
       },
     }),
     {
