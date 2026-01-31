@@ -513,6 +513,7 @@ export async function generateStoreFeed(
       inventory: { available: product.inventoryQty },
     };
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const transformed = transformProductToFeed(transformedProduct as any, baseUrl, currency);
     feedProducts.push(...transformed);
   }

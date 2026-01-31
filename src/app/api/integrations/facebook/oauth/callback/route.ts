@@ -92,7 +92,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(successUrl);
     } catch (error) {
       if (error instanceof OAuthError) {
-        console.error('OAuth flow error:', error.code, error.message);
+        console.error('OAuth flow error:', error.code, error.message, {
+          cause: error.cause,
+          stack: error.stack,
+        });
         const dashboardUrl = new URL('/dashboard/integrations', request.url);
         dashboardUrl.searchParams.set('error', error.code);
         dashboardUrl.searchParams.set('message', error.message);
@@ -101,7 +104,11 @@ export async function GET(request: NextRequest) {
       throw error;
     }
   } catch (error) {
-    console.error('OAuth callback error:', error);
+    console.error('OAuth callback error:', {
+      error,
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
     const dashboardUrl = new URL('/dashboard/integrations', request.url);
     dashboardUrl.searchParams.set('error', 'oauth_failed');
     dashboardUrl.searchParams.set('message', 'Failed to complete Facebook connection');

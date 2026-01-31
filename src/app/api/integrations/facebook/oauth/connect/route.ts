@@ -13,7 +13,7 @@ import { generateOAuthUrl } from '@/lib/integrations/facebook/oauth-service';
 import { getOAuthRedirectUri } from '@/lib/integrations/facebook/constants';
 import { prisma } from '@/lib/prisma';
 
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     

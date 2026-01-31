@@ -534,6 +534,7 @@ export class MetaOrderManager {
   private async request(
     url: string,
     options: RequestInit = {}
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ): Promise<any> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), this.timeout);

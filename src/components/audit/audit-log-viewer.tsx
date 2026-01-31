@@ -122,7 +122,7 @@ export function AuditLogViewer({ storeId, entityType, entityId }: AuditLogViewer
 
   const logs = data?.data || data?.logs || [];
   const totalPages = data?.meta?.totalPages || data?.totalPages || 1;
-  const loadLogs = refetch;
+  const _loadLogs = refetch;
 
   const handleExport = () => {
     // Export logs as CSV

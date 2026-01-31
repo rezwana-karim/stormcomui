@@ -3,7 +3,7 @@
 
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 import { cuidSchema } from '@/lib/validation-utils';
 import { StoreService, UpdateStoreSchema } from '@/lib/services/store.service';
 

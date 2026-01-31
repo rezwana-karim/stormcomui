@@ -11,24 +11,18 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Separator } from '@/components/ui/separator';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import {
   BarChart3,
   TrendingUp,
-  TrendingDown,
   ShoppingCart,
   Eye,
   MousePointerClick,
   DollarSign,
-  Users,
   Package,
   RefreshCw,
   CheckCircle2,
-  AlertCircle,
-  XCircle,
   Activity,
   Zap,
   Calendar,
@@ -105,19 +99,78 @@ const mockSyncMetrics: SyncMetrics = {
   lastSyncAt: new Date(Date.now() - 15 * 60 * 1000), // 15 minutes ago
 };
 
+// MetricCard component defined outside to prevent recreation during render
+const MetricCard = ({ 
+  title, 
+  value, 
+  icon: Icon, 
+  change,
+  format = 'number',
+}: { 
+  title: string;
+  value: number;
+  icon: React.ElementType;
+  change: { value: number; trend: 'up' | 'down' | 'neutral' };
+  format?: 'number' | 'currency' | 'percent';
+}) => {
+  const formattedValue = format === 'currency' 
+    ? `$${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    : format === 'percent'
+    ? `${value}%`
+    : value.toLocaleString();
+
+  return (
+    <Card>
+      <CardContent className="pt-6">
+        <div className="flex items-center justify-between">
+          <div className="p-2 rounded-lg bg-primary/10">
+            <Icon className="h-5 w-5 text-primary" />
+          </div>
+          {change.trend !== 'neutral' && (
+            <div className={`flex items-center text-xs ${change.trend === 'up' ? 'text-green-600' : 'text-red-600'}`}>
+              {change.trend === 'up' ? (
+                <ArrowUpRight className="h-3 w-3" />
+              ) : (
+                <ArrowDownRight className="h-3 w-3" />
+              )}
+              {change.value}%
+            </div>
+          )}
+        </div>
+        <div className="mt-3">
+          <div className="text-2xl font-bold">{formattedValue}</div>
+          <p className="text-xs text-muted-foreground">{title}</p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 export function FacebookAnalytics({ integrationId, period = '7d' }: Props) {
   const [loading, setLoading] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState(period);
-  const [metrics, setMetrics] = useState<ConversionMetrics>(mockConversionMetrics);
-  const [previousMetrics, setPreviousMetrics] = useState<ConversionMetrics>(mockPreviousMetrics);
-  const [health, setHealth] = useState<IntegrationHealth>(mockHealth);
-  const [syncMetrics, setSyncMetrics] = useState<SyncMetrics>(mockSyncMetrics);
+  const [metrics] = useState<ConversionMetrics>(mockConversionMetrics);
+  const [previousMetrics] = useState<ConversionMetrics>(mockPreviousMetrics);
+  const [health] = useState<IntegrationHealth>(mockHealth);
+  const [syncMetrics] = useState<SyncMetrics>(mockSyncMetrics);
 
+  // Separate effect for data fetching to avoid cascading renders
   useEffect(() => {
     // In production, fetch real data based on integrationId and period
     // For now, using mock data
-    setLoading(true);
-    setTimeout(() => setLoading(false), 500);
+    let mounted = true;
+    
+    const fetchData = async () => {
+      if (!mounted) return;
+      // Add actual data fetching here in production
+      // await fetchAnalytics(integrationId, selectedPeriod);
+    };
+    
+    fetchData();
+    
+    return () => {
+      mounted = false;
+    };
   }, [integrationId, selectedPeriod]);
 
   const calculateChange = (current: number, previous: number): { value: number; trend: 'up' | 'down' | 'neutral' } => {
@@ -158,53 +211,11 @@ export function FacebookAnalytics({ integrationId, period = '7d' }: Props) {
         return <Badge variant="secondary">Unknown</Badge>;
     }
   };
-
-  const MetricCard = ({ 
-    title, 
-    value, 
-    icon: Icon, 
-    change,
-    format = 'number',
-  }: { 
-    title: string;
-    value: number;
-    icon: React.ElementType;
-    change: { value: number; trend: 'up' | 'down' | 'neutral' };
-    format?: 'number' | 'currency' | 'percent';
-  }) => {
-    const formattedValue = format === 'currency' 
-      ? `$${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-      : format === 'percent'
-      ? `${value}%`
-      : value.toLocaleString();
-
-    return (
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-between">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <Icon className="h-5 w-5 text-primary" />
-            </div>
-            {change.trend !== 'neutral' && (
-              <div className={`flex items-center text-xs ${change.trend === 'up' ? 'text-green-600' : 'text-red-600'}`}>
-                {change.trend === 'up' ? (
-                  <ArrowUpRight className="h-3 w-3" />
-                ) : (
-                  <ArrowDownRight className="h-3 w-3" />
-                )}
-                {change.value}%
-              </div>
-            )}
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold">{formattedValue}</div>
-            <p className="text-xs text-muted-foreground">{title}</p>
-          </div>
-        </CardContent>
-      </Card>
-    );
+  const handleRefresh = () => {
+    setLoading(true);
+    // In production, refetch data here
+    setTimeout(() => setLoading(false), 500);
   };
-
   if (!integrationId) {
     return (
       <Card>
@@ -241,7 +252,7 @@ export function FacebookAnalytics({ integrationId, period = '7d' }: Props) {
                 Real-time status of your Facebook integration components.
               </CardDescription>
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setLoading(true)}>
+            <Button variant="ghost" size="sm" onClick={handleRefresh}>
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             </Button>
           </div>
