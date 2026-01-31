@@ -15,6 +15,8 @@ interface AddToCartButtonProps {
     price: number;
     inventoryQty: number;
     thumbnailUrl?: string | null;
+    courierPriceInsideDhaka?: number | null;
+    courierPriceOutsideDhaka?: number | null;
   };
   variant?: {
     id: string;

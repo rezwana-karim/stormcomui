@@ -19,11 +19,18 @@ export interface CartItem {
   price: number;
   quantity: number;
   thumbnailUrl?: string | null;
+  // Courier prices for delivery calculation
+  courierPriceInsideDhaka?: number | null;
+  courierPriceOutsideDhaka?: number | null;
 }
+
+// Delivery location type for courier pricing
+export type DeliveryLocation = 'inside_dhaka' | 'outside_dhaka';
 
 interface CartState {
   items: CartItem[];
   storeSlug: string | null;
+  deliveryLocation: DeliveryLocation | null;
 }
 
 interface CartActions {
@@ -32,8 +39,10 @@ interface CartActions {
   removeItem: (key: string) => void;
   updateQuantity: (key: string, quantity: number) => void;
   clearCart: () => void;
+  setDeliveryLocation: (location: DeliveryLocation) => void;
   getItemCount: () => number;
   getSubtotal: () => number;
+  getCourierTotal: () => number;
   getEstimatedShipping: (freeShippingThreshold?: number, shippingCost?: number) => number;
   getTotal: (freeShippingThreshold?: number, shippingCost?: number) => number;
 }
@@ -77,6 +86,7 @@ export const useCart = create<CartStore>()(
     (set, get) => ({
       items: [],
       storeSlug: null,
+      deliveryLocation: null,
 
       setStoreSlug: (slug) => {
         const { storeSlug: currentSlug, items: currentItems } = get();
@@ -179,7 +189,7 @@ export const useCart = create<CartStore>()(
       },
 
       clearCart: () => {
-        set({ items: [] });
+        set({ items: [], deliveryLocation: null });
 
         // Save and dispatch
         const state = get();
@@ -188,6 +198,15 @@ export const useCart = create<CartStore>()(
             getStorageKey(state.storeSlug),
             JSON.stringify({ items: [] })
           );
+          window.dispatchEvent(new CustomEvent('cartUpdated'));
+        }
+      },
+
+      setDeliveryLocation: (location) => {
+        set({ deliveryLocation: location });
+        
+        // Dispatch event for components to react
+        if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('cartUpdated'));
         }
       },
@@ -203,6 +222,18 @@ export const useCart = create<CartStore>()(
         );
       },
 
+      getCourierTotal: () => {
+        const { items, deliveryLocation } = get();
+        if (!deliveryLocation) return 0;
+        
+        return items.reduce((sum, item) => {
+          const courierPrice = deliveryLocation === 'inside_dhaka'
+            ? (item.courierPriceInsideDhaka ?? 0)
+            : (item.courierPriceOutsideDhaka ?? 0);
+          return sum + courierPrice * item.quantity;
+        }, 0);
+      },
+
       getEstimatedShipping: (
         freeShippingThreshold = 50,
         shippingCost = 10
@@ -215,10 +246,11 @@ export const useCart = create<CartStore>()(
         freeShippingThreshold = 50,
         shippingCost = 10
       ) => {
-        // Cache subtotal to avoid redundant calculations
+        // Cache subtotal and courier to avoid redundant calculations
         const subtotal = get().getSubtotal();
+        const courierTotal = get().getCourierTotal();
         const shipping = subtotal >= freeShippingThreshold ? 0 : shippingCost;
-        return subtotal + shipping;
+        return subtotal + shipping + courierTotal;
       },
     }),
     {
@@ -234,7 +266,7 @@ export const useCart = create<CartStore>()(
           removeItem: () => {},
         };
       }),
-      partialize: (state) => ({ storeSlug: state.storeSlug }), // Only persist current storeSlug
+      partialize: (state) => ({ storeSlug: state.storeSlug, deliveryLocation: state.deliveryLocation }), // Persist storeSlug and delivery location
     }
   )
 );
