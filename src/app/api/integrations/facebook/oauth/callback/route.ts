@@ -85,6 +85,19 @@ export async function GET(request: NextRequest) {
         selectedPageId: selectedPageId || undefined,
       });
 
+      // Setup webhooks automatically after successful OAuth
+      try {
+        const { setupWebhooksForIntegration } = await import('@/lib/integrations/facebook/webhook-manager');
+        const webhookResult = await setupWebhooksForIntegration(integration.id);
+        
+        if (!webhookResult.success) {
+          console.warn('Some webhook subscriptions failed:', webhookResult.failed);
+        }
+      } catch (webhookError) {
+        // Log but don't fail the OAuth flow
+        console.error('Failed to setup webhooks:', webhookError);
+      }
+
       // Redirect to success page
       const successUrl = new URL('/dashboard/integrations/facebook', request.url);
       successUrl.searchParams.set('success', 'true');

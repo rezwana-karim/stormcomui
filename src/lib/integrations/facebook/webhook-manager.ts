@@ -15,6 +15,7 @@
 
 import { createFacebookClient, FacebookAPIError } from './graph-api-client';
 import { FACEBOOK_CONFIG } from './constants';
+import { decrypt } from './encryption';
 import { prisma } from '@/lib/prisma';
 
 /**
@@ -223,9 +224,12 @@ export class WebhookManager {
         throw new Error('Integration not found');
       }
 
+      // Decrypt access token
+      const accessToken = decrypt(integration.accessToken);
+      
       const manager = new WebhookManager(
         integration.pageId,
-        integration.accessToken // Already encrypted in DB, needs decrypt
+        accessToken
       );
 
       // Determine fields to subscribe based on settings
