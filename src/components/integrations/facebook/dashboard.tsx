@@ -13,6 +13,26 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import { 
   CheckCircle2, 
@@ -29,6 +49,7 @@ import {
   Heart,
   AlertTriangle,
   Truck,
+  Download,
 } from 'lucide-react';
 
 /**
@@ -86,8 +107,15 @@ export function FacebookDashboard({ integration }: Props) {
   const [creatingCatalog, setCreatingCatalog] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   const [syncingOrders, setSyncingOrders] = useState(false);
+  const [pollingOrders, setPollingOrders] = useState(false);
   const [healthStatus, setHealthStatus] = useState<HealthStatus | null>(null);
   const [healthLoading, setHealthLoading] = useState(false);
+  
+  // Dialog states
+  const [catalogDialogOpen, setCatalogDialogOpen] = useState(false);
+  const [catalogName, setCatalogName] = useState('StormCom Products');
+  const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
+  const [keepDataOnDisconnect, setKeepDataOnDisconnect] = useState(true);
 
   // Fetch health status when integration exists
   const fetchHealthStatus = useCallback(async () => {
@@ -134,10 +162,13 @@ export function FacebookDashboard({ integration }: Props) {
     }
   };
 
+  const handleCreateCatalogClick = () => {
+    setCatalogDialogOpen(true);
+  };
+
   const handleCreateCatalog = async () => {
-    const catalogName = prompt('Enter a name for your product catalog:', 'StormCom Products');
-    
-    if (!catalogName) {
+    if (!catalogName.trim()) {
+      toast.error('Please enter a catalog name');
       return;
     }
 
@@ -146,13 +177,14 @@ export function FacebookDashboard({ integration }: Props) {
       const response = await fetch('/api/integrations/facebook/catalog', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ catalogName }),
+        body: JSON.stringify({ catalogName: catalogName.trim() }),
       });
 
       const data = await response.json();
 
       if (data.success) {
         toast.success('Catalog created successfully!');
+        setCatalogDialogOpen(false);
         window.location.reload();
       } else {
         toast.error(data.error || 'Failed to create catalog');
@@ -193,19 +225,19 @@ export function FacebookDashboard({ integration }: Props) {
     }
   };
 
+  const handleDisconnectClick = () => {
+    setDisconnectDialogOpen(true);
+  };
+
   const handleDisconnect = async () => {
-    if (!confirm('Are you sure you want to disconnect Facebook? This will stop syncing products and orders.')) {
-      return;
-    }
-
-    const keepData = confirm('Do you want to keep your sync data? Click OK to keep data, Cancel to delete everything.');
-
     setDisconnecting(true);
+    setDisconnectDialogOpen(false);
+    
     try {
       const response = await fetch('/api/integrations/facebook/disconnect', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ keepData }),
+        body: JSON.stringify({ keepData: keepDataOnDisconnect }),
       });
 
       const data = await response.json();
@@ -246,6 +278,35 @@ export function FacebookDashboard({ integration }: Props) {
       toast.error('Failed to sync orders');
     } finally {
       setSyncingOrders(false);
+    }
+  };
+
+  const handlePollOrders = async () => {
+    setPollingOrders(true);
+    try {
+      const response = await fetch('/api/integrations/facebook/orders/poll', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        const message = `Polling complete! Found ${data.ordersFound} orders, imported ${data.ordersImported}, skipped ${data.ordersSkipped}.`;
+        toast.success(message);
+        
+        if (data.ordersImported > 0) {
+          // Refresh page to show new orders
+          setTimeout(() => window.location.reload(), 1500);
+        }
+      } else {
+        toast.error(data.error || 'Failed to poll orders');
+      }
+    } catch (error) {
+      console.error('Order polling error:', error);
+      toast.error('Failed to poll orders');
+    } finally {
+      setPollingOrders(false);
     }
   };
 
@@ -403,7 +464,7 @@ export function FacebookDashboard({ integration }: Props) {
             <Button 
               variant="outline" 
               size="sm" 
-              onClick={handleDisconnect}
+              onClick={handleDisconnectClick}
               disabled={disconnecting}
             >
               {disconnecting ? (
@@ -634,7 +695,7 @@ export function FacebookDashboard({ integration }: Props) {
                   </div>
                 </div>
                 <Button 
-                  onClick={handleCreateCatalog} 
+                  onClick={handleCreateCatalogClick} 
                   disabled={creatingCatalog} 
                   size="sm"
                   variant="default"
@@ -699,6 +760,30 @@ export function FacebookDashboard({ integration }: Props) {
                     <>
                       <Truck className="mr-2 h-4 w-4" />
                       Sync Orders
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              <Separator />
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-sm font-medium">Poll Orders Now</div>
+                  <div className="text-xs text-muted-foreground">
+                    Fetch new orders from Facebook Commerce
+                  </div>
+                </div>
+                <Button onClick={handlePollOrders} disabled={pollingOrders} size="sm">
+                  {pollingOrders ? (
+                    <>
+                      <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                      Polling...
+                    </>
+                  ) : (
+                    <>
+                      <Download className="mr-2 h-4 w-4" />
+                      Poll Orders
                     </>
                   )}
                 </Button>
@@ -818,6 +903,98 @@ export function FacebookDashboard({ integration }: Props) {
           </CardContent>
         </Card>
       )}
+
+      {/* Create Catalog Dialog */}
+      <Dialog open={catalogDialogOpen} onOpenChange={setCatalogDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create Product Catalog</DialogTitle>
+            <DialogDescription>
+              Enter a name for your Facebook product catalog. This will be visible in Commerce Manager.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="catalog-name">Catalog Name</Label>
+              <Input
+                id="catalog-name"
+                placeholder="StormCom Products"
+                value={catalogName}
+                onChange={(e) => setCatalogName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !creatingCatalog) {
+                    handleCreateCatalog();
+                  }
+                }}
+                disabled={creatingCatalog}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setCatalogDialogOpen(false)}
+              disabled={creatingCatalog}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleCreateCatalog}
+              disabled={creatingCatalog || !catalogName.trim()}
+            >
+              {creatingCatalog ? (
+                <>
+                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                'Create Catalog'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Disconnect Alert Dialog */}
+      <AlertDialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Disconnect Facebook?</AlertDialogTitle>
+            <AlertDialogDescription className="space-y-3">
+              <p>This will stop syncing products and orders from Facebook.</p>
+              <div className="flex items-start gap-2 pt-2">
+                <input
+                  type="checkbox"
+                  id="keep-data"
+                  checked={keepDataOnDisconnect}
+                  onChange={(e) => setKeepDataOnDisconnect(e.target.checked)}
+                  className="mt-1"
+                />
+                <label htmlFor="keep-data" className="text-sm cursor-pointer">
+                  Keep sync data (products, orders, messages). Uncheck to delete everything.
+                </label>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={disconnecting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDisconnect}
+              disabled={disconnecting}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              {disconnecting ? (
+                <>
+                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                  Disconnecting...
+                </>
+              ) : (
+                'Disconnect'
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

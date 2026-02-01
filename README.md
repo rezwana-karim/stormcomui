@@ -236,7 +236,7 @@ npm run db:seed          # Alias for prisma:seed
    Password: SuperAdmin123!@#
 
 🔑 Test User Credentials (Password: Test123!@#):     
-   Owner: owner@example.com
+   Owner: owner@example.com (Password: Test123!@#)
    Admin: admin@example.com
    Member: member@example.com
    Primary Store ID: cmiz4k6ad000dfmrcpwawd3by       

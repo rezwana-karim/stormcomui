@@ -67,3 +67,6 @@ public/uploads/
 # secrets
 facebook-secrets.md
 prisma.md
+
+# logs
+dev-session-facebook.log

@@ -1,58 +1,69 @@
 ﻿{
     "summary":  {
-                    "totalErrors":  4,
-                    "exitCode":  2,
-                    "timestamp":  "2026-01-29T05:21:09Z",
+                    "totalErrors":  5,
+                    "exitCode":  1,
+                    "timestamp":  "2026-02-01T04:40:11Z",
                     "command":  "npm run type-check",
                     "totalWarnings":  0,
-                    "totalLines":  8
+                    "totalLines":  10
                 },
     "rawOutput":  [
                       "",
                       "\u003e stormcom@0.1.0 type-check",
                       "\u003e tsc --noEmit --incremental",
                       "",
-                      ".next/dev/types/routes.d.ts(278,2): error TS1128: Declaration or statement expected.",
-                      ".next/dev/types/routes.d.ts(279,4): error TS1109: Expression expected.",
-                      ".next/dev/types/routes.d.ts(285,1): error TS1160: Unterminated template literal.",
-                      ".next/dev/types/validator.ts(1920,1): error TS1128: Declaration or statement expected."
+                      "src/app/api/integrations/facebook/catalog/route.ts(126,7): error TS2345: Argument of type \u0027string | null\u0027 is not assignable to parameter of type \u0027string\u0027.",
+                      "  Type \u0027null\u0027 is not assignable to type \u0027string\u0027.",
+                      "src/app/api/integrations/facebook/orders/poll/route.ts(137,21): error TS2353: Object literal may only specify known properties, and \u0027facebookOrders\u0027 does not exist in type \u0027FacebookIntegrationInclude\u003cDefaultArgs\u003e\u0027.",
+                      "src/app/api/integrations/facebook/orders/poll/route.ts(152,22): error TS2551: Property \u0027organization\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; role: Role; userId: string; organizationId: string; }\u0027. Did you mean \u0027organizationId\u0027?",
+                      "src/app/api/integrations/facebook/orders/poll/route.ts(159,36): error TS2551: Property \u0027organization\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; role: Role; userId: string; organizationId: string; }\u0027. Did you mean \u0027organizationId\u0027?",
+                      "src/app/api/integrations/facebook/orders/poll/route.ts(182,39): error TS7006: Parameter \u0027order\u0027 implicitly has an \u0027any\u0027 type."
                   ],
     "errors":  [
                    {
-                       "message":  "Declaration or statement expected.",
-                       "column":  2,
-                       "line":  278,
-                       "fullText":  ".next/dev/types/routes.d.ts(278,2): error TS1128: Declaration or statement expected.",
-                       "code":  "TS1128",
+                       "fullText":  "src/app/api/integrations/facebook/catalog/route.ts(126,7): error TS2345: Argument of type \u0027string | null\u0027 is not assignable to parameter of type \u0027string\u0027.",
+                       "file":  "src/app/api/integrations/facebook/catalog/route.ts",
+                       "code":  "TS2345",
+                       "line":  126,
                        "severity":  "error",
-                       "file":  ".next/dev/types/routes.d.ts"
+                       "message":  "Argument of type \u0027string | null\u0027 is not assignable to parameter of type \u0027string\u0027. Type \u0027null\u0027 is not assignable to type \u0027string\u0027.",
+                       "column":  7
                    },
                    {
-                       "message":  "Expression expected.",
-                       "column":  4,
-                       "line":  279,
-                       "fullText":  ".next/dev/types/routes.d.ts(279,4): error TS1109: Expression expected.",
-                       "code":  "TS1109",
+                       "message":  "Object literal may only specify known properties, and \u0027facebookOrders\u0027 does not exist in type \u0027FacebookIntegrationInclude\u003cDefaultArgs\u003e\u0027.",
+                       "column":  21,
+                       "line":  137,
+                       "fullText":  "src/app/api/integrations/facebook/orders/poll/route.ts(137,21): error TS2353: Object literal may only specify known properties, and \u0027facebookOrders\u0027 does not exist in type \u0027FacebookIntegrationInclude\u003cDefaultArgs\u003e\u0027.",
+                       "code":  "TS2353",
                        "severity":  "error",
-                       "file":  ".next/dev/types/routes.d.ts"
+                       "file":  "src/app/api/integrations/facebook/orders/poll/route.ts"
                    },
                    {
-                       "message":  "Unterminated template literal.",
-                       "column":  1,
-                       "line":  285,
-                       "fullText":  ".next/dev/types/routes.d.ts(285,1): error TS1160: Unterminated template literal.",
-                       "code":  "TS1160",
+                       "message":  "Property \u0027organization\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; role: Role; userId: string; organizationId: string; }\u0027. Did you mean \u0027organizationId\u0027?",
+                       "column":  22,
+                       "line":  152,
+                       "fullText":  "src/app/api/integrations/facebook/orders/poll/route.ts(152,22): error TS2551: Property \u0027organization\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; role: Role; userId: string; organizationId: string; }\u0027. Did you mean \u0027organizationId\u0027?",
+                       "code":  "TS2551",
                        "severity":  "error",
-                       "file":  ".next/dev/types/routes.d.ts"
+                       "file":  "src/app/api/integrations/facebook/orders/poll/route.ts"
                    },
                    {
-                       "message":  "Declaration or statement expected.",
-                       "column":  1,
-                       "line":  1920,
-                       "fullText":  ".next/dev/types/validator.ts(1920,1): error TS1128: Declaration or statement expected.",
-                       "code":  "TS1128",
+                       "message":  "Property \u0027organization\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; role: Role; userId: string; organizationId: string; }\u0027. Did you mean \u0027organizationId\u0027?",
+                       "column":  36,
+                       "line":  159,
+                       "fullText":  "src/app/api/integrations/facebook/orders/poll/route.ts(159,36): error TS2551: Property \u0027organization\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; role: Role; userId: string; organizationId: string; }\u0027. Did you mean \u0027organizationId\u0027?",
+                       "code":  "TS2551",
                        "severity":  "error",
-                       "file":  ".next/dev/types/validator.ts"
+                       "file":  "src/app/api/integrations/facebook/orders/poll/route.ts"
+                   },
+                   {
+                       "message":  "Parameter \u0027order\u0027 implicitly has an \u0027any\u0027 type.",
+                       "column":  39,
+                       "line":  182,
+                       "fullText":  "src/app/api/integrations/facebook/orders/poll/route.ts(182,39): error TS7006: Parameter \u0027order\u0027 implicitly has an \u0027any\u0027 type.",
+                       "code":  "TS7006",
+                       "severity":  "error",
+                       "file":  "src/app/api/integrations/facebook/orders/poll/route.ts"
                    }
                ]
 }

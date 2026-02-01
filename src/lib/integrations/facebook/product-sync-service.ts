@@ -539,7 +539,14 @@ export async function getProductSyncService(
     throw new Error('No catalog configured. Create a catalog first.');
   }
 
-  const pageAccessToken = decrypt(integration.accessToken);
+  // Decrypt access token with error handling
+  let pageAccessToken: string;
+  try {
+    pageAccessToken = decrypt(integration.accessToken);
+  } catch (error) {
+    console.error('[ProductSyncService] Failed to decrypt access token:', error);
+    throw new Error('Invalid or corrupted access token. Please reconnect your Facebook integration.');
+  }
 
   return new ProductSyncService(
     integration.id,

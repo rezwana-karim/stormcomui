@@ -10,7 +10,6 @@
 import { prisma } from '@/lib/prisma';
 import { validateToken } from './oauth-service';
 import { decrypt } from './encryption';
-import type { FacebookIntegration } from '@prisma/client';
 
 /**
  * Health status levels
@@ -135,7 +134,7 @@ export class IntegrationHealthMonitor {
           status = 'warning';
         }
       }
-    } catch (error) {
+    } catch (_error) {
       tokenValid = false;
       recommendations.push('Failed to validate access token. Token may be invalid or expired.');
       status = 'error';
@@ -188,8 +187,25 @@ export class IntegrationHealthMonitor {
       }
     }
 
-    // Check webhooks (simple check - should be enhanced)
-    const webhooksActive = true; // Placeholder - implement actual webhook status check
+    // Check order polling status
+    // Note: Facebook Commerce does NOT support webhooks for commerce_order events
+    // Orders are retrieved via polling mechanism
+    const orderPollingEnabled = integration.orderImportEnabled;
+    
+    if (!orderPollingEnabled) {
+      recommendations.push('Order import is disabled. Enable it to start polling for Facebook orders.');
+    } else {
+      // Check if polling is recent
+      if (integration.lastSyncAt) {
+        const  timeSinceLastPoll = Math.floor((Date.now() - integration.lastSyncAt.getTime()) / (60 * 1000));
+        if (timeSinceLastPoll > 20) {
+          recommendations.push(`Order polling hasn't run recently (${timeSinceLastPoll} minutes ago). Consider running manual poll.`);
+          if (status === 'healthy') {
+            status = 'warning';
+          }
+        }
+      }
+    }
 
     // Build health check result
     return {
@@ -201,7 +217,7 @@ export class IntegrationHealthMonitor {
         lastSyncAge,
         errorCount: integration.errorCount,
         lastError: integration.lastError || undefined,
-        webhooksActive,
+        webhooksActive: orderPollingEnabled, // Represents order polling status, not actual webhooks
         catalogId: integration.catalogId || undefined,
         productCount: integration.facebookProducts.length,
         orderCount: integration.orders.length,
