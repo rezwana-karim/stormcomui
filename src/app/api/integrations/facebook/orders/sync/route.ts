@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { orderId, orderIds } = await request.json();
+    const { orderId, orderIds, syncAll } = await request.json();
 
     // Get user's store
     const membership = await prisma.membership.findFirst({
@@ -58,6 +58,39 @@ export async function POST(request: NextRequest) {
         { error: 'Facebook integration not found or inactive' },
         { status: 404 }
       );
+    }
+
+    // Handle syncAll - sync all pending Facebook orders
+    if (syncAll) {
+      // Get all Facebook orders that have been imported and need status sync
+      const pendingOrders = await prisma.facebookOrder.findMany({
+        where: {
+          integrationId: integration.id,
+          importStatus: 'IMPORTED',
+        },
+        select: { id: true },
+        take: 100, // Limit batch size
+      });
+
+      if (pendingOrders.length === 0) {
+        return NextResponse.json({
+          success: true,
+          message: 'No pending orders to sync',
+          successCount: 0,
+          errorCount: 0,
+        });
+      }
+
+      const ids = pendingOrders.map(o => o.id);
+      const result = await OrderStatusSyncService.batchSyncOrders(ids);
+      
+      return NextResponse.json({
+        success: result.errorCount === 0,
+        message: `Synced ${result.successCount} orders, ${result.errorCount} failed`,
+        successCount: result.successCount,
+        errorCount: result.errorCount,
+        results: result.results,
+      });
     }
 
     // Sync single order or batch

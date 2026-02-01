@@ -1352,7 +1352,7 @@ model FacebookProduct {
   product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   
   // Facebook catalog reference
-  facebookProductId String // retailer_id in Facebook catalog
+  facebookProductId String? // retailer_id in Facebook catalog (nullable until first sync)
   catalogId         String
   
   // Sync status
@@ -1368,7 +1368,6 @@ model FacebookProduct {
   updatedAt DateTime @updatedAt
   
   @@unique([integrationId, productId])
-  @@unique([integrationId, facebookProductId])
   @@index([integrationId, syncStatus])
   @@index([productId])
   @@index([facebookProductId])

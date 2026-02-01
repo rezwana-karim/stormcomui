@@ -6,28 +6,33 @@
  */
 
 import { prisma } from '@/lib/prisma';
-import { FacebookGraphAPIClient } from './graph-api-client';
+import { FacebookGraphAPIClient, FacebookAPIError } from './graph-api-client';
 import { SYNC_CONFIG } from './constants';
 import { decrypt } from './encryption';
 
 /**
  * Product data for Facebook catalog
+ * Note: No 'id' field - Facebook generates product IDs internally.
+ * Use 'retailer_id' as your unique identifier.
+ * 
+ * CRITICAL: Price format must be in CENTS with currency included
+ * Example: "$25.00" → "2500 USD"
+ * Facebook API error if wrong: "(#100) Param price must be an integer"
  */
 export interface FacebookProductData {
-  id: string;
   retailer_id: string;
   name: string;
   description: string;
   url: string;
-  image_url: string;
+  image_url: string; // Facebook requires image_url field
   brand?: string;
-  price: number;
-  currency: string;
+  price: number; // Integer cents (e.g., 2500 for $25.00) - MUST be number type!
+  currency: string; // Required separate field: "USD", "EUR", etc.
   availability: 'in stock' | 'out of stock' | 'preorder' | 'available for order' | 'discontinued';
   condition: 'new' | 'refurbished' | 'used';
   google_product_category?: string;
   product_type?: string;
-  sale_price?: number;
+  sale_price?: string; // Format: "2000 USD" (cents + space + currency code)
   sale_price_effective_date?: string;
   inventory?: number;
 }
@@ -153,8 +158,21 @@ export class ProductSyncService {
 
       let facebookProductId: string;
 
+      // DEBUG: Log the product data being sent
+      console.log(`[ProductSync] Syncing product ${productId} to catalog ${this.catalogId}`);
+      console.log('[ProductSync] Product data:', JSON.stringify(productData, null, 2));
+      
+      // Warn if using localhost URLs (won't work with Facebook)
+      const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+      if (baseUrl.includes('localhost')) {
+        console.warn('[ProductSync] WARNING: Using localhost URLs. Facebook requires publicly accessible HTTPS URLs.');
+        console.warn('[ProductSync] SOLUTION: Use ngrok (https://ngrok.com) or deploy to a staging server with HTTPS.');
+        console.warn('[ProductSync] Example: ngrok http 3000, then set NEXTAUTH_URL=https://your-ngrok-url.ngrok.io');
+      }
+
       if (facebookProduct?.facebookProductId) {
         // Update existing product
+        console.log(`[ProductSync] Updating existing product: ${facebookProduct.facebookProductId}`);
         await this.client.post(
           `/${this.catalogId}/products`,
           productData as unknown as Record<string, unknown>
@@ -162,10 +180,12 @@ export class ProductSyncService {
         facebookProductId = facebookProduct.facebookProductId;
       } else {
         // Create new product
+        console.log(`[ProductSync] Creating new product in catalog`);
         const response = await this.client.post<{ id: string }>(
           `/${this.catalogId}/products`,
           productData as unknown as Record<string, unknown>
         );
+        console.log(`[ProductSync] Created product with ID: ${response.id}`);
         facebookProductId = response.id;
       }
 
@@ -202,7 +222,18 @@ export class ProductSyncService {
         facebookProductId,
       };
     } catch (error: unknown) {
-      console.error(`Failed to sync product ${productId}:`, error);
+      // Log detailed error information
+      if (error instanceof FacebookAPIError) {
+        console.error(`Failed to sync product ${productId}:`, {
+          message: error.message,
+          type: error.type,
+          code: error.code,
+          subcode: error.subcode,
+          traceId: error.traceId,
+        });
+      } else {
+        console.error(`Failed to sync product ${productId}:`, error);
+      }
 
       const errorMessage = error instanceof Error ? error.message : 'Sync failed';
 
@@ -217,7 +248,7 @@ export class ProductSyncService {
         create: {
           integrationId: this.integrationId,
           productId,
-          facebookProductId: '',
+          facebookProductId: null,
           catalogId: this.catalogId,
           syncStatus: 'error',
           lastSyncAt: new Date(),
@@ -438,9 +469,29 @@ export class ProductSyncService {
 
   /**
    * Map StormCom product to Facebook product format
+   * 
+   * Facebook Catalog API requires:
+   * - retailer_id: your unique identifier
+   * - price: format "10.00" (amount ONLY, no currency)
+   * - currency: separate field with ISO 4217 code ("USD", "EUR", etc.)
+   * - image_link: FULLY QUALIFIED URL to product image
+   * - url: FULLY QUALIFIED link to product page
    */
   private mapProductToFacebookFormat(product: Record<string, unknown>): FacebookProductData {
-    const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+    // IMPORTANT: Facebook requires HTTPS URLs, not HTTP
+    // For development, use a publicly accessible HTTPS URL or ngrok tunnel
+    let baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+    
+    // Force HTTPS for Facebook (required by their API)
+    // In development, you should use ngrok or deploy to a staging server
+    if (baseUrl.startsWith('http://localhost')) {
+      // For local development, use a placeholder public URL
+      // TODO: Replace with ngrok URL or staging URL
+      baseUrl = 'https://example.com'; // Facebook requires publicly accessible HTTPS URLs
+    } else if (baseUrl.startsWith('http://')) {
+      baseUrl = baseUrl.replace('http://', 'https://');
+    }
+    
     const productUrl = `${baseUrl}/products/${(product.slug as string) || (product.id as string)}`;
     
     // Determine availability based on inventory
@@ -449,16 +500,67 @@ export class ProductSyncService {
       availability = (product.stock as number) > 0 ? 'in stock' : 'out of stock';
     }
 
+    // Get currency from store or default to USD
+    const currency = ((product.store as Record<string, unknown>)?.currency as string) || 'USD';
+    
+    // Format price in CENTS as NUMBER (e.g., 2500 for $25.00)
+    // Facebook requires: price as integer (number type) + separate currency string
+    const priceValue = (product.price as number) || 0;
+    const priceInCents = Math.round(priceValue * 100); // Convert to cents as number
+
+    // Extract image URL - handle both JSON string and array formats
+    // Facebook requires HTTPS and publicly accessible URLs
+    // Using placeholder.com as a reliable publicly accessible image service
+    let imageUrl = 'https://via.placeholder.com/800x800.png?text=Product+Image';
+    const imagesField = product.images;
+    const imageField = product.image;
+    
+    if (imagesField) {
+      // Handle JSON string format (stored as "[\"url1\", \"url2\"]")
+      if (typeof imagesField === 'string') {
+        try {
+          const parsed = JSON.parse(imagesField);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            imageUrl = parsed[0];
+          }
+        } catch {
+          // If not valid JSON, use as-is if it looks like a URL
+          if (imagesField.startsWith('http')) {
+            imageUrl = imagesField;
+          }
+        }
+      } else if (Array.isArray(imagesField) && imagesField.length > 0) {
+        // Handle actual array format
+        imageUrl = imagesField[0] as string;
+      }
+    } else if (imageField && typeof imageField === 'string' && imageField.startsWith('http')) {
+      imageUrl = imageField;
+    }
+
+    // Ensure image URL is fully qualified and uses HTTPS
+    if (!imageUrl.startsWith('http')) {
+      imageUrl = `${baseUrl}${imageUrl.startsWith('/') ? '' : '/'}${imageUrl}`;
+    }
+    
+    // Facebook requires HTTPS URLs - enforce this
+    if (imageUrl.startsWith('http://')) {
+      // Convert HTTP to HTTPS or use placeholder if localhost
+      if (imageUrl.includes('localhost')) {
+        imageUrl = 'https://via.placeholder.com/800x800.png?text=Product+Image';
+      } else {
+        imageUrl = imageUrl.replace('http://', 'https://');
+      }
+    }
+
     const result: FacebookProductData = {
-      id: product.id as string,
       retailer_id: (product.sku as string) || (product.id as string),
       name: product.name as string,
       description: (product.description as string) || (product.name as string),
       url: productUrl,
-      image_url: ((product.images as string[])?.[0]) || (product.image as string) || `${baseUrl}/placeholder.jpg`,
+      image_url: imageUrl,
       brand: (product.brand as string) || ((product.store as Record<string, unknown>)?.name as string) || 'StormCom',
-      price: (product.price as number) * 100, // Convert to cents
-      currency: ((product.store as Record<string, unknown>)?.currency as string) || 'USD', // Use store currency if available
+      price: priceInCents, // Integer cents as number (e.g., 2500 for $25.00)
+      currency, // Separate currency field (e.g., "USD")
       availability,
       condition: 'new',
       inventory: (product.stock as number) || 0,
