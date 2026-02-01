@@ -13,8 +13,21 @@
 export const FACEBOOK_CONFIG = {
   APP_ID: process.env.FACEBOOK_APP_ID || '',
   APP_SECRET: process.env.FACEBOOK_APP_SECRET || '',
+  APP_TOKEN: process.env.FACEBOOK_APP_TOKEN || '',
+  CLIENT_TOKEN: process.env.FACEBOOK_CLIENT_TOKEN || '',
   GRAPH_API_VERSION: 'v24.0', // Updated to latest stable version (Jan 2026)
   WEBHOOK_VERIFY_TOKEN: process.env.FACEBOOK_WEBHOOK_VERIFY_TOKEN || '',
+  // System User for server-to-server API calls
+  SYSTEM_USER_ID: process.env.FACEBOOK_SYSTEM_USER_ID || '',
+  SYSTEM_USER_TOKEN: process.env.FACEBOOK_SYSTEM_USER_TOKEN || '',
+  // Business and Page IDs
+  BUSINESS_ID: process.env.FACEBOOK_BUSINESS_ID || '',
+  PAGE_ID: process.env.FACEBOOK_PAGE_ID || '',
+  // Dataset/Pixel ID for Conversions API
+  DATASET_ID: process.env.FACEBOOK_DATASET_ID || process.env.META_PIXEL_ID || '',
+  PIXEL_ID: process.env.META_PIXEL_ID || process.env.FACEBOOK_DATASET_ID || '',
+  // OAuth Access Level
+  ACCESS_LEVEL: process.env.FACEBOOK_ACCESS_LEVEL || 'STANDARD',
 } as const;
 
 /**
