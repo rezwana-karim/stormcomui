@@ -1,93 +1,359 @@
 /**
- * Cart API
+ * Cart API - Production Implementation
  * 
- * Manage shopping cart operations.
+ * Persistent cart operations with abandoned cart recovery support.
+ * 
+ * @module api/cart/route
  */
 
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import {
-  apiHandler,
-  createErrorResponse,
-  createSuccessResponse,
-} from '@/lib/api-middleware';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+import { logger } from '@/lib/logger';
+import { cartService } from '@/lib/services/cart';
 import { cuidSchema } from '@/lib/validation-utils';
+
+// ============================================================================
+// Request Validation Schemas
+// ============================================================================
 
 const addToCartSchema = z.object({
   productId: cuidSchema,
   variantId: cuidSchema.optional(),
-  quantity: z.number().int().min(1).default(1),
+  storeId: cuidSchema,
+  quantity: z.number().int().min(1).max(99).default(1),
 });
+
+const updateCartSchema = z.object({
+  email: z.string().email().optional(),
+  phone: z.string().optional(),
+  discountCode: z.string().optional(),
+});
+
+// ============================================================================
+// Helper Functions
+// ============================================================================
+
+/**
+ * Get or create session ID from cookies
+ */
+function getSessionId(request: NextRequest): string {
+  const sessionId = request.cookies.get('cart_session_id')?.value;
+  
+  if (sessionId) {
+    return sessionId;
+  }
+
+  // Generate new session ID
+  const newSessionId = `cs_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
+  return newSessionId;
+}
+
+/**
+ * Create response with session cookie
+ */
+function createResponseWithSession(
+  data: Record<string, unknown>,
+  sessionId: string,
+  status: number = 200
+): NextResponse {
+  const response = NextResponse.json(data, { status });
+  
+  // Set session cookie (7 days)
+  response.cookies.set('cart_session_id', sessionId, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    maxAge: 7 * 24 * 60 * 60,
+    path: '/',
+  });
+
+  return response;
+}
+
+/**
+ * Get product details for cart
+ */
+async function getProductDetails(
+  productId: string,
+  variantId?: string
+): Promise<{
+  productName: string;
+  variantName?: string;
+  sku: string;
+  image?: string;
+  price: number;
+  compareAtPrice?: number;
+  storeId: string;
+} | null> {
+  const product = await prisma.product.findUnique({
+    where: { id: productId },
+    select: {
+      id: true,
+      name: true,
+      sku: true,
+      price: true,
+      compareAtPrice: true,
+      thumbnailUrl: true,
+      storeId: true,
+      status: true,
+      variants: variantId
+        ? {
+            where: { id: variantId },
+            select: {
+              id: true,
+              name: true,
+              sku: true,
+              price: true,
+              compareAtPrice: true,
+              image: true,
+            },
+          }
+        : undefined,
+    },
+  });
+
+  if (!product || product.status !== 'ACTIVE') {
+    return null;
+  }
+
+  const variant = variantId ? product.variants?.[0] : undefined;
+
+  return {
+    productName: product.name,
+    variantName: variant?.name,
+    sku: variant?.sku || product.sku,
+    image: variant?.image || product.thumbnailUrl || undefined,
+    price: variant?.price ?? product.price,
+    compareAtPrice: variant?.compareAtPrice ?? product.compareAtPrice ?? undefined,
+    storeId: product.storeId,
+  };
+}
+
+// ============================================================================
+// API Handlers
+// ============================================================================
 
 /**
  * GET /api/cart
- * Get current user's cart
+ * Get current cart
  */
-export const GET = apiHandler(
-  { permission: 'cart:read' },
-  async () => {
-    const { getServerSession } = await import('next-auth');
-    const { authOptions } = await import('@/lib/auth');
+export async function GET(request: NextRequest): Promise<NextResponse> {
+  try {
     const session = await getServerSession(authOptions);
-    
-    // Mock cart data
-    const cart = {
-      id: `cart_${session?.user?.id}`,
-      userId: session?.user?.id,
-      items: [
-        {
-          id: 'item1',
-          productId: 'prod1',
-          productName: 'Sample Product',
-          variantId: null,
-          quantity: 2,
-          price: 49.99,
-          image: 'https://via.placeholder.com/150',
-        },
-      ],
-      subtotal: 99.98,
-      tax: 8.00,
-      shipping: 10.00,
-      total: 117.98,
-      itemCount: 2,
-      updatedAt: new Date().toISOString(),
-    };
+    const sessionId = getSessionId(request);
 
-    return createSuccessResponse({ cart });
+    // Get or create cart
+    const cart = await cartService.getOrCreateCart({
+      sessionId,
+      userId: session?.user?.id,
+      ipAddress: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || undefined,
+      userAgent: request.headers.get('user-agent') || undefined,
+    });
+
+    return createResponseWithSession(
+      {
+        success: true,
+        cart,
+      },
+      sessionId
+    );
+  } catch (error) {
+    logger.error('Error getting cart', { error });
+    return NextResponse.json(
+      { success: false, error: 'Failed to get cart' },
+      { status: 500 }
+    );
   }
-);
+}
 
 /**
  * POST /api/cart
  * Add item to cart
  */
-export const POST = apiHandler(
-  { permission: 'cart:create' },
-  async (request: NextRequest) => {
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  try {
+    const session = await getServerSession(authOptions);
+    const sessionId = getSessionId(request);
     const body = await request.json();
-    const validation = addToCartSchema.safeParse(body);
 
+    // Validate request
+    const validation = addToCartSchema.safeParse(body);
     if (!validation.success) {
-      return createErrorResponse('Invalid request data', 400);
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Invalid request data',
+          details: validation.error.flatten(),
+        },
+        { status: 400 }
+      );
     }
 
-    const data = validation.data;
+    const { productId, variantId, storeId, quantity } = validation.data;
 
-    // Mock add to cart
-    const cartItem = {
-      id: `item_${Date.now()}`,
-      productId: data.productId,
-      variantId: data.variantId,
-      quantity: data.quantity,
-      addedAt: new Date().toISOString(),
-    };
+    // Get product details
+    const productDetails = await getProductDetails(productId, variantId);
+    if (!productDetails) {
+      return NextResponse.json(
+        { success: false, error: 'Product not found or not available' },
+        { status: 404 }
+      );
+    }
 
-    return createSuccessResponse(
+    // Verify store matches
+    if (productDetails.storeId !== storeId) {
+      return NextResponse.json(
+        { success: false, error: 'Store ID mismatch' },
+        { status: 400 }
+      );
+    }
+
+    // Get or create cart
+    const cart = await cartService.getOrCreateCart({
+      sessionId,
+      userId: session?.user?.id,
+      storeId,
+      ipAddress: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || undefined,
+      userAgent: request.headers.get('user-agent') || undefined,
+    });
+
+    // Add item to cart
+    const updatedCart = await cartService.addItem(cart.id, {
+      productId,
+      variantId,
+      storeId,
+      quantity,
+      price: productDetails.price,
+      compareAtPrice: productDetails.compareAtPrice,
+      productName: productDetails.productName,
+      variantName: productDetails.variantName,
+      sku: productDetails.sku,
+      image: productDetails.image,
+    });
+
+    return createResponseWithSession(
       {
+        success: true,
         message: 'Item added to cart',
-        item: cartItem,
+        cart: updatedCart,
       },
+      sessionId,
       201
     );
+  } catch (error) {
+    logger.error('Error adding to cart', { error });
+    return NextResponse.json(
+      { success: false, error: 'Failed to add item to cart' },
+      { status: 500 }
+    );
   }
-);
+}
+
+/**
+ * PATCH /api/cart
+ * Update cart (email, phone, discount code)
+ */
+export async function PATCH(request: NextRequest): Promise<NextResponse> {
+  try {
+    const session = await getServerSession(authOptions);
+    const sessionId = getSessionId(request);
+    const body = await request.json();
+
+    // Validate request
+    const validation = updateCartSchema.safeParse(body);
+    if (!validation.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Invalid request data',
+          details: validation.error.flatten(),
+        },
+        { status: 400 }
+      );
+    }
+
+    // Get cart
+    const cart = await cartService.findActiveCart(sessionId, session?.user?.id);
+    if (!cart) {
+      return NextResponse.json(
+        { success: false, error: 'Cart not found' },
+        { status: 404 }
+      );
+    }
+
+    const { email, phone, discountCode } = validation.data;
+
+    // Update contact info
+    if (email || phone) {
+      await cartService.updateCartContact(cart.id, { email, phone });
+    }
+
+    // Apply discount code
+    if (discountCode) {
+      await cartService.applyDiscountCode(cart.id, discountCode);
+    }
+
+    // Get updated cart
+    const updatedCart = await cartService.getCartById(cart.id);
+
+    return createResponseWithSession(
+      {
+        success: true,
+        cart: updatedCart,
+      },
+      sessionId
+    );
+  } catch (error) {
+    logger.error('Error updating cart', { error });
+    return NextResponse.json(
+      { success: false, error: 'Failed to update cart' },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * DELETE /api/cart
+ * Clear cart (remove all items)
+ */
+export async function DELETE(request: NextRequest): Promise<NextResponse> {
+  try {
+    const session = await getServerSession(authOptions);
+    const sessionId = getSessionId(request);
+
+    // Get cart
+    const cart = await cartService.findActiveCart(sessionId, session?.user?.id);
+    if (!cart) {
+      return NextResponse.json(
+        { success: false, error: 'Cart not found' },
+        { status: 404 }
+      );
+    }
+
+    // Delete all items
+    await prisma.cartItem.deleteMany({
+      where: { cartId: cart.id },
+    });
+
+    // Recalculate (will be 0)
+    const updatedCart = await cartService.getCartById(cart.id);
+
+    return createResponseWithSession(
+      {
+        success: true,
+        message: 'Cart cleared',
+        cart: updatedCart,
+      },
+      sessionId
+    );
+  } catch (error) {
+    logger.error('Error clearing cart', { error });
+    return NextResponse.json(
+      { success: false, error: 'Failed to clear cart' },
+      { status: 500 }
+    );
+  }
+}
