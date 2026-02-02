@@ -449,20 +449,23 @@ async function createOrderHandler(
                 data: { inventoryQty: newVariantQty },
               });
 
-              // Also update product's total inventory (sum of all variants)
-              // Get current product and all its variants to calculate new total
+              // Also update product's total inventory (recalculate from all variants)
+              // Get all variants to calculate new total as SUM of variant inventories
+              const allVariants = await tx.productVariant.findMany({
+                where: { productId: item.productId },
+                select: { inventoryQty: true },
+              });
+
               const currentProduct = await tx.product.findUnique({
                 where: { id: item.productId },
                 select: {
-                  inventoryQty: true,
                   lowStockThreshold: true,
-                  inventoryStatus: true,
                 },
               });
 
               if (currentProduct) {
-                // Deduct from product total as well
-                const newProductQty = currentProduct.inventoryQty - item.quantity;
+                // Product total = sum of all variant inventories (not double-deduct)
+                const newProductQty = allVariants.reduce((sum, v) => sum + v.inventoryQty, 0);
                 const newStatus =
                   newProductQty === 0
                     ? InventoryStatus.OUT_OF_STOCK
