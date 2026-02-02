@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { completeOAuthFlow, OAuthError } from '@/lib/integrations/facebook/oauth-service';
+import { getOAuthRedirectUri } from '@/lib/integrations/facebook/constants';
 
 export async function GET(request: NextRequest) {
   try {
@@ -64,8 +65,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(dashboardUrl);
     }
 
+    // Sanitize the base URL to remove any trailing whitespace, CRLF characters, or slashes
+    // This fixes production issues where environment variables may contain Windows line endings
     const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
-    const redirectUri = `${baseUrl}/api/integrations/facebook/oauth/callback`;
+    const redirectUri = getOAuthRedirectUri(baseUrl);
 
     try {
       // Validate state token (CSRF protection)

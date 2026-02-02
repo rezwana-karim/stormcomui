@@ -163,7 +163,9 @@ export class ProductSyncService {
       console.log('[ProductSync] Product data:', JSON.stringify(productData, null, 2));
       
       // Warn if using localhost URLs (won't work with Facebook)
-      const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+      // Sanitize URL to remove trailing whitespace, CRLF characters, or slashes
+      const rawBaseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+      const baseUrl = rawBaseUrl.trim().replace(/[\r\n]+/g, '').replace(/\/+$/, '');
       if (baseUrl.includes('localhost')) {
         console.warn('[ProductSync] WARNING: Using localhost URLs. Facebook requires publicly accessible HTTPS URLs.');
         console.warn('[ProductSync] SOLUTION: Use ngrok (https://ngrok.com) or deploy to a staging server with HTTPS.');
@@ -480,7 +482,9 @@ export class ProductSyncService {
   private mapProductToFacebookFormat(product: Record<string, unknown>): FacebookProductData {
     // IMPORTANT: Facebook requires HTTPS URLs, not HTTP
     // For development, use a publicly accessible HTTPS URL or ngrok tunnel
-    let baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+    // Sanitize URL to remove trailing whitespace, CRLF characters, or slashes
+    const rawBaseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+    let baseUrl = rawBaseUrl.trim().replace(/[\r\n]+/g, '').replace(/\/+$/, '');
     
     // Force HTTPS for Facebook (required by their API)
     // In development, you should use ngrok or deploy to a staging server

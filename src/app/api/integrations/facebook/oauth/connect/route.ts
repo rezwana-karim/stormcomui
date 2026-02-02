@@ -47,7 +47,10 @@ export async function GET(_request: NextRequest) {
     }
 
     const storeId = membership.organization.store.id;
-    const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+    // Sanitize the base URL to remove any trailing whitespace, CRLF characters, or slashes
+    // This fixes production issues where environment variables may contain Windows line endings
+    const rawBaseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+    const baseUrl = rawBaseUrl.trim().replace(/[\r\n]+/g, '').replace(/\/+$/, '');
     const redirectUri = getOAuthRedirectUri(baseUrl);
 
     // Generate OAuth URL with state for CSRF protection

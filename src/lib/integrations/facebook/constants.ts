@@ -44,10 +44,22 @@ export const FACEBOOK_PERMISSIONS = [
 ] as const;
 
 /**
+ * Sanitize URL by removing trailing whitespace, CRLF, and ensuring no trailing slash
+ * This fixes issues where environment variables may contain Windows line endings
+ */
+export function sanitizeUrl(url: string): string {
+  return url
+    .trim()                    // Remove leading/trailing whitespace
+    .replace(/[\r\n]+/g, '')   // Remove carriage returns and newlines
+    .replace(/\/+$/, '');       // Remove trailing slashes
+}
+
+/**
  * OAuth redirect URIs
  */
 export const getOAuthRedirectUri = (baseUrl: string) => {
-  return `${baseUrl}/api/integrations/facebook/oauth/callback`;
+  const sanitizedBaseUrl = sanitizeUrl(baseUrl);
+  return `${sanitizedBaseUrl}/api/integrations/facebook/oauth/callback`;
 };
 
 /**
