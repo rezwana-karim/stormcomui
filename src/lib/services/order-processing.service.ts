@@ -217,7 +217,7 @@ export class OrderProcessingService {
               provider: paymentGateway,
               status: PaymentAttemptStatus.PENDING,
               amount: totalAmount,
-              currency: 'USD',
+              currency: 'BDT',
               metadata: JSON.stringify({
                 createdBy: userId,
                 correlationId,
@@ -501,7 +501,7 @@ export class OrderProcessingService {
           provider: order.paymentGateway || PaymentGateway.MANUAL,
           status: PaymentAttemptStatus.REFUNDED,
           amount: -amount, // Negative amount for refunds
-          currency: 'USD',
+          currency: 'BDT',
           metadata: JSON.stringify({
             refundReason: reason,
             refundedBy: userId,
@@ -616,7 +616,7 @@ export class OrderProcessingService {
         html: `
           <h1>Thank you for your order!</h1>
           <p>Order Number: <strong>${order.orderNumber}</strong></p>
-          <p>Total: $${order.totalAmount.toFixed(2)}</p>
+          <p>Total: ৳${order.totalAmount.toFixed(2)}</p>
           <p>We'll send you a shipping confirmation when your order ships.</p>
         `,
       });
