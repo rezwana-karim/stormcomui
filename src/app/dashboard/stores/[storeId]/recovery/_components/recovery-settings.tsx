@@ -328,19 +328,19 @@ export function RecoverySettings({
         <CardContent className="space-y-6">
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
-              <Label htmlFor="discountEnabled">Enable Recovery Discount</Label>
+              <Label htmlFor="enableDiscount">Enable Recovery Discount</Label>
               <p className="text-sm text-muted-foreground">
                 Offer a discount in recovery messages
               </p>
             </div>
             <Switch
-              id="discountEnabled"
-              checked={watch('discountEnabled')}
-              onCheckedChange={(checked) => setValue('discountEnabled', checked)}
+              id="enableDiscount"
+              checked={watch('enableDiscount')}
+              onCheckedChange={(checked) => setValue('enableDiscount', checked)}
             />
           </div>
 
-          {watchDiscountEnabled && (
+          {watchEnableDiscount && (
             <>
               <Separator />
               <div className="grid gap-4 md:grid-cols-3">
@@ -371,13 +371,11 @@ export function RecoverySettings({
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="discountMinCartValue">Minimum Cart Value</Label>
+                  <Label htmlFor="discountExpiryHours">Discount Expiry (hours)</Label>
                   <Input
-                    id="discountMinCartValue"
+                    id="discountExpiryHours"
                     type="number"
-                    step="0.01"
-                    placeholder="No minimum"
-                    {...register('discountMinCartValue', { valueAsNumber: true })}
+                    {...register('discountExpiryHours', { valueAsNumber: true })}
                   />
                 </div>
               </div>
@@ -386,45 +384,61 @@ export function RecoverySettings({
         </CardContent>
       </Card>
 
-      {/* Message Templates */}
+      {/* Rate Limiting & Token Settings */}
       <Card>
         <CardHeader>
-          <CardTitle>Message Templates</CardTitle>
+          <CardTitle>Rate Limiting & Security</CardTitle>
           <CardDescription>
-            Customize the recovery message content
+            Control message frequency and token expiry
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <Alert>
-            <Info className="h-4 w-4" />
-            <AlertDescription>
-              Available variables: {'{{customer_name}}'}, {'{{store_name}}'}, {'{{cart_total}}'}, {'{{recovery_link}}'}, {'{{discount_code}}'}
-            </AlertDescription>
-          </Alert>
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="space-y-2">
+              <Label htmlFor="tokenExpiryHours">Token Expiry (hours)</Label>
+              <Input
+                id="tokenExpiryHours"
+                type="number"
+                {...register('tokenExpiryHours', { valueAsNumber: true })}
+              />
+              <p className="text-xs text-muted-foreground">
+                How long recovery links are valid
+              </p>
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="subjectTemplate">Subject / Notification Title</Label>
-            <Input
-              id="subjectTemplate"
-              {...register('subjectTemplate')}
-              placeholder="Don't forget your cart at {{store_name}}!"
-            />
-            {errors.subjectTemplate && (
-              <p className="text-xs text-destructive">{errors.subjectTemplate.message}</p>
-            )}
+            <div className="space-y-2">
+              <Label htmlFor="maxMessagesPerDay">Max Messages/Day</Label>
+              <Input
+                id="maxMessagesPerDay"
+                type="number"
+                {...register('maxMessagesPerDay', { valueAsNumber: true })}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="maxMessagesPerUser">Max Messages/User</Label>
+              <Input
+                id="maxMessagesPerUser"
+                type="number"
+                {...register('maxMessagesPerUser', { valueAsNumber: true })}
+              />
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="messageTemplate">Message Body</Label>
-            <Textarea
-              id="messageTemplate"
-              rows={4}
-              {...register('messageTemplate')}
-              placeholder="Hi {{customer_name}}! You left some items in your cart..."
+          <Separator />
+
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <Label htmlFor="trackPixelEvents">Track Pixel Events</Label>
+              <p className="text-sm text-muted-foreground">
+                Send recovery events to Meta Pixel for analytics
+              </p>
+            </div>
+            <Switch
+              id="trackPixelEvents"
+              checked={watch('trackPixelEvents')}
+              onCheckedChange={(checked) => setValue('trackPixelEvents', checked)}
             />
-            {errors.messageTemplate && (
-              <p className="text-xs text-destructive">{errors.messageTemplate.message}</p>
-            )}
           </div>
         </CardContent>
       </Card>
