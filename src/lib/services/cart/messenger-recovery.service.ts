@@ -657,6 +657,11 @@ export class MessengerRecoveryService {
     totalValue: number;
     discountCode: string | null;
     source: string | null;
+    utmSource?: string | null;
+    utmMedium?: string | null;
+    utmCampaign?: string | null;
+    ipAddress?: string | null;
+    userAgent?: string | null;
     checkoutInitiatedAt: Date | null;
     abandonedAt: Date | null;
     recoveredAt: Date | null;
@@ -687,6 +692,11 @@ export class MessengerRecoveryService {
     return {
       ...cart,
       status: cart.status as CartWithItems['status'],
+      utmSource: cart.utmSource ?? null,
+      utmMedium: cart.utmMedium ?? null,
+      utmCampaign: cart.utmCampaign ?? null,
+      ipAddress: cart.ipAddress ?? null,
+      userAgent: cart.userAgent ?? null,
       items: cart.items.map((item) => ({
         ...item,
       })),

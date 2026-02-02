@@ -294,7 +294,24 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
 
     // Apply discount code
     if (discountCode) {
-      await cartService.applyDiscount(cart.id, discountCode);
+      // Look up discount code and calculate amount
+      const discountRecord = await prisma.discountCode.findFirst({
+        where: { 
+          code: discountCode.toUpperCase(),
+          isActive: true,
+          expiresAt: { gt: new Date() },
+        },
+      });
+      
+      if (discountRecord && cart) {
+        let discountAmount = 0;
+        if (discountRecord.type === 'PERCENTAGE') {
+          discountAmount = (cart.subtotal * (discountRecord.value / 100));
+        } else if (discountRecord.type === 'FIXED') {
+          discountAmount = Math.min(discountRecord.value, cart.subtotal);
+        }
+        await cartService.applyDiscount(cart.id, discountCode, discountAmount);
+      }
     }
 
     // Get updated cart

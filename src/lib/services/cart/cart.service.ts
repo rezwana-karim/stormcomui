@@ -450,7 +450,7 @@ class CartServiceImpl {
     }
 
     // Find or create user cart
-    let userCart = await prisma.cart.findFirst({
+    const userCart = await prisma.cart.findFirst({
       where: { userId, status: 'ACTIVE' },
       include: { items: true },
     });
