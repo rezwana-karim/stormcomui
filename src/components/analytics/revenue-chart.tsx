@@ -88,7 +88,7 @@ export function RevenueChart({ storeId, timeRange }: RevenueChartProps) {
   }
 
   const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('bn-BD', {
+    return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'BDT',
       minimumFractionDigits: 0,

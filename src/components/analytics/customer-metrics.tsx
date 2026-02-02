@@ -74,8 +74,8 @@ export function CustomerMetrics({ storeId, timeRange }: CustomerMetricsProps) {
   }, [storeId, timeRange]);
 
   const formatCurrency = (value: number | undefined | null) => {
-    if (value === null || value === undefined) return '৳0.00';
-    return new Intl.NumberFormat('bn-BD', {
+    if (value === null || value === undefined) return 'BDT 0.00';
+    return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'BDT',
     }).format(value);
