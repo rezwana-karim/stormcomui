@@ -126,6 +126,20 @@ export default function CheckoutPage() {
     setStoreSlug(storeSlug);
   }, [storeSlug, setStoreSlug]);
 
+  // Initiate checkout for abandoned cart tracking
+  useEffect(() => {
+    if (items.length > 0) {
+      // Call the API to mark checkout as initiated
+      fetch('/api/cart/checkout/initiate', {
+        method: 'POST',
+        credentials: 'include',
+      }).catch((error) => {
+        console.warn('Failed to initiate checkout tracking:', error);
+        // Don't block checkout if tracking fails
+      });
+    }
+  }, [items.length]);
+
   // Redirect if cart is empty
   useEffect(() => {
     if (items.length === 0) {

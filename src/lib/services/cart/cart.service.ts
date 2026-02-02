@@ -349,6 +349,7 @@ class CartServiceImpl {
     await prisma.cart.update({
       where: { id: cartId },
       data: {
+        status: 'CHECKOUT_INITIATED', // Mark status as checkout initiated
         checkoutInitiatedAt: new Date(),
         ...(ipAddress && { ipAddress }),
         ...(userAgent && { userAgent }),
