@@ -12,7 +12,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { prisma } from '@/lib/prisma';
+import { getUserStores, getStoreRecoveryStats } from '@/lib/cart-recovery-db';
 import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
 import {
@@ -30,94 +30,39 @@ export const metadata = {
 };
 
 async function getStoresWithRecoveryStats(userId: string) {
-  // Get user's accessible stores via organization memberships
-  const memberships = await prisma.membership.findMany({
-    where: { userId },
-    include: {
-      organization: {
-        include: {
-          store: true,
-        },
-      },
-    },
-  });
+  try {
+    const stores = await getUserStores(userId);
 
-  const stores = memberships
-    .map((m) => m.organization.store)
-    .filter((store) => store !== null);
+    // Get recovery stats for each store
+    const storesWithStats = await Promise.all(
+      stores.map(async (store) => {
+        if (!store) return null;
 
-  // Get recovery stats for each store
-  const storesWithStats = await Promise.all(
-    stores.map(async (store) => {
-      if (!store) return null;
+        const stats = await getStoreRecoveryStats(store.id);
 
-      // Get recent abandoned carts count
-      const abandonedCount = await prisma.cart.count({
-        where: {
-          storeId: store.id,
-          status: 'ABANDONED',
-          abandonedAt: {
-            gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), // Last 30 days
-          },
-        },
-      });
+        return {
+          ...store,
+          stats,
+        };
+      })
+    );
 
-      // Get recovered carts count
-      const recoveredCount = await prisma.cart.count({
-        where: {
-          storeId: store.id,
-          status: 'RECOVERED',
-          recoveredAt: {
-            gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
-          },
-        },
-      });
-
-      // Get total recovery revenue
-      const recoveredCarts = await prisma.cart.findMany({
-        where: {
-          storeId: store.id,
-          status: 'RECOVERED',
-          recoveredAt: {
-            gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
-          },
-        },
-        select: {
-          totalValue: true,
-        },
-      });
-
-      const totalRevenue = recoveredCarts.reduce((sum, cart) => sum + cart.totalValue, 0);
-
-      // Check if recovery is enabled
-      const recoveryConfig = await prisma.vendorRecoveryConfig.findUnique({
-        where: { storeId: store.id },
-      });
-
-      return {
-        ...store,
-        stats: {
-          abandoned: abandonedCount,
-          recovered: recoveredCount,
-          revenue: totalRevenue,
-          recoveryRate: abandonedCount > 0 ? (recoveredCount / abandonedCount) * 100 : 0,
-          isEnabled: recoveryConfig?.isEnabled ?? false,
-        },
-      };
-    })
-  );
-
-  return storesWithStats.filter((s) => s !== null);
+    return storesWithStats.filter((s) => s !== null);
+  } catch (error) {
+    console.error('Error in getStoresWithRecoveryStats:', error);
+    return [];
+  }
 }
 
 export default async function CartRecoveryPage() {
-  const session = await getServerSession(authOptions);
-  
-  if (!session?.user?.id) {
-    redirect('/login');
-  }
+  try {
+    const session = await getServerSession(authOptions);
+    
+    if (!session?.user?.id) {
+      redirect('/login');
+    }
 
-  const stores = await getStoresWithRecoveryStats(session.user.id);
+    const stores = await getStoresWithRecoveryStats(session.user.id);
 
   return (
     <SidebarProvider
@@ -257,4 +202,37 @@ export default async function CartRecoveryPage() {
       </SidebarInset>
     </SidebarProvider>
   );
+  } catch (error) {
+    console.error('Cart Recovery Page Error:', error);
+    return (
+      <SidebarProvider>
+        <AppSidebar />
+        <SiteHeader />
+        <SidebarInset>
+          <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
+            <div className="container mx-auto px-4 py-8">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-destructive">Error Loading Cart Recovery</CardTitle>
+                  <CardDescription>
+                    There was a problem loading the cart recovery dashboard. Please check your database connection and try again.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">
+                    Error: {error instanceof Error ? error.message : 'Unknown error occurred'}
+                  </p>
+                  <div className="mt-4">
+                    <Button asChild>
+                      <Link href="/dashboard">Return to Dashboard</Link>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
+    );
+  }
 }
