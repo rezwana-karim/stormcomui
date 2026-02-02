@@ -516,6 +516,8 @@ async function main() {
           status: ProductStatus.ACTIVE,
           publishedAt: new Date(),
           isFeatured: Math.random() > 0.6,
+          // courierPriceInsideDhaka: 60, // REMOVE: not a Store field
+          // courierPriceOutsideDhaka: 120, // REMOVE: not a Store field
         },
       });
 
