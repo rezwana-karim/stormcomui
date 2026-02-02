@@ -146,7 +146,7 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
   }, [timeRange, storeId]);
 
   const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('bn-BD', {
+    return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'BDT',
     }).format(value);

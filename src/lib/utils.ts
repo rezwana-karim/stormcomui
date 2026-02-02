@@ -7,14 +7,14 @@ export function cn(...inputs: ClassValue[]) {
 
 /**
  * Format a number as currency
- * @param amount - The amount to format
+ * @param amount - The amount to format (in paisa)
  * @param currency - The currency code (default: BDT)
- * @param locale - The locale for formatting (default: bn-BD)
+ * @param locale - The locale for formatting (default: en-US)
  */
 export function formatCurrency(
   amount: number,
   currency: string = "BDT",
-  locale: string = "bn-BD"
+  locale: string = "en-US"
 ): string {
   return new Intl.NumberFormat(locale, {
     style: "currency",
@@ -28,12 +28,12 @@ export function formatCurrency(
  * Format a number as currency from taka (not paisa)
  * @param amount - The amount in taka
  * @param currency - The currency code (default: BDT)
- * @param locale - The locale for formatting (default: bn-BD)
+ * @param locale - The locale for formatting (default: en-US)
  */
 export function formatCurrencyFromTaka(
   amount: number,
   currency: string = "BDT",
-  locale: string = "bn-BD"
+  locale: string = "en-US"
 ): string {
   return new Intl.NumberFormat(locale, {
     style: "currency",
