@@ -16,9 +16,7 @@ export function formatCurrency(
   currency: string = "BDT",
   locale: string = "en-US"
 ): string {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
+  return currency + ' ' + new Intl.NumberFormat(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(amount / 100); // Assuming amounts are stored in paisa
@@ -35,9 +33,7 @@ export function formatCurrencyFromTaka(
   currency: string = "BDT",
   locale: string = "en-US"
 ): string {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
+  return currency + ' ' + new Intl.NumberFormat(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(amount);
