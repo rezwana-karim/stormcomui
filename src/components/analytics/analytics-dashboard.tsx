@@ -96,7 +96,7 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
 
   useEffect(() => {
     const fetchMetrics = async () => {
-      if (!storeId) {
+      if (!storeId || !storeId.trim()) {
         setLoading(false);
         return;
       }

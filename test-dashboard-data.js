@@ -5,7 +5,14 @@ async function testDashboardData() {
   try {
     console.log('\n=== COMPREHENSIVE DASHBOARD TEST ===\n');
     
-    const storeId = 'cmktft3xt000eka5kmwib7hkc'; // Demo Store
+    // Get Demo Store dynamically
+    const store = await prisma.store.findFirst({ where: { slug: 'demo-store' } });
+    if (!store) {
+      console.error('❌ Demo store not found!');
+      return;
+    }
+    const storeId = store.id;
+    console.log(`📦 Testing store: ${store.name} (${storeId})\n`);
     
     // 1. Test database queries (same as dashboard API)
     console.log('🔍 Testing Database Queries...\n');
@@ -127,7 +134,7 @@ async function testDashboardData() {
     console.log(`   - Today's Recoveries: ${recoveredToday}`);
     
     console.log('\n✅ Database test complete - Dashboard should show these numbers!');
-    console.log('\n🌐 Dashboard URL: http://localhost:3000/dashboard/stores/cmktft3xt000eka5kmwib7hkc/recovery');
+    console.log(`\n🌐 Dashboard URL: http://localhost:3000/dashboard/stores/${storeId}/recovery`);
     
   } catch (error) {
     console.error('❌ Error:', error.message);

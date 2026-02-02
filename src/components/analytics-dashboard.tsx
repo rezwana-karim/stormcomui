@@ -88,7 +88,7 @@ export function AnalyticsDashboard({ storeId, dateRange }: AnalyticsDashboardPro
       }
     }
 
-    if (storeId) {
+    if (storeId && storeId.trim()) {
       fetchStats();
     }
   }, [storeId, dateRange]);
