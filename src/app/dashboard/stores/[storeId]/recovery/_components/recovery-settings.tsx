@@ -160,15 +160,15 @@ export function RecoverySettings({
           {/* Enable Recovery */}
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
-              <Label htmlFor="recoveryEnabled">Enable Cart Recovery</Label>
+              <Label htmlFor="isEnabled">Enable Cart Recovery</Label>
               <p className="text-sm text-muted-foreground">
                 Automatically send recovery messages for abandoned carts
               </p>
             </div>
             <Switch
-              id="recoveryEnabled"
-              checked={watch('recoveryEnabled')}
-              onCheckedChange={(checked) => setValue('recoveryEnabled', checked)}
+              id="isEnabled"
+              checked={watch('isEnabled')}
+              onCheckedChange={(checked) => setValue('isEnabled', checked)}
             />
           </div>
 
@@ -177,20 +177,20 @@ export function RecoverySettings({
           {/* Abandonment Threshold */}
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="abandonmentThresholdMinutes">
-                Abandonment Threshold (minutes)
+              <Label htmlFor="abandonmentDelayMinutes">
+                Abandonment Delay (minutes)
               </Label>
               <Input
-                id="abandonmentThresholdMinutes"
+                id="abandonmentDelayMinutes"
                 type="number"
-                {...register('abandonmentThresholdMinutes', { valueAsNumber: true })}
+                {...register('abandonmentDelayMinutes', { valueAsNumber: true })}
               />
               <p className="text-xs text-muted-foreground">
-                Time after last activity before cart is considered abandoned (10-1440)
+                Time after checkout start before cart is considered abandoned (10-1440)
               </p>
-              {errors.abandonmentThresholdMinutes && (
+              {errors.abandonmentDelayMinutes && (
                 <p className="text-xs text-destructive">
-                  {errors.abandonmentThresholdMinutes.message}
+                  {errors.abandonmentDelayMinutes.message}
                 </p>
               )}
             </div>
@@ -215,39 +215,27 @@ export function RecoverySettings({
             </div>
           </div>
 
-          {/* Timing */}
-          <div className="grid gap-4 md:grid-cols-3">
+          {/* Timing - only 2 reminders per schema */}
+          <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="firstAttemptDelayMinutes">1st Message Delay</Label>
+              <Label htmlFor="firstReminderDelayMinutes">1st Message Delay</Label>
               <div className="flex items-center gap-2">
                 <Input
-                  id="firstAttemptDelayMinutes"
+                  id="firstReminderDelayMinutes"
                   type="number"
-                  {...register('firstAttemptDelayMinutes', { valueAsNumber: true })}
+                  {...register('firstReminderDelayMinutes', { valueAsNumber: true })}
                 />
                 <span className="text-sm text-muted-foreground">min</span>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="secondAttemptDelayMinutes">2nd Message Delay</Label>
+              <Label htmlFor="secondReminderDelayMinutes">2nd Message Delay</Label>
               <div className="flex items-center gap-2">
                 <Input
-                  id="secondAttemptDelayMinutes"
+                  id="secondReminderDelayMinutes"
                   type="number"
-                  {...register('secondAttemptDelayMinutes', { valueAsNumber: true })}
-                />
-                <span className="text-sm text-muted-foreground">min</span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="thirdAttemptDelayMinutes">3rd Message Delay</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="thirdAttemptDelayMinutes"
-                  type="number"
-                  {...register('thirdAttemptDelayMinutes', { valueAsNumber: true })}
+                  {...register('secondReminderDelayMinutes', { valueAsNumber: true })}
                 />
                 <span className="text-sm text-muted-foreground">min</span>
               </div>
@@ -279,43 +267,51 @@ export function RecoverySettings({
               )}
             </div>
             <Switch
-              checked={watch('messengerEnabled')}
-              onCheckedChange={(checked) => setValue('messengerEnabled', checked)}
+              checked={watch('enableMessenger')}
+              onCheckedChange={(checked) => setValue('enableMessenger', checked)}
               disabled={!hasMessenger}
             />
           </div>
 
-          {/* Email - Coming Soon */}
-          <div className="flex items-center justify-between rounded-lg border p-4 opacity-60">
+          {/* Email */}
+          <div className="flex items-center justify-between rounded-lg border p-4">
             <div className="space-y-0.5">
-              <div className="flex items-center gap-2">
-                <Label>Email</Label>
-                <span className="rounded bg-muted px-2 py-0.5 text-xs">Coming Soon</span>
-              </div>
+              <Label>Email</Label>
               <p className="text-sm text-muted-foreground">
                 Send recovery emails to customers
               </p>
             </div>
             <Switch
-              checked={false}
-              disabled
+              checked={watch('enableEmail')}
+              onCheckedChange={(checked) => setValue('enableEmail', checked)}
             />
           </div>
 
-          {/* SMS - Coming Soon */}
-          <div className="flex items-center justify-between rounded-lg border p-4 opacity-60">
+          {/* SMS */}
+          <div className="flex items-center justify-between rounded-lg border p-4">
             <div className="space-y-0.5">
-              <div className="flex items-center gap-2">
-                <Label>SMS</Label>
-                <span className="rounded bg-muted px-2 py-0.5 text-xs">Coming Soon</span>
-              </div>
+              <Label>SMS</Label>
               <p className="text-sm text-muted-foreground">
                 Send recovery SMS to customers
               </p>
             </div>
             <Switch
-              checked={false}
-              disabled
+              checked={watch('enableSms')}
+              onCheckedChange={(checked) => setValue('enableSms', checked)}
+            />
+          </div>
+
+          {/* Retargeting */}
+          <div className="flex items-center justify-between rounded-lg border p-4">
+            <div className="space-y-0.5">
+              <Label>Meta Retargeting</Label>
+              <p className="text-sm text-muted-foreground">
+                Enable retargeting ads via Meta Pixel
+              </p>
+            </div>
+            <Switch
+              checked={watch('enableRetargeting')}
+              onCheckedChange={(checked) => setValue('enableRetargeting', checked)}
             />
           </div>
         </CardContent>
