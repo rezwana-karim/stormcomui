@@ -167,7 +167,7 @@ export default async function CartRecoveryPage() {
                               <div className="flex-1">
                                 <CardTitle className="text-lg">{store.name}</CardTitle>
                                 <CardDescription className="text-xs mt-1">
-                                  {store.domain || 'No domain'}
+                                  {store.subdomain || 'No subdomain'}
                                 </CardDescription>
                               </div>
                               <Badge variant={store.stats.isEnabled ? "default" : "secondary"}>
