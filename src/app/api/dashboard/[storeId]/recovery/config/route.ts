@@ -38,7 +38,7 @@ const ConfigUpdateSchema = z.object({
   secondReminderDelayMinutes: z.number().min(60).max(4320).optional(),
   maxRecoveryAttempts: z.number().min(1).max(5).optional(),
   enableDiscount: z.boolean().optional(),
-  discountType: z.enum(['PERCENTAGE', 'FIXED']).optional(),
+  discountType: z.enum(['PERCENTAGE', 'FIXED', 'FREE_SHIPPING']).optional(),
   discountValue: z.number().min(0).max(100).optional(),
   discountExpiryHours: z.number().min(1).max(168).optional(),
   tokenExpiryHours: z.number().min(1).max(168).optional(),
