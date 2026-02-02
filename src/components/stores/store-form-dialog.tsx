@@ -59,7 +59,7 @@ const storeFormSchema = z.object({
   subscriptionStatus: z.enum(['TRIALING', 'ACTIVE', 'PAST_DUE', 'CANCELED', 'UNPAID']),
   isActive: z.boolean().default(true),
   settings: z.object({
-    currency: z.string().default('USD'),
+    currency: z.string().default('BDT'),
   }).optional(),
 });
 
@@ -108,7 +108,7 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
       subscriptionStatus: 'TRIALING',
       isActive: true,
       settings: {
-        currency: 'USD',
+        currency: 'BDT',
       },
     },
   });
@@ -127,7 +127,7 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
         subscriptionStatus: store.subscriptionStatus as 'TRIALING' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'UNPAID',
         isActive: store.isActive,
         settings: {
-          currency: store.settings?.currency || 'USD',
+          currency: store.settings?.currency || 'BDT',
         },
       });
     }

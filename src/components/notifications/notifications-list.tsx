@@ -30,7 +30,7 @@ const mockNotifications: Notification[] = [
     id: 'not1',
     type: 'order',
     title: 'New Order Received',
-    message: 'Order #ORD-2024-123 for $249.99 has been placed.',
+    message: 'Order #ORD-2024-123 for ৳24,999 has been placed.',
     read: false,
     createdAt: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
     priority: 'high',
