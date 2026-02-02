@@ -27,6 +27,7 @@ interface PageProps {
 }
 
 async function getStoreAccess(storeId: string, userId: string) {
+  // First check membership access
   const membership = await prisma.membership.findFirst({
     where: {
       userId,
@@ -41,15 +42,9 @@ async function getStoreAccess(storeId: string, userId: string) {
       organization: {
         include: {
           store: {
-            include: {
-              VendorRecoveryConfig: true,
-              FacebookIntegration: {
-                select: {
-                  id: true,
-                  pageId: true,
-                  pageName: true,
-                },
-              },
+            select: {
+              id: true,
+              name: true,
             },
           },
         },
@@ -57,7 +52,29 @@ async function getStoreAccess(storeId: string, userId: string) {
     },
   });
 
-  return membership;
+  if (!membership) return null;
+
+  // Fetch VendorRecoveryConfig separately (not a relation on Store)
+  const config = await prisma.vendorRecoveryConfig.findUnique({
+    where: { storeId },
+  });
+
+  // Fetch FacebookIntegration separately
+  const fbIntegration = await prisma.facebookIntegration.findFirst({
+    where: { storeId },
+    select: {
+      id: true,
+      pageId: true,
+      pageName: true,
+    },
+  });
+
+  return {
+    membership,
+    config,
+    fbIntegration,
+    store: membership.organization.store,
+  };
 }
 
 export default async function RecoveryPage({ params }: PageProps) {
@@ -70,16 +87,11 @@ export default async function RecoveryPage({ params }: PageProps) {
   const { storeId } = await params;
   const access = await getStoreAccess(storeId, session.user.id);
 
-  if (!access) {
+  if (!access || !access.store) {
     redirect('/dashboard');
   }
 
-  const store = access.organization.store;
-  if (!store) {
-    redirect('/dashboard');
-  }
-
-  const hasMessenger = store.FacebookIntegration.length > 0;
+  const hasMessenger = access.fbIntegration != null;
 
   return (
     <div className="flex flex-col gap-6 p-6">
@@ -93,10 +105,10 @@ export default async function RecoveryPage({ params }: PageProps) {
       <Suspense fallback={<DashboardSkeleton />}>
         <RecoveryDashboard 
           storeId={storeId}
-          storeName={store.name}
-          config={store.VendorRecoveryConfig}
+          storeName={access.store.name}
+          config={access.config}
           hasMessenger={hasMessenger}
-          messengerPage={store.FacebookIntegration[0] || null}
+          messengerPage={access.fbIntegration || null}
         />
       </Suspense>
     </div>

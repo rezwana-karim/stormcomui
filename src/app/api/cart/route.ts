@@ -146,11 +146,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const sessionId = getSessionId(request);
 
     // Get or create cart
-    const cart = await cartService.getOrCreateCart({
-      sessionId,
+    const cart = await cartService.getOrCreateCart(sessionId, {
       userId: session?.user?.id,
-      ipAddress: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || undefined,
-      userAgent: request.headers.get('user-agent') || undefined,
     });
 
     return createResponseWithSession(
@@ -212,13 +209,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     // Get or create cart
-    const cart = await cartService.getOrCreateCart({
-      sessionId,
+    const cart = await cartService.getOrCreateCart(sessionId, {
       userId: session?.user?.id,
       storeId,
-      ipAddress: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || undefined,
-      userAgent: request.headers.get('user-agent') || undefined,
     });
+
+    if (!cart) {
+      return NextResponse.json(
+        { success: false, error: 'Failed to create cart' },
+        { status: 500 }
+      );
+    }
 
     // Add item to cart
     const updatedCart = await cartService.addItem(cart.id, {
@@ -288,12 +289,12 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
 
     // Update contact info
     if (email || phone) {
-      await cartService.updateCartContact(cart.id, { email, phone });
+      await cartService.updateContact(cart.id, { email, phone });
     }
 
     // Apply discount code
     if (discountCode) {
-      await cartService.applyDiscountCode(cart.id, discountCode);
+      await cartService.applyDiscount(cart.id, discountCode);
     }
 
     // Get updated cart

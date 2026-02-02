@@ -80,7 +80,8 @@ export interface UpdateCartItemInput {
 }
 
 /**
- * Cart with items and computed totals
+ * Cart with items - matches Prisma Cart with items include
+ * Note: itemCount is computed from items.length
  */
 export interface CartWithItems {
   id: string;
@@ -99,7 +100,11 @@ export interface CartWithItems {
   totalValue: number;
   discountCode: string | null;
   source: string | null;
-  itemCount: number;
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+  ipAddress: string | null;
+  userAgent: string | null;
   checkoutInitiatedAt: Date | null;
   abandonedAt: Date | null;
   recoveredAt: Date | null;
@@ -108,13 +113,13 @@ export interface CartWithItems {
   orderId: string | null;
   createdAt: Date;
   updatedAt: Date;
-  items: CartItemData[];
+  items: CartItemPrisma[];
 }
 
 /**
- * Cart item data
+ * Cart item as returned by Prisma - options is stored as JSON string
  */
-export interface CartItemData {
+export interface CartItemPrisma {
   id: string;
   cartId: string;
   productId: string;
@@ -128,9 +133,16 @@ export interface CartItemData {
   compareAtPrice: number | null;
   quantity: number;
   subtotal: number;
-  options: Record<string, string> | null;
+  options: string | null;  // JSON string in Prisma
   createdAt: Date;
   updatedAt: Date;
+}
+
+/**
+ * Cart item data with parsed options (for application use)
+ */
+export interface CartItemData extends Omit<CartItemPrisma, 'options'> {
+  options: Record<string, string> | null;
 }
 
 /**
@@ -138,7 +150,7 @@ export interface CartItemData {
  */
 export interface VendorCartSplit {
   storeId: string;
-  items: CartItemData[];
+  items: CartItemPrisma[];
   subtotal: number;
   itemCount: number;
 }
