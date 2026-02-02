@@ -38,7 +38,7 @@ export function getDefaultTrustBadges(): TrustBadge[] {
       enabled: true,
       icon: 'truck',
       title: 'Free Shipping',
-      description: 'On orders over ৳5,000',
+      description: 'On orders over $50',
     },
     {
       id: createId(),

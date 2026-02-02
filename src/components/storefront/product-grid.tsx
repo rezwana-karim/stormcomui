@@ -98,7 +98,7 @@ function ProductCard({ product, storeSlug, showCategory }: {
                     </p>
                   )}
                   <div className="flex items-center gap-2">
-                    <span className="text-lg font-bold">৳{product.price.toFixed(2)}</span>
+                    <span className="text-lg font-bold">${product.price.toFixed(2)}</span>
                     {hasDiscount && (
                       <Badge variant="destructive" className="text-xs">
                         {discountPercent}% OFF
@@ -158,11 +158,11 @@ function ProductCard({ product, storeSlug, showCategory }: {
           {/* Price Section */}
           <div className="flex items-center gap-2 pt-1">
             <span className="text-2xl font-bold text-foreground">
-              ৳{product.price.toFixed(2)}
+              ${product.price.toFixed(2)}
             </span>
             {hasDiscount && (
               <span className="text-sm text-muted-foreground line-through">
-                ৳{product.compareAtPrice!.toFixed(2)}
+                ${product.compareAtPrice!.toFixed(2)}
               </span>
             )}
           </div>

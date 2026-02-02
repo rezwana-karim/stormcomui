@@ -128,7 +128,7 @@ export class DiscountService {
     if (discount.minOrderAmount !== null && orderSubtotal < discount.minOrderAmount) {
       return {
         valid: false,
-        error: `Minimum order amount of ৳${discount.minOrderAmount.toFixed(2)} required for this code`,
+        error: `Minimum order amount of $${discount.minOrderAmount.toFixed(2)} required for this code`,
       };
     }
 
