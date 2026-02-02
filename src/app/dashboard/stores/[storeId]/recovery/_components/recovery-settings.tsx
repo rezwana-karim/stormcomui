@@ -137,7 +137,15 @@ export function RecoverySettings({
       }
 
       onConfigUpdate(result.data);
-      toast.success('Settings saved successfully');
+      
+      // Show success message with warning if applicable
+      if (result.warning) {
+        toast.success('Settings saved successfully', {
+          description: result.warning,
+        });
+      } else {
+        toast.success('Settings saved successfully');
+      }
     } catch (error) {
       console.error('Failed to save settings:', error);
       toast.error(error instanceof Error ? error.message : 'Failed to save settings');

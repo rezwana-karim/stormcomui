@@ -209,18 +209,19 @@ export async function PATCH(
     }
 
     // Check prerequisites for enabling channels
+    let adjustedData = { ...validation.data };
+    
     if (validation.data.enableMessenger) {
       const fbIntegration = await prisma.facebookIntegration.findFirst({
         where: { storeId },
       });
       if (!fbIntegration) {
-        return NextResponse.json(
-          { 
-            success: false, 
-            error: 'Facebook integration required for Messenger recovery',
-          },
-          { status: 400 }
-        );
+        // If no Facebook integration, disable Messenger but allow saving other settings
+        adjustedData.enableMessenger = false;
+        logger.warn('Messenger disabled due to missing Facebook integration', {
+          storeId,
+          userId: session.user.id,
+        });
       }
     }
 
@@ -228,40 +229,44 @@ export async function PATCH(
     const config = await prisma.vendorRecoveryConfig.upsert({
       where: { storeId },
       update: {
-        ...validation.data,
+        ...adjustedData,
         updatedAt: new Date(),
       },
       create: {
         storeId,
-        isEnabled: validation.data.isEnabled ?? false,
-        enableMessenger: validation.data.enableMessenger ?? true,
-        enableEmail: validation.data.enableEmail ?? true,
-        enableSms: validation.data.enableSms ?? false,
-        enableRetargeting: validation.data.enableRetargeting ?? true,
-        abandonmentDelayMinutes: validation.data.abandonmentDelayMinutes ?? 30,
-        firstReminderDelayMinutes: validation.data.firstReminderDelayMinutes ?? 60,
-        secondReminderDelayMinutes: validation.data.secondReminderDelayMinutes ?? 1440,
-        maxRecoveryAttempts: validation.data.maxRecoveryAttempts ?? 2,
-        enableDiscount: validation.data.enableDiscount ?? true,
-        discountType: validation.data.discountType ?? 'PERCENTAGE',
-        discountValue: validation.data.discountValue ?? 10,
-        discountExpiryHours: validation.data.discountExpiryHours ?? 24,
-        tokenExpiryHours: validation.data.tokenExpiryHours ?? 72,
-        maxMessagesPerDay: validation.data.maxMessagesPerDay ?? 100,
-        maxMessagesPerUser: validation.data.maxMessagesPerUser ?? 2,
-        trackPixelEvents: validation.data.trackPixelEvents ?? true,
+        isEnabled: adjustedData.isEnabled ?? false,
+        enableMessenger: adjustedData.enableMessenger ?? false, // Default to false if no FB integration
+        enableEmail: adjustedData.enableEmail ?? true,
+        enableSms: adjustedData.enableSms ?? false,
+        enableRetargeting: adjustedData.enableRetargeting ?? true,
+        abandonmentDelayMinutes: adjustedData.abandonmentDelayMinutes ?? 30,
+        firstReminderDelayMinutes: adjustedData.firstReminderDelayMinutes ?? 60,
+        secondReminderDelayMinutes: adjustedData.secondReminderDelayMinutes ?? 1440,
+        maxRecoveryAttempts: adjustedData.maxRecoveryAttempts ?? 2,
+        enableDiscount: adjustedData.enableDiscount ?? true,
+        discountType: adjustedData.discountType ?? 'PERCENTAGE',
+        discountValue: adjustedData.discountValue ?? 10,
+        discountExpiryHours: adjustedData.discountExpiryHours ?? 24,
+        tokenExpiryHours: adjustedData.tokenExpiryHours ?? 72,
+        maxMessagesPerDay: adjustedData.maxMessagesPerDay ?? 100,
+        maxMessagesPerUser: adjustedData.maxMessagesPerUser ?? 2,
+        trackPixelEvents: adjustedData.trackPixelEvents ?? true,
       },
     });
 
     logger.info('Recovery config updated', {
       storeId,
       userId: session.user.id,
-      changes: Object.keys(validation.data),
+      changes: Object.keys(adjustedData),
+      messengerDisabled: validation.data.enableMessenger && !adjustedData.enableMessenger,
     });
 
     return NextResponse.json({
       success: true,
       data: config,
+      warning: validation.data.enableMessenger && !adjustedData.enableMessenger
+        ? 'Messenger recovery disabled due to missing Facebook integration'
+        : undefined,
     });
   } catch (error) {
     logger.error('Failed to update recovery config', { error });
