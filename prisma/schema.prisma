@@ -1585,3 +1585,407 @@ model FacebookCheckoutSession {
   @@index([redirectedAt])
   @@map("facebook_checkout_sessions")
 }
+
+// ============================================================================
+// ABANDONED CART RECOVERY SYSTEM
+// ============================================================================
+
+// Cart status for tracking lifecycle
+enum CartStatus {
+  ACTIVE              // Cart is actively being shopped
+  CHECKOUT_INITIATED  // User started checkout process
+  ABANDONED           // Cart abandoned (no purchase after timeout)
+  RECOVERY_SENT       // Recovery message has been sent
+  RECOVERED           // User returned via recovery link
+  CONVERTED           // Cart was converted to an order
+  EXPIRED             // Cart expired (cleanup)
+  MERGED              // Cart was merged into another cart
+}
+
+// Recovery message status
+enum RecoveryMessageStatus {
+  PENDING     // Scheduled but not sent
+  SENDING     // Currently being sent
+  SENT        // Successfully sent
+  DELIVERED   // Confirmed delivered (webhook)
+  READ        // Confirmed read (webhook)
+  CLICKED     // User clicked the recovery link
+  FAILED      // Failed to send
+  BOUNCED     // Message bounced
+  BLOCKED     // User blocked or opted out
+}
+
+// Recovery channel types
+enum RecoveryChannel {
+  MESSENGER   // Facebook Messenger
+  EMAIL       // Email recovery
+  SMS         // SMS recovery (future)
+  PUSH        // Push notification (future)
+  RETARGETING // Meta retargeting ads
+}
+
+// Persistent Cart Model - Stores shopping cart state
+model Cart {
+  id          String      @id @default(cuid())
+  
+  // Multi-tenant isolation
+  storeId     String?     // Primary store (null for multi-vendor platform carts)
+  
+  // User identification (at least one required)
+  userId      String?     // Logged-in user ID
+  sessionId   String      // Browser session ID (required for guest tracking)
+  
+  // Contact information for recovery
+  email       String?     // User's email (for email recovery)
+  phone       String?     // User's phone (for SMS recovery)
+  
+  // Messenger recovery
+  messengerPsid String?   // Facebook Page-Scoped ID for Messenger recovery
+  
+  // Cart lifecycle
+  status      CartStatus  @default(ACTIVE)
+  
+  // Financial summary
+  currency    String      @default("USD")
+  subtotal    Float       @default(0)
+  taxAmount   Float       @default(0)
+  discountAmount Float    @default(0)
+  shippingAmount Float    @default(0)
+  totalValue  Float       @default(0)
+  
+  // Applied discount
+  discountCode String?
+  
+  // Cart origin tracking
+  source      String?     // 'web', 'mobile', 'facebook', 'instagram'
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  
+  // User agent and IP for security
+  ipAddress   String?
+  userAgent   String?
+  
+  // Lifecycle timestamps
+  checkoutInitiatedAt DateTime?  // When InitiateCheckout event fired
+  abandonedAt         DateTime?  // When marked as abandoned
+  recoveredAt         DateTime?  // When user returned via recovery
+  convertedAt         DateTime?  // When converted to order
+  expiresAt           DateTime?  // Auto-cleanup timestamp
+  
+  // Converted order reference
+  orderId     String?     @unique
+  
+  // Relations
+  items       CartItem[]
+  events      AbandonedCartEvent[]
+  recoveryMessages RecoveryMessage[]
+  recoveryTokens   RecoveryToken[]
+  
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  
+  @@unique([sessionId, status]) // One active cart per session
+  @@index([storeId, status, createdAt])
+  @@index([userId, status])
+  @@index([sessionId])
+  @@index([email, status])
+  @@index([messengerPsid, status])
+  @@index([status, abandonedAt])
+  @@index([status, expiresAt])
+  @@map("carts")
+}
+
+// Cart Item - Individual products in a cart
+model CartItem {
+  id          String    @id @default(cuid())
+  cartId      String
+  cart        Cart      @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  
+  // Product reference
+  productId   String
+  variantId   String?
+  
+  // Vendor isolation (for multi-vendor carts)
+  storeId     String    // Which store/vendor owns this product
+  
+  // Snapshot of product data at time of add (for recovery messages)
+  productName String
+  variantName String?
+  sku         String
+  image       String?   // Product image URL
+  
+  // Pricing
+  price       Float     // Unit price at time of add
+  compareAtPrice Float? // Original price for discounts
+  quantity    Int       @default(1)
+  subtotal    Float     // price * quantity
+  
+  // Metadata
+  options     String?   // JSON object of selected options
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@unique([cartId, productId, variantId])
+  @@index([cartId])
+  @@index([storeId])
+  @@index([productId])
+  @@map("cart_items")
+}
+
+// Abandoned Cart Event - Tracks cart lifecycle events for analytics
+model AbandonedCartEvent {
+  id          String    @id @default(cuid())
+  cartId      String
+  cart        Cart      @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  
+  // Event type
+  eventType   String    // 'view_cart', 'add_item', 'remove_item', 'checkout_initiated', 
+                        // 'abandoned', 'recovery_sent', 'recovery_clicked', 'recovered', 'converted'
+  
+  // Event source
+  channel     RecoveryChannel?
+  
+  // Event metadata (JSON)
+  metadata    String?   // Additional event data (product added, recovery message ID, etc.)
+  
+  // User context
+  ipAddress   String?
+  userAgent   String?
+  
+  createdAt   DateTime  @default(now())
+  
+  @@index([cartId, eventType, createdAt])
+  @@index([eventType, createdAt])
+  @@map("abandoned_cart_events")
+}
+
+// Recovery Message - Tracks recovery attempts per vendor
+model RecoveryMessage {
+  id            String    @id @default(cuid())
+  cartId        String
+  cart          Cart      @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  
+  // Vendor isolation (recovery is per-vendor)
+  storeId       String
+  
+  // Recovery channel
+  channel       RecoveryChannel
+  
+  // Message sequence (1st reminder, 2nd with discount, etc.)
+  sequenceNumber Int      @default(1)
+  
+  // Message status
+  status        RecoveryMessageStatus @default(PENDING)
+  
+  // External message IDs
+  externalMessageId String? // Messenger message_id, email ID, etc.
+  
+  // Message content (for audit/debugging)
+  subject       String?   // Email subject
+  body          String?   // Message body (template rendered)
+  templateId    String?   // Template used
+  
+  // Discount offered
+  discountCode  String?
+  discountType  DiscountType?
+  discountValue Float?
+  
+  // Recovery token for this message
+  tokenId       String?   @unique
+  token         RecoveryToken? @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+  
+  // Scheduling
+  scheduledFor  DateTime?
+  sentAt        DateTime?
+  deliveredAt   DateTime?
+  readAt        DateTime?
+  clickedAt     DateTime?
+  
+  // Error tracking
+  error         String?
+  errorCode     String?
+  retryCount    Int       @default(0)
+  maxRetries    Int       @default(3)
+  nextRetryAt   DateTime?
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  @@index([cartId, storeId, sequenceNumber])
+  @@index([storeId, status, createdAt])
+  @@index([status, scheduledFor])
+  @@index([externalMessageId])
+  @@map("recovery_messages")
+}
+
+// Recovery Token - Secure, expiring tokens for cart restoration
+model RecoveryToken {
+  id          String    @id @default(cuid())
+  token       String    @unique  // HMAC-signed token
+  
+  cartId      String
+  cart        Cart      @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  
+  // Vendor this token is for (cart may have items from multiple vendors)
+  storeId     String
+  
+  // Token validity
+  expiresAt   DateTime
+  
+  // Usage tracking
+  usedAt      DateTime?
+  usedIpAddress String?
+  usedUserAgent String?
+  
+  // Security
+  maxUses     Int       @default(1)
+  useCount    Int       @default(0)
+  
+  // Link to recovery message
+  recoveryMessage RecoveryMessage?
+  
+  createdAt   DateTime  @default(now())
+  
+  @@index([token])
+  @@index([cartId, storeId])
+  @@index([expiresAt])
+  @@map("recovery_tokens")
+}
+
+// Messenger Subscriber - Tracks users who have interacted with vendor's Facebook Page
+model MessengerSubscriber {
+  id            String    @id @default(cuid())
+  storeId       String
+  
+  // Facebook Page-Scoped ID (unique per Page)
+  psid          String
+  
+  // Linked user (if logged in)
+  userId        String?
+  
+  // Profile information (from Facebook)
+  firstName     String?
+  lastName      String?
+  profilePic    String?
+  locale        String?
+  timezone      Int?
+  gender        String?
+  
+  // Opt-in status for recovery messages
+  optedInForRecovery Boolean @default(false)
+  optedInAt          DateTime?
+  optedOutAt         DateTime?
+  
+  // Messaging window tracking (24-hour policy)
+  lastInteractionAt  DateTime  @default(now())
+  
+  // Subscription status
+  isBlocked     Boolean   @default(false)
+  blockedAt     DateTime?
+  
+  // Metadata
+  metadata      String?   // JSON for additional data
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  @@unique([storeId, psid])
+  @@index([storeId, optedInForRecovery])
+  @@index([userId])
+  @@index([psid])
+  @@index([storeId, lastInteractionAt])
+  @@map("messenger_subscribers")
+}
+
+// Vendor Recovery Configuration - Per-vendor recovery settings
+model VendorRecoveryConfig {
+  id          String    @id @default(cuid())
+  storeId     String    @unique
+  
+  // Feature enablement
+  isEnabled   Boolean   @default(false)
+  
+  // Channel enablement
+  enableMessenger  Boolean @default(true)
+  enableEmail      Boolean @default(true)
+  enableSms        Boolean @default(false)
+  enableRetargeting Boolean @default(true)
+  
+  // Abandonment detection
+  abandonmentDelayMinutes Int @default(30)  // Time after InitiateCheckout to consider abandoned
+  
+  // Recovery schedule
+  firstReminderDelayMinutes  Int @default(60)   // First reminder after abandonment
+  secondReminderDelayMinutes Int @default(1440) // Second reminder (24 hours)
+  maxRecoveryAttempts        Int @default(2)
+  
+  // Messenger templates
+  messengerFirstTemplate  String?  // JSON template for first message
+  messengerSecondTemplate String?  // JSON template for second message (with discount)
+  
+  // Email templates
+  emailFirstTemplate  String?
+  emailSecondTemplate String?
+  
+  // Discount configuration
+  enableDiscount     Boolean @default(true)
+  discountType       DiscountType @default(PERCENTAGE)
+  discountValue      Float   @default(10)  // 10% off or $10 off
+  discountExpiryHours Int    @default(24)
+  
+  // Token settings
+  tokenExpiryHours   Int     @default(72)   // Recovery link validity
+  
+  // Rate limiting
+  maxMessagesPerDay  Int     @default(100)
+  maxMessagesPerUser Int     @default(2)
+  
+  // Analytics tracking
+  trackPixelEvents   Boolean @default(true)
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@map("vendor_recovery_configs")
+}
+
+// Recovery Analytics - Aggregated metrics for dashboard
+model RecoveryAnalytics {
+  id          String    @id @default(cuid())
+  storeId     String
+  
+  // Time period
+  date        DateTime  @db.Date
+  
+  // Cart metrics
+  totalCarts           Int @default(0)
+  abandonedCarts       Int @default(0)
+  abandonedValue       Float @default(0)
+  
+  // Recovery metrics
+  recoveryMessagesSent Int @default(0)
+  recoveryMessagesDelivered Int @default(0)
+  recoveryClicks       Int @default(0)
+  recoveryConversions  Int @default(0)
+  recoveredValue       Float @default(0)
+  
+  // Channel breakdown
+  messengerSent        Int @default(0)
+  messengerClicks      Int @default(0)
+  messengerConversions Int @default(0)
+  emailSent            Int @default(0)
+  emailClicks          Int @default(0)
+  emailConversions     Int @default(0)
+  
+  // Revenue impact
+  averageOrderValue    Float @default(0)
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@unique([storeId, date])
+  @@index([storeId, date])
+  @@map("recovery_analytics")
+}
