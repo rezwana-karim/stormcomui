@@ -598,10 +598,8 @@ export class RecoveryOrchestrationService {
     return {
       ...cart,
       status: cart.status as CartWithItems['status'],
-      itemCount: cart.items.length,
       items: cart.items.map((item) => ({
         ...item,
-        options: item.options ? JSON.parse(item.options) : null,
       })),
     };
   }
