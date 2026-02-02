@@ -233,15 +233,22 @@ class RecoveryAnalyticsService {
   async getPlatformMetrics(startDate: Date, endDate: Date): Promise<PlatformMetrics> {
     const analytics = await prisma.recoveryAnalytics.findMany({
       where: { date: { gte: startDate, lte: endDate } },
-      include: { store: { select: { name: true } } },
     });
+
+    // Fetch store names separately
+    const storeIds = [...new Set(analytics.map(a => a.storeId))];
+    const stores = await prisma.store.findMany({
+      where: { id: { in: storeIds } },
+      select: { id: true, name: true },
+    });
+    const storeNameMap = new Map(stores.map(s => [s.id, s.name]));
 
     const totals = this.calculateTotals(analytics);
     const activeVendors = new Set(analytics.map(a => a.storeId)).size;
 
     const vendorStats = new Map<string, { name: string; recovered: number; revenue: number; abandoned: number }>();
     for (const a of analytics) {
-      const storeName = a.store?.name || 'Unknown';
+      const storeName = storeNameMap.get(a.storeId) || 'Unknown';
       const existing = vendorStats.get(a.storeId) || { name: storeName, recovered: 0, revenue: 0, abandoned: 0 };
       existing.recovered += a.recoveryConversions;
       existing.revenue += a.recoveredValue;

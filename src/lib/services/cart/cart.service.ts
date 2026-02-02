@@ -16,7 +16,7 @@
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import type { Cart, CartItem, CartStatus, Prisma } from '@prisma/client';
-import type { CartWithItems, AddItemInput, UpdateItemInput } from './types';
+import type { CartWithItems, AddToCartInput, UpdateCartItemInput } from './types';
 
 // ============================================================================
 // Types
