@@ -199,7 +199,7 @@ export function RecoveryDashboard({
     setCurrentConfig(newConfig);
   };
 
-  const isEnabled = currentConfig?.recoveryEnabled || false;
+  const isEnabled = currentConfig?.isEnabled || false;
 
   return (
     <div className="space-y-6">

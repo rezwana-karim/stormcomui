@@ -35,8 +35,8 @@ async function authorizeStoreAccess(
     where: {
       userId,
       organization: {
-        Store: {
-          some: { id: storeId },
+        store: {
+          id: storeId,
         },
       },
       role: { in: ['OWNER', 'ADMIN'] },

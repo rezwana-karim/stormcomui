@@ -31,8 +31,8 @@ async function getStoreAccess(storeId: string, userId: string) {
     where: {
       userId,
       organization: {
-        Store: {
-          some: { id: storeId },
+        store: {
+          id: storeId,
         },
       },
       role: { in: ['OWNER', 'ADMIN'] },
@@ -40,11 +40,8 @@ async function getStoreAccess(storeId: string, userId: string) {
     include: {
       organization: {
         include: {
-          Store: {
-            where: { id: storeId },
-            select: {
-              id: true,
-              name: true,
+          store: {
+            include: {
               VendorRecoveryConfig: true,
               FacebookIntegration: {
                 select: {
@@ -77,7 +74,7 @@ export default async function RecoveryPage({ params }: PageProps) {
     redirect('/dashboard');
   }
 
-  const store = access.organization.Store[0];
+  const store = access.organization.store;
   if (!store) {
     redirect('/dashboard');
   }

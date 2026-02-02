@@ -24,25 +24,27 @@ interface RouteContext {
 }
 
 // ============================================================================
-// Validation Schemas
+// Validation Schemas - Match VendorRecoveryConfig Prisma schema
 // ============================================================================
 
 const ConfigUpdateSchema = z.object({
-  recoveryEnabled: z.boolean().optional(),
-  abandonmentThresholdMinutes: z.number().min(10).max(1440).optional(), // 10 min to 24 hours
+  isEnabled: z.boolean().optional(),
+  enableMessenger: z.boolean().optional(),
+  enableEmail: z.boolean().optional(),
+  enableSms: z.boolean().optional(),
+  enableRetargeting: z.boolean().optional(),
+  abandonmentDelayMinutes: z.number().min(10).max(1440).optional(),
+  firstReminderDelayMinutes: z.number().min(5).max(1440).optional(),
+  secondReminderDelayMinutes: z.number().min(60).max(4320).optional(),
   maxRecoveryAttempts: z.number().min(1).max(5).optional(),
-  firstAttemptDelayMinutes: z.number().min(5).max(1440).optional(),
-  secondAttemptDelayMinutes: z.number().min(60).max(4320).optional(), // 1 hour to 3 days
-  thirdAttemptDelayMinutes: z.number().min(1440).max(10080).optional(), // 1 day to 7 days
-  messengerEnabled: z.boolean().optional(),
-  emailEnabled: z.boolean().optional(),
-  smsEnabled: z.boolean().optional(),
-  discountEnabled: z.boolean().optional(),
+  enableDiscount: z.boolean().optional(),
   discountType: z.enum(['PERCENTAGE', 'FIXED']).optional(),
   discountValue: z.number().min(0).max(100).optional(),
-  discountMinCartValue: z.number().min(0).optional(),
-  messageTemplate: z.string().max(1000).optional(),
-  subjectTemplate: z.string().max(200).optional(),
+  discountExpiryHours: z.number().min(1).max(168).optional(),
+  tokenExpiryHours: z.number().min(1).max(168).optional(),
+  maxMessagesPerDay: z.number().min(1).max(1000).optional(),
+  maxMessagesPerUser: z.number().min(1).max(10).optional(),
+  trackPixelEvents: z.boolean().optional(),
 });
 
 // ============================================================================
@@ -57,8 +59,8 @@ async function authorizeStoreAccess(
     where: {
       userId,
       organization: {
-        Store: {
-          some: { id: storeId },
+        store: {
+          id: storeId,
         },
       },
       role: { in: ['OWNER', 'ADMIN'] },
@@ -106,33 +108,44 @@ export async function GET(
     }
 
     // Get config (or return defaults)
-    let config = await prisma.vendorRecoveryConfig.findUnique({
+    const config = await prisma.vendorRecoveryConfig.findUnique({
       where: { storeId },
     });
 
     if (!config) {
-      // Return default config structure
-      config = {
+      // Return default config structure matching schema
+      const defaultConfig = {
         id: '',
         storeId,
-        recoveryEnabled: false,
-        abandonmentThresholdMinutes: 60,
-        maxRecoveryAttempts: 3,
-        firstAttemptDelayMinutes: 30,
-        secondAttemptDelayMinutes: 1440, // 24 hours
-        thirdAttemptDelayMinutes: 4320, // 3 days
-        messengerEnabled: true,
-        emailEnabled: false,
-        smsEnabled: false,
-        discountEnabled: false,
-        discountType: 'PERCENTAGE',
-        discountValue: null,
-        discountMinCartValue: null,
-        messageTemplate: 'Hi {{customer_name}}! You left some items in your cart. Complete your order now!',
-        subjectTemplate: 'Don\'t forget your cart at {{store_name}}!',
+        isEnabled: false,
+        enableMessenger: true,
+        enableEmail: true,
+        enableSms: false,
+        enableRetargeting: true,
+        abandonmentDelayMinutes: 30,
+        firstReminderDelayMinutes: 60,
+        secondReminderDelayMinutes: 1440,
+        maxRecoveryAttempts: 2,
+        messengerFirstTemplate: null,
+        messengerSecondTemplate: null,
+        emailFirstTemplate: null,
+        emailSecondTemplate: null,
+        enableDiscount: true,
+        discountType: 'PERCENTAGE' as const,
+        discountValue: 10,
+        discountExpiryHours: 24,
+        tokenExpiryHours: 72,
+        maxMessagesPerDay: 100,
+        maxMessagesPerUser: 2,
+        trackPixelEvents: true,
         createdAt: new Date(),
         updatedAt: new Date(),
-      } as typeof config;
+      };
+      
+      return NextResponse.json({
+        success: true,
+        data: defaultConfig,
+      });
     }
 
     return NextResponse.json({
@@ -196,7 +209,7 @@ export async function PATCH(
     }
 
     // Check prerequisites for enabling channels
-    if (validation.data.messengerEnabled) {
+    if (validation.data.enableMessenger) {
       const fbIntegration = await prisma.facebookIntegration.findFirst({
         where: { storeId },
       });
@@ -211,7 +224,7 @@ export async function PATCH(
       }
     }
 
-    // Upsert config
+    // Upsert config with correct field names
     const config = await prisma.vendorRecoveryConfig.upsert({
       where: { storeId },
       update: {
@@ -220,23 +233,23 @@ export async function PATCH(
       },
       create: {
         storeId,
-        recoveryEnabled: validation.data.recoveryEnabled ?? false,
-        abandonmentThresholdMinutes: validation.data.abandonmentThresholdMinutes ?? 60,
-        maxRecoveryAttempts: validation.data.maxRecoveryAttempts ?? 3,
-        firstAttemptDelayMinutes: validation.data.firstAttemptDelayMinutes ?? 30,
-        secondAttemptDelayMinutes: validation.data.secondAttemptDelayMinutes ?? 1440,
-        thirdAttemptDelayMinutes: validation.data.thirdAttemptDelayMinutes ?? 4320,
-        messengerEnabled: validation.data.messengerEnabled ?? true,
-        emailEnabled: validation.data.emailEnabled ?? false,
-        smsEnabled: validation.data.smsEnabled ?? false,
-        discountEnabled: validation.data.discountEnabled ?? false,
+        isEnabled: validation.data.isEnabled ?? false,
+        enableMessenger: validation.data.enableMessenger ?? true,
+        enableEmail: validation.data.enableEmail ?? true,
+        enableSms: validation.data.enableSms ?? false,
+        enableRetargeting: validation.data.enableRetargeting ?? true,
+        abandonmentDelayMinutes: validation.data.abandonmentDelayMinutes ?? 30,
+        firstReminderDelayMinutes: validation.data.firstReminderDelayMinutes ?? 60,
+        secondReminderDelayMinutes: validation.data.secondReminderDelayMinutes ?? 1440,
+        maxRecoveryAttempts: validation.data.maxRecoveryAttempts ?? 2,
+        enableDiscount: validation.data.enableDiscount ?? true,
         discountType: validation.data.discountType ?? 'PERCENTAGE',
-        discountValue: validation.data.discountValue ?? null,
-        discountMinCartValue: validation.data.discountMinCartValue ?? null,
-        messageTemplate: validation.data.messageTemplate ?? 
-          'Hi {{customer_name}}! You left some items in your cart. Complete your order now!',
-        subjectTemplate: validation.data.subjectTemplate ?? 
-          'Don\'t forget your cart at {{store_name}}!',
+        discountValue: validation.data.discountValue ?? 10,
+        discountExpiryHours: validation.data.discountExpiryHours ?? 24,
+        tokenExpiryHours: validation.data.tokenExpiryHours ?? 72,
+        maxMessagesPerDay: validation.data.maxMessagesPerDay ?? 100,
+        maxMessagesPerUser: validation.data.maxMessagesPerUser ?? 2,
+        trackPixelEvents: validation.data.trackPixelEvents ?? true,
       },
     });
 
