@@ -341,11 +341,17 @@ class CartServiceImpl {
   /**
    * Initiate checkout - marks when user started checkout
    */
-  async initiateCheckout(cartId: string): Promise<CartWithItems> {
+  async initiateCheckout(
+    cartId: string,
+    ipAddress?: string,
+    userAgent?: string
+  ): Promise<CartWithItems> {
     await prisma.cart.update({
       where: { id: cartId },
       data: {
         checkoutInitiatedAt: new Date(),
+        ...(ipAddress && { ipAddress }),
+        ...(userAgent && { userAgent }),
       },
     });
 
@@ -570,6 +576,33 @@ class CartServiceImpl {
     const cart = await this.getCartById(cartId);
     if (!cart) throw new Error('Cart not found');
     return cart;
+  }
+
+  // --------------------------------------------------------------------------
+  // Event Logging
+  // --------------------------------------------------------------------------
+
+  /**
+   * Log a cart event for analytics and audit trail
+   */
+  async logCartEvent(
+    cartId: string,
+    eventType: string,
+    metadata?: Record<string, unknown>
+  ): Promise<void> {
+    try {
+      await prisma.abandonedCartEvent.create({
+        data: {
+          cartId,
+          eventType,
+          metadata: metadata ? JSON.stringify(metadata) : null,
+        },
+      });
+
+      logger.debug('Cart event logged', { cartId, eventType });
+    } catch (error) {
+      logger.error('Failed to log cart event', { cartId, eventType, error });
+    }
   }
 }
 

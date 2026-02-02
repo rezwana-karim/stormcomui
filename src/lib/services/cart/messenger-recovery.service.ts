@@ -70,11 +70,17 @@ export class MessengerRecoveryService {
       };
     }
 
-    // Split cart by vendor
-    const vendorSplits = cartService.splitCartByVendor(cart);
+    // Split cart by vendor - returns Map<storeId, CartItem[]>
+    const vendorItemsMap = await cartService.splitCartByVendor(cart.id);
 
     // Process each vendor's portion
-    for (const split of vendorSplits) {
+    for (const [storeId, items] of vendorItemsMap) {
+      const split = {
+        storeId,
+        items,
+        subtotal: items.reduce((sum, item) => sum + item.subtotal, 0),
+        itemCount: items.length,
+      };
       try {
         const result = await this.sendVendorRecoveryMessage(
           cart,
@@ -109,7 +115,7 @@ export class MessengerRecoveryService {
       await cartService.logCartEvent(cart.id, 'recovery_sent', {
         channel: 'MESSENGER',
         messagesSent,
-        vendorCount: vendorSplits.length,
+        vendorCount: vendorItemsMap.size,
       });
     }
 
@@ -280,8 +286,7 @@ export class MessengerRecoveryService {
 
       const response = await client.post<{ message_id: string; recipient_id: string }>(
         '/me/messages',
-        {},
-        messagePayload
+        messagePayload as Record<string, unknown>
       );
 
       // Update message record with success
@@ -682,10 +687,8 @@ export class MessengerRecoveryService {
     return {
       ...cart,
       status: cart.status as CartWithItems['status'],
-      itemCount: cart.items.length,
       items: cart.items.map((item) => ({
         ...item,
-        options: item.options ? JSON.parse(item.options) : null,
       })),
     };
   }

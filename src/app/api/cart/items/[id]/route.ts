@@ -71,10 +71,7 @@ export async function PATCH(
 
     // Update item quantity
     const { quantity } = validation.data;
-    const updatedCart = await cartService.updateItemQuantity(cart.id, {
-      itemId,
-      quantity,
-    });
+    const updatedCart = await cartService.updateItemQuantity(cart.id, itemId, quantity);
 
     return NextResponse.json({
       success: true,
