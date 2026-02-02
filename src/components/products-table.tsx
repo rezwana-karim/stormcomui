@@ -556,7 +556,7 @@ export function ProductsTable({
                       {product.sku}
                     </TableCell>
                     <TableCell className="text-right font-medium">
-                      ${product.price.toFixed(2)}
+                      ৳{product.price.toFixed(2)}
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
                       <div className="flex flex-col gap-2">

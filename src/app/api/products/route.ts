@@ -81,7 +81,12 @@ export const POST = apiHandler(
       return createSuccessResponse(product, 201);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        return createErrorResponse('Validation error', 400);
+        // Return detailed validation errors
+        const fieldErrors = error.flatten().fieldErrors;
+        const formattedErrors = Object.entries(fieldErrors)
+          .map(([field, messages]) => `${field}: ${(messages as string[]).join(', ')}`)
+          .join('; ');
+        return createErrorResponse(`Validation error: ${formattedErrors}`, 400);
       }
       
       if (error instanceof Error) {

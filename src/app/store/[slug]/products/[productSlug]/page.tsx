@@ -4,10 +4,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Breadcrumb } from "../../components/breadcrumb";
 import { ImageGallery } from "../../components/image-gallery";
-import { PriceDisplay } from "../../components/price-display";
-import { StockBadge } from "../../components/stock-badge";
-import { VariantSelector } from "../../components/variant-selector";
-import { AddToCartButton } from "../../components/add-to-cart-button";
+import { ProductDetails } from "../../components/product-details";
 import { ProductGrid } from "../../components/product-grid";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -206,50 +203,31 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
               )}
             </div>
 
-            {/* Price */}
-            <div className="pb-4 border-b">
-              <PriceDisplay
-                price={product.price}
-                compareAtPrice={product.compareAtPrice}
-                size="lg"
-              />
-            </div>
-
-            {/* Stock */}
-            <div>
-              <StockBadge
-                inventoryQty={product.inventoryQty}
-                lowStockThreshold={product.lowStockThreshold}
-              />
-            </div>
-
-            {/* Variants */}
-            {product.variants.length > 0 && (
-              <VariantSelector
-                variants={product.variants.map((v) => ({
-                  id: v.id,
-                  name: v.name,
-                  sku: v.sku,
-                  price: v.price,
-                  compareAtPrice: v.compareAtPrice,
-                  inventoryQty: v.inventoryQty,
-                  options: v.options,
-                  isDefault: v.isDefault,
-                  image: v.image,
-                }))}
-              />
-            )}
-
-            {/* Add to Cart */}
-            <AddToCartButton
+            {/* Product Details - Price, Stock, Variants, Add to Cart */}
+            <ProductDetails
               product={{
                 id: product.id,
                 name: product.name,
                 slug: product.slug,
                 price: product.price,
+                compareAtPrice: product.compareAtPrice,
                 inventoryQty: product.inventoryQty,
+                lowStockThreshold: product.lowStockThreshold,
                 thumbnailUrl: product.thumbnailUrl,
+                courierPriceInsideDhaka: product.courierPriceInsideDhaka,
+                courierPriceOutsideDhaka: product.courierPriceOutsideDhaka,
               }}
+              variants={product.variants.map((v) => ({
+                id: v.id,
+                name: v.name,
+                sku: v.sku,
+                price: v.price,
+                compareAtPrice: v.compareAtPrice,
+                inventoryQty: v.inventoryQty,
+                options: v.options,
+                isDefault: v.isDefault,
+                image: v.image,
+              }))}
               storeSlug={store.slug}
             />
 
@@ -260,7 +238,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
                 <div>
                   <p className="font-medium text-sm">Free Shipping</p>
                   <p className="text-xs text-muted-foreground">
-                    On orders over $50
+                    On orders over ৳5,000
                   </p>
                 </div>
               </div>

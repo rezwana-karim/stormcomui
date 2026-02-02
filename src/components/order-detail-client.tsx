@@ -319,9 +319,9 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
 
   // Format currency
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('bn-BD', {
       style: 'currency',
-      currency: 'USD',
+      currency: 'BDT',
     }).format(amount);
   };
 
@@ -475,10 +475,6 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Shipping</span>
                   <span>{formatCurrency(order.shippingAmount)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Tax</span>
-                  <span>{formatCurrency(order.taxAmount)}</span>
                 </div>
                 {order.discountAmount > 0 && (
                   <div className="flex justify-between text-sm">

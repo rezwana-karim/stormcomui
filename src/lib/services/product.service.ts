@@ -109,6 +109,9 @@ export const createProductSchema = z.object({
   length: z.number().min(0).optional().nullable(),
   width: z.number().min(0).optional().nullable(),
   height: z.number().min(0).optional().nullable(),
+  // Courier/Shipping prices (per product)
+  courierPriceInsideDhaka: z.number().min(0).optional().nullable(),
+  courierPriceOutsideDhaka: z.number().min(0).optional().nullable(),
   categoryId: z.string().cuid().optional().nullable(),
   brandId: z.string().cuid().optional().nullable(),
   images: z.array(z.string().min(1).refine((v) => {
@@ -474,23 +477,42 @@ export class ProductService {
 
     // Add variants if provided
     if (validatedData.variants && validatedData.variants.length > 0) {
-      // Validate variant SKUs are unique
-      await this.validateVariantSkus(validatedData.variants.map(v => v.sku));
+      // Validate variant SKUs are unique within this store
+      await this.validateVariantSkus(validatedData.variants.map(v => v.sku), storeId);
       
       productData.variants = {
-        create: validatedData.variants.map((variant, index) => ({
-          name: variant.name,
-          sku: variant.sku,
-          barcode: variant.barcode,
-          price: variant.price,
-          compareAtPrice: variant.compareAtPrice,
-          inventoryQty: variant.inventoryQty ?? 0,
-          lowStockThreshold: variant.lowStockThreshold ?? 5,
-          weight: variant.weight,
-          image: variant.image,
-          options: typeof variant.options === 'string' ? variant.options : JSON.stringify(variant.options),
-          isDefault: variant.isDefault ?? (index === 0), // First variant is default if not specified
-        })),
+        create: validatedData.variants.map((variant, index) => {
+          // Auto-generate options from variant name if options is empty or default
+          let options: string;
+          if (typeof variant.options === 'string') {
+            const parsed = JSON.parse(variant.options || '{}');
+            if (Object.keys(parsed).length === 0) {
+              // Empty options - generate from variant name
+              options = JSON.stringify({ variant: variant.name });
+            } else {
+              options = variant.options;
+            }
+          } else if (variant.options && Object.keys(variant.options).length > 0) {
+            options = JSON.stringify(variant.options);
+          } else {
+            // No options provided - generate from variant name
+            options = JSON.stringify({ variant: variant.name });
+          }
+          
+          return {
+            name: variant.name,
+            sku: variant.sku,
+            barcode: variant.barcode,
+            price: variant.price,
+            compareAtPrice: variant.compareAtPrice,
+            inventoryQty: variant.inventoryQty ?? 0,
+            lowStockThreshold: variant.lowStockThreshold ?? 5,
+            weight: variant.weight,
+            image: variant.image,
+            options,
+            isDefault: variant.isDefault ?? (index === 0), // First variant is default if not specified
+          };
+        }),
       };
     }
 
@@ -577,6 +599,7 @@ export class ProductService {
     }
 
     // Prepare update data (exclude JSON fields like images, variants, and attributes from direct spread to satisfy Prisma types)
+    // Also exclude categoryId, brandId, and id as they need special handling for Prisma relations
     const validatedProductData = validatedData as UpdateProductData & {
       images?: string[];
       variants?: VariantData[];
@@ -586,6 +609,9 @@ export class ProductService {
       images: imagesArr,
       variants: variantsArr,
       attributes: attributesArr,
+      categoryId,
+      brandId,
+      id: _productId,
       ...rest
     } = validatedProductData;
     const updateData: Prisma.ProductUpdateInput = {
@@ -608,16 +634,16 @@ export class ProductService {
       updateData.publishedAt = null;
     }
 
-    // Handle category and brand connections
-    if (validatedData.categoryId !== undefined) {
-      updateData.category = validatedData.categoryId 
-        ? { connect: { id: validatedData.categoryId } }
+    // Handle category and brand connections (using extracted values from destructuring)
+    if (categoryId !== undefined) {
+      updateData.category = categoryId 
+        ? { connect: { id: categoryId } }
         : { disconnect: true };
     }
 
-    if (validatedData.brandId !== undefined) {
-      updateData.brand = validatedData.brandId
-        ? { connect: { id: validatedData.brandId } }
+    if (brandId !== undefined) {
+      updateData.brand = brandId
+        ? { connect: { id: brandId } }
         : { disconnect: true };
     }
 
@@ -639,10 +665,10 @@ export class ProductService {
         .filter(v => !variantIdsToKeep.has(v.id))
         .map(v => v.id);
 
-      // Validate variant SKUs for new variants
+      // Validate variant SKUs for new variants within this store
       const newVariantSkus = variantsToCreate.map(v => v.sku);
       if (newVariantSkus.length > 0) {
-        await this.validateVariantSkus(newVariantSkus, productId);
+        await this.validateVariantSkus(newVariantSkus, storeId, productId);
       }
 
       // Validate SKU changes for existing variants being updated
@@ -654,9 +680,9 @@ export class ProductService {
       
       if (changedSkuVariants.length > 0) {
         const changedSkus = changedSkuVariants.map(v => v.sku);
-        // Check if any changed SKU conflicts with other variants (excluding the ones being updated)
+        // Check if any changed SKU conflicts with other variants within this store (excluding the ones being updated)
         const variantIdsBeingUpdated = changedSkuVariants.map(v => v.id!);
-        await this.validateVariantSkusForUpdate(changedSkus, productId, variantIdsBeingUpdated);
+        await this.validateVariantSkusForUpdate(changedSkus, storeId, productId, variantIdsBeingUpdated);
       }
 
       // Check for duplicate SKUs within the request itself (new + updated)
@@ -685,6 +711,25 @@ export class ProductService {
 
         // Update existing variants individually (updateMany can't handle different data per record)
         for (const variant of variantsToUpdate) {
+          // Auto-generate options from variant name if options is empty
+          let options: string;
+          if (typeof variant.options === 'string') {
+            try {
+              const parsed = JSON.parse(variant.options || '{}');
+              if (Object.keys(parsed).length === 0) {
+                options = JSON.stringify({ variant: variant.name });
+              } else {
+                options = variant.options;
+              }
+            } catch {
+              options = JSON.stringify({ variant: variant.name });
+            }
+          } else if (variant.options && Object.keys(variant.options).length > 0) {
+            options = JSON.stringify(variant.options);
+          } else {
+            options = JSON.stringify({ variant: variant.name });
+          }
+          
           await tx.productVariant.update({
             where: { id: variant.id! },
             data: {
@@ -697,7 +742,7 @@ export class ProductService {
               lowStockThreshold: variant.lowStockThreshold ?? 5,
               weight: variant.weight,
               image: variant.image,
-              options: typeof variant.options === 'string' ? variant.options : JSON.stringify(variant.options),
+              options,
               isDefault: variant.isDefault ?? false,
             },
           });
@@ -706,20 +751,41 @@ export class ProductService {
         // Create new variants
         if (variantsToCreate.length > 0) {
           await tx.productVariant.createMany({
-            data: variantsToCreate.map((variant, index) => ({
-              productId,
-              name: variant.name,
-              sku: variant.sku,
-              barcode: variant.barcode,
-              price: variant.price,
-              compareAtPrice: variant.compareAtPrice,
-              inventoryQty: variant.inventoryQty ?? 0,
-              lowStockThreshold: variant.lowStockThreshold ?? 5,
-              weight: variant.weight,
-              image: variant.image,
-              options: typeof variant.options === 'string' ? variant.options : JSON.stringify(variant.options),
-              isDefault: variant.isDefault ?? (variantsToUpdate.length === 0 && index === 0),
-            })),
+            data: variantsToCreate.map((variant, index) => {
+              // Auto-generate options from variant name if options is empty
+              let options: string;
+              if (typeof variant.options === 'string') {
+                try {
+                  const parsed = JSON.parse(variant.options || '{}');
+                  if (Object.keys(parsed).length === 0) {
+                    options = JSON.stringify({ variant: variant.name });
+                  } else {
+                    options = variant.options;
+                  }
+                } catch {
+                  options = JSON.stringify({ variant: variant.name });
+                }
+              } else if (variant.options && Object.keys(variant.options).length > 0) {
+                options = JSON.stringify(variant.options);
+              } else {
+                options = JSON.stringify({ variant: variant.name });
+              }
+              
+              return {
+                productId,
+                name: variant.name,
+                sku: variant.sku,
+                barcode: variant.barcode,
+                price: variant.price,
+                compareAtPrice: variant.compareAtPrice,
+                inventoryQty: variant.inventoryQty ?? 0,
+                lowStockThreshold: variant.lowStockThreshold ?? 5,
+                weight: variant.weight,
+                image: variant.image,
+                options,
+                isDefault: variant.isDefault ?? (variantsToUpdate.length === 0 && index === 0),
+              };
+            }),
           });
         }
 
@@ -1320,11 +1386,12 @@ export class ProductService {
   }
 
   /**
-   * Validate that variant SKUs are unique globally
+   * Validate that variant SKUs are unique within a store
    * @param skus - Array of SKUs to validate
+   * @param storeId - Store ID for multi-tenant isolation
    * @param excludeProductId - Product ID to exclude from validation (for updates)
    */
-  private async validateVariantSkus(skus: string[], excludeProductId?: string): Promise<void> {
+  private async validateVariantSkus(skus: string[], storeId: string, excludeProductId?: string): Promise<void> {
     if (skus.length === 0) return;
 
     // Check for duplicate SKUs in the input array itself
@@ -1334,10 +1401,11 @@ export class ProductService {
       throw new Error(`Duplicate variant SKUs provided: ${[...new Set(duplicates)].join(', ')}`);
     }
 
-    // Check if any SKU already exists in the database
+    // Check if any SKU already exists in the database for this store
     const existingVariants = await prisma.productVariant.findMany({
       where: {
         sku: { in: skus },
+        product: { storeId }, // Filter by store for multi-tenant isolation
         ...(excludeProductId && { productId: { not: excludeProductId } }),
       },
       select: { sku: true },
@@ -1345,30 +1413,33 @@ export class ProductService {
 
     if (existingVariants.length > 0) {
       const existingSkus = existingVariants.map(v => v.sku);
-      throw new Error(`Variant SKUs already exist: ${existingSkus.join(', ')}`);
+      throw new Error(`Variant SKUs already exist in this store: ${existingSkus.join(', ')}`);
     }
   }
 
   /**
-   * Validate that updated variant SKUs don't conflict with other variants
+   * Validate that updated variant SKUs don't conflict with other variants within the same store
    * This is used when existing variants change their SKU value
    * @param skus - Array of new SKU values for variants being updated
+   * @param storeId - Store ID for multi-tenant isolation
    * @param productId - Product ID the variants belong to
    * @param excludeVariantIds - Variant IDs to exclude (the ones being updated)
    */
   private async validateVariantSkusForUpdate(
     skus: string[], 
+    storeId: string,
     productId: string, 
     excludeVariantIds: string[]
   ): Promise<void> {
     if (skus.length === 0) return;
 
-    // Check if any of the new SKUs conflict with existing variants
+    // Check if any of the new SKUs conflict with existing variants within this store
     // (excluding the variants that are being updated themselves)
     const conflictingVariants = await prisma.productVariant.findMany({
       where: {
         sku: { in: skus },
         id: { notIn: excludeVariantIds },
+        product: { storeId }, // Scope to current store for multi-tenancy
       },
       select: { sku: true },
     });

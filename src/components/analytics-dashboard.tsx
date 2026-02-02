@@ -95,9 +95,9 @@ export function AnalyticsDashboard({ storeId, dateRange }: AnalyticsDashboardPro
 
   // Format currency
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('bn-BD', {
       style: 'currency',
-      currency: 'USD',
+      currency: 'BDT',
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount);

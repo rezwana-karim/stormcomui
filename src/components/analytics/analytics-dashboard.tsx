@@ -90,11 +90,15 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState<TimeRange>('30d');
   const [selectedStoreId, setSelectedStoreId] = useState<string>(propStoreId || '');
+  // Track the active time range for which we have data
+  const [activeTimeRange, setActiveTimeRange] = useState<TimeRange>('30d');
   
   // Get storeId from props, state, or session
   const storeId = propStoreId || selectedStoreId || (session?.user as { storeId?: string })?.storeId;
 
   useEffect(() => {
+    const abortController = new AbortController();
+    
     const fetchMetrics = async () => {
       if (!storeId) {
         setLoading(false);
@@ -102,6 +106,8 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
       }
       
       setLoading(true);
+      // Clear metrics when time range changes to show fresh loading state
+      setMetrics(null);
       try {
         const { from, to } = getDateRange(timeRange);
         const params = new URLSearchParams({
@@ -110,26 +116,39 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
           to,
         });
         
-        const response = await fetch(`/api/analytics/dashboard?${params}`);
+        console.log(`[Analytics] Fetching dashboard for ${timeRange}: ${from} to ${to}`);
+        
+        const response = await fetch(`/api/analytics/dashboard?${params}`, {
+          signal: abortController.signal,
+          cache: 'no-store',
+        });
         if (!response.ok) throw new Error('Failed to fetch analytics');
         
         const data = await response.json();
+        console.log(`[Analytics] Received dashboard data:`, data);
         setMetrics(data);
+        setActiveTimeRange(timeRange);
       } catch (error) {
-        toast.error('Failed to load analytics data');
-        console.error('Analytics error:', error);
+        if ((error as Error).name !== 'AbortError') {
+          toast.error('Failed to load analytics data');
+          console.error('Analytics error:', error);
+        }
       } finally {
         setLoading(false);
       }
     };
 
     fetchMetrics();
+    
+    return () => {
+      abortController.abort();
+    };
   }, [timeRange, storeId]);
 
   const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat('bn-BD', {
       style: 'currency',
-      currency: 'USD',
+      currency: 'BDT',
     }).format(value);
   };
 
@@ -156,6 +175,9 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
     );
   }
 
+// Show loading skeleton when fetching data
+  const isRefreshing = loading || !metrics;
+
   return (
     <div className="space-y-6">
       {/* Store Selector */}
@@ -175,20 +197,24 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
           <TabsTrigger value="1y">Last year</TabsTrigger>
         </TabsList>
 
-        <TabsContent value={timeRange} className="space-y-6">
-          {/* Metric Cards */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <Card>
+        <TabsContent value={timeRange} className="space-y-6" key={`tab-${timeRange}`}>
+          {/* Metric Cards - use key to force re-render on time range change */}
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4" key={`metrics-${timeRange}-${activeTimeRange}`}>
+            <Card className={isRefreshing ? 'opacity-50' : ''}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {metrics ? formatCurrency(metrics.revenue.total) : '---'}
+                  {isRefreshing ? (
+                    <span className="animate-pulse">Loading...</span>
+                  ) : metrics ? (
+                    formatCurrency(metrics.revenue.total)
+                  ) : '---'}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {metrics && (
+                  {!isRefreshing && metrics && (
                     <span className={metrics.revenue.change > 0 ? 'text-green-600' : 'text-red-600'}>
                       {formatChange(metrics.revenue.change)} from last period
                     </span>
@@ -197,17 +223,19 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className={isRefreshing ? 'opacity-50' : ''}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Orders</CardTitle>
                 <ShoppingCart className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {metrics?.orders.total.toLocaleString() || '---'}
+                  {isRefreshing ? (
+                    <span className="animate-pulse">Loading...</span>
+                  ) : metrics?.orders.total.toLocaleString() || '---'}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {metrics && metrics.orders.change !== undefined && (
+                  {!isRefreshing && metrics && metrics.orders.change !== undefined && (
                     <span className={metrics.orders.change > 0 ? 'text-green-600' : 'text-red-600'}>
                       {formatChange(metrics.orders.change)} from last period
                     </span>
@@ -216,17 +244,19 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className={isRefreshing ? 'opacity-50' : ''}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Customers</CardTitle>
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {metrics?.customers.total.toLocaleString() || '---'}
+                  {isRefreshing ? (
+                    <span className="animate-pulse">Loading...</span>
+                  ) : metrics?.customers.total.toLocaleString() || '---'}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {metrics && metrics.customers.change !== undefined && (
+                  {!isRefreshing && metrics && metrics.customers.change !== undefined && (
                     <span className={metrics.customers.change > 0 ? 'text-green-600' : 'text-red-600'}>
                       {formatChange(metrics.customers.change)} from last period
                     </span>
@@ -235,14 +265,16 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className={isRefreshing ? 'opacity-50' : ''}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Products</CardTitle>
                 <TrendingUp className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {metrics?.products?.total?.toLocaleString() || '---'}
+                  {isRefreshing ? (
+                    <span className="animate-pulse">Loading...</span>
+                  ) : metrics?.products?.total?.toLocaleString() || '---'}
                 </div>
                 <p className="text-xs text-muted-foreground">
                   Active products in store
@@ -261,7 +293,7 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <RevenueChart storeId={storeId} timeRange={timeRange} />
+                <RevenueChart key={`revenue-${timeRange}`} storeId={storeId} timeRange={timeRange} />
               </CardContent>
             </Card>
 
@@ -273,7 +305,7 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <TopProductsTable storeId={storeId} timeRange={timeRange} />
+                <TopProductsTable key={`products-${timeRange}`} storeId={storeId} timeRange={timeRange} />
               </CardContent>
             </Card>
           </div>
@@ -287,7 +319,7 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <CustomerMetrics storeId={storeId} timeRange={timeRange} />
+              <CustomerMetrics key={`customers-${timeRange}`} storeId={storeId} timeRange={timeRange} />
             </CardContent>
           </Card>
         </TabsContent>

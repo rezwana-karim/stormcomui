@@ -21,8 +21,8 @@ export const GET = apiHandler(
       currentPeriodStart: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
       currentPeriodEnd: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
       cancelAtPeriodEnd: false,
-      amount: 29.99,
-      currency: 'USD',
+      amount: 2999,
+      currency: 'BDT',
       interval: 'month',
     };
 

@@ -347,7 +347,9 @@ export function withErrorHandling(handler: ApiHandler, errorMessage: string = 'A
       return await handler(request, context);
     } catch (error) {
       apiLogger.error(errorMessage, error);
-      return createErrorResponse(errorMessage, 500);
+      // Return actual error message for debugging
+      const actualMessage = error instanceof Error ? error.message : errorMessage;
+      return createErrorResponse(actualMessage, 500);
     }
   };
 }

@@ -19,11 +19,18 @@ export interface CartItem {
   price: number;
   quantity: number;
   thumbnailUrl?: string | null;
+  // Courier prices for delivery calculation
+  courierPriceInsideDhaka?: number | null;
+  courierPriceOutsideDhaka?: number | null;
 }
+
+// Delivery location type for courier pricing
+export type DeliveryLocation = 'inside_dhaka' | 'outside_dhaka';
 
 interface CartState {
   items: CartItem[];
   storeSlug: string | null;
+  deliveryLocation: DeliveryLocation | null;
 }
 
 interface CartActions {
@@ -32,11 +39,12 @@ interface CartActions {
   removeItem: (key: string) => void;
   updateQuantity: (key: string, quantity: number) => void;
   clearCart: () => void;
+  setDeliveryLocation: (location: DeliveryLocation) => void;
   getItemCount: () => number;
   getSubtotal: () => number;
-  getEstimatedTax: (taxRate?: number) => number;
+  getCourierTotal: () => number;
   getEstimatedShipping: (freeShippingThreshold?: number, shippingCost?: number) => number;
-  getTotal: (taxRate?: number, freeShippingThreshold?: number, shippingCost?: number) => number;
+  getTotal: (freeShippingThreshold?: number, shippingCost?: number) => number;
 }
 
 type CartStore = CartState & CartActions;
@@ -78,6 +86,7 @@ export const useCart = create<CartStore>()(
     (set, get) => ({
       items: [],
       storeSlug: null,
+      deliveryLocation: null,
 
       setStoreSlug: (slug) => {
         const { storeSlug: currentSlug, items: currentItems } = get();
@@ -180,7 +189,7 @@ export const useCart = create<CartStore>()(
       },
 
       clearCart: () => {
-        set({ items: [] });
+        set({ items: [], deliveryLocation: null });
 
         // Save and dispatch
         const state = get();
@@ -189,6 +198,15 @@ export const useCart = create<CartStore>()(
             getStorageKey(state.storeSlug),
             JSON.stringify({ items: [] })
           );
+          window.dispatchEvent(new CustomEvent('cartUpdated'));
+        }
+      },
+
+      setDeliveryLocation: (location) => {
+        set({ deliveryLocation: location });
+        
+        // Dispatch event for components to react
+        if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('cartUpdated'));
         }
       },
@@ -204,28 +222,32 @@ export const useCart = create<CartStore>()(
         );
       },
 
-      getEstimatedTax: (taxRate = 0.1) => {
-        return get().getSubtotal() * taxRate;
+      getCourierTotal: () => {
+        const { items, deliveryLocation } = get();
+        if (!deliveryLocation || items.length === 0) return 0;
+        
+        // Single delivery charge per order - take the maximum courier price among all items
+        const maxCourierPrice = Math.max(
+          ...items.map((item) => {
+            return deliveryLocation === 'inside_dhaka'
+              ? (item.courierPriceInsideDhaka ?? 0)
+              : (item.courierPriceOutsideDhaka ?? 0);
+          })
+        );
+        
+        return maxCourierPrice;
       },
 
-      getEstimatedShipping: (
-        freeShippingThreshold = 50,
-        shippingCost = 10
-      ) => {
-        const subtotal = get().getSubtotal();
-        return subtotal >= freeShippingThreshold ? 0 : shippingCost;
+      getEstimatedShipping: () => {
+        // Shipping is now handled by courier pricing
+        return 0;
       },
 
-      getTotal: (
-        taxRate = 0.1,
-        freeShippingThreshold = 50,
-        shippingCost = 10
-      ) => {
-        // Cache subtotal to avoid redundant calculations
+      getTotal: () => {
+        // Total = Subtotal + Courier (no separate shipping)
         const subtotal = get().getSubtotal();
-        const tax = subtotal * taxRate;
-        const shipping = subtotal >= freeShippingThreshold ? 0 : shippingCost;
-        return subtotal + tax + shipping;
+        const courierTotal = get().getCourierTotal();
+        return subtotal + courierTotal;
       },
     }),
     {
@@ -241,7 +263,7 @@ export const useCart = create<CartStore>()(
           removeItem: () => {},
         };
       }),
-      partialize: (state) => ({ storeSlug: state.storeSlug }), // Only persist current storeSlug
+      partialize: (state) => ({ storeSlug: state.storeSlug }), // Only persist storeSlug, NOT deliveryLocation
     }
   )
 );

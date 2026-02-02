@@ -4,6 +4,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 const globalForPrisma = globalThis as unknown as { 
   prisma: PrismaClient | undefined;
   queryMetrics: QueryMetrics | undefined;
+  listenersAttached: boolean | undefined;
 };
 
 // Query metrics for monitoring
@@ -45,7 +46,9 @@ const queryMetrics: QueryMetrics = globalForPrisma.queryMetrics ?? {
 // Track slow queries in development (>100ms threshold)
 const SLOW_QUERY_THRESHOLD_MS = 100;
 
-if (process.env.NODE_ENV === "development") {
+if (process.env.NODE_ENV === "development" && !globalForPrisma.listenersAttached) {
+  globalForPrisma.listenersAttached = true;
+  
   // @ts-expect-error - Prisma types for $on are not well-defined for 'query' events
   prisma.$on("query", (e: { query: string; duration: number }) => {
     queryMetrics.total++;

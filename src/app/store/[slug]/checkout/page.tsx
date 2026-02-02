@@ -11,9 +11,9 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { ArrowLeft, Check, CreditCard, Loader2, Banknote, Smartphone, Building2 } from "lucide-react";
+import { ArrowLeft, Check, CreditCard, Loader2, Banknote, Smartphone, Building2, Truck, MapPin } from "lucide-react";
 import Link from "next/link";
-import { useCart } from "@/lib/stores/cart-store";
+import { useCart, type DeliveryLocation } from "@/lib/stores/cart-store";
 import { toast } from "sonner";
 
 // Payment method options
@@ -59,6 +59,9 @@ const checkoutSchema = z.object({
   lastName: z.string().min(1, "Last name is required"),
   // Phone validation: at least 10 digits, allows +, spaces, dashes, parentheses
   phone: z.string().regex(/^\+?[\d\s\-()]{10,}$/, "Please enter a valid phone number (e.g., +1 555-123-4567)"),
+  
+  // Delivery Location (Required for courier pricing)
+  deliveryLocation: z.enum(["inside_dhaka", "outside_dhaka"]).describe("Please select a delivery location"),
   
   // Shipping Address
   shippingAddress: z.string().min(5, "Address is required"),
@@ -115,9 +118,10 @@ export default function CheckoutPage() {
   const setStoreSlug = useCart((state) => state.setStoreSlug);
   const clearCart = useCart((state) => state.clearCart);
   const getSubtotal = useCart((state) => state.getSubtotal);
-  const getEstimatedTax = useCart((state) => state.getEstimatedTax);
-  const getEstimatedShipping = useCart((state) => state.getEstimatedShipping);
+  const getCourierTotal = useCart((state) => state.getCourierTotal);
   const getTotal = useCart((state) => state.getTotal);
+  const deliveryLocation = useCart((state) => state.deliveryLocation);
+  const setDeliveryLocation = useCart((state) => state.setDeliveryLocation);
   
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -146,16 +150,29 @@ export default function CheckoutPage() {
     defaultValues: {
       billingSameAsShipping: true,
       paymentMethod: "CASH_ON_DELIVERY",
+      deliveryLocation: deliveryLocation ?? undefined,
     },
   });
 
   const billingSameAsShipping = watch("billingSameAsShipping");
   const selectedPaymentMethod = watch("paymentMethod");
+  const selectedDeliveryLocation = watch("deliveryLocation");
+
+  // Sync delivery location with cart store
+  useEffect(() => {
+    if (selectedDeliveryLocation && selectedDeliveryLocation !== deliveryLocation) {
+      setDeliveryLocation(selectedDeliveryLocation as DeliveryLocation);
+    }
+  }, [selectedDeliveryLocation, deliveryLocation, setDeliveryLocation]);
+
+  // Check if any items have courier pricing
+  const hasCourierPricing = items.some(
+    (item) => (item.courierPriceInsideDhaka ?? 0) > 0 || (item.courierPriceOutsideDhaka ?? 0) > 0
+  );
 
   // Calculate totals
   const subtotal = getSubtotal();
-  const tax = getEstimatedTax();
-  const shipping = getEstimatedShipping();
+  const courierTotal = getCourierTotal();
   const total = getTotal();
 
   const onSubmit = async (data: CheckoutFormData) => {
@@ -200,10 +217,14 @@ export default function CheckoutPage() {
             variantId: item.variantId,
             quantity: item.quantity,
             price: item.price,
+            courierPrice: data.deliveryLocation === 'inside_dhaka'
+              ? (item.courierPriceInsideDhaka ?? 0)
+              : (item.courierPriceOutsideDhaka ?? 0),
           })),
           subtotal,
-          taxAmount: tax,
-          shippingAmount: shipping,
+          taxAmount: 0,
+          courierAmount: courierTotal,
+          deliveryLocation: data.deliveryLocation,
           totalAmount: total,
           paymentMethod: data.paymentMethod,
           discountCode: data.discountCode,
@@ -343,12 +364,84 @@ export default function CheckoutPage() {
                 </CardContent>
               </Card>
 
-              {/* Shipping Address */}
+              {/* Delivery Location - Required for courier pricing */}
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <span className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground text-sm font-bold">
                       2
+                    </span>
+                    Delivery Location
+                  </CardTitle>
+                  <CardDescription>
+                    Select your delivery area for shipping charges
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <RadioGroup
+                    value={selectedDeliveryLocation}
+                    onValueChange={(value) => setValue("deliveryLocation", value as "inside_dhaka" | "outside_dhaka")}
+                    className="space-y-3"
+                  >
+                    <div className={`flex items-center space-x-3 p-4 rounded-lg border-2 transition-colors cursor-pointer ${
+                      selectedDeliveryLocation === "inside_dhaka" ? "border-primary bg-primary/5" : "border-muted"
+                    }`}>
+                      <RadioGroupItem value="inside_dhaka" id="inside_dhaka" />
+                      <Label htmlFor="inside_dhaka" className="flex-1 cursor-pointer">
+                        <div className="flex items-center gap-3">
+                          <MapPin className="h-5 w-5 text-primary" />
+                          <div>
+                            <p className="font-medium">Inside Dhaka</p>
+                            <p className="text-sm text-muted-foreground">
+                              Delivery within Dhaka city
+                              {hasCourierPricing && items.length > 0 && (
+                                <span className="ml-2 text-primary font-medium">
+                                  (Courier: ৳{Math.max(...items.map(item => item.courierPriceInsideDhaka ?? 0)).toFixed(2)})
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                      </Label>
+                    </div>
+
+                    <div className={`flex items-center space-x-3 p-4 rounded-lg border-2 transition-colors cursor-pointer ${
+                      selectedDeliveryLocation === "outside_dhaka" ? "border-primary bg-primary/5" : "border-muted"
+                    }`}>
+                      <RadioGroupItem value="outside_dhaka" id="outside_dhaka" />
+                      <Label htmlFor="outside_dhaka" className="flex-1 cursor-pointer">
+                        <div className="flex items-center gap-3">
+                          <Truck className="h-5 w-5 text-primary" />
+                          <div>
+                            <p className="font-medium">Outside Dhaka</p>
+                            <p className="text-sm text-muted-foreground">
+                              Delivery outside Dhaka city
+                              {hasCourierPricing && items.length > 0 && (
+                                <span className="ml-2 text-primary font-medium">
+                                  (Courier: ৳{Math.max(...items.map(item => item.courierPriceOutsideDhaka ?? 0)).toFixed(2)})
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                      </Label>
+                    </div>
+                  </RadioGroup>
+
+                  {errors.deliveryLocation && (
+                    <p className="text-sm text-destructive">
+                      {errors.deliveryLocation.message}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Shipping Address */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <span className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground text-sm font-bold">
+                      3
                     </span>
                     Shipping Address
                   </CardTitle>
@@ -541,7 +634,7 @@ export default function CheckoutPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <span className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground text-sm font-bold">
-                      3
+                      4
                     </span>
                     Payment Method
                   </CardTitle>
@@ -631,11 +724,11 @@ export default function CheckoutPage() {
                         <div className="flex-1">
                           <p className="font-medium line-clamp-1">{item.productName}</p>
                           <p className="text-muted-foreground text-xs">
-                            Qty: {item.quantity} × ${item.price.toFixed(2)}
+                            Qty: {item.quantity} × ৳{item.price.toFixed(2)}
                           </p>
                         </div>
                         <span className="font-medium">
-                          ${(item.price * item.quantity).toFixed(2)}
+                          ৳{(item.price * item.quantity).toFixed(2)}
                         </span>
                       </div>
                     ))}
@@ -647,22 +740,25 @@ export default function CheckoutPage() {
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Subtotal</span>
-                      <span className="font-medium">${subtotal.toFixed(2)}</span>
+                      <span className="font-medium">৳{subtotal.toFixed(2)}</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Shipping</span>
-                      <span className="font-medium">
-                        {shipping === 0 ? (
-                          <span className="text-green-600">FREE</span>
-                        ) : (
-                          `$${shipping.toFixed(2)}`
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Tax (estimated)</span>
-                      <span className="font-medium">${tax.toFixed(2)}</span>
-                    </div>
+                    {/* Courier/Delivery Charge */}
+                    {hasCourierPricing && (
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">
+                          Courier ({selectedDeliveryLocation === "inside_dhaka" ? "Inside Dhaka" : selectedDeliveryLocation === "outside_dhaka" ? "Outside Dhaka" : "Select location"})
+                        </span>
+                        <span className="font-medium">
+                          {!selectedDeliveryLocation ? (
+                            <span className="text-amber-600">Select location</span>
+                          ) : courierTotal === 0 ? (
+                            <span className="text-green-600">FREE</span>
+                          ) : (
+                            `৳${courierTotal.toFixed(2)}`
+                          )}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <Separator />
@@ -670,7 +766,7 @@ export default function CheckoutPage() {
                   {/* Total */}
                   <div className="flex justify-between text-lg font-bold">
                     <span>Total</span>
-                    <span>${total.toFixed(2)}</span>
+                    <span>৳{total.toFixed(2)}</span>
                   </div>
 
                   {/* Submit Button */}

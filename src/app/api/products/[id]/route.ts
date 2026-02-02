@@ -54,24 +54,36 @@ export const PATCH = apiHandler(
     // Get storeId from request body
     const storeId = body.storeId;
     
+    console.log('[UPDATE PRODUCT] Starting update for productId:', id);
+    console.log('[UPDATE PRODUCT] storeId from body:', storeId);
+    console.log('[UPDATE PRODUCT] variants count:', body.variants?.length || 0);
+    
     if (!storeId) {
       throw new Error('storeId is required');
     }
 
     // Verify user has access to this store
     const hasStoreAccess = await verifyStoreAccess(storeId);
+    console.log('[UPDATE PRODUCT] hasStoreAccess:', hasStoreAccess);
+    
     if (!hasStoreAccess) {
       throw new Error('Access denied. You do not have permission to modify products in this store.');
     }
 
-    const productService = ProductService.getInstance();
-    const product = await productService.updateProduct(
-      id,
-      storeId,
-      body
-    );
-
-    return createSuccessResponse(product);
+    try {
+      const productService = ProductService.getInstance();
+      const product = await productService.updateProduct(
+        id,
+        storeId,
+        body
+      );
+      
+      console.log('[UPDATE PRODUCT] Success! Updated product:', product?.name);
+      return createSuccessResponse(product);
+    } catch (error) {
+      console.error('[UPDATE PRODUCT] Error:', error);
+      throw error;
+    }
   }
 );
 

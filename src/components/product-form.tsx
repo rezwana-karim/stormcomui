@@ -53,6 +53,9 @@ const productFormSchema = z.object({
   price: z.coerce.number().min(0, 'Price must be non-negative'),
   compareAtPrice: z.coerce.number().min(0, 'Compare at price must be non-negative').optional().nullable(),
   costPerItem: z.coerce.number().min(0, 'Cost must be non-negative').optional().nullable(),
+  // Courier/Delivery prices
+  courierPriceInsideDhaka: z.coerce.number().min(0, 'Price must be non-negative').optional().nullable(),
+  courierPriceOutsideDhaka: z.coerce.number().min(0, 'Price must be non-negative').optional().nullable(),
   inventoryQty: z.coerce.number().int().min(0, 'Stock must be non-negative'),
   status: z.enum(['DRAFT', 'ACTIVE', 'ARCHIVED']),
 });
@@ -80,6 +83,8 @@ export function ProductForm() {
       price: 0,
       compareAtPrice: null,
       costPerItem: null,
+      courierPriceInsideDhaka: null,
+      courierPriceOutsideDhaka: null,
       inventoryQty: 0,
       status: 'DRAFT',
     },
@@ -115,6 +120,8 @@ export function ProductForm() {
         sku: v.sku,
         price: v.price,
         inventoryQty: v.stock,
+        // Generate options from variant name - this enables variant selection in storefront
+        options: JSON.stringify({ variant: v.name }),
       }));
 
       // Transform attributes for API
@@ -138,6 +145,8 @@ export function ProductForm() {
           price: data.price,
           compareAtPrice: data.compareAtPrice || null,
           costPrice: data.costPerItem || null,
+          courierPriceInsideDhaka: data.courierPriceInsideDhaka ?? null,
+          courierPriceOutsideDhaka: data.courierPriceOutsideDhaka ?? null,
           inventoryQty: data.inventoryQty,
           status: data.status,
           images: images,
@@ -427,6 +436,67 @@ export function ProductForm() {
                     />
                   </FormControl>
                   <FormDescription>Your cost (not shown to customers)</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        <Separator />
+
+        {/* Courier/Delivery Charges */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Delivery Charges</CardTitle>
+            <CardDescription>Set courier prices for this product (shown to customers at checkout)</CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="courierPriceInsideDhaka"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Inside Dhaka</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="0.00"
+                      value={field.value ?? ''}
+                      onChange={(e) =>
+                        field.onChange(e.target.value ? parseFloat(e.target.value) : null)
+                      }
+                    />
+                  </FormControl>
+                  <FormDescription>Delivery charge for Dhaka city</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="courierPriceOutsideDhaka"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Outside Dhaka</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="0.00"
+                      value={field.value ?? ''}
+                      onChange={(e) =>
+                        field.onChange(e.target.value ? parseFloat(e.target.value) : null)
+                      }
+                    />
+                  </FormControl>
+                  <FormDescription>Delivery charge outside Dhaka</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}

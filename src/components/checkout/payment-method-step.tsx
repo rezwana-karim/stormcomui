@@ -40,8 +40,8 @@ export function PaymentMethodStep({
       //   method: 'POST',
       //   headers: { 'Content-Type': 'application/json' },
       //   body: JSON.stringify({
-      //     amount: 11878, // $118.78 in cents
-      //     currency: 'usd',
+      //     amount: 11878, // ৳118.78 in paisa
+      //     currency: 'bdt',
       //   }),
       // });
       
@@ -221,20 +221,16 @@ export function PaymentMethodStep({
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>Subtotal</span>
-              <span>$99.98</span>
+              <span>৳9,998</span>
             </div>
             <div className="flex justify-between text-sm">
               <span>Shipping</span>
-              <span>$10.00</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span>Tax</span>
-              <span>$8.80</span>
+              <span>৳1,000</span>
             </div>
             <Separator />
             <div className="flex justify-between text-lg font-bold">
               <span>Total</span>
-              <span>$118.78</span>
+              <span>৳10,998</span>
             </div>
           </div>
         </CardContent>

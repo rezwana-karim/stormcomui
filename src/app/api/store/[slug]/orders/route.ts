@@ -45,7 +45,9 @@ const createOrderSchema = z.object({
   items: z.array(orderItemSchema).min(1, 'At least one item is required'),
   subtotal: z.number().min(0, 'Subtotal must be non-negative'),
   taxAmount: z.number().min(0, 'Tax amount must be non-negative'),
-  shippingAmount: z.number().min(0, 'Shipping amount must be non-negative'),
+  shippingAmount: z.number().min(0, 'Shipping amount must be non-negative').optional().default(0),
+  courierAmount: z.number().min(0, 'Courier amount must be non-negative').optional().default(0),
+  deliveryLocation: z.enum(['inside_dhaka', 'outside_dhaka']).optional(),
   totalAmount: z.number().min(0, 'Total amount must be non-negative'),
   // Payment method selection
   paymentMethod: z.enum(['CASH_ON_DELIVERY', 'CREDIT_CARD', 'DEBIT_CARD', 'MOBILE_BANKING', 'BANK_TRANSFER']).optional(),
@@ -76,8 +78,8 @@ function generateOrderNumber(): string {
 /**
  * Format currency for display
  */
-function formatCurrency(amount: number, currency: string = 'USD'): string {
-  return new Intl.NumberFormat('en-US', {
+function formatCurrency(amount: number, currency: string = 'BDT'): string {
+  return new Intl.NumberFormat('bn-BD', {
     style: 'currency',
     currency,
   }).format(amount);
@@ -283,8 +285,10 @@ async function createOrderHandler(
       (sum, item) => sum + item.price * item.quantity,
       0
     );
+    // Total = subtotal + tax + shipping + courier - discount
+    const shippingOrCourier = (validatedData.shippingAmount ?? 0) + (validatedData.courierAmount ?? 0);
     const calculatedTotal =
-      validatedData.subtotal + validatedData.taxAmount + validatedData.shippingAmount - discountAmount;
+      validatedData.subtotal + validatedData.taxAmount + shippingOrCourier - discountAmount;
 
     if (Math.abs(calculatedSubtotal - validatedData.subtotal) > 0.01) {
       return NextResponse.json(
@@ -378,7 +382,8 @@ async function createOrderHandler(
               : PaymentMethod.CASH_ON_DELIVERY, // Default to COD
             subtotal: validatedData.subtotal,
             taxAmount: validatedData.taxAmount,
-            shippingAmount: validatedData.shippingAmount,
+            // Store combined shipping + courier as shippingAmount
+            shippingAmount: shippingOrCourier,
             // Use server-validated discount amount, not client-provided value
             discountAmount: discountAmount,
             // SECURITY: Normalize discount code to uppercase for consistent comparison
