@@ -3,7 +3,8 @@
 /**
  * Recovery Settings Component
  * 
- * Form for configuring recovery settings.
+ * Form for configuring vendor recovery settings.
+ * Field names match VendorRecoveryConfig Prisma schema.
  * 
  * @module components/recovery-settings
  */
@@ -18,33 +19,33 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
-import { Loader2, Save, AlertTriangle, Info } from 'lucide-react';
+import { Loader2, Save } from 'lucide-react';
 import type { VendorRecoveryConfig } from '@prisma/client';
 
 // ============================================================================
-// Types & Validation
+// Types & Validation - Matches VendorRecoveryConfig schema exactly
 // ============================================================================
 
 const settingsSchema = z.object({
-  recoveryEnabled: z.boolean(),
-  abandonmentThresholdMinutes: z.number().min(10).max(1440),
+  isEnabled: z.boolean(),
+  enableMessenger: z.boolean(),
+  enableEmail: z.boolean(),
+  enableSms: z.boolean(),
+  enableRetargeting: z.boolean(),
+  abandonmentDelayMinutes: z.number().min(10).max(1440),
+  firstReminderDelayMinutes: z.number().min(5).max(1440),
+  secondReminderDelayMinutes: z.number().min(60).max(4320),
   maxRecoveryAttempts: z.number().min(1).max(5),
-  firstAttemptDelayMinutes: z.number().min(5).max(1440),
-  secondAttemptDelayMinutes: z.number().min(60).max(4320),
-  thirdAttemptDelayMinutes: z.number().min(1440).max(10080),
-  messengerEnabled: z.boolean(),
-  emailEnabled: z.boolean(),
-  smsEnabled: z.boolean(),
-  discountEnabled: z.boolean(),
+  enableDiscount: z.boolean(),
   discountType: z.enum(['PERCENTAGE', 'FIXED']),
-  discountValue: z.number().min(0).max(100).nullable(),
-  discountMinCartValue: z.number().min(0).nullable(),
-  messageTemplate: z.string().max(1000),
-  subjectTemplate: z.string().max(200),
+  discountValue: z.number().min(0).max(100),
+  discountExpiryHours: z.number().min(1).max(168),
+  tokenExpiryHours: z.number().min(1).max(168),
+  maxMessagesPerDay: z.number().min(1).max(1000),
+  maxMessagesPerUser: z.number().min(1).max(10),
+  trackPixelEvents: z.boolean(),
 });
 
 type SettingsFormData = z.infer<typeof settingsSchema>;
@@ -57,25 +58,27 @@ interface RecoverySettingsProps {
 }
 
 // ============================================================================
-// Default Values
+// Default Values - Match Prisma schema defaults
 // ============================================================================
 
 const defaultValues: SettingsFormData = {
-  recoveryEnabled: false,
-  abandonmentThresholdMinutes: 60,
-  maxRecoveryAttempts: 3,
-  firstAttemptDelayMinutes: 30,
-  secondAttemptDelayMinutes: 1440,
-  thirdAttemptDelayMinutes: 4320,
-  messengerEnabled: true,
-  emailEnabled: false,
-  smsEnabled: false,
-  discountEnabled: false,
+  isEnabled: false,
+  enableMessenger: true,
+  enableEmail: true,
+  enableSms: false,
+  enableRetargeting: true,
+  abandonmentDelayMinutes: 30,
+  firstReminderDelayMinutes: 60,
+  secondReminderDelayMinutes: 1440,
+  maxRecoveryAttempts: 2,
+  enableDiscount: true,
   discountType: 'PERCENTAGE',
-  discountValue: null,
-  discountMinCartValue: null,
-  messageTemplate: 'Hi {{customer_name}}! You left some items in your cart. Complete your order now!',
-  subjectTemplate: "Don't forget your cart at {{store_name}}!",
+  discountValue: 10,
+  discountExpiryHours: 24,
+  tokenExpiryHours: 72,
+  maxMessagesPerDay: 100,
+  maxMessagesPerUser: 2,
+  trackPixelEvents: true,
 };
 
 // ============================================================================
@@ -94,28 +97,29 @@ export function RecoverySettings({
     resolver: zodResolver(settingsSchema),
     defaultValues: config
       ? {
-          recoveryEnabled: config.recoveryEnabled,
-          abandonmentThresholdMinutes: config.abandonmentThresholdMinutes,
+          isEnabled: config.isEnabled,
+          enableMessenger: config.enableMessenger,
+          enableEmail: config.enableEmail,
+          enableSms: config.enableSms,
+          enableRetargeting: config.enableRetargeting,
+          abandonmentDelayMinutes: config.abandonmentDelayMinutes,
+          firstReminderDelayMinutes: config.firstReminderDelayMinutes,
+          secondReminderDelayMinutes: config.secondReminderDelayMinutes,
           maxRecoveryAttempts: config.maxRecoveryAttempts,
-          firstAttemptDelayMinutes: config.firstAttemptDelayMinutes,
-          secondAttemptDelayMinutes: config.secondAttemptDelayMinutes,
-          thirdAttemptDelayMinutes: config.thirdAttemptDelayMinutes,
-          messengerEnabled: config.messengerEnabled,
-          emailEnabled: config.emailEnabled,
-          smsEnabled: config.smsEnabled,
-          discountEnabled: config.discountEnabled,
-          discountType: config.discountType as 'PERCENTAGE' | 'FIXED',
-          discountValue: config.discountValue?.toNumber() ?? null,
-          discountMinCartValue: config.discountMinCartValue?.toNumber() ?? null,
-          messageTemplate: config.messageTemplate,
-          subjectTemplate: config.subjectTemplate,
+          enableDiscount: config.enableDiscount,
+          discountType: config.discountType,
+          discountValue: config.discountValue,
+          discountExpiryHours: config.discountExpiryHours,
+          tokenExpiryHours: config.tokenExpiryHours,
+          maxMessagesPerDay: config.maxMessagesPerDay,
+          maxMessagesPerUser: config.maxMessagesPerUser,
+          trackPixelEvents: config.trackPixelEvents,
         }
       : defaultValues,
   });
 
   const { register, handleSubmit, watch, setValue, formState: { errors } } = form;
-  const watchDiscountEnabled = watch('discountEnabled');
-  const watchMessengerEnabled = watch('messengerEnabled');
+  const watchEnableDiscount = watch('enableDiscount');
 
   const onSubmit = async (data: SettingsFormData) => {
     setIsSubmitting(true);
