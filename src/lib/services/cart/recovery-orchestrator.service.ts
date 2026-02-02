@@ -364,9 +364,20 @@ export class RecoveryOrchestrationService {
     );
 
     if (!validation.isValid) {
+      // If we can resolve the store slug (expired/used tokens still include storeId),
+      // return it so callers can redirect to a valid store page.
+      let storeSlug: string | undefined;
+      if (validation.storeId) {
+        const store = await prisma.store.findUnique({
+          where: { id: validation.storeId },
+          select: { slug: true },
+        });
+        storeSlug = store?.slug;
+      }
       return {
         success: false,
         error: validation.error,
+        storeSlug,
       };
     }
 

@@ -220,7 +220,13 @@ export class MessengerRecoveryService {
     }
 
     // Generate recovery URL
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://example.com';
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL;
+    if (!baseUrl) {
+      return {
+        success: false,
+        error: 'Missing NEXT_PUBLIC_APP_URL (or NEXTAUTH_URL) for recovery links',
+      };
+    }
     const recoveryUrl = recoveryTokenService.generateRecoveryUrl(
       tokenResult.token,
       store.slug,

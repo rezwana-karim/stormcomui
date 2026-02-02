@@ -11,6 +11,19 @@ import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { recoveryOrchestrationService } from '@/lib/services/cart';
 
+function getAppBaseUrl(request: NextRequest): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL;
+  if (configured) return configured;
+
+  const forwardedHost = request.headers.get('x-forwarded-host');
+  if (forwardedHost) {
+    const forwardedProto = request.headers.get('x-forwarded-proto') || 'https';
+    return `${forwardedProto}://${forwardedHost}`;
+  }
+
+  return request.nextUrl.origin;
+}
+
 // ============================================================================
 // API Handler
 // ============================================================================
@@ -49,15 +62,19 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       });
 
       // Redirect to an error page or homepage
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://example.com';
-      const errorUrl = new URL('/cart/recovery-expired', baseUrl);
+      const baseUrl = getAppBaseUrl(request);
+      const errorPath = result.storeSlug
+        ? `/store/${result.storeSlug}/cart`
+        : '/';
+      const errorUrl = new URL(errorPath, baseUrl);
+      errorUrl.searchParams.set('recovery', 'failed');
       errorUrl.searchParams.set('reason', result.error || 'unknown');
       
       return NextResponse.redirect(errorUrl);
     }
 
     // Set cart session cookie and redirect to checkout
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://example.com';
+    const baseUrl = getAppBaseUrl(request);
     const checkoutUrl = new URL(`/store/${result.storeSlug}/checkout`, baseUrl);
     checkoutUrl.searchParams.set('recovered', 'true');
 
@@ -92,9 +109,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   } catch (error) {
     logger.error('Error restoring cart', { error });
     
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://example.com';
-    const errorUrl = new URL('/cart/recovery-expired', baseUrl);
-    errorUrl.searchParams.set('reason', 'error');
+    const baseUrl = getAppBaseUrl(request);
+    const errorUrl = new URL('/', baseUrl);
+    errorUrl.searchParams.set('recovery', 'error');
     
     return NextResponse.redirect(errorUrl);
   }

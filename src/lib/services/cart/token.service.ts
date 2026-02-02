@@ -228,7 +228,12 @@ export class RecoveryTokenService {
     storeSlug: string,
     baseUrl: string
   ): string {
-    const url = new URL(`/store/${storeSlug}/cart/restore`, baseUrl);
+    // The recovery link should hit the restore API, which will set cookies and
+    // redirect the user to the correct store checkout.
+    // NOTE: storeSlug is kept for backwards compatibility with existing callers.
+    void storeSlug;
+
+    const url = new URL('/api/recovery/restore', baseUrl);
     url.searchParams.set('token', token);
     return url.toString();
   }
