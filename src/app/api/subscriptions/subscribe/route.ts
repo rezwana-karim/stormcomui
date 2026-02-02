@@ -22,7 +22,7 @@ const subscribeSchema = z.object({
  */
 export const POST = apiHandler({}, async (request: NextRequest) => {
   const body = await request.json();
-  const { customerId, plan, interval, paymentMethodId, trialDays } = subscribeSchema.parse(body);
+  const { customerId, plan, interval, paymentMethodId: _paymentMethodId, trialDays } = subscribeSchema.parse(body);
 
   // Mock subscription creation - In production, integrate with Stripe/payment processor
   const subscription = {
