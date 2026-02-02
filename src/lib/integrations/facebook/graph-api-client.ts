@@ -120,6 +120,13 @@ export class FacebookGraphAPIClient {
       fetchOptions.body = typeof body === 'string' ? body : JSON.stringify(body);
     }
 
+    // DEBUG: Log request details
+    console.log('[GraphAPI] Request:', {
+      url: url.toString(),
+      method,
+      body: fetchOptions.body,
+    });
+
     let lastError: Error | null = null;
     
     for (let attempt = 0; attempt <= retries; attempt++) {

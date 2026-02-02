@@ -259,6 +259,190 @@ export class MessengerService {
   }
 
   /**
+   * Check if messaging is within 24-hour window
+   * 
+   * Facebook Messenger policy requires messaging to be within 24 hours
+   * of last customer message, unless using message tags.
+   * 
+   * @param conversationId - Database conversation ID
+   * @returns True if within 24-hour window, false otherwise
+   */
+  async checkMessagingWindow(conversationId: string): Promise<{
+    withinWindow: boolean;
+    lastCustomerMessageAt?: Date;
+    hoursRemaining?: number;
+  }> {
+    try {
+      // Get last customer message from database
+      const lastCustomerMessage = await prisma.facebookMessage.findFirst({
+        where: {
+          conversationId,
+          isFromCustomer: true,
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+        select: {
+          createdAt: true,
+        },
+      });
+
+      if (!lastCustomerMessage) {
+        // No customer messages yet - not within window
+        return {
+          withinWindow: false,
+        };
+      }
+
+      const now = new Date();
+      const hoursSinceLastMessage =
+        (now.getTime() - lastCustomerMessage.createdAt.getTime()) / (1000 * 60 * 60);
+
+      const withinWindow = hoursSinceLastMessage < 24;
+      const hoursRemaining = withinWindow
+        ? Math.max(0, 24 - hoursSinceLastMessage)
+        : 0;
+
+      return {
+        withinWindow,
+        lastCustomerMessageAt: lastCustomerMessage.createdAt,
+        hoursRemaining,
+      };
+    } catch (error) {
+      console.error('Failed to check messaging window:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get available message tags for messaging outside 24-hour window
+   * 
+   * Message tags allow sending messages outside the 24-hour window
+   * for specific use cases approved by Facebook.
+   * 
+   * @see https://developers.facebook.com/docs/messenger-platform/send-messages/message-tags
+   */
+  getAvailableMessageTags(): Array<{
+    tag: string;
+    name: string;
+    description: string;
+  }> {
+    return [
+      {
+        tag: 'CONFIRMED_EVENT_UPDATE',
+        name: 'Event Update',
+        description: 'Send reminders or updates for an event a person has registered for',
+      },
+      {
+        tag: 'POST_PURCHASE_UPDATE',
+        name: 'Post-Purchase Update',
+        description: 'Send order confirmation, shipping notifications, or receipt',
+      },
+      {
+        tag: 'ACCOUNT_UPDATE',
+        name: 'Account Update',
+        description: 'Send account changes or activity notifications',
+      },
+      {
+        tag: 'HUMAN_AGENT',
+        name: 'Human Agent',
+        description: 'Response from human agent to customer inquiry',
+      },
+    ];
+  }
+
+  /**
+   * Send a message with a message tag (for messaging outside 24-hour window)
+   * 
+   * @param recipientId - Facebook user ID
+   * @param message - Message text
+   * @param tag - Message tag (e.g., POST_PURCHASE_UPDATE, HUMAN_AGENT)
+   */
+  async sendMessageWithTag(
+    recipientId: string,
+    message: string,
+    tag: string
+  ): Promise<SendMessageResponse> {
+    try {
+      // Validate tag
+      const validTags = this.getAvailableMessageTags().map((t) => t.tag);
+      if (!validTags.includes(tag)) {
+        throw new Error(
+          `Invalid message tag: ${tag}. Valid tags: ${validTags.join(', ')}`
+        );
+      }
+
+      const response = await this.client.post<SendMessageResponse>(
+        `/${this.pageId}/messages`,
+        {
+          recipient: {
+            id: recipientId,
+          },
+          message: {
+            text: message,
+          },
+          messaging_type: 'MESSAGE_TAG',
+          tag: tag,
+        }
+      );
+
+      return response;
+    } catch (error) {
+      if (error instanceof FacebookAPIError) {
+        if (error.isPermissionError()) {
+          throw new Error(
+            'Missing permissions to send messages. Please reconnect your Facebook page.'
+          );
+        }
+        throw new Error(`Failed to send message with tag: ${error.message}`);
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Send message only if within 24-hour messaging window
+   * 
+   * This enforces Facebook's messaging policy and prevents policy violations.
+   * Returns null if outside window without appropriate tag.
+   * 
+   * @param conversationId - Database conversation ID
+   * @param recipientId - Facebook user ID
+   * @param message - Message text
+   * @param tag - Optional message tag for messaging outside window
+   */
+  async sendWithinWindow(
+    conversationId: string,
+    recipientId: string,
+    message: string,
+    tag?: string
+  ): Promise<SendMessageResponse | null> {
+    try {
+      // Check messaging window
+      const windowCheck = await this.checkMessagingWindow(conversationId);
+
+      // If within window, send normally
+      if (windowCheck.withinWindow) {
+        return await this.sendMessage(recipientId, message);
+      }
+
+      // Outside window - require tag
+      if (!tag) {
+        throw new Error(
+          'Cannot send message outside 24-hour window without a message tag. ' +
+            `Last customer message was ${windowCheck.hoursRemaining?.toFixed(1)} hours ago.`
+        );
+      }
+
+      // Send with tag
+      return await this.sendMessageWithTag(recipientId, message, tag);
+    } catch (error) {
+      console.error('Failed to send message with window check:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Mark a conversation as read
    */
   async markAsRead(conversationId: string): Promise<boolean> {

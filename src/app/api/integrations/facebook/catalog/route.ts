@@ -75,9 +75,58 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Get business ID from page (use pageId as businessId for now)
-    const businessId = integration.pageId;
+    // Get or fetch business ID
+    let businessId = integration.businessId;
     const pageAccessToken = decrypt(integration.accessToken);
+
+    // If no business ID, fetch it from Facebook and cache it
+    if (!businessId) {
+      try {
+        const pageResponse = await fetch(
+          `https://graph.facebook.com/v21.0/${integration.pageId}?fields=business{id,name}&access_token=${pageAccessToken}`
+        );
+
+        if (!pageResponse.ok) {
+          const error = await pageResponse.json();
+          throw new Error(error.error?.message || 'Failed to fetch business ID');
+        }
+
+        const pageData = await pageResponse.json();
+        
+        if (!pageData.business?.id) {
+          return NextResponse.json(
+            { 
+              error: 'This Facebook Page is not associated with a Business Manager. Please connect your page to a Business Manager at business.facebook.com before creating a catalog.' 
+            },
+            { status: 400 }
+          );
+        }
+
+        businessId = pageData.business.id;
+
+        // Update integration with business ID for future use
+        await prisma.facebookIntegration.update({
+          where: { id: integration.id },
+          data: { businessId },
+        });
+      } catch (error) {
+        console.error('Failed to fetch business ID:', error);
+        return NextResponse.json(
+          { 
+            error: error instanceof Error ? error.message : 'Failed to fetch business information from Facebook' 
+          },
+          { status: 500 }
+        );
+      }
+    }
+
+    // Ensure businessId is valid before creating catalog
+    if (!businessId) {
+      return NextResponse.json(
+        { error: 'Business ID not found. Please ensure your Facebook Page is connected to a Business Manager.' },
+        { status: 400 }
+      );
+    }
 
     // Create catalog
     const result = await ProductSyncService.createCatalog(

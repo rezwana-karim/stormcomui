@@ -18,7 +18,30 @@ import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
-import { Loader2, Send, MessageSquare, RefreshCw } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { 
+  Loader2, 
+  Send, 
+  MessageSquare, 
+  RefreshCw,
+  CheckCircle2,
+  AlertTriangle,
+  Info,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
@@ -52,6 +75,35 @@ interface Conversation {
   unreadCount: number;
 }
 
+interface MessageTag {
+  tag: string;
+  name: string;
+  description: string;
+}
+
+const MESSAGE_TAGS: MessageTag[] = [
+  {
+    tag: 'POST_PURCHASE_UPDATE',
+    name: 'Post-Purchase Update',
+    description: 'Order status, shipping updates, delivery confirmations',
+  },
+  {
+    tag: 'CONFIRMED_EVENT_UPDATE',
+    name: 'Event Update',
+    description: 'Updates about confirmed events or appointments',
+  },
+  {
+    tag: 'ACCOUNT_UPDATE',
+    name: 'Account Update',
+    description: 'Changes to account settings or information',
+  },
+  {
+    tag: 'HUMAN_AGENT',
+    name: 'Human Agent',
+    description: 'Live agent support response',
+  },
+];
+
 interface Props {
   conversationId: string;
   conversation?: Conversation | null;
@@ -66,6 +118,9 @@ export function MessageThread({ conversationId, conversation, onMessageSent }: P
   const [messageText, setMessageText] = useState('');
   const [hasMore, setHasMore] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [withinWindow, setWithinWindow] = useState(true);
+  const [hoursRemaining, setHoursRemaining] = useState<number | null>(null);
+  const [selectedTag, setSelectedTag] = useState<string>('');
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const scrollToBottomRef = useRef<HTMLDivElement>(null);
   const isInitialLoad = useRef(true);
@@ -83,6 +138,42 @@ export function MessageThread({ conversationId, conversation, onMessageSent }: P
       console.error('Failed to mark as read:', error);
     }
   }, [conversationId]);
+
+  // Check messaging window
+  const checkMessagingWindow = useCallback(async () => {
+    if (!messages.length || !conversation?.customerId) return;
+
+    try {
+      // Find the last customer message
+      const lastCustomerMessage = [...messages]
+        .reverse()
+        .find((m) => m.isFromCustomer);
+
+      if (!lastCustomerMessage) {
+        // No customer messages yet, assume within window
+        setWithinWindow(true);
+        setHoursRemaining(null);
+        return;
+      }
+
+      const lastMessageTime = new Date(lastCustomerMessage.createdAt);
+      const now = new Date();
+      const diffMs = now.getTime() - lastMessageTime.getTime();
+      const diffHours = diffMs / (1000 * 60 * 60);
+
+      // Facebook's 24-hour messaging window
+      const isWithinWindow = diffHours < 24;
+      const remaining = isWithinWindow ? Math.floor(24 - diffHours) : 0;
+
+      setWithinWindow(isWithinWindow);
+      setHoursRemaining(remaining);
+    } catch (error) {
+      console.error('Failed to check messaging window:', error);
+      // Default to assuming within window on error
+      setWithinWindow(true);
+      setHoursRemaining(null);
+    }
+  }, [messages, conversation?.customerId]);
 
   // Fetch messages
   const fetchMessages = useCallback(async (sync = false, cursor?: string | null) => {
@@ -149,6 +240,11 @@ export function MessageThread({ conversationId, conversation, onMessageSent }: P
     isInitialLoad.current = true;
   }, [fetchMessages]);
 
+  // Check messaging window when messages change
+  useEffect(() => {
+    checkMessagingWindow();
+  }, [messages, checkMessagingWindow]);
+
   // Auto-scroll to bottom on initial load or new message
   useEffect(() => {
     if (isInitialLoad.current && messages.length > 0) {
@@ -165,19 +261,37 @@ export function MessageThread({ conversationId, conversation, onMessageSent }: P
       return;
     }
 
+    // Check if tag is required but not selected
+    if (!withinWindow && !selectedTag) {
+      toast.error('Please select a message tag to send outside the 24-hour window');
+      return;
+    }
+
     setSending(true);
 
     try {
+      const requestBody: {
+        conversationId: string;
+        recipientId: string;
+        message: string;
+        messageTag?: string;
+      } = {
+        conversationId,
+        recipientId: conversation.customerId,
+        message: messageText.trim(),
+      };
+
+      // Add message tag if outside window
+      if (!withinWindow && selectedTag) {
+        requestBody.messageTag = selectedTag;
+      }
+
       const response = await fetch('/api/integrations/facebook/messages', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          conversationId,
-          recipientId: conversation.customerId,
-          message: messageText.trim(),
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       const data = await response.json();
@@ -202,6 +316,7 @@ export function MessageThread({ conversationId, conversation, onMessageSent }: P
 
       setMessages((prev) => [...prev, newMessage]);
       setMessageText('');
+      setSelectedTag(''); // Reset tag selection
 
       // Scroll to bottom
       setTimeout(() => {
@@ -405,6 +520,76 @@ export function MessageThread({ conversationId, conversation, onMessageSent }: P
 
       {/* Send message form */}
       <div className="border-t p-4">
+        {/* Messaging Window Status */}
+        <div className="mb-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <Badge 
+              variant={withinWindow ? 'default' : 'destructive'}
+              className="flex items-center gap-1.5"
+            >
+              {withinWindow ? (
+                <>
+                  <CheckCircle2 className="h-3 w-3" />
+                  Within messaging window
+                  {hoursRemaining !== null && ` (${hoursRemaining}h remaining)`}
+                </>
+              ) : (
+                <>
+                  <AlertTriangle className="h-3 w-3" />
+                  Outside 24-hour window
+                </>
+              )}
+            </Badge>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-6 w-6">
+                    <Info className="h-4 w-4 text-muted-foreground" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs">
+                  <p className="text-sm">
+                    Facebook requires businesses to respond within 24 hours of receiving 
+                    a customer message. Outside this window, a message tag must be selected.
+                  </p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+
+          {/* Warning Alert */}
+          {!withinWindow && (
+            <Alert variant="destructive">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertTitle>Message Tag Required</AlertTitle>
+              <AlertDescription>
+                Select an appropriate message tag to send outside the 24-hour window.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* Tag Selector */}
+          {!withinWindow && (
+            <Select value={selectedTag} onValueChange={setSelectedTag}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select message tag" />
+              </SelectTrigger>
+              <SelectContent>
+                {MESSAGE_TAGS.map((tag) => (
+                  <SelectItem key={tag.tag} value={tag.tag}>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-medium">{tag.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {tag.description}
+                      </span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
+
         <form onSubmit={handleSendMessage} className="flex gap-2">
           <Textarea
             value={messageText}
@@ -422,7 +607,12 @@ export function MessageThread({ conversationId, conversation, onMessageSent }: P
           <Button
             type="submit"
             size="icon"
-            disabled={sending || !messageText.trim() || !conversation?.customerId}
+            disabled={
+              sending || 
+              !messageText.trim() || 
+              !conversation?.customerId ||
+              (!withinWindow && !selectedTag)
+            }
             className="h-[60px] w-[60px]"
           >
             {sending ? (
