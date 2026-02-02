@@ -263,7 +263,7 @@ export const useCart = create<CartStore>()(
           removeItem: () => {},
         };
       }),
-      partialize: (state) => ({ storeSlug: state.storeSlug, deliveryLocation: state.deliveryLocation }), // Persist storeSlug and delivery location
+      partialize: (state) => ({ storeSlug: state.storeSlug }), // Only persist storeSlug, NOT deliveryLocation
     }
   )
 );

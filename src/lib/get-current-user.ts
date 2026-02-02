@@ -1,11 +1,12 @@
 /**
  * Current User Utilities
  * Helper functions to get authenticated user and their store context
+ * 
+ * Uses cached session to avoid redundant lookups within the same request.
  */
 
-import { getServerSession } from "next-auth";
+import { getCachedSession } from "@/lib/cached-session";
 import { cookies } from 'next/headers';
-import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
 // Cookie name for storing selected store ID
@@ -16,7 +17,7 @@ export const SELECTED_STORE_COOKIE = 'selected_store_id';
  * @returns User with id and email, or null if not authenticated
  */
 export async function getCurrentUser() {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
   
   if (!session?.user?.id) {
     return null;
@@ -38,7 +39,7 @@ export async function getCurrentUser() {
  * @returns Store ID or null if user has no store
  */
 export async function getCurrentStoreId(): Promise<string | null> {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
   
   if (!session?.user?.id) {
     return null;
@@ -127,7 +128,7 @@ async function verifyStoreAccessInternal(userId: string, storeId: string): Promi
  * @returns Store object or null if user has no store
  */
 export async function getCurrentStore() {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
   
   if (!session?.user?.id) {
     return null;
@@ -193,7 +194,7 @@ export async function requireStoreId(): Promise<string> {
  * @returns True if user has access, false otherwise
  */
 export async function verifyStoreAccess(storeId: string): Promise<boolean> {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
   
   if (!session?.user?.id) {
     return false;
@@ -226,7 +227,7 @@ export async function requireVerifiedStoreAccess(storeId: string): Promise<strin
  * @returns Organization ID or null if user has no memberships
  */
 export async function getCurrentOrganizationId(): Promise<string | null> {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
   
   if (!session?.user?.id) {
     return null;

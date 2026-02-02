@@ -15,7 +15,7 @@
  * Replace generatePDFBuffer() with actual PDF library implementation.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
 import { apiHandler } from '@/lib/api-middleware';
 import { cuidSchema } from '@/lib/validation-utils';
 import { OrderService } from '@/lib/services/order.service';

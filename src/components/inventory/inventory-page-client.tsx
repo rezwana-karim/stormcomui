@@ -112,7 +112,7 @@ export function InventoryPageClient() {
   const { data: session } = useSession();
   const searchParams = useSearchParams();
   const { page, perPage, updatePagination, setPage } = usePagination({ initialPerPage: 20 });
-  const { execute, loading: adjustLoading } = useAsyncOperation();
+  const { execute, loading: _adjustLoading } = useAsyncOperation();
   
   // State
   const [search, setSearch] = useState('');

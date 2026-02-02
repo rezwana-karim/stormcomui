@@ -327,6 +327,11 @@ model Store {
   platformActivities PlatformActivity[]
   createdFromRequest StoreRequest? @relation("CreatedFromRequest")
   
+  // Integrations
+  facebookIntegration FacebookIntegration?
+  facebookCheckoutSessions FacebookCheckoutSession[] @relation("StoreCheckoutSessions")
+  facebookBatchJobs FacebookBatchJob[]
+  
   // Storefront customization settings (JSON)
   storefrontConfig   String?  // JSON field for all storefront settings
   
@@ -515,6 +520,10 @@ model Product {
   reviews     Review[]
   inventoryLogs InventoryLog[] @relation("InventoryLogs")
   inventoryReservations InventoryReservation[]
+  
+  // Facebook integration
+  facebookProducts          FacebookProduct[]
+  facebookInventorySnapshots FacebookInventorySnapshot[]
   
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
@@ -799,6 +808,10 @@ model Order {
   paymentAttempts   PaymentAttempt[]
   inventoryReservations InventoryReservation[]
   fulfillments      Fulfillment[]
+  
+  // Facebook integration
+  facebookOrder     FacebookOrder?
+  facebookCheckoutSession FacebookCheckoutSession? @relation("FacebookCheckoutOrder")
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1268,4 +1281,338 @@ model StoreRequest {
   @@index([status, createdAt])
   @@index([reviewedBy])
   @@map("store_requests")
+}
+
+// ============================================================================
+// FACEBOOK/META SHOP INTEGRATION MODELS
+// ============================================================================
+
+// Facebook Shop integration configuration
+model FacebookIntegration {
+  id          String   @id @default(cuid())
+  storeId     String   @unique
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  // OAuth tokens (encrypted)
+  accessToken       String  // Page access token (encrypted)
+  tokenExpiresAt    DateTime?
+  refreshToken      String? // If available (encrypted)
+  appSecret         String? // App secret for appsecret_proof (encrypted)
+  
+  // Page information
+  pageId            String
+  pageName          String
+  pageCategory      String?
+  
+  // Catalog information
+  catalogId         String?
+  catalogName       String?
+  businessId        String? // Facebook Business Manager ID
+  commerceAccountId String? // Commerce Manager account ID for orders
+  
+  // Integration status
+  isActive          Boolean @default(true)
+  lastSyncAt        DateTime?
+  lastError         String?
+  errorCount        Int     @default(0)
+  
+  // Sync settings
+  autoSyncEnabled   Boolean @default(true)
+  syncInterval      Int     @default(15) // Minutes
+  
+  // Webhook configuration
+  webhookSecret     String? // For signature validation (encrypted)
+  webhookVerifyToken String? // For webhook verification (encrypted)
+  
+  // Feature flags
+  orderImportEnabled    Boolean @default(true)
+  inventorySyncEnabled  Boolean @default(true)
+  messengerEnabled      Boolean @default(false)
+  
+  // Products and inventory tracking
+  facebookProducts      FacebookProduct[]
+  inventorySnapshots    FacebookInventorySnapshot[]
+  orders                FacebookOrder[]
+  conversations         FacebookConversation[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([storeId, isActive])
+  @@index([pageId])
+  @@index([catalogId])
+  @@index([commerceAccountId])
+  @@map("facebook_integrations")
+}
+
+// Facebook product mapping (StormCom product <-> Facebook catalog product)
+model FacebookProduct {
+  id            String   @id @default(cuid())
+  integrationId String
+  integration   FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // StormCom product reference
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  // Facebook catalog reference
+  facebookProductId String? // retailer_id in Facebook catalog (nullable until first sync)
+  catalogId         String
+  
+  // Sync status
+  syncStatus        String   @default("pending") // pending, syncing, synced, error
+  lastSyncAt        DateTime?
+  lastSyncError     String?
+  syncAttempts      Int      @default(0)
+  
+  // Product data snapshot (for change detection)
+  lastSyncedData    String?  // JSON snapshot of product data
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([integrationId, productId])
+  @@index([integrationId, syncStatus])
+  @@index([productId])
+  @@index([facebookProductId])
+  @@map("facebook_products")
+}
+
+// Real-time inventory snapshot for Facebook sync
+model FacebookInventorySnapshot {
+  id            String   @id @default(cuid())
+  integrationId String
+  integration   FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // Product reference
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  // Facebook product reference
+  facebookProductId String
+  
+  // Inventory data
+  quantity          Int
+  lastSyncedQty     Int?     // Last quantity synced to Facebook
+  pendingSync       Boolean  @default(false)
+  
+  // Sync tracking
+  lastSyncAt        DateTime?
+  lastSyncError     String?
+  syncAttempts      Int      @default(0)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([integrationId, productId])
+  @@index([integrationId, pendingSync])
+  @@index([productId])
+  @@index([facebookProductId])
+  @@map("facebook_inventory_snapshots")
+}
+
+// Facebook orders imported from Facebook Shop
+model FacebookOrder {
+  id            String   @id @default(cuid())
+  integrationId String
+  integration   FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // StormCom order reference (after import)
+  orderId       String?  @unique
+  order         Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  
+  // Facebook order reference
+  facebookOrderId   String  @unique
+  facebookOrderNumber String?
+  
+  // Order metadata
+  channel           String  @default("facebook") // facebook, instagram, meta_shops
+  orderStatus       String  // CREATED, PROCESSING, SHIPPED, DELIVERED, CANCELLED
+  paymentStatus     String? // PENDING, PAID, REFUNDED
+  
+  // Shipping information
+  shippingCarrier        String? // Carrier code (e.g., USPS, FEDEX)
+  shippingTrackingNumber String? // Tracking number
+  shippingMethodName     String? // Shipping method display name
+  shippedAt              DateTime? // When the order was shipped
+  
+  // Order data (JSON)
+  orderData         String  // Full order payload from Facebook
+  
+  // Import status
+  importStatus      String  @default("pending") // pending, importing, imported, error
+  importedAt        DateTime?
+  importError       String?
+  importAttempts    Int     @default(0)
+  
+  // Idempotency
+  webhookEventId    String? // For deduplication
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([integrationId, facebookOrderId])
+  @@index([integrationId, importStatus])
+  @@index([integrationId, orderStatus])
+  @@index([facebookOrderId])
+  @@index([orderId])
+  @@map("facebook_orders")
+}
+
+// Facebook Messenger conversations
+model FacebookConversation {
+  id              String   @id @default(cuid())
+  integrationId   String
+  integration     FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // Facebook conversation reference
+  conversationId  String
+  
+  // Participant information
+  customerId      String?  // Facebook user ID
+  customerName    String?
+  customerEmail   String?
+  
+  // Conversation metadata
+  messageCount    Int      @default(0)
+  unreadCount     Int      @default(0)
+  snippet         String?  // Last message preview
+  
+  // Status
+  isArchived      Boolean  @default(false)
+  lastMessageAt   DateTime?
+  
+  // Messages
+  messages        FacebookMessage[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([integrationId, conversationId])
+  @@index([integrationId, isArchived])
+  @@index([integrationId, lastMessageAt])
+  @@index([conversationId])
+  @@map("facebook_conversations")
+}
+
+// Facebook Messenger messages
+model FacebookMessage {
+  id              String   @id @default(cuid())
+  conversationId  String
+  conversation    FacebookConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  
+  // Facebook message reference
+  facebookMessageId String @unique
+  
+  // Message content
+  text            String?
+  attachments     String?  // JSON array of attachment objects
+  
+  // Sender information
+  fromUserId      String   // Facebook user ID or page ID
+  fromUserName    String?
+  toUserId        String?  // Recipient ID
+  
+  // Direction
+  isFromCustomer  Boolean  // true if from customer, false if from page
+  
+  // Status
+  isRead          Boolean  @default(false)
+  deliveredAt     DateTime?
+  readAt          DateTime?
+  
+  createdAt DateTime @default(now())
+  
+  @@index([conversationId, createdAt])
+  @@index([facebookMessageId])
+  @@index([fromUserId])
+  @@map("facebook_messages")
+}
+
+// Facebook webhook delivery log
+model FacebookWebhookLog {
+  id          String   @id @default(cuid())
+  
+  // Webhook metadata
+  eventType   String   // order.created, messages, feed, etc.
+  objectType  String   // commerce_order, page, etc.
+  
+  // Request data
+  payload     String   // Full webhook payload (JSON)
+  signature   String?  // X-Hub-Signature-256 header
+  
+  // Processing status
+  status      String   @default("pending") // pending, processing, processed, error
+  processedAt DateTime?
+  error       String?
+  
+  // Deduplication
+  eventId     String?  @unique
+  
+  createdAt DateTime @default(now())
+  
+  @@index([eventType, status])
+  @@index([createdAt])
+  @@map("facebook_webhook_logs")
+}
+
+// Facebook OAuth state storage for CSRF protection
+model FacebookOAuthState {
+  id        String   @id @default(cuid())
+  stateToken String  @unique
+  storeId    String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  
+  @@index([stateToken])
+  @@index([expiresAt])
+  @@map("facebook_oauth_states")
+}
+
+// Facebook Checkout Session - Tracks checkout URL redirects from Facebook/Instagram
+model FacebookCheckoutSession {
+  id           String    @id @default(cuid())
+  storeId      String
+  store        Store     @relation(fields: [storeId], references: [id], onDelete: Cascade, name: "StoreCheckoutSessions")
+  sessionId    String    @unique
+  products     String    // JSON array of {productId, quantity}
+  coupon       String?
+  cartOrigin   String    // 'facebook' | 'instagram' | 'meta_shops'
+  utmParams    String?   // JSON object with UTM parameters
+  redirectedAt DateTime  @default(now())
+  completedAt  DateTime?
+  orderId      String?   @unique
+  order        Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull, name: "FacebookCheckoutOrder")
+  
+  @@index([storeId, sessionId])
+  @@index([orderId])
+  @@index([redirectedAt])
+  @@map("facebook_checkout_sessions")
+}
+
+// Facebook Batch Job - Tracks batch product sync operations
+model FacebookBatchJob {
+  id           String    @id @default(cuid())
+  storeId      String
+  store        Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  // Batch tracking
+  batchHandle  String?   // Facebook batch handle for async operations
+  status       String    @default("pending") // pending, in_progress, completed, failed
+  
+  // Progress tracking
+  totalItems   Int
+  successCount Int       @default(0)
+  errorCount   Int       @default(0)
+  errors       String?   // JSON array of error details
+  
+  // Timestamps
+  startedAt    DateTime  @default(now())
+  completedAt  DateTime?
+  
+  @@index([storeId])
+  @@index([batchHandle])
+  @@index([status])
+  @@index([startedAt])
+  @@map("facebook_batch_jobs")
 }

@@ -48,6 +48,7 @@ import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import { OrderStatusTimeline } from '@/components/orders/order-status-timeline';
 import { RefundDialog } from '@/components/orders/refund-dialog';
+import { OrderSyncControls } from '@/components/integrations/facebook/order-sync-controls';
 import { OrderStatus } from '@prisma/client';
 
 // Types
@@ -82,6 +83,11 @@ interface Customer {
   phone?: string | null;
 }
 
+interface FacebookOrder {
+  id: string;
+  facebookOrderId: string;
+}
+
 interface Order {
   id: string;
   orderNumber: string;
@@ -109,6 +115,7 @@ interface Order {
   refundReason?: string | null;
   items: OrderItem[];
   customer?: Customer | null;
+  facebookOrder?: FacebookOrder | null;
 }
 
 interface OrderDetailClientProps {
@@ -390,6 +397,12 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
           <Badge variant="secondary" className={paymentStatusColors[order.paymentStatus]}>
             {order.paymentStatus}
           </Badge>
+          <OrderSyncControls
+            orderId={order.id}
+            orderStatus={order.status}
+            facebookOrder={order.facebookOrder || null}
+            onSyncComplete={fetchOrder}
+          />
         </div>
       </div>
 

@@ -1,0 +1,10 @@
+Prisma ORM
+
+Use this connection string as your DATABASE_URL when you initialize your Prisma Client. The API key is already embedded in the connection string.
+
+prisma+postgres://accelerate.prisma-data.net/?api_key=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqd3RfaWQiOjEsInNlY3VyZV9rZXkiOiJza19FbXRtUHB4dzNQTnZpZC1VUy1HWDUiLCJhcGlfa2V5IjoiMDFLRzMwSzJURFhUTjMzR1o0NlkxSEVKSjUiLCJ0ZW5hbnRfaWQiOiIxZDQyMTU4NTAxOWU4MTJmMTk3N2Q2YWEwY2VmN2RkNTE2MTA0MzYwNzY1OThlNTU5MjZjYmQzMDcyZDAxN2MxIiwiaW50ZXJuYWxfc2VjcmV0IjoiMTE5OWQ5OGQtMDg3Ny00MmQzLWEwZTEtOWJhM2U1YzNjYzIwIn0.m0RUSj76d9TIROFKJFGKpdfHU-QCtSKCva5bQ7t9hZc
+Any Client
+
+Use this connection string to connect to your database with any Postgres-compatible tool or library:
+
+postgres://1d421585019e812f1977d6aa0cef7dd51610436076598e55926cbd3072d017c1:sk_EmtmPpxw3PNvid-US-GX5@db.prisma.io:5432/postgres?sslmode=require

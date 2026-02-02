@@ -2,7 +2,7 @@
 // Top Products Analytics Endpoint
 
 import { NextRequest } from 'next/server';
-import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 import { cuidSchema } from '@/lib/validation-utils';
 import { AnalyticsService } from '@/lib/services/analytics.service';
 import { z } from 'zod';
