@@ -110,6 +110,12 @@ const getNavConfig = (session: { user?: { name?: string | null; email?: string |
           url: "/dashboard/cart",
           permission: "orders:read",
         },
+        {
+          title: "Cart Recovery",
+          url: "/dashboard/recovery",
+          permission: "orders:read",
+          description: "Abandoned cart recovery & analytics",
+        },
       ],
     },
     {
