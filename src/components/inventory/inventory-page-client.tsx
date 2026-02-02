@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
 import { useApiQuery } from '@/hooks/useApiQuery';
@@ -58,6 +58,7 @@ import {
   Upload,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   RefreshCw,
   MoreHorizontal,
   Store
@@ -78,6 +79,14 @@ const ADJUSTMENT_REASONS = [
   { value: 'theft', label: 'Theft' },
 ] as const;
 
+interface VariantInventory {
+  id: string;
+  name: string;
+  sku: string;
+  inventoryQty: number;
+  lowStockThreshold: number;
+}
+
 interface InventoryItem {
   id: string;
   name: string;
@@ -88,6 +97,8 @@ interface InventoryItem {
   categoryName?: string;
   brandName?: string;
   updatedAt: string;
+  hasVariants?: boolean;
+  variants?: VariantInventory[];
 }
 
 interface InventoryMeta {
@@ -108,6 +119,7 @@ export function InventoryPageClient() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [lowStockOnly, setLowStockOnly] = useState(searchParams.get('lowStockOnly') === 'true');
   const [selectedStore, setSelectedStore] = useState('');
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   
   // Dialogs
   const [adjustDialogOpen, setAdjustDialogOpen] = useState(false);
@@ -162,6 +174,19 @@ export function InventoryPageClient() {
   const handleStoreChange = (storeId: string) => {
     setSelectedStore(storeId);
     setPage(1);
+    setExpandedRows(new Set());
+  };
+
+  const toggleRowExpanded = (productId: string) => {
+    setExpandedRows((prev) => {
+      const next = new Set(prev);
+      if (next.has(productId)) {
+        next.delete(productId);
+      } else {
+        next.add(productId);
+      }
+      return next;
+    });
   };
 
   const handleAdjustStock = async () => {
@@ -381,43 +406,107 @@ export function InventoryPageClient() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  items.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell className="font-medium max-w-[200px] truncate" title={item.name}>
-                        {item.name}
-                      </TableCell>
-                      <TableCell className="font-mono text-sm">{item.sku}</TableCell>
-                      <TableCell className="hidden md:table-cell text-muted-foreground">
-                        {item.categoryName || '-'}
-                      </TableCell>
-                      <TableCell className="text-right font-semibold">
-                        {item.inventoryQty}
-                      </TableCell>
-                      <TableCell className="text-right text-muted-foreground hidden sm:table-cell">
-                        {item.lowStockThreshold}
-                      </TableCell>
-                      <TableCell>{getStatusBadge(item.inventoryStatus)}</TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => openAdjustDialog(item)}>
-                              <Settings className="mr-2 h-4 w-4" />
-                              Adjust Stock
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openHistoryDialog(item)}>
-                              <History className="mr-2 h-4 w-4" />
-                              View History
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  items.map((item) => {
+                    const isExpanded = expandedRows.has(item.id);
+                    const hasVariants = item.hasVariants && item.variants && item.variants.length > 0;
+                    
+                    return (
+                      <React.Fragment key={item.id}>
+                        <TableRow className={hasVariants ? 'cursor-pointer hover:bg-muted/50' : ''} onClick={hasVariants ? () => toggleRowExpanded(item.id) : undefined}>
+                          <TableCell className="font-medium max-w-[200px]">
+                            <div className="flex items-center gap-2">
+                              {hasVariants && (
+                                <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                              )}
+                              <span className="truncate" title={item.name}>{item.name}</span>
+                              {hasVariants && (
+                                <Badge variant="outline" className="text-xs">
+                                  {item.variants!.length} variants
+                                </Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="font-mono text-sm">{item.sku}</TableCell>
+                          <TableCell className="hidden md:table-cell text-muted-foreground">
+                            {item.categoryName || '-'}
+                          </TableCell>
+                          <TableCell className="text-right font-semibold">
+                            {hasVariants ? (
+                              <span title="Total across all variants">{item.inventoryQty}</span>
+                            ) : (
+                              item.inventoryQty
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right text-muted-foreground hidden sm:table-cell">
+                            {item.lowStockThreshold}
+                          </TableCell>
+                          <TableCell>{getStatusBadge(item.inventoryStatus)}</TableCell>
+                          <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => openAdjustDialog(item)}>
+                                  <Settings className="mr-2 h-4 w-4" />
+                                  Adjust Stock
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => openHistoryDialog(item)}>
+                                  <History className="mr-2 h-4 w-4" />
+                                  View History
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                        {/* Variant rows */}
+                        {hasVariants && isExpanded && item.variants!.map((variant) => (
+                          <TableRow key={variant.id} className="bg-muted/30 border-l-4 border-l-primary/20">
+                            <TableCell className="pl-10 font-medium max-w-[200px]">
+                              <span className="text-muted-foreground text-sm truncate" title={variant.name}>
+                                ↳ {variant.name}
+                              </span>
+                            </TableCell>
+                            <TableCell className="font-mono text-sm text-muted-foreground">
+                              {variant.sku || '-'}
+                            </TableCell>
+                            <TableCell className="hidden md:table-cell text-muted-foreground">-</TableCell>
+                            <TableCell className="text-right font-semibold">
+                              <span className={variant.inventoryQty <= variant.lowStockThreshold ? 'text-yellow-600' : ''}>
+                                {variant.inventoryQty}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-right text-muted-foreground hidden sm:table-cell">
+                              {variant.lowStockThreshold}
+                            </TableCell>
+                            <TableCell>
+                              {variant.inventoryQty === 0 ? (
+                                <Badge variant="destructive" className="flex items-center gap-1 w-fit">
+                                  <XCircle className="h-3 w-3" />
+                                  Out
+                                </Badge>
+                              ) : variant.inventoryQty <= variant.lowStockThreshold ? (
+                                <Badge variant="outline" className="flex items-center gap-1 w-fit bg-yellow-500 text-white border-yellow-600">
+                                  <AlertTriangle className="h-3 w-3" />
+                                  Low
+                                </Badge>
+                              ) : (
+                                <Badge variant="default" className="flex items-center gap-1 w-fit bg-green-600">
+                                  <CheckCircle2 className="h-3 w-3" />
+                                  OK
+                                </Badge>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-right text-muted-foreground text-sm">
+                              -
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </React.Fragment>
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
