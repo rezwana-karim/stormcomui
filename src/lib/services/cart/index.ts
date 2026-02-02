@@ -15,3 +15,12 @@ export { AbandonmentDetectionService, abandonmentDetectionService } from './aban
 export { RecoveryTokenService, recoveryTokenService } from './token.service';
 export { MessengerRecoveryService, messengerRecoveryService } from './messenger-recovery.service';
 export { RecoveryOrchestrationService, recoveryOrchestrationService } from './recovery-orchestrator.service';
+export { recoveryAnalyticsService } from './analytics.service';
+export type {
+  DailyMetrics,
+  VendorMetrics,
+  ChannelMetrics,
+  TrendData,
+  PlatformMetrics,
+  FunnelData,
+} from './analytics.service';
