@@ -23,17 +23,19 @@ interface AddToCartButtonProps {
     inventoryQty: number;
   } | null;
   storeSlug: string;
+  storeId: string;
   className?: string;
 }
 
 /**
  * Add to cart button with quantity selector and loading states
- * Manages cart state in localStorage
+ * Manages cart state in localStorage AND syncs with server for abandoned cart tracking
  */
 export function AddToCartButton({
   product,
   variant,
   storeSlug,
+  storeId,
   className,
 }: AddToCartButtonProps) {
   const [quantity, setQuantity] = useState(1);
@@ -63,7 +65,7 @@ export function AddToCartButton({
     setIsAdding(true);
 
     try {
-      // Add item to Zustand cart store
+      // Add item to Zustand cart store (localStorage for instant UI)
       addItem({
         productId: product.id,
         productName: product.name,
@@ -73,6 +75,22 @@ export function AddToCartButton({
         price,
         quantity,
         thumbnailUrl: product.thumbnailUrl,
+      });
+
+      // Sync with server for abandoned cart tracking (fire and forget)
+      fetch("/api/cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productId: product.id,
+          variantId: variant?.id,
+          storeId,
+          quantity,
+        }),
+        credentials: "include", // Include cookies for session tracking
+      }).catch((error) => {
+        // Log but don't fail - localStorage cart is the primary
+        console.warn("Failed to sync cart with server:", error);
       });
 
       toast.success("Added to cart", {

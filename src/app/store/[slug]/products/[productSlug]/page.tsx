@@ -251,6 +251,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
                 thumbnailUrl: product.thumbnailUrl,
               }}
               storeSlug={store.slug}
+              storeId={store.id}
             />
 
             {/* Product Features */}

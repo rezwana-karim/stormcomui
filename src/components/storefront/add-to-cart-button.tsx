@@ -10,18 +10,20 @@ interface AddToCartButtonProps {
   productName: string;
   disabled?: boolean;
   storeSlug: string;
+  storeId: string;
   variantId?: string;
 }
 
 /**
  * Add to Cart button component for storefront
- * Handles quantity selection and cart API calls
+ * Handles quantity selection and cart API calls for abandoned cart tracking
  */
 export function AddToCartButton({
   productId,
   productName,
   disabled = false,
   storeSlug: _storeSlug,
+  storeId,
   variantId,
 }: AddToCartButtonProps) {
   const [quantity, setQuantity] = useState(1);
@@ -33,9 +35,11 @@ export function AddToCartButton({
       const response = await fetch("/api/cart", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include", // Include cookies for session tracking
         body: JSON.stringify({
           productId,
           variantId,
+          storeId,
           quantity,
         }),
       });
