@@ -348,7 +348,7 @@ export function RecoverySettings({
                   <Label htmlFor="discountType">Discount Type</Label>
                   <Select
                     value={watch('discountType')}
-                    onValueChange={(v) => setValue('discountType', v as 'PERCENTAGE' | 'FIXED')}
+                    onValueChange={(v) => setValue('discountType', v as 'PERCENTAGE' | 'FIXED' | 'FREE_SHIPPING')}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -356,6 +356,7 @@ export function RecoverySettings({
                     <SelectContent>
                       <SelectItem value="PERCENTAGE">Percentage (%)</SelectItem>
                       <SelectItem value="FIXED">Fixed Amount ($)</SelectItem>
+                      <SelectItem value="FREE_SHIPPING">Free Shipping</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
