@@ -69,13 +69,22 @@ export class WebhookManager {
   /**
    * Subscribe to webhook fields for the page
    * 
+   * NOTE: Some webhook fields like 'commerce_order' require app-level subscriptions
+   * configured in the Facebook App Dashboard, not page-level subscriptions.
+   * 
+   * Page-level webhooks (can be subscribed via API):
+   * - messages, messaging_postbacks, messaging_optins, feed
+   * 
+   * App-level webhooks (must be configured in Facebook Developer Console):
+   * - commerce_order (requires Commerce Account and app review)
+   * 
    * @param fields - Array of webhook fields to subscribe to
    * @returns Subscription result with success/failure details
    * 
    * @example
    * ```typescript
    * const manager = new WebhookManager(pageId, accessToken);
-   * const result = await manager.subscribe(['commerce_order', 'messages']);
+   * const result = await manager.subscribe(['messages']);
    * ```
    */
   async subscribe(fields: WebhookField[]): Promise<SubscriptionResult> {
@@ -88,8 +97,23 @@ export class WebhookManager {
       appSecret: this.appSecret,
     });
 
-    // Subscribe to each field individually
-    for (const field of fields) {
+    // Separate app-level and page-level webhooks
+    const appLevelFields = ['commerce_order'];
+    const pageLevelFields = fields.filter(f => !appLevelFields.includes(f));
+    const skippedAppFields = fields.filter(f => appLevelFields.includes(f));
+
+    // Warn about app-level webhooks
+    for (const field of skippedAppFields) {
+      console.warn(`[WebhookManager] '${field}' is an app-level webhook and must be configured in the Facebook Developer Console.`);
+      console.warn(`[WebhookManager] Go to: developers.facebook.com/apps > Webhooks > Page subscriptions > ${field}`);
+      errors.push({
+        field,
+        error: `'${field}' requires app-level configuration in Facebook Developer Console, not API subscription.`,
+      });
+    }
+
+    // Subscribe to page-level fields
+    for (const field of pageLevelFields) {
       try {
         // Subscribe page to webhook field
         await client.post(`/${this.pageId}/subscribed_apps`, {
@@ -112,9 +136,9 @@ export class WebhookManager {
     }
 
     return {
-      success: failed.length === 0,
+      success: failed.length === 0 && skippedAppFields.length === 0,
       subscribed,
-      failed,
+      failed: [...failed, ...skippedAppFields],
       errors,
     };
   }
@@ -206,8 +230,13 @@ export class WebhookManager {
   /**
    * Subscribe to all required webhook fields for the integration
    * 
+   * NOTE: Order import relies on polling (not webhooks) because:
+   * 1. commerce_order webhooks require app-level configuration  
+   * 2. Facebook does not guarantee webhook delivery
+   * 3. Polling is the recommended fallback per Facebook docs
+   * 
    * @param enableMessenger - Whether to subscribe to messenger events
-   * @param enableOrders - Whether to subscribe to order events
+   * @param enableOrders - Whether order import is enabled (uses polling, not webhooks)
    */
   static async subscribeAll(
     integrationId: string,
@@ -233,11 +262,9 @@ export class WebhookManager {
       );
 
       // Determine fields to subscribe based on settings
+      // NOTE: We only subscribe to page-level webhooks here
+      // commerce_order uses polling instead of webhooks
       const fields: WebhookField[] = [];
-
-      if (enableOrders && integration.orderImportEnabled) {
-        fields.push('commerce_order');
-      }
 
       if (enableMessenger && integration.messengerEnabled) {
         fields.push('messages', 'messaging_postbacks');
@@ -246,7 +273,14 @@ export class WebhookManager {
       // Always subscribe to feed for catalog updates
       fields.push('feed');
 
-      // Subscribe to all fields
+      // Note: Order polling is handled separately by OrderPollingService
+      // We don't try to subscribe to commerce_order via API
+      if (enableOrders && integration.orderImportEnabled) {
+        console.log('[WebhookManager] Order import enabled - using polling mechanism (not webhooks)');
+        console.log('[WebhookManager] Orders will be fetched via OrderPollingService.pollOrders()');
+      }
+
+      // Subscribe to page-level fields
       const result = await manager.subscribe(fields);
 
       // Update integration with subscription status

@@ -202,7 +202,7 @@ export interface ConversionsAPIConfig {
   pixelId: string;
   /** Access token with ads_management permission */
   accessToken: string;
-  /** Graph API version (default: v21.0) */
+  /** Graph API version (default: v24.0) */
   apiVersion?: string;
   /** Test event code for testing (from Events Manager) */
   testEventCode?: string;
@@ -254,7 +254,7 @@ export class MetaConversionsAPI {
   constructor(config: ConversionsAPIConfig) {
     this.pixelId = config.pixelId;
     this.accessToken = config.accessToken;
-    this.apiVersion = config.apiVersion || 'v21.0';
+    this.apiVersion = config.apiVersion || 'v24.0';
     this.testEventCode = config.testEventCode;
     this.debug = config.debug || false;
 

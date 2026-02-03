@@ -131,10 +131,38 @@ export class OrderPollingService {
       }
 
       // Get Commerce Manager ID (CMS ID)
-      const cmsId = await this.getCommerceManagerId(integration.pageId, accessToken);
+      // First check if we have a stored commerceAccountId in the database
+      let cmsId: string | null = integration.commerceAccountId || null;
+      
+      if (cmsId) {
+        console.log('[OrderPollingService] Using stored Commerce Account ID:', cmsId);
+      } else {
+        // Try to fetch from Facebook Graph API
+        try {
+          cmsId = await this.getCommerceManagerId(integration.pageId, accessToken);
+          
+          // If we found one, save it to the database for future use
+          if (cmsId) {
+            await prisma.facebookIntegration.update({
+              where: { id: integration.id },
+              data: { commerceAccountId: cmsId },
+            });
+            console.log('[OrderPollingService] Saved Commerce Account ID to database:', cmsId);
+          }
+        } catch (cmsError) {
+          // Re-throw with more context
+          throw new Error(
+            `Commerce Manager setup error: ${cmsError instanceof Error ? cmsError.message : String(cmsError)}`
+          );
+        }
+      }
 
       if (!cmsId) {
-        throw new Error('Commerce Manager ID not found. Ensure the page has a commerce account.');
+        throw new Error(
+          'Commerce Manager not configured. Your Facebook Page must have a Commerce Account ' +
+          '(Facebook Shop or Instagram Shopping) set up in Meta Business Suite. ' +
+          'Go to: business.facebook.com > Commerce Manager to create a shop.'
+        );
       }
 
       // Fetch orders from Facebook
@@ -295,6 +323,11 @@ export class OrderPollingService {
 
   /**
    * Get Commerce Manager ID from Facebook Page
+   * 
+   * Requirements:
+   * - Page must have Commerce Account set up in Meta Business Suite
+   * - Access token must have commerce_account_read_orders permission
+   * - Page must be linked to a Commerce account
    */
   private static async getCommerceManagerId(
     pageId: string,
@@ -303,6 +336,8 @@ export class OrderPollingService {
     try {
       const url = `${GRAPH_API_BASE_URL}/${pageId}?fields=commerce_merchant_settings&access_token=${accessToken}`;
 
+      console.log('[OrderPollingService] Fetching Commerce Manager ID for page:', pageId);
+
       const response = await fetch(url, {
         method: 'GET',
         headers: {
@@ -310,18 +345,48 @@ export class OrderPollingService {
         },
       });
 
+      const data = await response.json();
+
       if (!response.ok) {
-        console.error('[OrderPollingService] Failed to fetch CMS ID');
+        const errorMessage = data.error?.message || `HTTP ${response.status}`;
+        const errorCode = data.error?.code;
+        
+        console.error('[OrderPollingService] Failed to fetch CMS ID:', {
+          pageId,
+          errorCode,
+          errorMessage,
+        });
+        
+        // Provide specific error messages based on error code
+        if (errorCode === 200 || errorCode === 10) {
+          throw new Error(
+            'Missing permissions: Your Facebook app needs commerce_account_read_orders permission. ' +
+            'Please submit for App Review in the Facebook Developer Console.'
+          );
+        }
+        if (errorCode === 190) {
+          throw new Error(
+            'Invalid or expired access token. Please reconnect your Facebook integration.'
+          );
+        }
+        
         return null;
       }
 
-      const data = await response.json();
       const cmsId = data.commerce_merchant_settings?.id;
 
-      return cmsId || null;
+      if (!cmsId) {
+        console.warn('[OrderPollingService] No Commerce Manager ID found for page:', pageId);
+        console.warn('[OrderPollingService] This page may not have a Commerce Account set up.');
+        console.warn('[OrderPollingService] To fix: Go to Meta Business Suite > Commerce Manager and set up your shop.');
+        return null;
+      }
+
+      console.log('[OrderPollingService] Found Commerce Manager ID:', cmsId);
+      return cmsId;
     } catch (error) {
       console.error('[OrderPollingService] Get CMS ID error:', error);
-      return null;
+      throw error;
     }
   }
 

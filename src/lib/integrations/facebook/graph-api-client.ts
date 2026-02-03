@@ -15,7 +15,8 @@
 
 import { generateAppSecretProof } from './encryption';
 
-const GRAPH_API_VERSION = 'v21.0';
+// Use v24.0 for latest Commerce Platform features
+const GRAPH_API_VERSION = 'v24.0';
 const BASE_URL = `https://graph.facebook.com/${GRAPH_API_VERSION}`;
 
 /**

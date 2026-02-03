@@ -80,12 +80,16 @@ export async function POST(_request: NextRequest) {
       limit: 50,
     });
 
+    // Extract the first error message for the client
+    const firstError = result.errors?.[0]?.error;
+
     // Return result
     return NextResponse.json({
       success: result.success,
       message: result.success
         ? `Polling complete. Found ${result.ordersFound} orders, imported ${result.ordersImported}, skipped ${result.ordersSkipped}.`
-        : 'Polling failed',
+        : (firstError || 'Polling failed'),
+      error: !result.success ? (firstError || 'Polling failed') : undefined,
       ordersFound: result.ordersFound,
       ordersImported: result.ordersImported,
       ordersSkipped: result.ordersSkipped,
@@ -96,10 +100,41 @@ export async function POST(_request: NextRequest) {
   } catch (error) {
     console.error('[API] Order polling error:', error);
 
+    const errorMessage = error instanceof Error ? error.message : 'Failed to poll orders';
+    
+    // Provide helpful guidance based on the error
+    let guidance = null;
+    if (errorMessage.includes('Commerce Manager')) {
+      guidance = {
+        issue: 'Commerce Manager not configured',
+        fix: 'Set up a Commerce Account (Facebook Shop) in Meta Business Suite',
+        link: 'https://business.facebook.com/commerce',
+      };
+    } else if (errorMessage.includes('permission')) {
+      guidance = {
+        issue: 'Missing API permissions',
+        fix: 'Submit your app for review to get commerce_account_read_orders permission',
+        link: 'https://developers.facebook.com/apps',
+      };
+    } else if (errorMessage.includes('access token') || errorMessage.includes('token expired')) {
+      guidance = {
+        issue: 'Invalid or expired access token',
+        fix: 'Reconnect your Facebook integration to get a fresh access token',
+        link: null,
+      };
+    } else if (errorMessage.includes('FACEBOOK_ENCRYPTION_KEY')) {
+      guidance = {
+        issue: 'Missing encryption key',
+        fix: 'Set FACEBOOK_ENCRYPTION_KEY environment variable',
+        link: null,
+      };
+    }
+
     return NextResponse.json(
       {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to poll orders',
+        error: errorMessage,
+        guidance,
       },
       { status: 500 }
     );

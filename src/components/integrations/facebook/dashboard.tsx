@@ -300,11 +300,18 @@ export function FacebookDashboard({ integration }: Props) {
           setTimeout(() => window.location.reload(), 1500);
         }
       } else {
-        toast.error(data.error || 'Failed to poll orders');
+        // Show detailed error with guidance
+        const errorMsg = data.error || 'Failed to poll orders';
+        toast.error(errorMsg, {
+          description: data.guidance?.fix || undefined,
+          duration: 8000, // Keep visible longer for reading
+        });
       }
     } catch (error) {
       console.error('Order polling error:', error);
-      toast.error('Failed to poll orders');
+      toast.error('Network error while polling orders', {
+        description: 'Please check your internet connection and try again.',
+      });
     } finally {
       setPollingOrders(false);
     }
