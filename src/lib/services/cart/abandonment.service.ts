@@ -47,44 +47,65 @@ export class AbandonmentDetectionService {
     let errors = 0;
 
     try {
-      // Get all vendor configs for abandonment delays
+      logger.info('Starting abandonment detection');
+
+      // Get all vendor configs for abandonment delays (with fallback to default)
       const vendorConfigs = await this.getVendorAbandonmentConfigs();
 
-      // Process carts in batches
-      let hasMore = true;
-      let cursor: string | undefined;
+      // Calculate the cutoff time (30 minutes ago by default)
+      const cutoffTime = new Date(Date.now() - DEFAULT_ABANDONMENT_DELAY_MINUTES * 60 * 1000);
 
-      while (hasMore && processed < MAX_CARTS_PER_RUN) {
-        const carts = await this.getCheckoutInitiatedCarts(cursor, BATCH_SIZE);
+      // Get all carts that initiated checkout before the cutoff
+      const carts = await prisma.cart.findMany({
+        where: {
+          status: 'CHECKOUT_INITIATED',
+          checkoutInitiatedAt: {
+            not: null,
+            lt: cutoffTime
+          }
+        },
+        select: {
+          id: true,
+          storeId: true,
+          checkoutInitiatedAt: true,
+          sessionId: true,
+          email: true,
+          totalValue: true,
+          items: {
+            select: { storeId: true },
+            take: 1 // Just need to know if items exist
+          },
+        },
+        orderBy: { checkoutInitiatedAt: 'asc' },
+        take: MAX_CARTS_PER_RUN,
+      });
 
-        if (carts.length === 0) {
-          hasMore = false;
-          break;
-        }
+      logger.info(`Found ${carts.length} carts to check for abandonment`);
 
-        for (const cart of carts) {
-          try {
-            const shouldAbandon = this.shouldMarkAsAbandoned(cart, vendorConfigs);
+      for (const cart of carts) {
+        try {
+          const shouldAbandon = this.shouldMarkAsAbandoned(cart, vendorConfigs);
 
-            if (shouldAbandon) {
-              await this.markCartAsAbandoned(cart.id);
-              abandoned++;
-            }
-
-            processed++;
-          } catch (error) {
-            errors++;
-            logger.error('Error processing cart for abandonment', {
+          if (shouldAbandon) {
+            await this.markCartAsAbandoned(cart.id);
+            abandoned++;
+            
+            logger.info('Cart marked as abandoned', { 
               cartId: cart.id,
-              error,
+              sessionId: cart.sessionId,
+              email: cart.email,
+              totalValue: cart.totalValue,
+              checkoutInitiatedAt: cart.checkoutInitiatedAt
             });
           }
-        }
 
-        cursor = carts[carts.length - 1]?.id;
-
-        if (carts.length < BATCH_SIZE) {
-          hasMore = false;
+          processed++;
+        } catch (error) {
+          errors++;
+          logger.error('Error processing cart for abandonment', {
+            cartId: cart.id,
+            error: error instanceof Error ? error.message : String(error),
+          });
         }
       }
 
@@ -138,31 +159,39 @@ export class AbandonmentDetectionService {
 
   /**
    * Get vendor abandonment configurations
+   * Returns default config if none found for a store
    */
   private async getVendorAbandonmentConfigs(): Promise<
     Map<string, { abandonmentDelayMinutes: number; isEnabled: boolean }>
   > {
-    const configs = await prisma.vendorRecoveryConfig.findMany({
-      select: {
-        storeId: true,
-        abandonmentDelayMinutes: true,
-        isEnabled: true,
-      },
-    });
-
-    const configMap = new Map<
-      string,
-      { abandonmentDelayMinutes: number; isEnabled: boolean }
-    >();
-
-    for (const config of configs) {
-      configMap.set(config.storeId, {
-        abandonmentDelayMinutes: config.abandonmentDelayMinutes,
-        isEnabled: config.isEnabled,
+    try {
+      const configs = await prisma.vendorRecoveryConfig.findMany({
+        select: {
+          storeId: true,
+          abandonmentDelayMinutes: true,
+          isEnabled: true,
+        },
       });
-    }
 
-    return configMap;
+      const configMap = new Map<
+        string,
+        { abandonmentDelayMinutes: number; isEnabled: boolean }
+      >();
+
+      for (const config of configs) {
+        configMap.set(config.storeId, {
+          abandonmentDelayMinutes: config.abandonmentDelayMinutes,
+          isEnabled: config.isEnabled,
+        });
+      }
+
+      logger.info(`Loaded ${configs.length} vendor recovery configs`);
+      return configMap;
+    } catch (error) {
+      logger.warn('Failed to load vendor configs, using defaults', { error });
+      // Return empty map, will fall back to defaults
+      return new Map();
+    }
   }
 
   /**
@@ -189,6 +218,7 @@ export class AbandonmentDetectionService {
 
     // Get the shortest abandonment delay from all vendors in the cart
     let shortestDelay = DEFAULT_ABANDONMENT_DELAY_MINUTES;
+    let hasEnabledConfig = false;
 
     const storeIds = new Set<string>();
     if (cart.storeId) {
@@ -198,15 +228,33 @@ export class AbandonmentDetectionService {
       storeIds.add(item.storeId);
     }
 
+    // Check each store's config
     for (const storeId of storeIds) {
       const config = vendorConfigs.get(storeId);
       if (config && config.isEnabled) {
+        hasEnabledConfig = true;
         shortestDelay = Math.min(shortestDelay, config.abandonmentDelayMinutes);
       }
     }
 
+    // If no stores have configs or all are disabled, use default but still process
+    // This ensures abandonment detection works even without specific configs
+    if (!hasEnabledConfig && storeIds.size > 0) {
+      logger.debug(`No recovery config found for stores ${Array.from(storeIds)}, using default delay`);
+    }
+
     const delayMs = shortestDelay * 60 * 1000;
-    return now - checkoutTime >= delayMs;
+    const isExpired = now - checkoutTime >= delayMs;
+    
+    if (isExpired) {
+      logger.debug(`Cart ${cart.id} is ready for abandonment`, {
+        checkoutTime: cart.checkoutInitiatedAt.toISOString(),
+        delayMinutes: shortestDelay,
+        minutesSinceCheckout: Math.floor((now - checkoutTime) / (60 * 1000))
+      });
+    }
+    
+    return isExpired;
   }
 
   /**
@@ -221,10 +269,18 @@ export class AbandonmentDetectionService {
       },
     });
 
-    // Log the event
-    await cartService.logCartEvent(cartId, 'abandoned', {
-      detectedAt: new Date().toISOString(),
-    });
+    // Try to log the event, but don't fail if it doesn't work
+    try {
+      await cartService.logCartEvent(cartId, 'abandoned', {
+        detectedAt: new Date().toISOString(),
+        method: 'automatic',
+      });
+    } catch (error) {
+      logger.warn('Failed to log cart abandonment event', { 
+        cartId, 
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
 
     logger.info('Cart marked as abandoned', { cartId });
   }

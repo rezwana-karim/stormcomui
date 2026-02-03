@@ -13,31 +13,31 @@ async function checkAbandonedCarts() {
     console.log('🔍 Checking abandoned carts in database...\n');
 
     // Get all carts by status
-    const [active, checkoutInitiated, abandoned, completed] = await Promise.all([
+    const [active, checkoutInitiated, abandoned, converted, recoverySent, recovered, expired] = await Promise.all([
       prisma.cart.count({ where: { status: 'ACTIVE' } }),
       prisma.cart.count({ where: { status: 'CHECKOUT_INITIATED' } }),
       prisma.cart.count({ where: { status: 'ABANDONED' } }),
-      prisma.cart.count({ where: { status: 'COMPLETED' } }),
+      prisma.cart.count({ where: { status: 'CONVERTED' } }),
+      prisma.cart.count({ where: { status: 'RECOVERY_SENT' } }),
+      prisma.cart.count({ where: { status: 'RECOVERED' } }),
+      prisma.cart.count({ where: { status: 'EXPIRED' } }),
     ]);
 
     console.log('📊 Cart Status Summary:');
     console.log(`   ACTIVE: ${active}`);
     console.log(`   CHECKOUT_INITIATED: ${checkoutInitiated}`);
     console.log(`   ABANDONED: ${abandoned}`);
-    console.log(`   COMPLETED: ${completed}`);
-    console.log(`   TOTAL: ${active + checkoutInitiated + abandoned + completed}\n`);
+    console.log(`   CONVERTED: ${converted}`);
+    console.log(`   RECOVERY_SENT: ${recoverySent}`);
+    console.log(`   RECOVERED: ${recovered}`);
+    console.log(`   EXPIRED: ${expired}`);
+    console.log(`   TOTAL: ${active + checkoutInitiated + abandoned + converted + recoverySent + recovered + expired}\n`);
 
     // Get detailed abandoned carts
     const abandonedCarts = await prisma.cart.findMany({
       where: { status: 'ABANDONED' },
       include: {
-        items: {
-          include: {
-            product: {
-              select: { name: true }
-            }
-          }
-        }
+        items: true
       },
       orderBy: { abandonedAt: 'desc' },
       take: 10, // Show last 10
@@ -50,7 +50,7 @@ async function checkAbandonedCarts() {
       abandonedCarts.forEach((cart, index) => {
         const itemCount = cart.items.length;
         const itemsText = cart.items.slice(0, 3).map(item => 
-          `${item.product.name} (${item.quantity}x)`
+          `${item.productName} (${item.quantity}x)`
         ).join(', ');
         const moreItems = itemCount > 3 ? ` +${itemCount - 3} more` : '';
         
