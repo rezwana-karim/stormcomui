@@ -11,6 +11,17 @@ Complete implementation guide for integrating Meta (Facebook) Shop with StormCom
   - Database migration
   - Testing procedures
 
+### ⚠️ Regional Availability (IMPORTANT)
+- **[META_COMMERCE_REGIONAL_AVAILABILITY.md](./META_COMMERCE_REGIONAL_AVAILABILITY.md)** - Regional restrictions
+  - Facebook Shops availability by country
+  - **Bangladesh is NOT supported** for Commerce
+  - Available alternatives for unsupported regions
+  - Conversions API best practices 2025-2026
+  - Implementation strategy for marketing-only regions
+- **[REGIONAL_QUICK_REFERENCE.md](./REGIONAL_QUICK_REFERENCE.md)** - Quick reference card
+  - Bangladesh-specific status
+  - What to do / what not to do
+
 ### Overview
 - **[FINAL_SUMMARY.md](./FINAL_SUMMARY.md)** - Executive summary
   - What's been accomplished
@@ -33,6 +44,12 @@ Complete implementation guide for integrating Meta (Facebook) Shop with StormCom
   - Messenger integration
   - Webhooks
   - Security & compliance
+  
+- **[META_COMMERCE_API_RESEARCH_2026.md](./META_COMMERCE_API_RESEARCH_2026.md)** - API Research
+  - Graph API v24.0 documentation
+  - Conversions API parameters
+  - Webhook event structure
+  - Error codes and solutions
 
 ### Implementation Guides
 - **[../facebook-oauth-implementation.md](../facebook-oauth-implementation.md)** - OAuth deep dive
