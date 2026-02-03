@@ -1,8 +1,12 @@
 /**
  * Facebook Integration Dashboard Page
  * 
- * Main page for managing Facebook Shop integration.
- * Displays connection status, sync stats, and provides integration controls.
+ * Comprehensive dashboard for managing Facebook Shop integration:
+ * - Connection status and OAuth
+ * - Catalog management and product sync
+ * - Order import from Facebook/Instagram
+ * - Messenger integration
+ * - Analytics and performance tracking
  */
 
 import { Suspense } from 'react';
@@ -11,24 +15,39 @@ import { authOptions } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { FacebookDashboard } from '@/components/integrations/facebook/dashboard';
+import { FacebookOrderImport } from '@/components/integrations/facebook/order-import';
+import { FacebookCatalogSync } from '@/components/integrations/facebook/catalog-sync';
+import { FacebookAnalytics } from '@/components/integrations/facebook/analytics';
 import { AppSidebar } from '@/components/app-sidebar';
 import { SiteHeader } from '@/components/site-header';
 import {
   SidebarInset,
   SidebarProvider,
 } from '@/components/ui/sidebar';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  LayoutDashboard, 
+  ShoppingBag, 
+  Package, 
+  BarChart3,
+  MessageSquare 
+} from 'lucide-react';
 
 export const metadata = {
-  title: 'Facebook Shop Integration | Dashboard',
-  description: 'Manage your Facebook Shop integration and sync products',
+  title: 'Facebook Shop Integration | Dashboard | StormCom',
+  description: 'Manage your Facebook Shop integration, product sync, and order import',
 };
 
-async function getIntegration(userId: string) {
-  // Get user's store and Facebook integration
+async function getIntegrationData(userId: string) {
+  // Get user's organization with store and Facebook integration
   const membership = await prisma.membership.findFirst({
     where: {
       userId,
-      role: { in: ['OWNER', 'ADMIN'] },
+      OR: [
+        { role: 'OWNER' },
+        { role: 'ADMIN' },
+        { role: 'STORE_ADMIN' },
+      ],
     },
     include: {
       organization: {
@@ -38,8 +57,18 @@ async function getIntegration(userId: string) {
               facebookIntegration: {
                 include: {
                   facebookProducts: {
-                    take: 5,
-                    orderBy: { lastSyncAt: 'desc' },
+                    select: {
+                      id: true,
+                      syncStatus: true,
+                      lastSyncAt: true,
+                    },
+                  },
+                  orders: {
+                    where: {
+                      importStatus: { in: ['pending', 'error'] },
+                    },
+                    orderBy: { createdAt: 'desc' },
+                    take: 50,
                   },
                 },
               },
@@ -50,17 +79,36 @@ async function getIntegration(userId: string) {
     },
   });
 
-  return membership?.organization?.store?.facebookIntegration;
+  return membership;
 }
 
 export default async function FacebookIntegrationPage() {
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.id) {
-    redirect('/login');
+    redirect('/login?callbackUrl=/dashboard/integrations/facebook');
   }
 
-  const integration = await getIntegration(session.user.id);
+  const membership = await getIntegrationData(session.user.id);
+
+  if (!membership?.organization?.store) {
+    redirect('/onboarding?step=store');
+  }
+
+  const integration = membership.organization.store.facebookIntegration;
+  const pendingOrders = integration?.orders || [];
+
+  // Calculate sync stats
+  const syncStats = integration?.facebookProducts?.reduce(
+    (acc, product) => {
+      acc.total++;
+      if (product.syncStatus === 'synced') acc.synced++;
+      else if (product.syncStatus === 'error') acc.errors++;
+      else acc.pending++;
+      return acc;
+    },
+    { total: 0, synced: 0, pending: 0, errors: 0 }
+  ) || { total: 0, synced: 0, pending: 0, errors: 0 };
 
   return (
     <SidebarProvider
@@ -77,17 +125,95 @@ export default async function FacebookIntegrationPage() {
             <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
               <div className="px-4 lg:px-6">
                 <div className="space-y-6">
-                  <div>
+                  <div className="flex flex-col gap-2">
                     <h1 className="text-3xl font-bold tracking-tight">
-                      Facebook Shop Integration
+                      Facebook Integration
                     </h1>
                     <p className="text-muted-foreground">
-                      Connect your store to Facebook and Instagram Shopping
+                      Manage your Facebook Shop, product sync, and order import settings.
                     </p>
                   </div>
 
-                  <Suspense fallback={<div>Loading integration status...</div>}>
-                    <FacebookDashboard integration={integration} />
+                  <Suspense fallback={<div className="animate-pulse h-96 bg-muted rounded-lg" />}>
+                    <Tabs defaultValue="overview" className="space-y-6">
+                      <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:grid-cols-none lg:inline-flex">
+                        <TabsTrigger value="overview" className="gap-2">
+                          <LayoutDashboard className="h-4 w-4" />
+                          <span className="hidden sm:inline">Overview</span>
+                        </TabsTrigger>
+                        <TabsTrigger value="catalog" className="gap-2">
+                          <ShoppingBag className="h-4 w-4" />
+                          <span className="hidden sm:inline">Catalog</span>
+                        </TabsTrigger>
+                        <TabsTrigger value="orders" className="gap-2">
+                          <Package className="h-4 w-4" />
+                          <span className="hidden sm:inline">Orders</span>
+                          {pendingOrders.length > 0 && (
+                            <span className="ml-1 rounded-full bg-orange-500 px-2 py-0.5 text-xs text-white">
+                              {pendingOrders.length}
+                            </span>
+                          )}
+                        </TabsTrigger>
+                        <TabsTrigger value="messenger" className="gap-2">
+                          <MessageSquare className="h-4 w-4" />
+                          <span className="hidden sm:inline">Messenger</span>
+                        </TabsTrigger>
+                        <TabsTrigger value="analytics" className="gap-2">
+                          <BarChart3 className="h-4 w-4" />
+                          <span className="hidden sm:inline">Analytics</span>
+                        </TabsTrigger>
+                      </TabsList>
+
+                      <TabsContent value="overview" className="space-y-6">
+                        <FacebookDashboard integration={integration} />
+                      </TabsContent>
+
+                      <TabsContent value="catalog" className="space-y-6">
+                        <FacebookCatalogSync 
+                          integration={integration}
+                          syncStats={syncStats}
+                        />
+                      </TabsContent>
+
+                      <TabsContent value="orders" className="space-y-6">
+                        <FacebookOrderImport 
+                          integration={integration}
+                          pendingOrders={pendingOrders}
+                        />
+                      </TabsContent>
+
+                      <TabsContent value="messenger" className="space-y-6">
+                        {integration?.messengerEnabled ? (
+                          <div className="text-center py-12 border rounded-lg bg-card">
+                            <MessageSquare className="mx-auto h-12 w-12 text-muted-foreground" />
+                            <h3 className="mt-4 text-lg font-semibold">Messenger Inbox</h3>
+                            <p className="text-muted-foreground">
+                              View and respond to customer messages from Facebook Messenger.
+                            </p>
+                            <a 
+                              href="/dashboard/messenger"
+                              className="mt-4 inline-flex items-center text-primary hover:underline"
+                            >
+                              Open Messenger Inbox →
+                            </a>
+                          </div>
+                        ) : (
+                          <div className="text-center py-12 border rounded-lg bg-card">
+                            <MessageSquare className="mx-auto h-12 w-12 text-muted-foreground" />
+                            <h3 className="mt-4 text-lg font-semibold">Messenger Not Enabled</h3>
+                            <p className="text-muted-foreground">
+                              Enable Messenger integration to chat with customers directly.
+                            </p>
+                          </div>
+                        )}
+                      </TabsContent>
+
+                      <TabsContent value="analytics" className="space-y-6">
+                        <FacebookAnalytics 
+                          integrationId={integration?.id}
+                        />
+                      </TabsContent>
+                    </Tabs>
                   </Suspense>
                 </div>
               </div>
