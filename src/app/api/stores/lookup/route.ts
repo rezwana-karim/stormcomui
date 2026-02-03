@@ -8,8 +8,12 @@ import prisma from "@/lib/prisma";
  * GET /api/stores/lookup?subdomain=vendor1&domain=vendor1.localhost
  * 
  * Returns minimal store data for routing decisions
+ * 
+ * NOTE: skipAuth is required because this endpoint is called by the edge
+ * middleware (proxy.ts) which doesn't have session context. This is a
+ * public read-only endpoint that only returns non-sensitive store metadata.
  */
-export const GET = apiHandler({}, async (request: NextRequest) => {
+export const GET = apiHandler({ skipAuth: true }, async (request: NextRequest) => {
   const { searchParams } = new URL(request.url);
   const subdomain = searchParams.get("subdomain");
   const domain = searchParams.get("domain");
