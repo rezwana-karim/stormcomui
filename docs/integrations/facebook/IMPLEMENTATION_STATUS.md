@@ -4,8 +4,8 @@
 
 This document tracks the implementation status of the Meta (Facebook) Shop integration for StormCom. This is a comprehensive integration enabling product synchronization, order management, inventory tracking, and customer messaging between StormCom and Facebook/Instagram Shopping.
 
-**Last Updated**: January 16, 2026
-**Status**: **Phase 1 Complete - Core Infrastructure Ready**
+**Last Updated**: February 6, 2026
+**Status**: **Phase 1B Complete - Conversions API Persistence Added**
 
 ---
 
@@ -181,6 +181,56 @@ node -e "console.log(crypto.randomBytes(32).toString('hex'))"
 # Webhook token
 node -e "console.log(crypto.randomBytes(16).toString('hex'))"
 ```
+
+### 5. Conversions API Persistence & Deduplication ✅
+
+**Implemented**: February 6, 2026
+**Commit**: `12bd347` - "feat: add ConversionEvent persistence with deduplication and retry queue"
+
+✅ **ConversionEvent Prisma Model**
+- Stores all conversion events before sending to Meta
+- Tracks status: `PENDING`, `SENT`, `FAILED`, `DUPLICATE`, `EXHAUSTED`
+- Deduplication by unique `eventId` field
+- Retry tracking: `retryCount`, `maxRetries`, `nextRetryAt`
+- Response storage: `response`, `errorMessage`, `errorCode`, `fbtraceId`
+- Full audit trail: `createdAt`, `updatedAt`, `sentAt`
+
+✅ **ConversionEventStatus Enum**
+- `PENDING` - Event persisted, not yet sent
+- `SENT` - Successfully delivered to Meta
+- `FAILED` - Failed to send, eligible for retry
+- `DUPLICATE` - Duplicate eventId detected
+- `EXHAUSTED` - Max retries exceeded
+
+✅ **Conversion Retry Service** (`/src/lib/integrations/facebook/conversion-retry-service.ts`)
+- **8 Core Functions:**
+  1. `getRetryableEvents()` - Find events ready for retry
+  2. `processRetryQueue()` - Process batch of retryable events
+  3. `processSingleEvent()` - Send single event to Meta
+  4. `updateEventStatus()` - Update event after send attempt
+  5. `calculateNextRetryTime()` - Exponential backoff calculation
+  6. `getQueueStats()` - Get retry queue statistics
+  7. `markAsFailed()` - Mark event for retry
+  8. `markAsExhausted()` - Mark event as permanently failed
+- **Exponential Backoff**: Base delay × 2^(retryCount)
+- **Default Config**: 5 max retries, 60s base delay, 100 events per batch
+
+✅ **API Routes Updated/Created**
+- `POST /api/integrations/facebook/conversions` - Create event with persistence
+- `PUT /api/integrations/facebook/conversions` - Batch events with persistence
+- `GET /api/integrations/facebook/conversions/retry` - Queue statistics
+- `POST /api/integrations/facebook/conversions/retry` - Process retry queue
+
+✅ **Deduplication Logic**
+- Checks for existing `eventId` before persistence
+- Returns `duplicate: true` with `originalSentAt` timestamp
+- Prevents double-sending events to Meta
+
+✅ **Local Testing Verified**
+- Event persistence working
+- Deduplication returns correct duplicate response
+- Retry stats endpoint returns queue counts
+- Production deployed to `codestormhub.live`
 
 ---
 
@@ -411,7 +461,7 @@ npm run prisma:migrate:dev -- --name add_facebook_integration
 
 ## 📊 Implementation Progress
 
-### Overall Progress: **35% Complete**
+### Overall Progress: **40% Complete**
 
 | Phase | Status | Progress |
 |-------|--------|----------|
@@ -419,6 +469,7 @@ npm run prisma:migrate:dev -- --name add_facebook_integration
 | Database Schema | ✅ Complete | 100% |
 | Core Libraries | ✅ Complete | 100% |
 | OAuth (Phase 1) | 🚧 In Progress | 70% |
+| **Conversions API** | ✅ Complete | **100%** |
 | Product Sync (Phase 2) | ⏭️ Not Started | 0% |
 | Orders & Inventory (Phase 3) | ⏭️ Not Started | 0% |
 | Messenger (Phase 4) | ⏭️ Not Started | 0% |
@@ -564,6 +615,6 @@ npm run prisma:migrate:dev -- --name add_facebook_integration
 
 ---
 
-**Last Updated**: January 16, 2026
+**Last Updated**: February 6, 2026
 **Author**: GitHub Copilot Agent
-**Status**: Phase 1 - 35% Complete - Production-Ready Core Infrastructure
+**Status**: Phase 1B - 40% Complete - Conversions API Persistence Added
