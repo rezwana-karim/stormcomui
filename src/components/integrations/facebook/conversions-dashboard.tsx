@@ -196,8 +196,8 @@ export function ConversionsDashboard({ integrationId: _integrationId }: Conversi
   const [totalCount, setTotalCount] = useState(0);
 
   // Filters
-  const [statusFilter, setStatusFilter] = useState<string>('');
-  const [eventNameFilter, setEventNameFilter] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [eventNameFilter, setEventNameFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Test event dialog
@@ -217,8 +217,8 @@ export function ConversionsDashboard({ integrationId: _integrationId }: Conversi
         limit: limit.toString(),
       });
 
-      if (statusFilter) params.set('status', statusFilter);
-      if (eventNameFilter) params.set('eventName', eventNameFilter);
+      if (statusFilter && statusFilter !== 'all') params.set('status', statusFilter);
+      if (eventNameFilter && eventNameFilter !== 'all') params.set('eventName', eventNameFilter);
       if (searchQuery) params.set('search', searchQuery);
 
       const response = await fetch(`/api/integrations/facebook/conversions?${params}`);
@@ -504,7 +504,7 @@ export function ConversionsDashboard({ integrationId: _integrationId }: Conversi
                   <SelectValue placeholder="All Status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Status</SelectItem>
+                  <SelectItem value="all">All Status</SelectItem>
                   <SelectItem value="SENT">Sent</SelectItem>
                   <SelectItem value="FAILED">Failed</SelectItem>
                   <SelectItem value="PENDING">Pending</SelectItem>
@@ -518,7 +518,7 @@ export function ConversionsDashboard({ integrationId: _integrationId }: Conversi
                   <SelectValue placeholder="All Events" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Events</SelectItem>
+                  <SelectItem value="all">All Events</SelectItem>
                   {eventNames.map(en => (
                     <SelectItem key={en.name} value={en.name}>
                       {en.name} ({en.count})
