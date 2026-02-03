@@ -70,3 +70,5 @@ prisma.md
 
 # logs
 dev-session-facebook.log
+
+/.playwright-mcp/*
