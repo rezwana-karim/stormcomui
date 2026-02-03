@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# Playwright Images
+/.playwright-mcp/*
+
 # production
 /build
 
@@ -71,4 +74,3 @@ prisma.md
 # logs
 dev-session-facebook.log
 
-/.playwright-mcp/*
