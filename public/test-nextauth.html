@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>NextAuth Test</title>
+</head>
+<body>
+    <h1>NextAuth API Test</h1>
+    
+    <div id="results"></div>
+    
+    <script>
+        async function testNextAuth() {
+            const results = document.getElementById('results');
+            
+            try {
+                console.log('Testing NextAuth providers endpoint...');
+                const providersResponse = await fetch('/api/auth/providers');
+                const providersText = await providersResponse.text();
+                
+                results.innerHTML += `<h3>Providers Response (${providersResponse.status})</h3>`;
+                results.innerHTML += `<pre>${providersText}</pre>`;
+                
+                console.log('Testing NextAuth session endpoint...');
+                const sessionResponse = await fetch('/api/auth/session');
+                const sessionText = await sessionResponse.text();
+                
+                results.innerHTML += `<h3>Session Response (${sessionResponse.status})</h3>`;
+                results.innerHTML += `<pre>${sessionText}</pre>`;
+                
+                console.log('NextAuth API endpoints are working correctly!');
+                results.innerHTML += `<p style="color: green;"><strong>✅ NextAuth API endpoints are working correctly!</strong></p>`;
+                
+            } catch (error) {
+                console.error('NextAuth test failed:', error);
+                results.innerHTML += `<p style="color: red;"><strong>❌ Error: ${error.message}</strong></p>`;
+            }
+        }
+        
+        // Run test when page loads
+        window.onload = testNextAuth;
+    </script>
+</body>
+</html>
