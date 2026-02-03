@@ -4,14 +4,17 @@
  * Server-side event tracking endpoint for Facebook Conversions API.
  * Supports all standard e-commerce events: Purchase, AddToCart, ViewContent, etc.
  * 
- * This endpoint should be called from your frontend or server whenever
- * you want to track an event that should be sent to Meta.
+ * Features:
+ * - Event persistence for auditing and retry
+ * - Deduplication by eventId to prevent double-tracking
+ * - Automatic retry queue for failed events
  * 
  * @route POST /api/integrations/facebook/conversions
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { ConversionEventStatus } from '@prisma/client';
 import { 
   MetaConversionsAPI, 
   type ServerEvent,
@@ -19,8 +22,10 @@ import {
   type CustomData,
   generateEventId,
   getEventTime,
+  ConversionsAPIException,
 } from '@/lib/integrations/facebook/conversions-api';
 import { decrypt } from '@/lib/integrations/facebook/encryption';
+import { calculateNextRetryAt } from '@/lib/integrations/facebook/conversion-retry-service';
 
 // Environment variables
 const PIXEL_ID = process.env.FACEBOOK_PIXEL_ID || '891637223731568';
@@ -36,6 +41,9 @@ interface ConversionEventRequest {
   storeSlug?: string;
 }
 
+/**
+ * Send a single conversion event with persistence and deduplication
+ */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json() as ConversionEventRequest;
@@ -56,9 +64,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Get access token from store integration or use global token
+    // Get access token and integration info from store
     let accessToken = CONVERSIONS_ACCESS_TOKEN;
     const pixelId = PIXEL_ID;
+    let integrationId: string | undefined;
+    let organizationId: string | undefined;
 
     if (storeSlug) {
       const store = await prisma.store.findFirst({
@@ -70,19 +80,19 @@ export async function POST(request: NextRequest) {
         },
         include: {
           facebookIntegration: true,
+          organization: true,
         },
       });
 
       if (store?.facebookIntegration?.isActive) {
+        integrationId = store.facebookIntegration.id;
+        organizationId = store.organizationId;
+        
         try {
           accessToken = decrypt(store.facebookIntegration.accessToken);
         } catch {
           // Use global token if decryption fails
           console.warn('[Conversions] Failed to decrypt store token, using global');
-        }
-        // Use store's pixel ID if configured
-        if (store.facebookIntegration.catalogId) {
-          // Note: catalogId might store pixel ID, or we use global
         }
       }
     }
@@ -95,61 +105,191 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Initialize Conversions API client
-    const api = new MetaConversionsAPI({
-      pixelId,
-      accessToken,
-      testEventCode: TEST_EVENT_CODE,
-      debug: process.env.NODE_ENV === 'development',
+    // =========================================================================
+    // DEDUPLICATION CHECK
+    // =========================================================================
+    const existingEvent = await prisma.conversionEvent.findUnique({
+      where: { eventId },
     });
 
-    // Build server event
-    const serverEvent: ServerEvent = {
-      eventName,
-      eventTime: getEventTime(),
-      eventId,
-      eventSourceUrl: eventSourceUrl || request.headers.get('referer') || undefined,
-      actionSource: 'website',
-      userData: {
-        email: userData.email,
-        phone: userData.phone,
-        firstName: userData.firstName,
-        lastName: userData.lastName,
-        city: userData.city,
-        state: userData.state,
-        zipCode: userData.zipCode,
-        country: userData.country,
-        clientIpAddress: userData.clientIpAddress || getClientIP(request),
-        clientUserAgent: userData.clientUserAgent || request.headers.get('user-agent') || undefined,
-        fbc: userData.fbc,
-        fbp: userData.fbp,
-        externalId: userData.externalId,
-      },
-      customData: customData as CustomData,
+    if (existingEvent) {
+      // If already successfully sent, return success with duplicate flag
+      if (existingEvent.status === ConversionEventStatus.SENT) {
+        console.log('[Conversions] Duplicate event detected (already sent):', eventId);
+        return NextResponse.json({
+          success: true,
+          eventId,
+          duplicate: true,
+          originalSentAt: existingEvent.sentAt,
+          eventsReceived: 1,
+        });
+      }
+      
+      // If marked as duplicate, return success with duplicate flag
+      if (existingEvent.status === ConversionEventStatus.DUPLICATE) {
+        console.log('[Conversions] Duplicate event detected:', eventId);
+        return NextResponse.json({
+          success: true,
+          eventId,
+          duplicate: true,
+          eventsReceived: 0,
+        });
+      }
+      
+      // If pending or failed, we'll retry sending below
+      console.log(`[Conversions] Event ${eventId} exists with status ${existingEvent.status}, will retry`);
+    }
+
+    // Build user data object (raw values - API class will hash)
+    const userDataObj: UserData = {
+      email: userData.email,
+      phone: userData.phone,
+      firstName: userData.firstName,
+      lastName: userData.lastName,
+      city: userData.city,
+      state: userData.state,
+      zipCode: userData.zipCode,
+      country: userData.country,
+      clientIpAddress: userData.clientIpAddress || getClientIP(request),
+      clientUserAgent: userData.clientUserAgent || request.headers.get('user-agent') || undefined,
+      fbc: userData.fbc,
+      fbp: userData.fbp,
+      externalId: userData.externalId,
     };
 
-    // Send event to Meta
-    const result = await api.sendEvent(serverEvent);
+    const eventTime = getEventTime();
+    const eventSourceUrlFinal = eventSourceUrl || request.headers.get('referer') || undefined;
 
-    console.log('[Conversions] Event sent:', {
-      eventName,
-      eventId,
-      eventsReceived: result.events_received,
-    });
+    // =========================================================================
+    // PERSIST EVENT (if new)
+    // =========================================================================
+    let conversionEvent;
+    
+    if (!existingEvent) {
+      conversionEvent = await prisma.conversionEvent.create({
+        data: {
+          integrationId,
+          organizationId,
+          eventName,
+          eventTime,
+          eventId,
+          eventSourceUrl: eventSourceUrlFinal,
+          actionSource: 'website',
+          userData: JSON.stringify(userDataObj),
+          customData: customData ? JSON.stringify(customData) : null,
+          status: ConversionEventStatus.PENDING,
+          retryCount: 0,
+          maxRetries: 3,
+        },
+      });
+      console.log('[Conversions] Event persisted:', eventId);
+    } else {
+      conversionEvent = existingEvent;
+    }
 
-    return NextResponse.json({
-      success: true,
-      eventId,
-      eventsReceived: result.events_received,
-      messages: result.messages,
-    });
+    // =========================================================================
+    // SEND TO META API
+    // =========================================================================
+    try {
+      // Initialize Conversions API client
+      const api = new MetaConversionsAPI({
+        pixelId,
+        accessToken,
+        testEventCode: TEST_EVENT_CODE,
+        debug: process.env.NODE_ENV === 'development',
+      });
+
+      // Build server event
+      const serverEvent: ServerEvent = {
+        eventName,
+        eventTime,
+        eventId,
+        eventSourceUrl: eventSourceUrlFinal,
+        actionSource: 'website',
+        userData: userDataObj,
+        customData: customData as CustomData,
+      };
+
+      // Send event to Meta
+      const result = await api.sendEvent(serverEvent);
+
+      // Update event status to SENT
+      await prisma.conversionEvent.update({
+        where: { id: conversionEvent.id },
+        data: {
+          status: ConversionEventStatus.SENT,
+          sentAt: new Date(),
+          response: JSON.stringify(result),
+          errorMessage: null,
+          errorCode: null,
+          updatedAt: new Date(),
+        },
+      });
+
+      console.log('[Conversions] Event sent:', {
+        eventName,
+        eventId,
+        eventsReceived: result.events_received,
+      });
+
+      return NextResponse.json({
+        success: true,
+        eventId,
+        eventsReceived: result.events_received,
+        messages: result.messages,
+        persisted: true,
+      });
+    } catch (error) {
+      // Handle send failure - update status for retry queue
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      let errorCode: number | undefined;
+      let fbtraceId: string | undefined;
+
+      if (error instanceof ConversionsAPIException) {
+        errorCode = error.code;
+        fbtraceId = error.fbtrace_id;
+      }
+
+      // Update event status to FAILED with retry scheduling
+      await prisma.conversionEvent.update({
+        where: { id: conversionEvent.id },
+        data: {
+          status: ConversionEventStatus.FAILED,
+          errorMessage,
+          errorCode,
+          fbtraceId,
+          nextRetryAt: calculateNextRetryAt(conversionEvent.retryCount),
+          updatedAt: new Date(),
+        },
+      });
+
+      console.error('[Conversions] Event send failed (queued for retry):', {
+        eventId,
+        error: errorMessage,
+        retryCount: conversionEvent.retryCount,
+      });
+
+      // Return 202 Accepted - event is persisted and will be retried
+      return NextResponse.json(
+        {
+          success: false,
+          eventId,
+          error: errorMessage,
+          persisted: true,
+          willRetry: true,
+          retryCount: conversionEvent.retryCount,
+        },
+        { status: 202 }
+      );
+    }
   } catch (error) {
     console.error('[Conversions] Error:', error);
 
     return NextResponse.json(
       {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to send conversion event',
+        error: error instanceof Error ? error.message : 'Failed to process conversion event',
+        persisted: false,
       },
       { status: 500 }
     );
@@ -157,7 +297,7 @@ export async function POST(request: NextRequest) {
 }
 
 /**
- * Track a batch of events
+ * Track a batch of events with persistence and deduplication
  */
 export async function PUT(request: NextRequest) {
   try {
@@ -177,6 +317,89 @@ export async function PUT(request: NextRequest) {
       );
     }
 
+    const eventTime = getEventTime();
+    const clientIP = getClientIP(request);
+    const clientUserAgent = request.headers.get('user-agent') || undefined;
+
+    // Process each event for persistence and deduplication
+    const processedEvents: {
+      eventId: string;
+      status: 'new' | 'duplicate' | 'retry';
+      dbId?: string;
+    }[] = [];
+
+    const eventsToSend: ServerEvent[] = [];
+
+    for (const event of body.events) {
+      const eventId = event.eventId || generateEventId();
+      
+      // Check for duplicate
+      const existingEvent = await prisma.conversionEvent.findUnique({
+        where: { eventId },
+      });
+
+      if (existingEvent) {
+        if (existingEvent.status === ConversionEventStatus.SENT) {
+          processedEvents.push({ eventId, status: 'duplicate' });
+          continue;
+        }
+        processedEvents.push({ eventId, status: 'retry', dbId: existingEvent.id });
+      } else {
+        // Create new event record
+        const newEvent = await prisma.conversionEvent.create({
+          data: {
+            eventName: event.eventName,
+            eventTime,
+            eventId,
+            eventSourceUrl: event.eventSourceUrl,
+            actionSource: 'website',
+            userData: JSON.stringify(event.userData),
+            customData: event.customData ? JSON.stringify(event.customData) : null,
+            status: ConversionEventStatus.PENDING,
+            retryCount: 0,
+            maxRetries: 3,
+          },
+        });
+        processedEvents.push({ eventId, status: 'new', dbId: newEvent.id });
+      }
+
+      // Build server event for sending
+      eventsToSend.push({
+        eventName: event.eventName,
+        eventTime,
+        eventId,
+        eventSourceUrl: event.eventSourceUrl,
+        actionSource: 'website',
+        userData: {
+          email: event.userData.email,
+          phone: event.userData.phone,
+          firstName: event.userData.firstName,
+          lastName: event.userData.lastName,
+          city: event.userData.city,
+          state: event.userData.state,
+          zipCode: event.userData.zipCode,
+          country: event.userData.country,
+          clientIpAddress: event.userData.clientIpAddress || clientIP,
+          clientUserAgent: event.userData.clientUserAgent || clientUserAgent,
+          fbc: event.userData.fbc,
+          fbp: event.userData.fbp,
+          externalId: event.userData.externalId,
+        },
+        customData: event.customData as CustomData,
+      });
+    }
+
+    // If all events were duplicates, return early
+    const duplicateCount = processedEvents.filter(e => e.status === 'duplicate').length;
+    if (duplicateCount === body.events.length) {
+      return NextResponse.json({
+        success: true,
+        eventsReceived: 0,
+        duplicates: duplicateCount,
+        message: 'All events were duplicates',
+      });
+    }
+
     // Initialize Conversions API client
     const api = new MetaConversionsAPI({
       pixelId: PIXEL_ID,
@@ -185,42 +408,38 @@ export async function PUT(request: NextRequest) {
       debug: process.env.NODE_ENV === 'development',
     });
 
-    // Build server events
-    const serverEvents: ServerEvent[] = body.events.map((event) => ({
-      eventName: event.eventName,
-      eventTime: getEventTime(),
-      eventId: event.eventId || generateEventId(),
-      eventSourceUrl: event.eventSourceUrl,
-      actionSource: 'website',
-      userData: {
-        email: event.userData.email,
-        phone: event.userData.phone,
-        firstName: event.userData.firstName,
-        lastName: event.userData.lastName,
-        city: event.userData.city,
-        state: event.userData.state,
-        zipCode: event.userData.zipCode,
-        country: event.userData.country,
-        clientIpAddress: event.userData.clientIpAddress || getClientIP(request),
-        clientUserAgent: event.userData.clientUserAgent || request.headers.get('user-agent') || undefined,
-        fbc: event.userData.fbc,
-        fbp: event.userData.fbp,
-        externalId: event.userData.externalId,
-      },
-      customData: event.customData as CustomData,
-    }));
-
     // Send events to Meta
-    const result = await api.sendEvents(serverEvents);
+    const result = await api.sendEvents(eventsToSend);
+
+    // Update all sent events to SENT status
+    const sentEventIds = processedEvents
+      .filter(e => e.status !== 'duplicate' && e.dbId)
+      .map(e => e.dbId!);
+
+    if (sentEventIds.length > 0) {
+      await prisma.conversionEvent.updateMany({
+        where: { id: { in: sentEventIds } },
+        data: {
+          status: ConversionEventStatus.SENT,
+          sentAt: new Date(),
+          response: JSON.stringify(result),
+          updatedAt: new Date(),
+        },
+      });
+    }
 
     console.log('[Conversions] Batch sent:', {
-      count: serverEvents.length,
+      total: body.events.length,
+      sent: eventsToSend.length,
+      duplicates: duplicateCount,
       eventsReceived: result.events_received,
     });
 
     return NextResponse.json({
       success: true,
       eventsReceived: result.events_received,
+      persisted: sentEventIds.length,
+      duplicates: duplicateCount,
       messages: result.messages,
     });
   } catch (error) {

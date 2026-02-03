@@ -1334,6 +1334,7 @@ model FacebookIntegration {
   inventorySnapshots    FacebookInventorySnapshot[]
   orders                FacebookOrder[]
   conversations         FacebookConversation[]
+  conversionEvents      ConversionEvent[]
   
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1615,4 +1616,63 @@ model FacebookBatchJob {
   @@index([status])
   @@index([startedAt])
   @@map("facebook_batch_jobs")
+}
+
+// ============================================================================
+// CONVERSIONS API PERSISTENCE & DEDUPLICATION
+// ============================================================================
+
+// Conversion event status for tracking send state and retry queue
+enum ConversionEventStatus {
+  PENDING    // Created, not yet sent to Meta
+  SENT       // Successfully sent to Meta Conversions API
+  FAILED     // Failed to send (eligible for retry)
+  DUPLICATE  // Detected as duplicate eventId
+  EXHAUSTED  // Max retries reached, will not retry
+}
+
+// Facebook Conversions API Event - Persists server events for auditing, dedup, and retry
+model ConversionEvent {
+  id              String    @id @default(cuid())
+  
+  // Multi-tenancy
+  organizationId  String?   // Organization for tenant isolation
+  integrationId   String?   // FK to FacebookIntegration
+  integration     FacebookIntegration? @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+  
+  // Event identification (from Meta Conversions API)
+  eventName       String    // Purchase, AddToCart, ViewContent, etc.
+  eventTime       Int       // Unix timestamp in seconds
+  eventId         String    @unique // Unique ID for deduplication with Pixel
+  eventSourceUrl  String?   // URL where event occurred
+  actionSource    String    @default("website") // website, app, email, etc.
+  
+  // Event data (JSON serialized)
+  userData        String    // JSON - hashed PII (email, phone, etc.)
+  customData      String?   // JSON - event-specific data (value, currency, orderId, etc.)
+  
+  // Send status tracking
+  status          ConversionEventStatus @default(PENDING)
+  response        String?   // JSON - Meta API response
+  errorMessage    String?   // Error details if failed
+  errorCode       Int?      // Meta API error code
+  fbtraceId       String?   // Meta trace ID for debugging
+  
+  // Retry queue
+  retryCount      Int       @default(0)
+  maxRetries      Int       @default(3)
+  lastRetryAt     DateTime?
+  nextRetryAt     DateTime? // Calculated using exponential backoff
+  
+  // Audit timestamps
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  sentAt          DateTime? // When successfully sent to Meta
+  
+  @@index([integrationId, status])
+  @@index([organizationId, status])
+  @@index([status, nextRetryAt]) // For retry queue processing
+  @@index([eventName, createdAt]) // Analytics queries
+  @@index([createdAt]) // Audit log queries
+  @@map("facebook_conversion_events")
 }
