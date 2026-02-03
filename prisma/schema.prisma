@@ -189,7 +189,6 @@ model Store {
   orders             Order[]
   products           Product[]
   attributes         ProductAttribute[]
-  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   staff              StoreStaff[]
   webhooks           Webhook[]
   auditLogs          AuditLog[]
@@ -202,13 +201,6 @@ model Store {
   facebookIntegration FacebookIntegration?
   facebookCheckoutSessions FacebookCheckoutSession[] @relation("StoreCheckoutSessions")
   facebookBatchJobs FacebookBatchJob[]
-  
-  // Storefront customization settings (JSON)
-  storefrontConfig   String?  // JSON field for all storefront settings
-  
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  deletedAt      DateTime?
   
   @@index([slug])
   @@index([subdomain])
@@ -573,16 +565,10 @@ model Order {
   store                 Store                  @relation(fields: [storeId], references: [id], onDelete: Cascade)
   items                 OrderItem[]
   paymentAttempts       PaymentAttempt[]
-
-  fulfillments      Fulfillment[]
   
   // Facebook integration
   facebookOrder     FacebookOrder?
   facebookCheckoutSession FacebookCheckoutSession? @relation("FacebookCheckoutOrder")
-  
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  deletedAt DateTime?
   
   @@unique([storeId, orderNumber])
   @@unique([storeId, idempotencyKey])
