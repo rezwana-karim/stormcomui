@@ -9,12 +9,16 @@
  * - Deduplication by eventId to prevent double-tracking
  * - Automatic retry queue for failed events
  * 
- * @route POST /api/integrations/facebook/conversions
+ * @route GET /api/integrations/facebook/conversions - List events with pagination
+ * @route POST /api/integrations/facebook/conversions - Send single event
+ * @route PUT /api/integrations/facebook/conversions - Send batch events
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { ConversionEventStatus } from '@prisma/client';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import { 
   MetaConversionsAPI, 
   type ServerEvent,
@@ -39,6 +43,143 @@ interface ConversionEventRequest {
   userData: Partial<UserData>;
   customData?: Partial<CustomData>;
   storeSlug?: string;
+}
+
+/**
+ * GET: List conversion events with pagination and filtering
+ * 
+ * Query params:
+ * - page: Page number (default: 1)
+ * - limit: Items per page (default: 20, max: 100)
+ * - status: Filter by status (PENDING, SENT, FAILED, DUPLICATE, EXHAUSTED)
+ * - eventName: Filter by event name
+ * - search: Search in eventId
+ * - startDate: Filter events after this date
+ * - endDate: Filter events before this date
+ */
+export async function GET(request: NextRequest) {
+  try {
+    // Verify authentication
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Parse query parameters
+    const { searchParams } = new URL(request.url);
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '20')));
+    const status = searchParams.get('status') as ConversionEventStatus | null;
+    const eventName = searchParams.get('eventName');
+    const search = searchParams.get('search');
+    const startDate = searchParams.get('startDate');
+    const endDate = searchParams.get('endDate');
+
+    // Build where clause
+    const where: Record<string, unknown> = {};
+
+    if (status) {
+      where.status = status;
+    }
+
+    if (eventName) {
+      where.eventName = eventName;
+    }
+
+    if (search) {
+      where.eventId = { contains: search };
+    }
+
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) {
+        (where.createdAt as Record<string, unknown>).gte = new Date(startDate);
+      }
+      if (endDate) {
+        (where.createdAt as Record<string, unknown>).lte = new Date(endDate);
+      }
+    }
+
+    // Get total count
+    const totalCount = await prisma.conversionEvent.count({ where });
+
+    // Get events with pagination
+    const events = await prisma.conversionEvent.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+      select: {
+        id: true,
+        eventName: true,
+        eventId: true,
+        eventTime: true,
+        eventSourceUrl: true,
+        actionSource: true,
+        status: true,
+        retryCount: true,
+        maxRetries: true,
+        nextRetryAt: true,
+        sentAt: true,
+        lastRetryAt: true,
+        errorMessage: true,
+        errorCode: true,
+        fbtraceId: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    // Get aggregate stats
+    const [sent, failed, pending, exhausted, duplicate] = await Promise.all([
+      prisma.conversionEvent.count({ where: { status: ConversionEventStatus.SENT } }),
+      prisma.conversionEvent.count({ where: { status: ConversionEventStatus.FAILED } }),
+      prisma.conversionEvent.count({ where: { status: ConversionEventStatus.PENDING } }),
+      prisma.conversionEvent.count({ where: { status: ConversionEventStatus.EXHAUSTED } }),
+      prisma.conversionEvent.count({ where: { status: ConversionEventStatus.DUPLICATE } }),
+    ]);
+
+    // Get event names for filter dropdown
+    const eventNames = await prisma.conversionEvent.groupBy({
+      by: ['eventName'],
+      _count: { eventName: true },
+      orderBy: { _count: { eventName: 'desc' } },
+      take: 20,
+    });
+
+    return NextResponse.json({
+      success: true,
+      events,
+      pagination: {
+        page,
+        limit,
+        totalCount,
+        totalPages: Math.ceil(totalCount / limit),
+        hasMore: page * limit < totalCount,
+      },
+      stats: {
+        sent,
+        failed,
+        pending,
+        exhausted,
+        duplicate,
+        total: sent + failed + pending + exhausted + duplicate,
+      },
+      eventNames: eventNames.map(e => ({
+        name: e.eventName,
+        count: e._count.eventName,
+      })),
+    });
+  } catch (error) {
+    console.error('[Conversions] List error:', error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to list events',
+      },
+      { status: 500 }
+    );
+  }
 }
 
 /**

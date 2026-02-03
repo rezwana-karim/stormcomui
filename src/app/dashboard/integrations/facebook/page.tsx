@@ -18,6 +18,7 @@ import { FacebookDashboard } from '@/components/integrations/facebook/dashboard'
 import { FacebookOrderImport } from '@/components/integrations/facebook/order-import';
 import { FacebookCatalogSync } from '@/components/integrations/facebook/catalog-sync';
 import { FacebookAnalytics } from '@/components/integrations/facebook/analytics';
+import { ConversionsDashboard } from '@/components/integrations/facebook/conversions-dashboard';
 import { AppSidebar } from '@/components/app-sidebar';
 import { SiteHeader } from '@/components/site-header';
 import {
@@ -30,7 +31,8 @@ import {
   ShoppingBag, 
   Package, 
   BarChart3,
-  MessageSquare 
+  MessageSquare,
+  Zap,
 } from 'lucide-react';
 
 export const metadata = {
@@ -140,10 +142,14 @@ export default async function FacebookIntegrationPage() {
 
                   <Suspense fallback={<div className="animate-pulse h-96 bg-muted rounded-lg" />}>
                     <Tabs defaultValue="overview" className="space-y-6">
-                      <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:grid-cols-none lg:inline-flex">
+                      <TabsList className="grid w-full grid-cols-6 lg:w-auto lg:grid-cols-none lg:inline-flex">
                         <TabsTrigger value="overview" className="gap-2">
                           <LayoutDashboard className="h-4 w-4" />
                           <span className="hidden sm:inline">Overview</span>
+                        </TabsTrigger>
+                        <TabsTrigger value="conversions" className="gap-2">
+                          <Zap className="h-4 w-4" />
+                          <span className="hidden sm:inline">Conversions</span>
                         </TabsTrigger>
                         <TabsTrigger value="catalog" className="gap-2">
                           <ShoppingBag className="h-4 w-4" />
@@ -171,6 +177,13 @@ export default async function FacebookIntegrationPage() {
                       <TabsContent value="overview" className="space-y-6">
                         <FacebookDashboard 
                           integration={integration}
+                          countryCode={storeCountry}
+                        />
+                      </TabsContent>
+
+                      <TabsContent value="conversions" className="space-y-6">
+                        <ConversionsDashboard 
+                          integrationId={integration?.id}
                           countryCode={storeCountry}
                         />
                       </TabsContent>
