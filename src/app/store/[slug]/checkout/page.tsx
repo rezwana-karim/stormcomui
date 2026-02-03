@@ -119,7 +119,6 @@ export default function CheckoutPage() {
   const clearCart = useCart((state) => state.clearCart);
   const getSubtotal = useCart((state) => state.getSubtotal);
   const getCourierTotal = useCart((state) => state.getCourierTotal);
-  const getEstimatedShipping = useCart((state) => state.getEstimatedShipping);
   const getTotal = useCart((state) => state.getTotal);
   const deliveryLocation = useCart((state) => state.deliveryLocation);
   const setDeliveryLocation = useCart((state) => state.setDeliveryLocation);
@@ -174,7 +173,6 @@ export default function CheckoutPage() {
   // Calculate totals
   const subtotal = getSubtotal();
   const courierTotal = getCourierTotal();
-  const shipping = getEstimatedShipping();
   const total = getTotal();
 
   const onSubmit = async (data: CheckoutFormData) => {
@@ -225,7 +223,6 @@ export default function CheckoutPage() {
           })),
           subtotal,
           taxAmount: 0,
-          shippingAmount: shipping,
           courierAmount: courierTotal,
           deliveryLocation: data.deliveryLocation,
           totalAmount: total,
@@ -399,7 +396,7 @@ export default function CheckoutPage() {
                               Delivery within Dhaka city
                               {hasCourierPricing && items.length > 0 && (
                                 <span className="ml-2 text-primary font-medium">
-                                  (Courier: ৳{items.reduce((sum, item) => sum + (item.courierPriceInsideDhaka ?? 0) * item.quantity, 0).toFixed(2)})
+                                  (Courier: ৳{Math.max(...items.map(item => item.courierPriceInsideDhaka ?? 0)).toFixed(2)})
                                 </span>
                               )}
                             </p>
@@ -421,7 +418,7 @@ export default function CheckoutPage() {
                               Delivery outside Dhaka city
                               {hasCourierPricing && items.length > 0 && (
                                 <span className="ml-2 text-primary font-medium">
-                                  (Courier: ৳{items.reduce((sum, item) => sum + (item.courierPriceOutsideDhaka ?? 0) * item.quantity, 0).toFixed(2)})
+                                  (Courier: ৳{Math.max(...items.map(item => item.courierPriceOutsideDhaka ?? 0)).toFixed(2)})
                                 </span>
                               )}
                             </p>
@@ -744,16 +741,6 @@ export default function CheckoutPage() {
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Subtotal</span>
                       <span className="font-medium">৳{subtotal.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Shipping</span>
-                      <span className="font-medium">
-                        {shipping === 0 ? (
-                          <span className="text-green-600">FREE</span>
-                        ) : (
-                          `৳${shipping.toFixed(2)}`
-                        )}
-                      </span>
                     </div>
                     {/* Courier/Delivery Charge */}
                     {hasCourierPricing && (

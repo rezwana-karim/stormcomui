@@ -442,12 +442,45 @@ async function createOrderHandler(
             });
 
             if (variant) {
-              const newQty = variant.inventoryQty - item.quantity;
+              const newVariantQty = variant.inventoryQty - item.quantity;
 
               await tx.productVariant.update({
                 where: { id: item.variantId },
-                data: { inventoryQty: newQty },
+                data: { inventoryQty: newVariantQty },
               });
+
+              // Also update product's total inventory (recalculate from all variants)
+              // Get all variants to calculate new total as SUM of variant inventories
+              const allVariants = await tx.productVariant.findMany({
+                where: { productId: item.productId },
+                select: { inventoryQty: true },
+              });
+
+              const currentProduct = await tx.product.findUnique({
+                where: { id: item.productId },
+                select: {
+                  lowStockThreshold: true,
+                },
+              });
+
+              if (currentProduct) {
+                // Product total = sum of all variant inventories (not double-deduct)
+                const newProductQty = allVariants.reduce((sum, v) => sum + v.inventoryQty, 0);
+                const newStatus =
+                  newProductQty === 0
+                    ? InventoryStatus.OUT_OF_STOCK
+                    : newProductQty <= currentProduct.lowStockThreshold
+                      ? InventoryStatus.LOW_STOCK
+                      : InventoryStatus.IN_STOCK;
+
+                await tx.product.update({
+                  where: { id: item.productId },
+                  data: {
+                    inventoryQty: newProductQty,
+                    inventoryStatus: newStatus,
+                  },
+                });
+              }
 
               await tx.inventoryLog.create({
                 data: {
@@ -456,10 +489,10 @@ async function createOrderHandler(
                   variantId: item.variantId,
                   orderId: newOrder.id,
                   previousQty: variant.inventoryQty,
-                  newQty,
+                  newQty: newVariantQty,
                   changeQty: -item.quantity,
                   reason: 'order_created',
-                  note: `Order ${newOrder.orderNumber}`,
+                  note: `Order ${newOrder.orderNumber} - Variant: ${variant.name}`,
                 },
               });
             }

@@ -1,7 +1,6 @@
 // src/app/api/products/[id]/route.ts
 // Product Detail API Routes - Get, Update, Delete
 
-import { NextRequest } from 'next/server';
 import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 import { cuidSchema } from '@/lib/validation-utils';
 import { verifyStoreAccess } from '@/lib/get-current-user';

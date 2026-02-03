@@ -144,7 +144,8 @@ export function ProductsTable({
     },
   });
 
-  const products = data?.products || [];
+  // Memoize products to prevent unnecessary re-renders in dependent hooks
+  const products = useMemo(() => data?.products || [], [data?.products]);
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
