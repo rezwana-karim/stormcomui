@@ -143,7 +143,7 @@ To deploy this fix to production:
    ```
 
 3. **Test Endpoints**:
-   - Visit: `https://codestormhub.live/dashboard/integrations/facebook`
+   - Visit: `https://<your-domain>/dashboard/integrations/facebook`
    - Call API: `GET /api/integrations/facebook/status`
    - Verify no P2021 errors in logs
 
