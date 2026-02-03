@@ -22,9 +22,9 @@ export const CreateStoreSchema = z.object({
   city: z.string().optional(),
   state: z.string().optional(),
   postalCode: z.string().optional(),
-  country: z.string().default('US'),
-  currency: z.string().default('USD'),
-  timezone: z.string().default('UTC'),
+  country: z.string().default('BD'),
+  currency: z.string().default('BDT'),
+  timezone: z.string().default('Asia/Dhaka'),
   locale: z.string().default('en'),
   subscriptionPlan: z.nativeEnum(SubscriptionPlan).default(SubscriptionPlan.FREE),
   organizationId: z.string().optional(), // Optional - will be derived from session if not provided

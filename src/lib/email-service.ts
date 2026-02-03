@@ -22,22 +22,8 @@ import {
   orderConfirmationEmail,
 } from './email-templates';
 
-// Lazy initialization to avoid build-time errors when RESEND_API_KEY is not set
-const getResendClient = () => {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) {
-    console.warn('[email-service] RESEND_API_KEY not set. Emails will not be sent.');
-  }
-  return new Resend(apiKey);
-};
-
-let resend: Resend | null = null;
-const getResend = () => {
-  if (!resend) {
-    resend = getResendClient();
-  }
-  return resend;
-};
+// Initialize Resend only if API key is provided (avoid build-time errors)
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 const FROM_EMAIL = process.env.EMAIL_FROM || 'StormCom <noreply@stormcom.app>';
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@stormcom.app';
@@ -50,14 +36,29 @@ interface SendEmailResult {
 }
 
 /**
+ * Helper function to ensure Resend is configured
+ */
+function ensureResendConfigured(): boolean {
+  if (!resend) {
+    console.warn('[email-service] RESEND_API_KEY not configured. Email will not be sent.');
+    return false;
+  }
+  return true;
+}
+
+/**
  * Send welcome email to new user
  */
 export async function sendWelcomeEmail(
   to: string,
   userName: string
 ): Promise<SendEmailResult> {
+  if (!ensureResendConfigured()) {
+    return { success: false, error: 'Email service not configured' };
+  }
+  
   try {
-    const { data, error } = await getResend().emails.send({
+    const { data, error } = await resend!.emails.send({
       from: FROM_EMAIL,
       to,
       subject: 'Welcome to StormCom - Application Received',
@@ -84,8 +85,12 @@ export async function sendApprovalEmail(
   userName: string,
   storeName?: string
 ): Promise<SendEmailResult> {
+  if (!ensureResendConfigured()) {
+    return { success: false, error: 'Email service not configured' };
+  }
+  
   try {
-    const { data, error } = await getResend().emails.send({
+    const { data, error } = await resend!.emails.send({
       from: FROM_EMAIL,
       to,
       subject: '🎉 Application Approved - Welcome to StormCom!',
@@ -112,8 +117,12 @@ export async function sendRejectionEmail(
   userName: string,
   reason: string
 ): Promise<SendEmailResult> {
+  if (!ensureResendConfigured()) {
+    return { success: false, error: 'Email service not configured' };
+  }
+  
   try {
-    const { data, error } = await getResend().emails.send({
+    const { data, error } = await resend!.emails.send({
       from: FROM_EMAIL,
       to,
       subject: 'Application Update - StormCom',
@@ -141,8 +150,12 @@ export async function sendStoreCreatedEmail(
   storeName: string,
   storeSlug: string
 ): Promise<SendEmailResult> {
+  if (!ensureResendConfigured()) {
+    return { success: false, error: 'Email service not configured' };
+  }
+  
   try {
-    const { data, error } = await getResend().emails.send({
+    const { data, error } = await resend!.emails.send({
       from: FROM_EMAIL,
       to,
       subject: '🏪 Your Store is Ready - StormCom',
@@ -169,8 +182,12 @@ export async function sendSuspensionEmail(
   userName: string,
   reason: string
 ): Promise<SendEmailResult> {
+  if (!ensureResendConfigured()) {
+    return { success: false, error: 'Email service not configured' };
+  }
+  
   try {
-    const { data, error } = await getResend().emails.send({
+    const { data, error } = await resend!.emails.send({
       from: FROM_EMAIL,
       to,
       subject: 'Account Suspended - StormCom',
@@ -198,8 +215,12 @@ export async function sendAdminNewUserNotification(
   businessName: string,
   businessCategory: string
 ): Promise<SendEmailResult> {
+  if (!ensureResendConfigured()) {
+    return { success: false, error: 'Email service not configured' };
+  }
+  
   try {
-    const { data, error } = await getResend().emails.send({
+    const { data, error } = await resend!.emails.send({
       from: FROM_EMAIL,
       to: ADMIN_EMAIL,
       subject: `🆕 New User Registration: ${businessName}`,
@@ -228,8 +249,12 @@ export async function sendStaffInvitationEmail(
   roleName: string,
   inviterName: string
 ): Promise<SendEmailResult> {
+  if (!ensureResendConfigured()) {
+    return { success: false, error: 'Email service not configured' };
+  }
+  
   try {
-    const { data, error } = await getResend().emails.send({
+    const { data, error } = await resend!.emails.send({
       from: FROM_EMAIL,
       to,
       subject: `👋 You're invited to join ${storeName} - StormCom`,
@@ -258,8 +283,12 @@ export async function sendStaffAcceptedEmail(
   storeName: string,
   roleName: string
 ): Promise<SendEmailResult> {
+  if (!ensureResendConfigured()) {
+    return { success: false, error: 'Email service not configured' };
+  }
+  
   try {
-    const { data, error } = await getResend().emails.send({
+    const { data, error } = await resend!.emails.send({
       from: FROM_EMAIL,
       to,
       subject: `✅ ${staffName} joined ${storeName} - StormCom`,
@@ -288,8 +317,12 @@ export async function sendRoleRequestSubmittedEmail(
   requestedBy: string,
   permissions: string[]
 ): Promise<SendEmailResult> {
+  if (!ensureResendConfigured()) {
+    return { success: false, error: 'Email service not configured' };
+  }
+  
   try {
-    const { data, error } = await getResend().emails.send({
+    const { data, error } = await resend!.emails.send({
       from: FROM_EMAIL,
       to: ADMIN_EMAIL,
       subject: `📋 New Custom Role Request: ${roleName} - StormCom`,
@@ -317,8 +350,12 @@ export async function sendRoleApprovedEmail(
   storeName: string,
   roleName: string
 ): Promise<SendEmailResult> {
+  if (!ensureResendConfigured()) {
+    return { success: false, error: 'Email service not configured' };
+  }
+  
   try {
-    const { data, error } = await getResend().emails.send({
+    const { data, error } = await resend!.emails.send({
       from: FROM_EMAIL,
       to,
       subject: `🎉 Custom Role Approved: ${roleName} - StormCom`,
@@ -347,8 +384,12 @@ export async function sendRoleRejectedEmail(
   roleName: string,
   reason: string
 ): Promise<SendEmailResult> {
+  if (!ensureResendConfigured()) {
+    return { success: false, error: 'Email service not configured' };
+  }
+  
   try {
-    const { data, error } = await getResend().emails.send({
+    const { data, error } = await resend!.emails.send({
       from: FROM_EMAIL,
       to,
       subject: `Custom Role Request Update: ${roleName} - StormCom`,
@@ -377,8 +418,12 @@ export async function sendRoleModificationRequestedEmail(
   roleName: string,
   feedback: string
 ): Promise<SendEmailResult> {
+  if (!ensureResendConfigured()) {
+    return { success: false, error: 'Email service not configured' };
+  }
+  
   try {
-    const { data, error } = await getResend().emails.send({
+    const { data, error } = await resend!.emails.send({
       from: FROM_EMAIL,
       to,
       subject: `⚠️ Modification Requested: ${roleName} - StormCom`,
@@ -417,8 +462,12 @@ export async function sendOrderConfirmationEmail(
     storeName: string;
   }
 ): Promise<SendEmailResult> {
+  if (!ensureResendConfigured()) {
+    return { success: false, error: 'Email service not configured' };
+  }
+  
   try {
-    const { data, error } = await getResend().emails.send({
+    const { data, error } = await resend!.emails.send({
       from: FROM_EMAIL,
       to,
       subject: `Order Confirmation - ${orderData.orderNumber}`,

@@ -233,7 +233,7 @@ async function AnalyticsContent() {
           />
           <StatCard
             title="Revenue (30 days)"
-            value={`$${analytics.revenue.last30Days.toLocaleString()}`}
+            value={`৳${analytics.revenue.last30Days.toLocaleString()}`}
             icon={DollarSign}
             trend={analytics.revenue.growth > 0 ? 'up' : analytics.revenue.growth < 0 ? 'down' : 'neutral'}
             trendValue={`${analytics.revenue.growth > 0 ? '+' : ''}${analytics.revenue.growth}% from last period`}

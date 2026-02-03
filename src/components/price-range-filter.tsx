@@ -50,7 +50,7 @@ export function PriceRangeFilter({
   onChange,
   onCommit,
   step = 1,
-  currency = "USD",
+  currency = "BDT",
   showInputs = true,
   showReset = true,
   className,
@@ -225,7 +225,7 @@ export function PriceRangeFilterCompact({
   onChange,
   onCommit,
   step = 1,
-  currency = "USD",
+  currency = "BDT",
   disabled = false,
 }: Omit<
   PriceRangeFilterProps,

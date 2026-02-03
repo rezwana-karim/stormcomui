@@ -9,6 +9,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { MoreHorizontal, CheckCircle, Settings } from 'lucide-react';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { Button } from '@/components/ui/button';
@@ -57,6 +58,14 @@ const mockIntegrations: Integration[] = [
     lastSync: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
   },
   {
+    id: 'facebook',
+    type: 'facebook_shop',
+    name: 'Facebook Shop',
+    description: 'Sync products to Facebook & Instagram Shopping',
+    icon: '📘',
+    connected: false,
+  },
+  {
     id: 'int3',
     type: 'paypal',
     name: 'PayPal',
@@ -91,6 +100,7 @@ const mockIntegrations: Integration[] = [
 ];
 
 export function IntegrationsList() {
+  const router = useRouter();
   const [connectingIntegration, setConnectingIntegration] = useState<Integration | null>(null);
 
   const { data, loading, refetch } = useApiQuery<{ data?: Integration[]; integrations?: Integration[] }>({
@@ -101,6 +111,17 @@ export function IntegrationsList() {
   });
 
   const integrations = data?.data || data?.integrations || mockIntegrations;
+
+  const handleConnect = (integration: Integration) => {
+    // For Facebook Shop, route to dedicated page
+    if (integration.type === 'facebook_shop') {
+      router.push('/dashboard/integrations/facebook');
+      return;
+    }
+    
+    // For other integrations, open connect dialog
+    setConnectingIntegration(integration);
+  };
 
   const handleDisconnect = async (integrationId: string) => {
     if (!confirm('Are you sure you want to disconnect this integration?')) return;
@@ -222,7 +243,7 @@ export function IntegrationsList() {
               <CardFooter>
                 <Button
                   className="w-full"
-                  onClick={() => setConnectingIntegration(integration)}
+                  onClick={() => handleConnect(integration)}
                 >
                   Connect
                 </Button>

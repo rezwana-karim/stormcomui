@@ -11,5 +11,6 @@
         "editor.defaultFormatter": "Prisma.prisma"
     },
     "prisma.schemaPath": "prisma/schema.prisma",
-    "files.autoSave": "afterDelay"
+    "files.autoSave": "afterDelay",
+    "prisma.pinToPrisma6": true
 }

@@ -17,7 +17,7 @@ export function SiteHeader() {
           className="mx-2 data-[orientation=vertical]:h-4"
         />
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+          <DropdownMenuTrigger asChild suppressHydrationWarning>
             <Button variant="outline" size="sm" className="gap-2">
               <span className="font-medium">Acme Inc.</span>
             </Button>

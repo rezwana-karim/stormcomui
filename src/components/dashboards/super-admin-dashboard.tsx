@@ -137,8 +137,8 @@ export function SuperAdminDashboard() {
         
         <StatCard
           title="Platform Revenue"
-          value={`$${(stats.revenue.total / 1000).toFixed(1)}k`}
-          description={`$${stats.revenue.monthly.toLocaleString()} this month`}
+          value={`৳${(stats.revenue.total / 1000).toFixed(1)}k`}
+          description={`৳${stats.revenue.monthly.toLocaleString()} this month`}
           icon={DollarSign}
           trend={stats.revenue.growth}
         />

@@ -8,7 +8,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAsyncOperation } from '@/hooks/useAsyncOperation';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -59,8 +59,7 @@ const storeFormSchema = z.object({
   subscriptionStatus: z.enum(['TRIALING', 'ACTIVE', 'PAST_DUE', 'CANCELED', 'UNPAID']),
   isActive: z.boolean().default(true),
   settings: z.object({
-    currency: z.string().default('USD'),
-    taxRate: z.number().min(0).max(100).default(0),
+    currency: z.string().default('BDT'),
   }).optional(),
 });
 
@@ -80,7 +79,6 @@ interface Store {
   isActive: boolean;
   settings?: {
     currency?: string;
-    taxRate?: number;
   };
 }
 
@@ -110,8 +108,7 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
       subscriptionStatus: 'TRIALING',
       isActive: true,
       settings: {
-        currency: 'USD',
-        taxRate: 0,
+        currency: 'BDT',
       },
     },
   });
@@ -130,8 +127,7 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
         subscriptionStatus: store.subscriptionStatus as 'TRIALING' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'UNPAID',
         isActive: store.isActive,
         settings: {
-          currency: store.settings?.currency || 'USD',
-          taxRate: store.settings?.taxRate || 0,
+          currency: store.settings?.currency || 'BDT',
         },
       });
     }
@@ -350,33 +346,13 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
+                          <SelectItem value="BDT">BDT - Bangladeshi Taka</SelectItem>
                           <SelectItem value="USD">USD - US Dollar</SelectItem>
                           <SelectItem value="EUR">EUR - Euro</SelectItem>
                           <SelectItem value="GBP">GBP - British Pound</SelectItem>
-                          <SelectItem value="CAD">CAD - Canadian Dollar</SelectItem>
+                          <SelectItem value="INR">INR - Indian Rupee</SelectItem>
                         </SelectContent>
                       </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="settings.taxRate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Tax Rate (%)</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          min="0"
-                          max="100"
-                          step="0.01"
-                          {...field}
-                          onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                        />
-                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}

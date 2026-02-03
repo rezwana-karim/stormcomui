@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { format } from 'date-fns';
 import { usePagination } from '@/hooks/usePagination';
 import { useAsyncOperation } from '@/hooks/useAsyncOperation';
-import { useOrderStream, ConnectionStatus } from '@/hooks/useOrderStream';
+import { useOrderStream } from '@/hooks/useOrderStream';
 import {
   Package,
   Eye,
@@ -152,7 +152,7 @@ const paymentStatusColors: Record<string, string> = {
 const formatCurrency = (amount: number) => {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'BDT',
   }).format(amount);
 };
 

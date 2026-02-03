@@ -191,9 +191,9 @@ export function CartReviewStep({ onNext, isProcessing }: CartReviewStepProps) {
 
             {/* Price */}
             <div className="text-right">
-              <p className="font-medium">${(item.price * item.quantity).toFixed(2)}</p>
+              <p className="font-medium">৳{(item.price * item.quantity).toFixed(2)}</p>
               <p className="text-sm text-muted-foreground">
-                ${item.price.toFixed(2)} each
+                ৳{item.price.toFixed(2)} each
               </p>
             </div>
           </div>
@@ -206,10 +206,10 @@ export function CartReviewStep({ onNext, isProcessing }: CartReviewStepProps) {
       <div className="space-y-2">
         <div className="flex justify-between text-base">
           <span>Subtotal ({cartItems.length} items)</span>
-          <span className="font-medium">${subtotal.toFixed(2)}</span>
+          <span className="font-medium">৳{subtotal.toFixed(2)}</span>
         </div>
         <p className="text-xs text-muted-foreground">
-          Shipping and taxes calculated at next step
+          Shipping calculated at next step
         </p>
       </div>
 

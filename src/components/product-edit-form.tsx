@@ -46,6 +46,9 @@ const productFormSchema = z.object({
   price: z.coerce.number().min(0, 'Price must be non-negative'),
   compareAtPrice: z.coerce.number().min(0, 'Compare at price must be non-negative').optional().nullable(),
   costPerItem: z.coerce.number().min(0, 'Cost must be non-negative').optional().nullable(),
+  // Courier/Delivery prices
+  courierPriceInsideDhaka: z.coerce.number().min(0, 'Price must be non-negative').optional().nullable(),
+  courierPriceOutsideDhaka: z.coerce.number().min(0, 'Price must be non-negative').optional().nullable(),
   inventoryQty: z.coerce.number().int().min(0, 'Stock must be non-negative'),
   status: z.enum(['DRAFT', 'ACTIVE', 'ARCHIVED']),
 });
@@ -65,6 +68,8 @@ interface FetchedProduct {
   price: number;
   compareAtPrice?: number | null;
   costPrice?: number | null;
+  courierPriceInsideDhaka?: number | null;
+  courierPriceOutsideDhaka?: number | null;
   inventoryQty: number;
   status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
   categoryId?: string | null;
@@ -102,10 +107,33 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
       price: 0,
       compareAtPrice: null,
       costPerItem: null,
+      courierPriceInsideDhaka: null,
+      courierPriceOutsideDhaka: null,
       inventoryQty: 0,
       status: 'DRAFT',
     },
   });
+
+  // First, fetch the product's store ID to ensure correct store is selected
+  useEffect(() => {
+    async function fetchProductStore() {
+      try {
+        // Fetch minimal product info to get its storeId
+        const response = await fetch(`/api/products/${productId}/store`);
+        if (response.ok) {
+          const data = await response.json();
+          if (data.storeId && data.storeId !== storeId) {
+            // Product belongs to a different store - update selection
+            setStoreId(data.storeId);
+          }
+        }
+      } catch (error) {
+        console.error('Failed to fetch product store:', error);
+      }
+    }
+    
+    fetchProductStore();
+  }, [productId]); // Only run once when component mounts
 
   // Fetch product data when store changes
   useEffect(() => {
@@ -130,6 +158,8 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
           price: product.price || 0,
           compareAtPrice: product.compareAtPrice || null,
           costPerItem: product.costPrice || null,
+          courierPriceInsideDhaka: product.courierPriceInsideDhaka ?? null,
+          courierPriceOutsideDhaka: product.courierPriceOutsideDhaka ?? null,
           inventoryQty: product.inventoryQty || 0,
           status: product.status || 'DRAFT',
         });
@@ -178,6 +208,8 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
         sku: v.sku,
         price: v.price,
         inventoryQty: v.stock,
+        // Generate options from variant name - this enables variant selection in storefront
+        options: JSON.stringify({ variant: v.name }),
       }));
 
       const response = await fetch(`/api/products/${productId}`, {
@@ -194,6 +226,8 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
           price: data.price,
           compareAtPrice: data.compareAtPrice || null,
           costPrice: data.costPerItem || null,
+          courierPriceInsideDhaka: data.courierPriceInsideDhaka ?? null,
+          courierPriceOutsideDhaka: data.courierPriceOutsideDhaka ?? null,
           inventoryQty: data.inventoryQty,
           status: data.status,
           images: images,
@@ -475,6 +509,67 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
                           />
                         </FormControl>
                         <FormDescription>Your cost (not shown to customers)</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Courier/Delivery Charges */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Delivery Charges</CardTitle>
+                <CardDescription>Set courier prices for this product (shown to customers at checkout)</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="courierPriceInsideDhaka"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Inside Dhaka</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            placeholder="0.00"
+                            value={field.value ?? ''}
+                            onChange={(e) =>
+                              field.onChange(e.target.value ? parseFloat(e.target.value) : null)
+                            }
+                          />
+                        </FormControl>
+                        <FormDescription>Delivery charge for Dhaka city</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="courierPriceOutsideDhaka"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Outside Dhaka</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            placeholder="0.00"
+                            value={field.value ?? ''}
+                            onChange={(e) =>
+                              field.onChange(e.target.value ? parseFloat(e.target.value) : null)
+                            }
+                          />
+                        </FormControl>
+                        <FormDescription>Delivery charge outside Dhaka</FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}

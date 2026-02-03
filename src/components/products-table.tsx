@@ -144,7 +144,8 @@ export function ProductsTable({
     },
   });
 
-  const products = data?.products || [];
+  // Memoize products to prevent unnecessary re-renders in dependent hooks
+  const products = useMemo(() => data?.products || [], [data?.products]);
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
@@ -555,7 +556,7 @@ export function ProductsTable({
                       {product.sku}
                     </TableCell>
                     <TableCell className="text-right font-medium">
-                      ${product.price.toFixed(2)}
+                      ৳{product.price.toFixed(2)}
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
                       <div className="flex flex-col gap-2">

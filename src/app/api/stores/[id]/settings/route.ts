@@ -23,7 +23,6 @@ const settingsSchema = z.object({
   currency: z.string().length(3).optional(), // ISO 4217
   timezone: z.string().optional(),
   language: z.string().length(2).optional(), // ISO 639-1
-  taxRate: z.number().min(0).max(100).optional(),
   shippingZones: z.array(z.string()).optional(),
   allowGuestCheckout: z.boolean().optional(),
   requireAccountVerification: z.boolean().optional(),
@@ -52,10 +51,9 @@ export const GET = apiHandler(
       storeId,
       storeName: 'Acme Store',
       storeDescription: 'Premium quality products for your everyday needs',
-      currency: 'USD',
-      timezone: 'America/New_York',
-      language: 'en',
-      taxRate: 8.5,
+      currency: 'BDT',
+      timezone: 'Asia/Dhaka',
+      language: 'bn',
       shippingZones: ['US', 'CA', 'MX'],
       allowGuestCheckout: true,
       requireAccountVerification: true,

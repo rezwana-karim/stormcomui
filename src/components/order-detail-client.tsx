@@ -49,6 +49,7 @@ import { toast } from 'sonner';
 import { OrderStatusTimeline } from '@/components/orders/order-status-timeline';
 import { RefundDialog } from '@/components/orders/refund-dialog';
 import { PathaoShipmentPanel } from '@/components/shipping/pathao-shipment-panel';
+import { OrderSyncControls } from '@/components/integrations/facebook/order-sync-controls';
 import { OrderStatus } from '@prisma/client';
 
 // Types
@@ -81,6 +82,11 @@ interface Customer {
   lastName: string;
   email: string;
   phone?: string | null;
+}
+
+interface FacebookOrder {
+  id: string;
+  facebookOrderId: string;
 }
 
 interface Order {
@@ -117,6 +123,7 @@ interface Order {
   pathaoCityId?: number | null;
   pathaoZoneId?: number | null;
   pathaoAreaId?: number | null;
+  facebookOrder?: FacebookOrder | null;
 }
 
 interface OrderDetailClientProps {
@@ -332,7 +339,7 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
-      currency: 'USD',
+      currency: 'BDT',
     }).format(amount);
   };
 
@@ -408,6 +415,12 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
           <Badge variant="secondary" className={paymentStatusColors[order.paymentStatus]}>
             {order.paymentStatus}
           </Badge>
+          <OrderSyncControls
+            orderId={order.id}
+            orderStatus={order.status}
+            facebookOrder={order.facebookOrder || null}
+            onSyncComplete={fetchOrder}
+          />
         </div>
       </div>
 
@@ -480,10 +493,6 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Shipping</span>
                   <span>{formatCurrency(order.shippingAmount)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Tax</span>
-                  <span>{formatCurrency(order.taxAmount)}</span>
                 </div>
                 {order.discountAmount > 0 && (
                   <div className="flex justify-between text-sm">

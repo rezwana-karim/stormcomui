@@ -303,6 +303,12 @@ export class OrderService {
             email: true,
           },
         },
+        facebookOrder: {
+          select: {
+            id: true,
+            facebookOrderId: true,
+          },
+        },
       },
     });
   }
