@@ -215,7 +215,7 @@ export function RegionalStatus({
               <div className="flex flex-wrap gap-2 pt-2">
                 <Button variant="outline" size="sm" asChild>
                   <a
-                    href="https://www.facebook.com/business/help/211956363753509"
+                    href="https://www.facebook.com/business/help/549256849084694"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
