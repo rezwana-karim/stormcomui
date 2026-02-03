@@ -3,6 +3,7 @@
  * 
  * Displays pending Facebook/Instagram orders and allows importing them
  * into the StormCom order management system.
+ * Includes regional awareness for countries without Commerce support.
  */
 
 'use client';
@@ -20,13 +21,16 @@ import {
   RefreshCw, 
   Download, 
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   Clock,
   Instagram,
   Facebook,
   ShoppingBag,
+  Globe,
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { getRegionConfig, isCommerceEnabled } from '@/lib/integrations/facebook/region-config';
 
 interface FacebookOrder {
   id: string;
@@ -53,12 +57,60 @@ interface FacebookIntegration {
 interface Props {
   integration: FacebookIntegration | null | undefined;
   pendingOrders: FacebookOrder[];
+  /** Store's country code (ISO 3166-1 alpha-2) for regional availability */
+  countryCode?: string;
 }
 
-export function FacebookOrderImport({ integration, pendingOrders }: Props) {
+export function FacebookOrderImport({ integration, pendingOrders, countryCode = 'BD' }: Props) {
   const [selectedOrders, setSelectedOrders] = useState<Set<string>>(new Set());
   const [importing, setImporting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Regional configuration
+  const regionConfig = getRegionConfig(countryCode);
+  const commerceEnabled = isCommerceEnabled(countryCode);
+
+  // Show regional limitation if commerce is not available
+  if (!commerceEnabled) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Package className="h-5 w-5" />
+            Order Import
+            <Badge variant="secondary" className="gap-1">
+              <Globe className="h-3 w-3" />
+              {regionConfig.countryName}
+            </Badge>
+          </CardTitle>
+          <CardDescription>
+            Facebook Commerce orders are not available in your region.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Alert variant="default" className="border-orange-200 bg-orange-50 dark:bg-orange-950/20">
+            <AlertTriangle className="h-4 w-4 text-orange-600" />
+            <AlertTitle className="text-orange-800 dark:text-orange-200">Regional Limitation</AlertTitle>
+            <AlertDescription className="text-orange-700 dark:text-orange-300">
+              <p className="mb-3">
+                Facebook Shops and Commerce Manager orders are not available in {regionConfig.countryName}.
+                This is a Meta platform restriction, not a StormCom limitation.
+              </p>
+              <div className="space-y-2 text-sm">
+                <p><strong>Available alternatives:</strong></p>
+                <ul className="list-disc list-inside space-y-1 ml-2">
+                  <li>Use Meta Pixel to track customer behavior</li>
+                  <li>Use Conversions API to track purchases from your own checkout</li>
+                  <li>Use Messenger integration for customer support</li>
+                  <li>Use Product Catalogs for Dynamic Ads campaigns</li>
+                </ul>
+              </div>
+            </AlertDescription>
+          </Alert>
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (!integration) {
     return (

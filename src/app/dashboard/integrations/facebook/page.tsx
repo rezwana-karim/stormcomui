@@ -53,7 +53,9 @@ async function getIntegrationData(userId: string) {
       organization: {
         include: {
           store: {
-            include: {
+            select: {
+              id: true,
+              country: true, // Include country for regional awareness
               facebookIntegration: {
                 include: {
                   facebookProducts: {
@@ -97,6 +99,8 @@ export default async function FacebookIntegrationPage() {
 
   const integration = membership.organization.store.facebookIntegration;
   const pendingOrders = integration?.orders || [];
+  // Get store country for regional availability checks (default to BD for this deployment)
+  const storeCountry = membership.organization.store.country || 'BD';
 
   // Calculate sync stats
   const syncStats = integration?.facebookProducts?.reduce(
@@ -165,7 +169,10 @@ export default async function FacebookIntegrationPage() {
                       </TabsList>
 
                       <TabsContent value="overview" className="space-y-6">
-                        <FacebookDashboard integration={integration} />
+                        <FacebookDashboard 
+                          integration={integration}
+                          countryCode={storeCountry}
+                        />
                       </TabsContent>
 
                       <TabsContent value="catalog" className="space-y-6">
@@ -179,6 +186,7 @@ export default async function FacebookIntegrationPage() {
                         <FacebookOrderImport 
                           integration={integration}
                           pendingOrders={pendingOrders}
+                          countryCode={storeCountry}
                         />
                       </TabsContent>
 

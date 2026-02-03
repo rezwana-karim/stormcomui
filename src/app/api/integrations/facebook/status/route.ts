@@ -2,6 +2,7 @@
  * Integration Health Status API
  * 
  * Returns comprehensive health status and statistics for Facebook integration.
+ * Includes regional availability information.
  * 
  * @route GET /api/integrations/facebook/status
  */
@@ -11,6 +12,13 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { IntegrationHealthMonitor } from '@/lib/integrations/facebook/health-monitor';
+import { 
+  getRegionConfig, 
+  getAvailableFeatures, 
+  getUnavailableFeatures, 
+  isCommerceEnabled,
+  getCommerceStatusMessage 
+} from '@/lib/integrations/facebook/region-config';
 
 export async function GET(_request: NextRequest) {
   try {
@@ -33,7 +41,9 @@ export async function GET(_request: NextRequest) {
         organization: {
           include: {
             store: {
-              include: {
+              select: {
+                id: true,
+                country: true, // Include country for regional checks
                 facebookIntegration: true,
               },
             },
@@ -49,13 +59,29 @@ export async function GET(_request: NextRequest) {
       );
     }
 
-    const integration = membership.organization.store.facebookIntegration;
+    const store = membership.organization.store;
+    const integration = store.facebookIntegration;
+    const countryCode = store.country || 'BD'; // Default to BD for this deployment
+
+    // Get regional configuration
+    const regionConfig = getRegionConfig(countryCode);
+    const commerceEnabled = isCommerceEnabled(countryCode);
+    const statusMessage = getCommerceStatusMessage(countryCode);
 
     if (!integration) {
       return NextResponse.json(
         {
           connected: false,
           message: 'No Facebook integration found',
+          regional: {
+            countryCode,
+            countryName: regionConfig.countryName,
+            commerceEnabled,
+            statusMessage,
+            availableFeatures: getAvailableFeatures(countryCode),
+            unavailableFeatures: getUnavailableFeatures(countryCode),
+            recommendedStrategy: regionConfig.recommendedStrategy,
+          },
         },
         { status: 200 }
       );
@@ -87,6 +113,20 @@ export async function GET(_request: NextRequest) {
         messengerEnabled: integration.messengerEnabled,
         createdAt: integration.createdAt,
         updatedAt: integration.updatedAt,
+      },
+      regional: {
+        countryCode,
+        countryName: regionConfig.countryName,
+        commerceEnabled,
+        statusMessage,
+        availableFeatures: getAvailableFeatures(countryCode),
+        unavailableFeatures: getUnavailableFeatures(countryCode),
+        recommendedStrategy: regionConfig.recommendedStrategy,
+        shopEnabled: regionConfig.shopEnabled,
+        instagramShoppingEnabled: regionConfig.instagramShoppingEnabled,
+        conversionsApiEnabled: regionConfig.conversionsApiEnabled,
+        messengerEnabled: regionConfig.messengerEnabled,
+        pixelEnabled: regionConfig.pixelEnabled,
       },
     });
   } catch (error) {

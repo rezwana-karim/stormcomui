@@ -2,6 +2,7 @@
  * Facebook Integration Dashboard Component
  * 
  * Displays Facebook Shop integration status and controls.
+ * Includes regional awareness for countries without Commerce support.
  */
 
 'use client';
@@ -15,6 +16,8 @@ import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { RegionalStatus, RegionalStatusBadge } from './regional-status';
+import { getRegionConfig, isCommerceEnabled } from '@/lib/integrations/facebook/region-config';
 import {
   Dialog,
   DialogContent,
@@ -99,9 +102,11 @@ interface FacebookIntegration {
 
 interface Props {
   integration: FacebookIntegration | null | undefined;
+  /** Store's country code (ISO 3166-1 alpha-2) for regional availability */
+  countryCode?: string;
 }
 
-export function FacebookDashboard({ integration }: Props) {
+export function FacebookDashboard({ integration, countryCode = 'BD' }: Props) {
   const [connecting, setConnecting] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [creatingCatalog, setCreatingCatalog] = useState(false);
@@ -110,6 +115,11 @@ export function FacebookDashboard({ integration }: Props) {
   const [pollingOrders, setPollingOrders] = useState(false);
   const [healthStatus, setHealthStatus] = useState<HealthStatus | null>(null);
   const [healthLoading, setHealthLoading] = useState(false);
+  const [commerceAttempted, setCommerceAttempted] = useState(false);
+
+  // Regional configuration
+  const regionConfig = getRegionConfig(countryCode);
+  const commerceEnabled = isCommerceEnabled(countryCode);
   
   // Dialog states
   const [catalogDialogOpen, setCatalogDialogOpen] = useState(false);
@@ -282,6 +292,16 @@ export function FacebookDashboard({ integration }: Props) {
   };
 
   const handlePollOrders = async () => {
+    // Check regional availability before attempting
+    if (!commerceEnabled) {
+      setCommerceAttempted(true);
+      toast.error(`Facebook Commerce is not available in ${regionConfig.countryName}`, {
+        description: 'Order polling requires Facebook Shops which is not supported in your region. Use Meta Pixel and Conversions API instead.',
+        duration: 10000,
+      });
+      return;
+    }
+
     setPollingOrders(true);
     try {
       const response = await fetch('/api/integrations/facebook/orders/poll', {
@@ -300,6 +320,11 @@ export function FacebookDashboard({ integration }: Props) {
           setTimeout(() => window.location.reload(), 1500);
         }
       } else {
+        // Check if this is a regional availability issue
+        if (data.error?.includes('Commerce Manager not configured') || 
+            data.error?.includes('not available in your region')) {
+          setCommerceAttempted(true);
+        }
         // Show detailed error with guidance
         const errorMsg = data.error || 'Failed to poll orders';
         toast.error(errorMsg, {
@@ -339,6 +364,14 @@ export function FacebookDashboard({ integration }: Props) {
   if (!integration) {
     return (
       <div className="space-y-6">
+        {/* Regional Status for Not Connected */}
+        {!commerceEnabled && (
+          <RegionalStatus 
+            countryCode={countryCode}
+            expanded={true}
+          />
+        )}
+
         <Card>
           <CardHeader>
             <div className="flex items-center gap-3">
@@ -346,24 +379,47 @@ export function FacebookDashboard({ integration }: Props) {
                 <Facebook className="h-6 w-6 text-blue-600 dark:text-blue-400" />
               </div>
               <div>
-                <CardTitle>Connect Facebook Shop</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  Connect Facebook Integration
+                  <RegionalStatusBadge countryCode={countryCode} />
+                </CardTitle>
                 <CardDescription>
-                  Sync your products to Facebook and Instagram Shopping
+                  {commerceEnabled 
+                    ? 'Sync your products to Facebook and Instagram Shopping'
+                    : 'Use Meta Pixel, Conversions API, and Messenger integration'}
                 </CardDescription>
               </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <h3 className="font-semibold">What you can do:</h3>
+              <h3 className="font-semibold">
+                {commerceEnabled ? 'What you can do:' : 'Available features in your region:'}
+              </h3>
               <ul className="list-inside list-disc space-y-1 text-sm text-muted-foreground">
-                <li>Sync products to Facebook catalog automatically</li>
-                <li>Sell on Facebook Shops and Instagram Shopping</li>
-                <li>Import orders from Facebook directly to your store</li>
+                <li>Sync products to Facebook catalog for Dynamic Ads</li>
+                {commerceEnabled && (
+                  <>
+                    <li>Sell on Facebook Shops and Instagram Shopping</li>
+                    <li>Import orders from Facebook directly to your store</li>
+                  </>
+                )}
+                <li>Track conversions with Meta Pixel and Conversions API</li>
                 <li>Manage Messenger conversations from your dashboard</li>
                 <li>Real-time inventory synchronization</li>
               </ul>
             </div>
+
+            {!commerceEnabled && (
+              <Alert variant="default" className="border-orange-200 bg-orange-50 dark:bg-orange-950/20">
+                <AlertTriangle className="h-4 w-4 text-orange-600" />
+                <AlertTitle className="text-orange-800 dark:text-orange-200">Regional Limitation</AlertTitle>
+                <AlertDescription className="text-orange-700 dark:text-orange-300">
+                  Facebook Shops and Instagram Shopping are not available in {regionConfig.countryName}.
+                  You can still use Meta Pixel, Conversions API, Product Catalogs for Dynamic Ads, and Messenger.
+                </AlertDescription>
+              </Alert>
+            )}
 
             <Alert>
               <AlertCircle className="h-4 w-4" />
@@ -404,19 +460,26 @@ export function FacebookDashboard({ integration }: Props) {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                Automatically sync your products to Facebook catalog with images, prices, and inventory.
+                Automatically sync your products to Facebook catalog for Dynamic Ads and shopping features.
               </p>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className={!commerceEnabled ? 'opacity-60 border-dashed' : ''}>
             <CardHeader>
               <Package className="h-8 w-8 text-muted-foreground" />
-              <CardTitle className="text-lg">Order Import</CardTitle>
+              <CardTitle className="text-lg flex items-center gap-2">
+                Order Import
+                {!commerceEnabled && (
+                  <Badge variant="secondary" className="text-xs">Not in Region</Badge>
+                )}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                Import orders from Facebook and Instagram directly to your dashboard.
+                {commerceEnabled 
+                  ? 'Import orders from Facebook and Instagram directly to your dashboard.'
+                  : 'Facebook Commerce orders not available in your region.'}
               </p>
             </CardContent>
           </Card>
@@ -539,6 +602,7 @@ export function FacebookDashboard({ integration }: Props) {
                 <span className={`font-medium capitalize ${getHealthStatusColor(healthStatus.status)}`}>
                   {healthStatus.status}
                 </span>
+                <RegionalStatusBadge countryCode={countryCode} />
               </div>
             </div>
             <CardDescription>{healthStatus.message}</CardDescription>
@@ -608,6 +672,13 @@ export function FacebookDashboard({ integration }: Props) {
         </Card>
       )}
 
+      {/* Regional Availability Status */}
+      <RegionalStatus 
+        countryCode={countryCode} 
+        commerceAttempted={commerceAttempted}
+        expanded={!commerceEnabled}
+      />
+
       {/* Features status */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
@@ -628,11 +699,13 @@ export function FacebookDashboard({ integration }: Props) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className={!commerceEnabled ? 'opacity-60 border-dashed' : ''}>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium flex items-center justify-between">
               Order Import
-              {integration.orderImportEnabled ? (
+              {!commerceEnabled ? (
+                <Badge variant="secondary" className="text-xs">Not in Region</Badge>
+              ) : integration.orderImportEnabled ? (
                 <CheckCircle2 className="h-4 w-4 text-green-600" />
               ) : (
                 <XCircle className="h-4 w-4 text-gray-400" />
@@ -641,7 +714,9 @@ export function FacebookDashboard({ integration }: Props) {
           </CardHeader>
           <CardContent>
             <p className="text-xs text-muted-foreground">
-              {integration.orderImportEnabled ? 'Enabled' : 'Disabled'}
+              {!commerceEnabled 
+                ? 'Facebook Commerce not available in your region'
+                : integration.orderImportEnabled ? 'Enabled' : 'Disabled'}
             </p>
           </CardContent>
         </Card>
@@ -750,14 +825,26 @@ export function FacebookDashboard({ integration }: Props) {
 
               <Separator />
 
-              <div className="flex items-center justify-between">
+              <div className={`flex items-center justify-between ${!commerceEnabled ? 'opacity-60' : ''}`}>
                 <div>
-                  <div className="text-sm font-medium">Sync Order Status</div>
+                  <div className="text-sm font-medium flex items-center gap-2">
+                    Sync Order Status
+                    {!commerceEnabled && (
+                      <Badge variant="secondary" className="text-xs">Not Available</Badge>
+                    )}
+                  </div>
                   <div className="text-xs text-muted-foreground">
-                    Update Facebook with latest order status (shipped, delivered)
+                    {commerceEnabled 
+                      ? 'Update Facebook with latest order status (shipped, delivered)'
+                      : 'Facebook Commerce orders not available in your region'}
                   </div>
                 </div>
-                <Button onClick={handleSyncOrders} disabled={syncingOrders} size="sm" variant="outline">
+                <Button 
+                  onClick={handleSyncOrders} 
+                  disabled={syncingOrders || !commerceEnabled} 
+                  size="sm" 
+                  variant="outline"
+                >
                   {syncingOrders ? (
                     <>
                       <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
@@ -774,14 +861,26 @@ export function FacebookDashboard({ integration }: Props) {
 
               <Separator />
 
-              <div className="flex items-center justify-between">
+              <div className={`flex items-center justify-between ${!commerceEnabled ? 'opacity-60' : ''}`}>
                 <div>
-                  <div className="text-sm font-medium">Poll Orders Now</div>
+                  <div className="text-sm font-medium flex items-center gap-2">
+                    Poll Orders Now
+                    {!commerceEnabled && (
+                      <Badge variant="secondary" className="text-xs">Not Available</Badge>
+                    )}
+                  </div>
                   <div className="text-xs text-muted-foreground">
-                    Fetch new orders from Facebook Commerce
+                    {commerceEnabled 
+                      ? 'Fetch new orders from Facebook Commerce'
+                      : 'Facebook Commerce orders not available in your region'}
                   </div>
                 </div>
-                <Button onClick={handlePollOrders} disabled={pollingOrders} size="sm">
+                <Button 
+                  onClick={handlePollOrders} 
+                  disabled={pollingOrders || !commerceEnabled} 
+                  size="sm"
+                  variant={commerceEnabled ? 'default' : 'outline'}
+                >
                   {pollingOrders ? (
                     <>
                       <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
