@@ -24,6 +24,47 @@ function getAppBaseUrl(request: NextRequest): string {
   return request.nextUrl.origin;
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function restoreWithRetry(
+  token: string,
+  ipAddress: string | undefined,
+  userAgent: string | undefined
+) {
+  // Remote DB connections can drop transiently; retry a couple times for better UX.
+  const delaysMs = [0, 150, 500];
+  let lastError: unknown;
+
+  for (const delayMs of delaysMs) {
+    if (delayMs > 0) {
+      await sleep(delayMs);
+    }
+    try {
+      return await recoveryOrchestrationService.restoreCart(
+        token,
+        ipAddress,
+        userAgent
+      );
+    } catch (error) {
+      lastError = error;
+      const message = error instanceof Error ? error.message : String(error);
+      // Only retry likely transient DB/network issues.
+      const looksTransient =
+        message.includes('Connection terminated unexpectedly') ||
+        message.includes("Can't reach database server") ||
+        message.includes('ECONNRESET') ||
+        message.includes('ETIMEDOUT');
+      if (!looksTransient) {
+        throw error;
+      }
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error('Failed to restore cart');
+}
+
 // ============================================================================
 // API Handler
 // ============================================================================
@@ -35,6 +76,7 @@ function getAppBaseUrl(request: NextRequest): string {
 export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
     const token = request.nextUrl.searchParams.get('token');
+    const storeSlugHint = request.nextUrl.searchParams.get('storeSlug') || undefined;
 
     if (!token) {
       return NextResponse.json(
@@ -49,11 +91,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const userAgent = request.headers.get('user-agent') || undefined;
 
     // Restore the cart
-    const result = await recoveryOrchestrationService.restoreCart(
-      token,
-      ipAddress,
-      userAgent
-    );
+    const result = await restoreWithRetry(token, ipAddress, userAgent);
 
     if (!result.success) {
       logger.warn('Cart restoration failed', {
@@ -65,6 +103,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       const baseUrl = getAppBaseUrl(request);
       const errorPath = result.storeSlug
         ? `/store/${result.storeSlug}/cart`
+        : storeSlugHint
+          ? `/store/${storeSlugHint}/cart`
         : '/';
       const errorUrl = new URL(errorPath, baseUrl);
       errorUrl.searchParams.set('recovery', 'failed');
@@ -110,7 +150,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     logger.error('Error restoring cart', { error });
     
     const baseUrl = getAppBaseUrl(request);
-    const errorUrl = new URL('/', baseUrl);
+    const storeSlugHint = request.nextUrl.searchParams.get('storeSlug') || undefined;
+    const errorUrl = new URL(
+      storeSlugHint ? `/store/${storeSlugHint}/cart` : '/',
+      baseUrl
+    );
     errorUrl.searchParams.set('recovery', 'error');
     
     return NextResponse.redirect(errorUrl);

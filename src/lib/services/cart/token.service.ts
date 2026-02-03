@@ -230,11 +230,11 @@ export class RecoveryTokenService {
   ): string {
     // The recovery link should hit the restore API, which will set cookies and
     // redirect the user to the correct store checkout.
-    // NOTE: storeSlug is kept for backwards compatibility with existing callers.
-    void storeSlug;
-
     const url = new URL('/api/recovery/restore', baseUrl);
     url.searchParams.set('token', token);
+    // Carry storeSlug for better error redirects even if token validation fails
+    // due to transient DB/network issues.
+    url.searchParams.set('storeSlug', storeSlug);
     return url.toString();
   }
 
