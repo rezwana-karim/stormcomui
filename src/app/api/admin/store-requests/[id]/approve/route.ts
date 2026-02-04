@@ -106,12 +106,14 @@ export const POST = apiHandler(
         },
       });
 
-      // Create store
+      // Create store with subdomain for multi-tenant routing
+      // Subdomain is set to the same value as slug for *.codestormhub.live routing
       const store = await tx.store.create({
         data: {
           organizationId: organization.id,
           name: storeRequest.storeName,
           slug: slug,
+          subdomain: slug, // Enable subdomain routing (e.g., {subdomain}.codestormhub.live)
           description: storeRequest.storeDescription,
           email: storeRequest.businessEmail || storeRequest.user.email || '',
           phone: storeRequest.businessPhone,
