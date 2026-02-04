@@ -59,11 +59,42 @@ interface ConversionEventRequest {
  */
 export async function GET(request: NextRequest) {
   try {
-    // Verify authentication
+    // Verify authentication and get user context
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+
+    // Get user's organization for multi-tenancy filtering
+    const membership = await prisma.membership.findFirst({
+      where: {
+        userId: session.user.id,
+        role: { in: ['OWNER', 'ADMIN'] },
+      },
+      include: {
+        organization: {
+          include: {
+            store: {
+              select: {
+                id: true,
+                facebookIntegration: {
+                  select: {
+                    id: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!membership?.organization) {
+      return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
+    }
+
+    const organizationId = membership.organizationId;
+    const integrationId = membership.organization.store?.facebookIntegration?.id;
 
     // Parse query parameters
     const { searchParams } = new URL(request.url);
@@ -75,8 +106,13 @@ export async function GET(request: NextRequest) {
     const startDate = searchParams.get('startDate');
     const endDate = searchParams.get('endDate');
 
-    // Build where clause
-    const where: Record<string, unknown> = {};
+    // Build where clause with multi-tenancy filtering
+    const where: Record<string, unknown> = {
+      OR: [
+        { organizationId },
+        { integrationId: integrationId || undefined },
+      ],
+    };
 
     if (status) {
       where.status = status;
@@ -100,7 +136,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Get total count
+    // Get total count with tenant filtering
     const totalCount = await prisma.conversionEvent.count({ where });
 
     // Get events with pagination
@@ -130,18 +166,26 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    // Get aggregate stats
+    // Get aggregate stats with tenant filtering
+    const tenantWhere = {
+      OR: [
+        { organizationId },
+        { integrationId: integrationId || undefined },
+      ],
+    };
+    
     const [sent, failed, pending, exhausted, duplicate] = await Promise.all([
-      prisma.conversionEvent.count({ where: { status: ConversionEventStatus.SENT } }),
-      prisma.conversionEvent.count({ where: { status: ConversionEventStatus.FAILED } }),
-      prisma.conversionEvent.count({ where: { status: ConversionEventStatus.PENDING } }),
-      prisma.conversionEvent.count({ where: { status: ConversionEventStatus.EXHAUSTED } }),
-      prisma.conversionEvent.count({ where: { status: ConversionEventStatus.DUPLICATE } }),
+      prisma.conversionEvent.count({ where: { ...tenantWhere, status: ConversionEventStatus.SENT } }),
+      prisma.conversionEvent.count({ where: { ...tenantWhere, status: ConversionEventStatus.FAILED } }),
+      prisma.conversionEvent.count({ where: { ...tenantWhere, status: ConversionEventStatus.PENDING } }),
+      prisma.conversionEvent.count({ where: { ...tenantWhere, status: ConversionEventStatus.EXHAUSTED } }),
+      prisma.conversionEvent.count({ where: { ...tenantWhere, status: ConversionEventStatus.DUPLICATE } }),
     ]);
 
-    // Get event names for filter dropdown
+    // Get event names for filter dropdown with tenant filtering
     const eventNames = await prisma.conversionEvent.groupBy({
       by: ['eventName'],
+      where: tenantWhere,
       _count: { eventName: true },
       orderBy: { _count: { eventName: 'desc' } },
       take: 20,
@@ -442,6 +486,43 @@ export async function POST(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   try {
+    // Verify authentication and get user context
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Get user's organization and integration for multi-tenancy
+    const membership = await prisma.membership.findFirst({
+      where: {
+        userId: session.user.id,
+        role: { in: ['OWNER', 'ADMIN'] },
+      },
+      include: {
+        organization: {
+          include: {
+            store: {
+              select: {
+                id: true,
+                facebookIntegration: {
+                  select: {
+                    id: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!membership?.organization) {
+      return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
+    }
+
+    const organizationId = membership.organizationId;
+    const integrationId = membership.organization.store?.facebookIntegration?.id;
+
     const body = await request.json() as { events: ConversionEventRequest[] };
     
     if (!body.events || !Array.isArray(body.events) || body.events.length === 0) {
@@ -474,9 +555,15 @@ export async function PUT(request: NextRequest) {
     for (const event of body.events) {
       const eventId = event.eventId || generateEventId();
       
-      // Check for duplicate
-      const existingEvent = await prisma.conversionEvent.findUnique({
-        where: { eventId },
+      // Check for duplicate within user's organization
+      const existingEvent = await prisma.conversionEvent.findFirst({
+        where: { 
+          eventId,
+          OR: [
+            { organizationId },
+            { integrationId: integrationId || undefined },
+          ],
+        },
       });
 
       if (existingEvent) {
@@ -486,9 +573,11 @@ export async function PUT(request: NextRequest) {
         }
         processedEvents.push({ eventId, status: 'retry', dbId: existingEvent.id });
       } else {
-        // Create new event record
+        // Create new event record with multi-tenancy fields
         const newEvent = await prisma.conversionEvent.create({
           data: {
+            organizationId,
+            integrationId,
             eventName: event.eventName,
             eventTime,
             eventId,
