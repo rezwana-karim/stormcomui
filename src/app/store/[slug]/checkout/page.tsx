@@ -14,6 +14,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ArrowLeft, Check, CreditCard, Loader2, Banknote, Smartphone, Building2 } from "lucide-react";
 import Link from "next/link";
 import { useCart } from "@/lib/stores/cart-store";
+import { useCartSync } from "@/hooks/use-cart-sync";
 import { toast } from "sonner";
 
 // Payment method options
@@ -118,6 +119,12 @@ export default function CheckoutPage() {
   const getEstimatedTax = useCart((state) => state.getEstimatedTax);
   const getEstimatedShipping = useCart((state) => state.getEstimatedShipping);
   const getTotal = useCart((state) => state.getTotal);
+  
+  // Sync cart with database for abandonment tracking
+  useCartSync(storeSlug, {
+    syncOnMount: true, // Sync immediately on page load
+    debounceDelay: 500, // Debounce changes by 500ms
+  });
   
   const [isProcessing, setIsProcessing] = useState(false);
 
