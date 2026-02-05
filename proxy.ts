@@ -129,13 +129,16 @@ function shouldSkipSubdomainRouting(
   if (!subdomain && !isCustomDomain(hostname)) return true;
   if (subdomain === "www") return true;
 
-  // Skip admin/protected routes
+  // Skip admin/protected routes (these are PLATFORM routes, not store routes)
   if (pathname.startsWith("/dashboard")) return true;
   if (pathname.startsWith("/settings")) return true;
   if (pathname.startsWith("/team")) return true;
   if (pathname.startsWith("/projects")) return true;
-  if (pathname.startsWith("/products")) return true;
   if (pathname.startsWith("/onboarding")) return true;
+
+  // IMPORTANT: /products path on subdomain should NOT be skipped
+  // It's a valid storefront route. Only skip for main domain.
+  // This allows demo.codestormhub.live/products to work as storefront
 
   // Skip API routes
   if (pathname.startsWith("/api")) return true;
@@ -280,6 +283,30 @@ export async function proxy(request: NextRequest) {
     // Remove the subdomain prefix from the hostname
     const mainHost = hostWithoutPort.replace(`${subdomain}.`, "");
     apiBaseUrl = port ? `${protocol}://${mainHost}:${port}` : `${protocol}://${mainHost}`;
+  }
+
+  // CRITICAL FIX: Handle when subdomain user clicks internal store links
+  // e.g., demo.codestormhub.live/store/demo-store/products → redirect to /products
+  // This prevents the URL from doubling up
+  if (subdomain && subdomain !== "www" && pathname.startsWith("/store/")) {
+    // Extract the store slug from the path: /store/demo-store/products → demo-store
+    const storePathMatch = pathname.match(/^\/store\/([^/]+)(\/.*)?$/);
+    if (storePathMatch) {
+      const pathSlug = storePathMatch[1];
+      const remainingPath = storePathMatch[2] || "/";
+      
+      console.log("[proxy] Subdomain with /store/ prefix detected");
+      console.log("[proxy] Path slug:", pathSlug);
+      console.log("[proxy] Remaining path:", remainingPath);
+      
+      // Redirect to the clean path without /store/slug prefix
+      // The proxy will then rewrite it correctly
+      const cleanUrl = new URL(remainingPath, request.url);
+      cleanUrl.search = url.search;
+      
+      console.log("[proxy] Redirecting to clean URL:", cleanUrl.pathname);
+      return NextResponse.redirect(cleanUrl, 308); // Permanent redirect
+    }
   }
 
   // Check if we should process subdomain/custom domain routing
