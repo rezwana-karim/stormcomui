@@ -2,7 +2,7 @@
 # To update this file, edit the corresponding .md file and run:
 #   gh aw compile
 #
-# Effective stop-time: 2026-03-07 23:13:30
+# Effective stop-time: 2026-03-07 23:21:29
 
 name: "Weekly Research"
 "on":
@@ -534,7 +534,7 @@ jobs:
           WORKFLOW_NAME="Weekly Research"
           
           # Check stop-time limit
-          STOP_TIME="2026-03-07 23:13:30"
+          STOP_TIME="2026-03-07 23:21:29"
           echo "Checking stop-time limit: $STOP_TIME"
           
           # Convert stop time to epoch seconds
