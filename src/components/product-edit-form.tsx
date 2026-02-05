@@ -124,6 +124,10 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
       price: 0,
       compareAtPrice: null,
       costPerItem: null,
+      discountType: 'NONE',
+      discountValue: null,
+      discountStartDate: null,
+      discountEndDate: null,
       courierPriceInsideDhaka: null,
       courierPriceOutsideDhaka: null,
       inventoryQty: 0,
@@ -175,6 +179,10 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
           price: product.price || 0,
           compareAtPrice: product.compareAtPrice || null,
           costPerItem: product.costPrice || null,
+          discountType: product.discountType || 'NONE',
+          discountValue: product.discountValue || null,
+          discountStartDate: product.discountStartDate ? product.discountStartDate.slice(0, 16) : null,
+          discountEndDate: product.discountEndDate ? product.discountEndDate.slice(0, 16) : null,
           courierPriceInsideDhaka: product.courierPriceInsideDhaka ?? null,
           courierPriceOutsideDhaka: product.courierPriceOutsideDhaka ?? null,
           inventoryQty: product.inventoryQty || 0,
@@ -243,6 +251,11 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
           price: data.price,
           compareAtPrice: data.compareAtPrice || null,
           costPrice: data.costPerItem || null,
+          // Discount fields
+          discountType: data.discountType || 'NONE',
+          discountValue: data.discountValue || null,
+          discountStartDate: data.discountStartDate ? new Date(data.discountStartDate).toISOString() : null,
+          discountEndDate: data.discountEndDate ? new Date(data.discountEndDate).toISOString() : null,
           courierPriceInsideDhaka: data.courierPriceInsideDhaka ?? null,
           courierPriceOutsideDhaka: data.courierPriceOutsideDhaka ?? null,
           inventoryQty: data.inventoryQty,
@@ -531,6 +544,167 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
                     )}
                   />
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Product Discount */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Percent className="h-5 w-5" />
+                  Product Discount
+                </CardTitle>
+                <CardDescription>Set a discount for this product (applied automatically in storefront and checkout)</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="discountType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Discount Type</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value || 'NONE'}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select discount type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {DISCOUNT_TYPE_OPTIONS.map((option) => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>Choose how the discount is applied</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="discountValue"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>
+                          Discount Value {form.watch('discountType') === 'PERCENTAGE' ? '(%)' : '(৳)'}
+                        </FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Input
+                              {...field}
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              max={form.watch('discountType') === 'PERCENTAGE' ? 100 : undefined}
+                              placeholder="0"
+                              value={field.value ?? ''}
+                              onChange={(e) =>
+                                field.onChange(e.target.value ? parseFloat(e.target.value) : null)
+                              }
+                              disabled={form.watch('discountType') === 'NONE'}
+                              className="pr-10"
+                            />
+                            <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                              {form.watch('discountType') === 'PERCENTAGE' ? (
+                                <Percent className="h-4 w-4 text-muted-foreground" />
+                              ) : (
+                                <DollarSign className="h-4 w-4 text-muted-foreground" />
+                              )}
+                            </div>
+                          </div>
+                        </FormControl>
+                        <FormDescription>
+                          {form.watch('discountType') === 'PERCENTAGE' 
+                            ? 'Percentage off (0-100%)' 
+                            : 'Fixed amount off'}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="discountStartDate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Start Date (Optional)</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            type="datetime-local"
+                            value={field.value ?? ''}
+                            onChange={(e) =>
+                              field.onChange(e.target.value || null)
+                            }
+                            disabled={form.watch('discountType') === 'NONE'}
+                          />
+                        </FormControl>
+                        <FormDescription>When the discount becomes active</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="discountEndDate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>End Date (Optional)</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            type="datetime-local"
+                            value={field.value ?? ''}
+                            onChange={(e) =>
+                              field.onChange(e.target.value || null)
+                            }
+                            disabled={form.watch('discountType') === 'NONE'}
+                          />
+                        </FormControl>
+                        <FormDescription>When the discount expires</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {/* Discount Preview */}
+                {form.watch('discountType') !== 'NONE' && form.watch('discountValue') && form.watch('discountValue') > 0 && (
+                  <div className="rounded-lg border bg-muted/30 p-4 mt-4">
+                    <h4 className="font-medium mb-2">Discount Preview</h4>
+                    <div className="text-sm space-y-1">
+                      <p>
+                        Original Price: <span className="font-semibold">৳{(form.watch('price') || 0).toFixed(2)}</span>
+                      </p>
+                      <p>
+                        Discount: <span className="font-semibold text-red-600">
+                          {form.watch('discountType') === 'PERCENTAGE' 
+                            ? `-${form.watch('discountValue')}%`
+                            : `-৳${(form.watch('discountValue') || 0).toFixed(2)}`}
+                        </span>
+                      </p>
+                      <p>
+                        Final Price: <span className="font-semibold text-green-600">
+                          ৳{form.watch('discountType') === 'PERCENTAGE'
+                            ? ((form.watch('price') || 0) * (1 - (form.watch('discountValue') || 0) / 100)).toFixed(2)
+                            : Math.max(0, (form.watch('price') || 0) - (form.watch('discountValue') || 0)).toFixed(2)
+                          }
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 

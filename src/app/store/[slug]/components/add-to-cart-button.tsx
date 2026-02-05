@@ -6,6 +6,12 @@ import { Minus, Plus, ShoppingCart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useCart } from "@/lib/stores/cart-store";
+import { 
+  DiscountType, 
+  isDiscountActive, 
+  calculateDiscountedPrice,
+  type DiscountInfo 
+} from "@/lib/discount-utils";
 
 interface AddToCartButtonProps {
   product: {
@@ -17,6 +23,11 @@ interface AddToCartButtonProps {
     thumbnailUrl?: string | null;
     courierPriceInsideDhaka?: number | null;
     courierPriceOutsideDhaka?: number | null;
+    // Discount fields
+    discountType?: DiscountType | null;
+    discountValue?: number | null;
+    discountStartDate?: Date | string | null;
+    discountEndDate?: Date | string | null;
   };
   variant?: {
     id: string;
@@ -52,7 +63,19 @@ export function AddToCartButton({
 
   const maxQuantity = variant?.inventoryQty || product.inventoryQty;
   const isOutOfStock = maxQuantity === 0;
-  const price = variant?.price || product.price;
+  const basePrice = variant?.price || product.price;
+
+  // Calculate discount
+  const discount: DiscountInfo = {
+    discountType: product.discountType ?? null,
+    discountValue: product.discountValue ?? null,
+    discountStartDate: product.discountStartDate ? new Date(product.discountStartDate) : null,
+    discountEndDate: product.discountEndDate ? new Date(product.discountEndDate) : null,
+  };
+  
+  const hasActiveDiscount = isDiscountActive(discount);
+  const discountResult = hasActiveDiscount ? calculateDiscountedPrice(basePrice, discount) : null;
+  const finalPrice = discountResult?.finalPrice ?? basePrice;
 
   const handleQuantityChange = (delta: number) => {
     setQuantity((prev) => {
@@ -65,18 +88,23 @@ export function AddToCartButton({
     setIsAdding(true);
 
     try {
-      // Add item to Zustand cart store
+      // Add item to Zustand cart store with discount info
       addItem({
         productId: product.id,
         productName: product.name,
         productSlug: product.slug,
         variantId: variant?.id,
         variantSku: variant?.sku,
-        price,
+        price: finalPrice,
+        originalPrice: basePrice,
         quantity,
         thumbnailUrl: product.thumbnailUrl,
         courierPriceInsideDhaka: product.courierPriceInsideDhaka,
         courierPriceOutsideDhaka: product.courierPriceOutsideDhaka,
+        // Discount info for display
+        discountType: hasActiveDiscount ? discount.discountType : null,
+        discountValue: hasActiveDiscount ? discount.discountValue : null,
+        discountAmount: discountResult?.discountAmount ?? 0,
       });
 
       toast.success("Added to cart", {

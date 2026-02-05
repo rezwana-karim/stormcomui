@@ -216,6 +216,11 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
                 thumbnailUrl: product.thumbnailUrl,
                 courierPriceInsideDhaka: product.courierPriceInsideDhaka,
                 courierPriceOutsideDhaka: product.courierPriceOutsideDhaka,
+                // Discount fields
+                discountType: product.discountType,
+                discountValue: product.discountValue,
+                discountStartDate: product.discountStartDate,
+                discountEndDate: product.discountEndDate,
               }}
               variants={product.variants.map((v) => ({
                 id: v.id,
