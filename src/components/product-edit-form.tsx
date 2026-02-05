@@ -32,7 +32,14 @@ import { StoreSelector } from '@/components/store-selector';
 import { VariantManager, type ProductVariant } from '@/components/product/variant-manager';
 import { ImageUpload } from '@/components/product/image-upload';
 import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Percent, DollarSign } from 'lucide-react';
+
+// Discount type options
+const DISCOUNT_TYPE_OPTIONS = [
+  { value: 'NONE', label: 'No Discount' },
+  { value: 'PERCENTAGE', label: 'Percentage Off' },
+  { value: 'FIXED_AMOUNT', label: 'Fixed Amount Off' },
+] as const;
 
 // Form validation schema
 const productFormSchema = z.object({
@@ -46,6 +53,11 @@ const productFormSchema = z.object({
   price: z.coerce.number().min(0, 'Price must be non-negative'),
   compareAtPrice: z.coerce.number().min(0, 'Compare at price must be non-negative').optional().nullable(),
   costPerItem: z.coerce.number().min(0, 'Cost must be non-negative').optional().nullable(),
+  // Discount fields
+  discountType: z.enum(['NONE', 'PERCENTAGE', 'FIXED_AMOUNT']).default('NONE'),
+  discountValue: z.coerce.number().min(0, 'Discount must be non-negative').optional().nullable(),
+  discountStartDate: z.string().optional().nullable(),
+  discountEndDate: z.string().optional().nullable(),
   // Courier/Delivery prices
   courierPriceInsideDhaka: z.coerce.number().min(0, 'Price must be non-negative').optional().nullable(),
   courierPriceOutsideDhaka: z.coerce.number().min(0, 'Price must be non-negative').optional().nullable(),
@@ -70,6 +82,11 @@ interface FetchedProduct {
   costPrice?: number | null;
   courierPriceInsideDhaka?: number | null;
   courierPriceOutsideDhaka?: number | null;
+  // Discount fields
+  discountType?: 'NONE' | 'PERCENTAGE' | 'FIXED_AMOUNT';
+  discountValue?: number | null;
+  discountStartDate?: string | null;
+  discountEndDate?: string | null;
   inventoryQty: number;
   status: 'DRAFT' | 'ACTIVE' | 'ARCHIVED';
   categoryId?: string | null;
