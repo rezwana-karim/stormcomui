@@ -72,7 +72,7 @@ export const variantSchema = z.object({
   compareAtPrice: z.number().min(0).optional().nullable(),
   // Variant-level discount settings
   discountType: z.nativeEnum(DiscountType).optional().nullable().default(DiscountType.NONE),
-  discountValue: z.number().min(0).optional().nullable().default(0),
+  discountValue: z.number().min(0).optional().nullable(),
   discountStartDate: z.coerce.date().optional().nullable(),
   discountEndDate: z.coerce.date().optional().nullable(),
   inventoryQty: z.number().int().min(0).default(0),
@@ -120,7 +120,7 @@ export const createProductSchema = z.object({
   courierPriceOutsideDhaka: z.number().min(0).optional().nullable(),
   // Discount settings
   discountType: z.nativeEnum(DiscountType).optional().default(DiscountType.NONE),
-  discountValue: z.number().min(0).optional().nullable().default(0),
+  discountValue: z.number().min(0).optional().nullable(),
   discountStartDate: z.coerce.date().optional().nullable(),
   discountEndDate: z.coerce.date().optional().nullable(),
   categoryId: z.string().cuid().optional().nullable(),

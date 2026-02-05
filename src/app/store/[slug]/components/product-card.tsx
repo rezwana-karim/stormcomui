@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 import { PriceDisplay } from "./price-display";
+import { DiscountType } from "@prisma/client";
 
 interface ProductCardProps {
   product: {
@@ -17,6 +18,10 @@ interface ProductCardProps {
     compareAtPrice?: number | null;
     thumbnailUrl?: string | null;
     images: string;
+    discountType?: DiscountType | null;
+    discountValue?: number | null;
+    discountStartDate?: Date | null;
+    discountEndDate?: Date | null;
     category?: {
       name: string;
       slug: string;
@@ -118,6 +123,12 @@ export function ProductCard({ product, storeSlug, className }: ProductCardProps)
             <PriceDisplay
               price={product.price}
               compareAtPrice={product.compareAtPrice}
+              discount={{
+                type: product.discountType || DiscountType.NONE,
+                value: product.discountValue || 0,
+                startDate: product.discountStartDate,
+                endDate: product.discountEndDate,
+              }}
               size="md"
               className="pt-1"
             />
