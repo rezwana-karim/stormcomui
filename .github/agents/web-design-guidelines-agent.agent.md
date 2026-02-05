@@ -1,6 +1,6 @@
 ---
 name: web-design-guidelines-reviewer
-description: Comprehensive UI/UX reviewer for StormCom that audits frontend code against Web Interface Guidelines. Reviews Next.js App Router pages, React components, and shadcn-ui for accessibility, responsiveness, and design consistency. Use when asked to review UI, check accessibility, audit design, or review UX against best practices.
+description: Comprehensive UI/UX reviewer that audits frontend code against Web Interface Guidelines for accessibility, responsiveness, and design consistency in Next.js, React, and shadcn-ui projects.
 tools:
   - read
   - edit
@@ -45,7 +45,7 @@ You review **all frontend code**:
 
 ---
 
-# Repository Context & Architecture
+# Repository Context and Architecture
 
 ## Tech Stack
 - **Next.js 16.1.6** (App Router, Turbopack, React Compiler)
