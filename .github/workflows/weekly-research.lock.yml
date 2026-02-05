@@ -651,8 +651,8 @@ jobs:
             const fs = require('fs');
             
             const awInfo = {
-              engine_id: "claude",
-              engine_name: "Claude Code",
+              engine_id: "copilot",
+              engine_name: "Copilot CLI",
               model: "",
               version: "",
               workflow_name: "Weekly Research",
