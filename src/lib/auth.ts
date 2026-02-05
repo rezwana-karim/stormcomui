@@ -10,8 +10,20 @@ import { ORG_ROLE_PRIORITY, STORE_ROLE_PRIORITY } from "@/lib/constants";
 import type { Role, AccountStatus } from "@prisma/client";
 
 const fromEmail = process.env.EMAIL_FROM ?? "no-reply@example.com";
-// Initialize Resend only if API key is provided (avoid build-time errors)
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+
+// Lazy initialization to avoid build-time errors when RESEND_API_KEY is not set
+let resendClient: Resend | null = null;
+const getResend = (): Resend | null => {
+  if (!resendClient) {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+      console.warn('[auth] RESEND_API_KEY not set. Email verification will be logged to console.');
+      return null;
+    }
+    resendClient = new Resend(apiKey);
+  }
+  return resendClient;
+};
 
 /**
  * Maximum number of memberships and store staff records to fetch during JWT token creation.
@@ -29,11 +41,12 @@ export const authOptions: NextAuthOptions = {
       from: fromEmail,
       async sendVerificationRequest({ identifier, url }) {
         const { host } = new URL(url);
-        if (!resend) {
+        const resendInstance = getResend();
+        if (!resendInstance) {
           console.warn(`[auth] RESEND_API_KEY not set. Dev magic link for ${identifier}: ${url}`);
           return;
         }
-        const result = await resend.emails.send({
+        const result = await resendInstance.emails.send({
           from: fromEmail,
           to: identifier,
           subject: `Sign in to ${host}`,

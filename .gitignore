@@ -74,7 +74,3 @@ prisma.md
 # logs
 dev-session-facebook.log
 
-.agents
-.claude
-.codex
-.opencode

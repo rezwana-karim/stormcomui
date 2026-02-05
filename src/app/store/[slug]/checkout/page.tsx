@@ -15,6 +15,7 @@ import { ArrowLeft, Check, CreditCard, Loader2, Banknote, Smartphone, Building2,
 import Link from "next/link";
 import { useCart, type DeliveryLocation } from "@/lib/stores/cart-store";
 import { toast } from "sonner";
+import { PathaoAddressSelector } from "@/components/shipping/pathao-address-selector";
 
 // Payment method options
 const PAYMENT_METHODS = [
@@ -70,6 +71,14 @@ const checkoutSchema = z.object({
   shippingPostalCode: z.string().min(3, "Postal code is required"),
   shippingCountry: z.string().min(2, "Country is required"),
   
+  // Pathao delivery location (required for Bangladesh orders)
+  pathaoCityId: z.number().nullable().optional(),
+  pathaoCityName: z.string().optional(),
+  pathaoZoneId: z.number().nullable().optional(),
+  pathaoZoneName: z.string().optional(),
+  pathaoAreaId: z.number().nullable().optional(),
+  pathaoAreaName: z.string().optional(),
+  
   // Billing same as shipping
   billingSameAsShipping: z.boolean().default(true),
   
@@ -124,11 +133,43 @@ export default function CheckoutPage() {
   const setDeliveryLocation = useCart((state) => state.setDeliveryLocation);
   
   const [isProcessing, setIsProcessing] = useState(false);
+  const [storeData, setStoreData] = useState<{ organizationId: string } | null>(null);
+  const [pathaoAddress, setPathaoAddress] = useState<{
+    cityId: number | null;
+    cityName: string;
+    zoneId: number | null;
+    zoneName: string;
+    areaId: number | null;
+    areaName: string;
+  }>({
+    cityId: null,
+    cityName: '',
+    zoneId: null,
+    zoneName: '',
+    areaId: null,
+    areaName: '',
+  });
 
   // Initialize store slug
   useEffect(() => {
     setStoreSlug(storeSlug);
   }, [storeSlug, setStoreSlug]);
+
+  // Fetch store data for organizationId
+  useEffect(() => {
+    const fetchStoreData = async () => {
+      try {
+        const response = await fetch(`/api/store/${storeSlug}`);
+        if (response.ok) {
+          const data = await response.json();
+          setStoreData({ organizationId: data.store.organizationId });
+        }
+      } catch (error) {
+        console.error('Failed to fetch store data:', error);
+      }
+    };
+    fetchStoreData();
+  }, [storeSlug]);
 
   // Redirect if cart is empty
   useEffect(() => {
@@ -196,6 +237,15 @@ export default function CheckoutPage() {
             state: data.shippingState,
             postalCode: data.shippingPostalCode,
             country: data.shippingCountry,
+            // Only include Pathao zone information if all three IDs are selected
+            ...(pathaoAddress.cityId && pathaoAddress.zoneId && pathaoAddress.areaId ? {
+              pathao_city_id: pathaoAddress.cityId,
+              pathao_city_name: pathaoAddress.cityName,
+              pathao_zone_id: pathaoAddress.zoneId,
+              pathao_zone_name: pathaoAddress.zoneName,
+              pathao_area_id: pathaoAddress.areaId,
+              pathao_area_name: pathaoAddress.areaName,
+            } : {}),
           },
           billingAddress: data.billingSameAsShipping
             ? {
@@ -525,6 +575,22 @@ export default function CheckoutPage() {
                       )}
                     </div>
                   </div>
+
+                  {/* Pathao Delivery Location (for Bangladesh orders) */}
+                  {storeData && (
+                    <div className="mt-6">
+                      <PathaoAddressSelector
+                        organizationId={storeData.organizationId}
+                        value={pathaoAddress}
+                        onChange={setPathaoAddress}
+                        required={false}
+                      />
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Select your Pathao delivery location for accurate shipping via Pathao courier service.
+                        This is optional but recommended for Bangladesh deliveries.
+                      </p>
+                    </div>
+                  )}
 
                   <div className="flex items-center space-x-2">
                     <input
