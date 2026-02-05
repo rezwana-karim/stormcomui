@@ -137,6 +137,9 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
 
   // First, fetch the product's store ID to ensure correct store is selected
   useEffect(() => {
+    // Skip fetching for new products
+    if (productId === 'new') return;
+
     async function fetchProductStore() {
       try {
         // Fetch minimal product info to get its storeId
@@ -158,6 +161,9 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
 
   // Fetch product data when store changes
   useEffect(() => {
+    // Skip fetching for new products
+    if (productId === 'new') return;
+
     async function fetchProduct() {
       if (!storeId) return;
 
@@ -680,25 +686,25 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
                 </div>
 
                 {/* Discount Preview */}
-                {form.watch('discountType') !== 'NONE' && form.watch('discountValue') && form.watch('discountValue') > 0 && (
+                {form.watch('discountType') !== 'NONE' && form.watch('discountValue') && Number(form.watch('discountValue')) > 0 && (
                   <div className="rounded-lg border bg-muted/30 p-4 mt-4">
                     <h4 className="font-medium mb-2">Discount Preview</h4>
                     <div className="text-sm space-y-1">
                       <p>
-                        Original Price: <span className="font-semibold">৳{(form.watch('price') || 0).toFixed(2)}</span>
+                        Original Price: <span className="font-semibold">৳{(Number(form.watch('price')) || 0).toFixed(2)}</span>
                       </p>
                       <p>
                         Discount: <span className="font-semibold text-red-600">
                           {form.watch('discountType') === 'PERCENTAGE' 
-                            ? `-${form.watch('discountValue')}%`
-                            : `-৳${(form.watch('discountValue') || 0).toFixed(2)}`}
+                            ? `-${Number(form.watch('discountValue')) || 0}%`
+                            : `-৳${(Number(form.watch('discountValue')) || 0).toFixed(2)}`}
                         </span>
                       </p>
                       <p>
                         Final Price: <span className="font-semibold text-green-600">
                           ৳{form.watch('discountType') === 'PERCENTAGE'
-                            ? ((form.watch('price') || 0) * (1 - (form.watch('discountValue') || 0) / 100)).toFixed(2)
-                            : Math.max(0, (form.watch('price') || 0) - (form.watch('discountValue') || 0)).toFixed(2)
+                            ? ((Number(form.watch('price')) || 0) * (1 - (Number(form.watch('discountValue')) || 0) / 100)).toFixed(2)
+                            : Math.max(0, (Number(form.watch('price')) || 0) - (Number(form.watch('discountValue')) || 0)).toFixed(2)
                           }
                         </span>
                       </p>
