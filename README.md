@@ -213,7 +213,7 @@ See [VERCEL_DEPLOYMENT.md](./docs/VERCEL_DEPLOYMENT.md) for detailed instruction
 
 - [Deployment Guide](./docs/VERCEL_DEPLOYMENT.md) - Deploy to Vercel with PostgreSQL
 - [Production Seeding](./docs/PRODUCTION_SEEDING.md) - Seed production database with demo data
-- [PostgreSQL Migration Guide](./docs/POSTGRESQL_MIGRATION.md) - Migrate from SQLite to PostgreSQL
+- [PostgreSQL Setup Guide](./docs/POSTGRESQL_MIGRATION.md) - PostgreSQL setup and configuration
 - [Development Guide](./TASK.md) - Implementation guidance
 - [Copilot Instructions](./.github/copilot-instructions.md) - Detailed project structure
 
