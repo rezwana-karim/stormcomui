@@ -72,7 +72,7 @@ export const variantSchema = z.object({
   compareAtPrice: z.number().min(0).optional().nullable(),
   // Variant-level discount settings
   discountType: z.nativeEnum(DiscountType).optional().nullable().default(DiscountType.NONE),
-  discountValue: z.number().min(0).max(100).optional().nullable().default(0),
+  discountValue: z.number().min(0).optional().nullable().default(0),
   discountStartDate: z.coerce.date().optional().nullable(),
   discountEndDate: z.coerce.date().optional().nullable(),
   inventoryQty: z.number().int().min(0).default(0),
@@ -120,7 +120,7 @@ export const createProductSchema = z.object({
   courierPriceOutsideDhaka: z.number().min(0).optional().nullable(),
   // Discount settings
   discountType: z.nativeEnum(DiscountType).optional().default(DiscountType.NONE),
-  discountValue: z.number().min(0).max(100).optional().nullable().default(0),
+  discountValue: z.number().min(0).optional().nullable().default(0),
   discountStartDate: z.coerce.date().optional().nullable(),
   discountEndDate: z.coerce.date().optional().nullable(),
   categoryId: z.string().cuid().optional().nullable(),
@@ -151,6 +151,15 @@ export const createProductSchema = z.object({
     attributeId: z.string().cuid(),
     value: z.string().min(1),
   })).optional(),
+}).refine((data) => {
+  // Validate percentage discounts don't exceed 100%
+  if (data.discountType === DiscountType.PERCENTAGE && data.discountValue && data.discountValue > 100) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Percentage discount cannot exceed 100%",
+  path: ["discountValue"],
 });
 
 export const updateProductSchema = createProductSchema.partial().extend({
