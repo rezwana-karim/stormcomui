@@ -467,6 +467,14 @@ export class ProductService {
       height: validatedData.height,
       images: JSON.stringify(validatedData.images),
       thumbnailUrl: validatedData.thumbnailUrl || validatedData.images[0] || null,
+      // Courier/Shipping prices
+      courierPriceInsideDhaka: validatedData.courierPriceInsideDhaka,
+      courierPriceOutsideDhaka: validatedData.courierPriceOutsideDhaka,
+      // Discount fields
+      discountType: validatedData.discountType,
+      discountValue: validatedData.discountValue,
+      discountStartDate: validatedData.discountStartDate,
+      discountEndDate: validatedData.discountEndDate,
       // SEO fields (map to meta fields)
       metaTitle: validatedData.metaTitle || validatedData.seoTitle,
       metaDescription: validatedData.metaDescription || validatedData.seoDescription,

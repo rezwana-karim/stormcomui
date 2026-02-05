@@ -606,14 +606,15 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
                             <Input
                               {...field}
                               type="number"
-                              step="0.01"
+                              step="any"
                               min="0"
                               max={form.watch('discountType') === 'PERCENTAGE' ? 100 : undefined}
                               placeholder="0"
                               value={field.value ?? ''}
-                              onChange={(e) =>
-                                field.onChange(e.target.value ? parseFloat(e.target.value) : null)
-                              }
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                field.onChange(value ? Number(value) : null);
+                              }}
                               disabled={form.watch('discountType') === 'NONE'}
                               className="pr-10"
                             />
