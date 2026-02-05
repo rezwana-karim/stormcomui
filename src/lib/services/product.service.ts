@@ -1623,6 +1623,9 @@ export class ProductService {
             trackInventory: true,
             lowStockThreshold: 5,
             isFeatured: false,
+            // Discount defaults
+            discountType: DiscountType.NONE,
+            discountValue: null,
           };
 
           await this.createProduct(storeId, productData);
