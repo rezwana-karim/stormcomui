@@ -8,6 +8,7 @@ import {
   ProductVariant, 
   ProductStatus,
   InventoryStatus,
+  DiscountType,
   Prisma 
 } from "@prisma/client";
 import { z } from "zod";
@@ -69,6 +70,11 @@ export const variantSchema = z.object({
   barcode: z.string().max(100).optional().nullable(),
   price: z.number().min(0).optional().nullable(),
   compareAtPrice: z.number().min(0).optional().nullable(),
+  // Variant-level discount settings
+  discountType: z.nativeEnum(DiscountType).optional().nullable().default(DiscountType.NONE),
+  discountValue: z.number().min(0).max(100).optional().nullable().default(0),
+  discountStartDate: z.coerce.date().optional().nullable(),
+  discountEndDate: z.coerce.date().optional().nullable(),
   inventoryQty: z.number().int().min(0).default(0),
   lowStockThreshold: z.number().int().min(0).default(5),
   weight: z.number().min(0).optional().nullable(),
@@ -112,6 +118,11 @@ export const createProductSchema = z.object({
   // Courier/Shipping prices (per product)
   courierPriceInsideDhaka: z.number().min(0).optional().nullable(),
   courierPriceOutsideDhaka: z.number().min(0).optional().nullable(),
+  // Discount settings
+  discountType: z.nativeEnum(DiscountType).optional().default(DiscountType.NONE),
+  discountValue: z.number().min(0).max(100).optional().nullable().default(0),
+  discountStartDate: z.coerce.date().optional().nullable(),
+  discountEndDate: z.coerce.date().optional().nullable(),
   categoryId: z.string().cuid().optional().nullable(),
   brandId: z.string().cuid().optional().nullable(),
   images: z.array(z.string().min(1).refine((v) => {

@@ -205,6 +205,12 @@ enum ProductStatus {
   ARCHIVED
 }
 
+enum DiscountType {
+  NONE
+  PERCENTAGE
+  FIXED_AMOUNT
+}
+
 enum OrderStatus {
   PENDING
   PAYMENT_FAILED
@@ -246,12 +252,6 @@ enum InventoryStatus {
   LOW_STOCK
   OUT_OF_STOCK
   DISCONTINUED
-}
-
-enum DiscountType {
-  PERCENTAGE
-  FIXED
-  FREE_SHIPPING
 }
 
 enum SubscriptionPlan {
@@ -495,6 +495,12 @@ model Product {
   courierPriceInsideDhaka  Float? @default(0) // Delivery charge for inside Dhaka
   courierPriceOutsideDhaka Float? @default(0) // Delivery charge for outside Dhaka
   
+  // Discount settings
+  discountType      DiscountType @default(NONE)
+  discountValue     Float?       @default(0)    // Percentage (0-100) or fixed amount
+  discountStartDate DateTime?                   // When discount starts (optional)
+  discountEndDate   DateTime?                   // When discount ends (optional)
+  
   categoryId  String?
   category    Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   brandId     String?
@@ -554,6 +560,12 @@ model ProductVariant {
   
   price     Float?
   compareAtPrice Float?
+  
+  // Variant-level discount (overrides product discount if set)
+  discountType      DiscountType? @default(NONE)
+  discountValue     Float?        @default(0)
+  discountStartDate DateTime?
+  discountEndDate   DateTime?
   
   inventoryQty Int @default(0)
   lowStockThreshold Int @default(5)
