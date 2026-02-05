@@ -74,7 +74,7 @@
   /hooks                        # Custom React hooks
 /prisma
   schema.prisma                 # PostgreSQL schema (ACTIVE for dev and prod)
-  /migrations                   # Database migrations
+  /migrations                   # PostgreSQL database migrations
 /public                         # Static assets (SVG icons)
 /.github
   copilot-instructions.md       # This file
