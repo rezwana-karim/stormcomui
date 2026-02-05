@@ -239,7 +239,7 @@ export function PathaoShipmentPanel({
         const error = await res.json();
         toast.error(error.error || 'Failed to calculate price');
       }
-    } catch (error) {
+    } catch (_error) {
       toast.error('Failed to calculate shipping price');
     } finally {
       setCalculatingPrice(false);
@@ -279,7 +279,7 @@ export function PathaoShipmentPanel({
         const error = await res.json();
         toast.error(error.error || 'Failed to create shipment');
       }
-    } catch (error) {
+    } catch (_error) {
       toast.error('Failed to create shipment');
     } finally {
       setCreating(false);

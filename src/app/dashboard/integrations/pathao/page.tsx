@@ -104,7 +104,7 @@ export default function PathaoIntegrationPage() {
         const error = await res.json();
         setTestResult({ success: false, message: error.error || 'Failed to save configuration' });
       }
-    } catch (error) {
+    } catch (_error) {
       setTestResult({ success: false, message: 'Network error. Please try again.' });
     } finally {
       setSaving(false);
@@ -125,7 +125,7 @@ export default function PathaoIntegrationPage() {
       } else {
         setTestResult({ success: false, message: data.error || 'Connection failed' });
       }
-    } catch (error) {
+    } catch (_error) {
       setTestResult({ success: false, message: 'Failed to connect to Pathao API' });
     } finally {
       setTesting(false);

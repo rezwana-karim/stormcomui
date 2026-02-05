@@ -23,7 +23,7 @@ const pathaoConfigSchema = z.object({
  * GET /api/stores/current/pathao-config
  * Get Pathao configuration for the current user's store
  */
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {

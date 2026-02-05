@@ -24,7 +24,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -33,7 +32,6 @@ import {
   IconRefresh,
   IconExternalLink,
   IconSearch,
-  IconFilter,
   IconLoader2,
   IconAlertCircle,
   IconCheck,
@@ -103,7 +101,7 @@ function formatDate(dateString: string): string {
 
 export function ShipmentsClient({
   storeId,
-  organizationId,
+  organizationId: _organizationId,
   pathaoEnabled,
   pathaoStoreName,
   pathaoMode,
@@ -511,7 +509,7 @@ export function ShipmentsClient({
 // TRACKING DETAILS SUBCOMPONENT
 // ============================================================================
 
-function TrackingDetails({ orderId, consignmentId }: { orderId: string; consignmentId: string }) {
+function TrackingDetails({ orderId: _orderId, consignmentId }: { orderId: string; consignmentId: string }) {
   const [tracking, setTracking] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

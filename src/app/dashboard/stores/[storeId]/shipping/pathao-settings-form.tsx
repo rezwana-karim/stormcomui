@@ -3,7 +3,7 @@
 // src/app/dashboard/stores/[storeId]/shipping/pathao-settings-form.tsx
 // Client-side form for Pathao Courier configuration with password grant OAuth2
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';

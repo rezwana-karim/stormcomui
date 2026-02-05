@@ -5,7 +5,6 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
-import { useApiQuery } from '@/hooks/useApiQuery';
 import {
   Select,
   SelectContent,

@@ -1,5 +1,9 @@
--- CreateEnum
-CREATE TYPE "ConversionEventStatus" AS ENUM ('PENDING', 'SENT', 'FAILED', 'DUPLICATE', 'EXHAUSTED');
+-- CreateEnum (conditionally - skip if already exists)
+DO $$ BEGIN
+    CREATE TYPE "ConversionEventStatus" AS ENUM ('PENDING', 'SENT', 'FAILED', 'DUPLICATE', 'EXHAUSTED');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
 -- AlterTable
 ALTER TABLE "Product" ALTER COLUMN "courierPriceInsideDhaka" DROP NOT NULL,
@@ -11,8 +15,8 @@ ALTER COLUMN "currency" SET DEFAULT 'BDT',
 ALTER COLUMN "timezone" SET DEFAULT 'Asia/Dhaka',
 ALTER COLUMN "locale" SET DEFAULT 'bn';
 
--- CreateTable
-CREATE TABLE "facebook_conversion_events" (
+-- CreateTable (conditionally - skip if already exists)
+CREATE TABLE IF NOT EXISTS "facebook_conversion_events" (
     "id" TEXT NOT NULL,
     "organizationId" TEXT,
     "integrationId" TEXT,
@@ -39,23 +43,29 @@ CREATE TABLE "facebook_conversion_events" (
     CONSTRAINT "facebook_conversion_events_pkey" PRIMARY KEY ("id")
 );
 
--- CreateIndex
-CREATE UNIQUE INDEX "facebook_conversion_events_eventId_key" ON "facebook_conversion_events"("eventId");
+-- CreateIndex (conditionally - skip if already exists)
+CREATE UNIQUE INDEX IF NOT EXISTS "facebook_conversion_events_eventId_key" ON "facebook_conversion_events"("eventId");
 
 -- CreateIndex
-CREATE INDEX "facebook_conversion_events_integrationId_status_idx" ON "facebook_conversion_events"("integrationId", "status");
+CREATE INDEX IF NOT EXISTS "facebook_conversion_events_integrationId_status_idx" ON "facebook_conversion_events"("integrationId", "status");
 
 -- CreateIndex
-CREATE INDEX "facebook_conversion_events_organizationId_status_idx" ON "facebook_conversion_events"("organizationId", "status");
+CREATE INDEX IF NOT EXISTS "facebook_conversion_events_organizationId_status_idx" ON "facebook_conversion_events"("organizationId", "status");
 
 -- CreateIndex
-CREATE INDEX "facebook_conversion_events_status_nextRetryAt_idx" ON "facebook_conversion_events"("status", "nextRetryAt");
+CREATE INDEX IF NOT EXISTS "facebook_conversion_events_status_nextRetryAt_idx" ON "facebook_conversion_events"("status", "nextRetryAt");
 
 -- CreateIndex
-CREATE INDEX "facebook_conversion_events_eventName_createdAt_idx" ON "facebook_conversion_events"("eventName", "createdAt");
+CREATE INDEX IF NOT EXISTS "facebook_conversion_events_eventName_createdAt_idx" ON "facebook_conversion_events"("eventName", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "facebook_conversion_events_createdAt_idx" ON "facebook_conversion_events"("createdAt");
+CREATE INDEX IF NOT EXISTS "facebook_conversion_events_createdAt_idx" ON "facebook_conversion_events"("createdAt");
 
--- AddForeignKey
-ALTER TABLE "facebook_conversion_events" ADD CONSTRAINT "facebook_conversion_events_integrationId_fkey" FOREIGN KEY ("integrationId") REFERENCES "facebook_integrations"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+-- AddForeignKey (conditionally - skip if already exists)
+DO $$ BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'facebook_conversion_events_integrationId_fkey'
+    ) THEN
+        ALTER TABLE "facebook_conversion_events" ADD CONSTRAINT "facebook_conversion_events_integrationId_fkey" FOREIGN KEY ("integrationId") REFERENCES "facebook_integrations"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+    END IF;
+END $$;

@@ -1,7 +1,7 @@
 // src/app/api/products/[id]/store/route.ts
 // Get product's store ID - used by edit form to select correct store
 
-import { NextRequest } from 'next/server';
+import type { NextRequest as _NextRequest } from 'next/server';
 import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 import { cuidSchema } from '@/lib/validation-utils';
 import { prisma } from '@/lib/prisma';

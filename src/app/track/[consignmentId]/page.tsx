@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { getPathaoService } from '@/lib/services/pathao.service';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Package, MapPin, Phone, Clock, Truck, CheckCircle2, XCircle } from 'lucide-react';
+import { Package, MapPin, Clock, Truck, CheckCircle2, XCircle } from 'lucide-react';
 
 interface TrackingPageProps {
   params: Promise<{ consignmentId: string }>;

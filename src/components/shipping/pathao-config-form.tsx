@@ -198,7 +198,7 @@ export function PathaoConfigForm({ storeId, onSuccess }: PathaoConfigFormProps) 
         const data = await res.json();
         toast.error(data.error || 'Failed to save configuration');
       }
-    } catch (error) {
+    } catch (_error) {
       toast.error('Failed to save configuration');
     } finally {
       setSaving(false);
@@ -227,7 +227,7 @@ export function PathaoConfigForm({ storeId, onSuccess }: PathaoConfigFormProps) 
         const data = await res.json();
         toast.error(data.error || 'Failed to remove configuration');
       }
-    } catch (error) {
+    } catch (_error) {
       toast.error('Failed to remove configuration');
     } finally {
       setSaving(false);

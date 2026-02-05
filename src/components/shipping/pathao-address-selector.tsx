@@ -48,7 +48,7 @@ export function PathaoAddressSelector({
   onChange,
   disabled = false,
   required = false,
-  showEstimate = false,
+  showEstimate: _showEstimate = false,
 }: PathaoAddressSelectorProps) {
   const [cities, setCities] = useState<PathaoCity[]>([]);
   const [zones, setZones] = useState<PathaoZone[]>([]);
@@ -85,7 +85,7 @@ export function PathaoAddressSelector({
         const errorData = await res.json();
         setError(errorData.error || 'Failed to load cities');
       }
-    } catch (err) {
+    } catch (_err) {
       setError('Network error loading cities');
     } finally {
       setLoadingCities(false);
