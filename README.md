@@ -14,7 +14,7 @@ A production-ready Next.js 16 SaaS boilerplate with authentication, multi-tenanc
 
 ### Authentication & Security
 - ✅ **NextAuth.js v4** with email magic links
-- ✅ **Prisma** ORM with SQLite (dev) / PostgreSQL (prod)
+- ✅ **Prisma** ORM with PostgreSQL
 - ✅ **Session Management** with JWT strategy
 - ✅ **Security Headers** via proxy.ts
 - ✅ **Rate Limiting** for API protection
@@ -61,11 +61,11 @@ npm install
 
 2. Set up environment variables in `.env.local`:
 ```env
-DATABASE_URL=\"file:./dev.db\"
-NEXTAUTH_URL=\"http://localhost:3000\"
-NEXTAUTH_SECRET=\"your-secret-min-32-chars\"
-RESEND_API_KEY=\"re_your_key\"
-EMAIL_FROM=\"noreply@yourdomain.com\"
+DATABASE_URL="postgresql://user:password@localhost:5432/stormcom_dev"
+NEXTAUTH_URL="http://localhost:3000"
+NEXTAUTH_SECRET="your-secret-min-32-chars"
+RESEND_API_KEY="re_your_key"
+EMAIL_FROM="noreply@yourdomain.com"
 ```
 
 3. Generate Prisma Client and run migrations:
