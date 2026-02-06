@@ -1,19 +1,26 @@
 {
-  "servers": {
-    "shadcn": {
-      "command": "npx",
-      "args": [
-        "shadcn@latest",
-        "mcp"
-      ]
-    },
-	"github-agentic-workflows": {
-		"command": "gh",
-		"args": [
-			"aw",
-			"mcp-server"
-		],
-		"cwd": "${workspaceFolder}"
-	}
-  }
+	"servers": {
+		"shadcn": {
+			"command": "npx",
+			"args": [
+				"shadcn@latest",
+				"mcp"
+			],
+			"type": "stdio"
+		},
+		"github-agentic-workflows": {
+			"command": "gh",
+			"args": [
+				"aw",
+				"mcp-server"
+			],
+			"cwd": "${workspaceFolder}",
+			"type": "stdio"
+		},
+		"github-agentic": {
+			"url": "https://api.githubcopilot.com/mcp",
+			"type": "http"
+		}
+	},
+	"inputs": []
 }

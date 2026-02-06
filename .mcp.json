@@ -27,6 +27,14 @@
       ],
       "tools": ["*"]
     },
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp",
+      "tools": ["*"],
+      "headers": {
+        "X-MCP-Toolsets": "all"
+      }
+    },
     "github-mcp-server": {
       "type": "http",
       "url": "https://api.githubcopilot.com/mcp",
@@ -37,3 +45,4 @@
     }
   }
 }
+
