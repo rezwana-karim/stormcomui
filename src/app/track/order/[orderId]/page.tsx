@@ -62,17 +62,19 @@ export default async function OrderTrackingPage({ params }: TrackingPageProps) {
     notFound();
   }
 
-  // Try to fetch Pathao tracking if consignment ID exists
+  // Try to fetch Pathao tracking if consignment ID exists  
+  // Note: Pathao fields not yet in database, will be added in future migration
   let pathaoTracking;
-  if (order.pathaoConsignmentId) {
-    try {
-      const pathaoService = await getPathaoService(order.store.organizationId);
-      pathaoTracking = await pathaoService.trackOrder(order.pathaoConsignmentId);
-    } catch (error) {
-      console.error('Failed to fetch Pathao tracking info:', error);
-      // Continue without Pathao tracking - show order status only
-    }
-  }
+  // Temporarily disabled until pathaoConsignmentId is added to database
+  // if (order.pathaoConsignmentId) {
+  //   try {
+  //     const pathaoService = await getPathaoService(order.store.organizationId);
+  //     pathaoTracking = await pathaoService.trackOrder(order.pathaoConsignmentId);
+  //   } catch (error) {
+  //     console.error('Failed to fetch Pathao tracking info:', error);
+  //     // Continue without Pathao tracking - show order status only
+  //   }
+  // }
 
   // Parse shipping address
   let shippingAddress;
@@ -131,12 +133,13 @@ export default async function OrderTrackingPage({ params }: TrackingPageProps) {
                   })}
                 </p>
               </div>
-              {order.pathaoConsignmentId && (
+              {/* Pathao fields temporarily disabled - will be added in migration */}
+              {/* {order.pathaoConsignmentId && (
                 <div>
                   <p className="text-sm text-muted-foreground">Tracking Number</p>
                   <p className="font-mono font-medium text-sm">{order.pathaoConsignmentId}</p>
                 </div>
-              )}
+              )} */}
               <div>
                 <p className="text-sm text-muted-foreground">Total Amount</p>
                 <p className="font-medium">৳{order.totalAmount.toFixed(2)}</p>
@@ -316,8 +319,8 @@ export default async function OrderTrackingPage({ params }: TrackingPageProps) {
           </Card>
         )}
 
-        {/* External Pathao Link */}
-        {order.pathaoConsignmentId && (
+        {/* External Pathao Link - temporarily disabled */}
+        {/* {order.pathaoConsignmentId && (
           <div className="pt-4 text-center">
             <a
               href={`https://pathao.com/track/${order.pathaoConsignmentId}`}
@@ -342,7 +345,7 @@ export default async function OrderTrackingPage({ params }: TrackingPageProps) {
               </svg>
             </a>
           </div>
-        )}
+        )} */}
       </div>
     </div>
   );

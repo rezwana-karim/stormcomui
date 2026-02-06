@@ -47,11 +47,9 @@ export async function POST(request: NextRequest) {
           id: true,
           orderNumber: true,
           status: true,
-          shippingStatus: true,
           totalAmount: true,
           createdAt: true,
           trackingNumber: true,
-          pathaoConsignmentId: true,
           customerName: true,
           customerPhone: true,
           store: {
@@ -76,11 +74,9 @@ export async function POST(request: NextRequest) {
           id: true,
           orderNumber: true,
           status: true,
-          shippingStatus: true,
           totalAmount: true,
           createdAt: true,
           trackingNumber: true,
-          pathaoConsignmentId: true,
           customerName: true,
           customerPhone: true,
           store: {
