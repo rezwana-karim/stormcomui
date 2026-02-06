@@ -151,7 +151,7 @@ export function PriceRangeFilter({
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const newMin = Math.max(
         minPrice,
-        Math.min(Number(e.target.value) || 0, currentRange.max - step)
+        Math.min(Number(e.target.value ?? 0), currentRange.max - step)
       );
       const newRange = { ...currentRange, min: newMin };
       if (value) {
@@ -168,7 +168,7 @@ export function PriceRangeFilter({
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const newMax = Math.min(
         maxPrice,
-        Math.max(Number(e.target.value) || 0, currentRange.min + step)
+        Math.max(Number(e.target.value ?? 0), currentRange.min + step)
       );
       const newRange = { ...currentRange, max: newMax };
       if (value) {

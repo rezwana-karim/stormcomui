@@ -125,9 +125,9 @@ export function ProductCard({ product, storeSlug, className }: ProductCardProps)
               compareAtPrice={product.compareAtPrice}
               discount={{
                 discountType: product.discountType || DiscountType.NONE,
-                discountValue: product.discountValue || null,
-                discountStartDate: product.discountStartDate || null,
-                discountEndDate: product.discountEndDate || null,
+                discountValue: product.discountValue ?? null,
+                discountStartDate: product.discountStartDate ?? null,
+                discountEndDate: product.discountEndDate ?? null,
               }}
               size="md"
               className="pt-1"
