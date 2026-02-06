@@ -550,7 +550,7 @@ model Order {
   refundReason          String?
   correlationId         String?
   refundableBalance     Float?
-  shippingStatus        ShippingStatus         @default(PENDING)
+  shippingStatus        ShippingStatus?        @default(PENDING)
   shippedAt             DateTime?
   // Pathao courier integration fields
   pathaoConsignmentId   String?                // Pathao shipment consignment ID
