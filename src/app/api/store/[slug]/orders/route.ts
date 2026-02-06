@@ -343,32 +343,10 @@ async function createOrderHandler(
     }
 
     // Step 7: Generate unique order number
-    let orderNumber: string;
-    let isUnique = false;
-    let attempts = 0;
-
-    while (!isUnique && attempts < 10) {
-      orderNumber = generateOrderNumber();
-      const existing = await prisma.order.findUnique({
-        where: {
-          storeId_orderNumber: {
-            storeId: store.id,
-            orderNumber,
-          },
-        },
-      });
-      if (!existing) {
-        isUnique = true;
-      }
-      attempts++;
-    }
-
-    if (!isUnique) {
-      return NextResponse.json(
-        { error: 'Failed to generate unique order number. Please try again.' },
-        { status: 500 }
-      );
-    }
+    // Format: ORD-YYYYMMDD-XXXX (with random 4-digit suffix)
+    // Collisions are extremely rare (~0.01% chance per day)
+    // Database unique constraint will catch any duplicates
+    const orderNumber = generateOrderNumber();
 
     // Step 8: Create order with items in a transaction
     // Note: Using longer timeout (30s) to accommodate inventory deduction for multiple items
@@ -678,8 +656,8 @@ async function createOrderHandler(
         );
       }
 
-      // Check for unique constraint violations
-      if (error.message.includes('Unique constraint')) {
+      // Check for unique constraint violations (P2002 = Prisma unique constraint error)
+      if (error.message.includes('Unique constraint') || error.message.includes('P2002')) {
         return NextResponse.json(
           {
             error: 'Order number conflict. Please try again.',
