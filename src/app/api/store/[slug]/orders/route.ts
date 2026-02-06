@@ -384,12 +384,9 @@ async function createOrderHandler(
             customerName: `${validatedData.customer.firstName} ${validatedData.customer.lastName}`,
             customerEmail: normalizedCustomerEmail,
             customerPhone: validatedData.customer.phone,
-            // Pathao delivery location IDs (for shipping integration)
-            pathaoCityId: validatedData.shippingAddress.pathao_city_id ?? null,
-            pathaoZoneId: validatedData.shippingAddress.pathao_zone_id ?? null,
-            pathaoAreaId: validatedData.shippingAddress.pathao_area_id ?? null,
             // Shipping method - set to PATHAO if Pathao location is selected
             shippingMethod: validatedData.shippingAddress.pathao_area_id ? 'PATHAO' : null,
+            // Note: pathao* fields will be added via migration later
             items: {
               create: validatedData.items.map((item) => {
                 const product = productMap.get(item.productId)!;
