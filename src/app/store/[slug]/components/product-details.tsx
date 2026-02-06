@@ -139,6 +139,11 @@ export function ProductDetails({
           thumbnailUrl: product.thumbnailUrl,
           courierPriceInsideDhaka: product.courierPriceInsideDhaka,
           courierPriceOutsideDhaka: product.courierPriceOutsideDhaka,
+          // Product-level discount fields
+          discountType: product.discountType,
+          discountValue: product.discountValue,
+          discountStartDate: product.discountStartDate,
+          discountEndDate: product.discountEndDate,
         }}
         variant={
           selectedVariant
@@ -147,6 +152,11 @@ export function ProductDetails({
                 sku: selectedVariant.sku,
                 price: selectedVariant.price,
                 inventoryQty: selectedVariant.inventoryQty,
+                // Variant-level discount fields (takes priority if set)
+                discountType: selectedVariant.discountType,
+                discountValue: selectedVariant.discountValue,
+                discountStartDate: selectedVariant.discountStartDate,
+                discountEndDate: selectedVariant.discountEndDate,
               }
             : null
         }

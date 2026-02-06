@@ -232,6 +232,11 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
                 options: v.options,
                 isDefault: v.isDefault,
                 image: v.image,
+                // Discount fields for variant-level discounts
+                discountType: v.discountType,
+                discountValue: v.discountValue,
+                discountStartDate: v.discountStartDate,
+                discountEndDate: v.discountEndDate,
               }))}
               storeSlug={store.slug}
             />

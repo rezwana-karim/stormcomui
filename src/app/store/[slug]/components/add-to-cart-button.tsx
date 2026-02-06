@@ -34,6 +34,11 @@ interface AddToCartButtonProps {
     sku: string;
     price?: number | null;
     inventoryQty: number;
+    // Variant discount fields
+    discountType?: DiscountType | null;
+    discountValue?: number | null;
+    discountStartDate?: Date | string | null;
+    discountEndDate?: Date | string | null;
   } | null;
   storeSlug: string;
   className?: string;
@@ -65,16 +70,25 @@ export function AddToCartButton({
   const isOutOfStock = maxQuantity === 0;
   const basePrice = variant?.price || product.price;
 
-  // Calculate discount
-  const discount: DiscountInfo = {
+  // Calculate discount - variant discount takes priority if set
+  const variantDiscount: DiscountInfo | null = variant?.discountType && variant.discountType !== 'NONE' ? {
+    discountType: variant.discountType ?? null,
+    discountValue: variant.discountValue ?? null,
+    discountStartDate: variant.discountStartDate ? new Date(variant.discountStartDate) : null,
+    discountEndDate: variant.discountEndDate ? new Date(variant.discountEndDate) : null,
+  } : null;
+  
+  const productDiscount: DiscountInfo = {
     discountType: product.discountType ?? null,
     discountValue: product.discountValue ?? null,
     discountStartDate: product.discountStartDate ? new Date(product.discountStartDate) : null,
     discountEndDate: product.discountEndDate ? new Date(product.discountEndDate) : null,
   };
   
-  const hasActiveDiscount = isDiscountActive(discount);
-  const discountResult = hasActiveDiscount ? calculateDiscountedPrice(basePrice, discount) : null;
+  // Use variant discount if available, otherwise use product discount
+  const effectiveDiscount = variantDiscount ?? productDiscount;
+  const hasActiveDiscount = isDiscountActive(effectiveDiscount);
+  const discountResult = hasActiveDiscount ? calculateDiscountedPrice(basePrice, effectiveDiscount) : null;
   const finalPrice = discountResult?.finalPrice ?? basePrice;
 
   const handleQuantityChange = (delta: number) => {
@@ -101,9 +115,9 @@ export function AddToCartButton({
         thumbnailUrl: product.thumbnailUrl,
         courierPriceInsideDhaka: product.courierPriceInsideDhaka,
         courierPriceOutsideDhaka: product.courierPriceOutsideDhaka,
-        // Discount info for display
-        discountType: hasActiveDiscount ? discount.discountType : null,
-        discountValue: hasActiveDiscount ? discount.discountValue : null,
+        // Discount info for display (use effective discount)
+        discountType: hasActiveDiscount ? effectiveDiscount.discountType : null,
+        discountValue: hasActiveDiscount ? effectiveDiscount.discountValue : null,
         discountAmount: discountResult?.discountAmount ?? 0,
       });
 
