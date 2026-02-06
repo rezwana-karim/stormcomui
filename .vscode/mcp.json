@@ -16,10 +16,6 @@
 			],
 			"cwd": "${workspaceFolder}",
 			"type": "stdio"
-		},
-		"github-agentic": {
-			"url": "https://api.githubcopilot.com/mcp",
-			"type": "http"
 		}
 	},
 	"inputs": []
