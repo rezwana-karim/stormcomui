@@ -9,14 +9,25 @@ description: |
 on:
   schedule:
     # Every week, Monday (fuzzy scheduling to distribute load)
-    - cron: "weekly on monday"
+    - cron: "0 6 * * 1"
   workflow_dispatch:
 
   stop-after: +1mo # workflow will no longer trigger after 1 month. Remove this and recompile to run indefinitely
 
 permissions: read-all
 
-network: defaults
+network:
+  allowed:
+    - defaults
+    - news.ycombinator.com
+    - vercel.com
+    - nextjs.org
+    - arxiv.org
+    - scholar.google.com
+    - google.com
+    - bing.com
+    - api.github.com
+    - raw.githubusercontent.com
 
 safe-outputs:
   create-discussion:
@@ -29,6 +40,10 @@ tools:
   web-fetch:
 
 timeout-minutes: 15
+
+env:
+  GH_AW_MODEL_AGENT_COPILOT: "gpt-4.1"
+  GH_AW_MODEL_DETECTION_COPILOT: "gpt-5-mini"
 
 ---
 
