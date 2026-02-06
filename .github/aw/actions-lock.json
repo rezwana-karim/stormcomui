@@ -15,9 +15,9 @@
       "version": "v6.0.0",
       "sha": "018cc2cf5baa6db3ef3c5f8a56943fffe632ef53"
     },
-    "actions/github-script@v8.0.0": {
+    "actions/github-script@v8": {
       "repo": "actions/github-script",
-      "version": "v8.0.0",
+      "version": "v8",
       "sha": "ed597411d8f924073f98dfc5c65a23a2325f34cd"
     },
     "actions/upload-artifact@v6.0.0": {
@@ -30,10 +30,10 @@
       "version": "v0.42.5",
       "sha": "f319c88a1d8dde18fcf6fed72c9c9e7ee15480f1"
     },
-    "github/gh-aw/actions/setup@v0.42.6": {
+    "github/gh-aw/actions/setup@v0.42.7": {
       "repo": "github/gh-aw/actions/setup",
-      "version": "v0.42.6",
-      "sha": "7775c707223ad0d4e7c9722541aa0b802c7e1301"
+      "version": "v0.42.7",
+      "sha": "b16be66a3f0089b92ad39c580f42421b7104a849"
     }
   }
 }

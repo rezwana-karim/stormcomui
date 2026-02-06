@@ -15,6 +15,7 @@ roles: [admin, maintainer, write]
 
 permissions:
   contents: read
+  issues: read
 
 network: defaults
 

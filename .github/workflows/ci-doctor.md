@@ -21,6 +21,7 @@ if: ${{ github.event.workflow_run.conclusion == 'failure' }}
 
 permissions:
   contents: read
+  issues: read
 
 network: defaults
 
