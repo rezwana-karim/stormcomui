@@ -33,6 +33,7 @@ safe-outputs:
   create-discussion:
     title-prefix: "${{ github.workflow }}"
     category: "ideas"
+  github-token: "${{ secrets.GH_AW_GITHUB_TOKEN }}"
 
 tools:
   github:
