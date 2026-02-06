@@ -343,6 +343,10 @@ model ProductVariant {
   image                 String?
   options               String
   isDefault             Boolean                @default(false)
+  discountType          DiscountType           @default(NONE)
+  discountValue         Float?
+  discountStartDate     DateTime?
+  discountEndDate       DateTime?
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
   inventoryLogs         InventoryLog[]         @relation("VariantInventoryLogs")
