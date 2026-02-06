@@ -16,7 +16,7 @@ on:
 
 permissions:
   contents: read
-  discussions: read
+  discussions: write
   issues: read
   actions: read
   pull-requests: read
@@ -39,7 +39,7 @@ safe-outputs:
   create-discussion:
     title-prefix: "${{ github.workflow }}"
     category: "ideas"
-  github-token: "${{ secrets.GH_AW_GITHUB_TOKEN }}"
+  github-token: "${{ github.token }}"
 
 tools:
   github:
