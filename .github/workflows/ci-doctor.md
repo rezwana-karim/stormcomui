@@ -22,19 +22,27 @@ if: ${{ github.event.workflow_run.conclusion == 'failure' }}
 permissions:
   contents: read
   issues: read
+  actions: read
 
 network: defaults
+
+labels: [automation, ci, diagnostics]
+
+tracker-id: "ci_doctor_2024"
 
 safe-outputs:
   create-issue:
     title-prefix: "${{ github.workflow }}"
+    labels: [bug, ci-failure, automated]
+    expires: 14
   add-comment:
+    max: 3
 
 tools:
   cache-memory: true
   web-fetch:
   github:
-    toolsets: [issues]
+    toolsets: [issues, actions]
 
 timeout-minutes: 10
 

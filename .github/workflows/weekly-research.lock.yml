@@ -19,7 +19,7 @@
 #   gh aw compile
 # For more information: https://github.com/github/gh-aw/blob/main/.github/aw/github-agentic-workflows.md
 #
-# This workflow performs research to  provides industry insights and competitive analysis.
+# This workflow performs research to provides industry insights and competitive analysis.
 # Reviews recent code, issues, PRs, industry news, and trends to create comprehensive
 # research reports. Covers related products, research papers, market opportunities,
 # business analysis, and new ideas. Creates GitHub discussions with findings to inform
@@ -27,7 +27,7 @@
 #
 # Source: githubnext/agentics/workflows/weekly-research.md@e43596e069e74a65cd7d93315091672d278c2642
 #
-# frontmatter-hash: 2755e8ac4ae4f669d0ea90e4a127319bbe33d933045385abcd22356a6d89df8f
+# frontmatter-hash: caf45c2b81d47d1d906c76f4dbe75b2c50d487afb60dd6d0c79b1f6f9c163e6e
 #
 # Effective stop-time: 2026-03-06 08:35:47
 
@@ -786,6 +786,7 @@ jobs:
           GH_AW_WORKFLOW_NAME: "Weekly Research"
           GH_AW_WORKFLOW_SOURCE: "githubnext/agentics/workflows/weekly-research.md@e43596e069e74a65cd7d93315091672d278c2642"
           GH_AW_WORKFLOW_SOURCE_URL: "${{ github.server_url }}/githubnext/agentics/tree/e43596e069e74a65cd7d93315091672d278c2642/workflows/weekly-research.md"
+          GH_AW_TRACKER_ID: "weekly_research_2024"
         with:
           github-token: ${{ secrets.GH_AW_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
           script: |
@@ -801,6 +802,7 @@ jobs:
           GH_AW_WORKFLOW_NAME: "Weekly Research"
           GH_AW_WORKFLOW_SOURCE: "githubnext/agentics/workflows/weekly-research.md@e43596e069e74a65cd7d93315091672d278c2642"
           GH_AW_WORKFLOW_SOURCE_URL: "${{ github.server_url }}/githubnext/agentics/tree/e43596e069e74a65cd7d93315091672d278c2642/workflows/weekly-research.md"
+          GH_AW_TRACKER_ID: "weekly_research_2024"
         with:
           github-token: ${{ secrets.GH_AW_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
           script: |
@@ -816,6 +818,7 @@ jobs:
           GH_AW_WORKFLOW_NAME: "Weekly Research"
           GH_AW_WORKFLOW_SOURCE: "githubnext/agentics/workflows/weekly-research.md@e43596e069e74a65cd7d93315091672d278c2642"
           GH_AW_WORKFLOW_SOURCE_URL: "${{ github.server_url }}/githubnext/agentics/tree/e43596e069e74a65cd7d93315091672d278c2642/workflows/weekly-research.md"
+          GH_AW_TRACKER_ID: "weekly_research_2024"
           GH_AW_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           GH_AW_AGENT_CONCLUSION: ${{ needs.agent.result }}
           GH_AW_SECRET_VERIFICATION_RESULT: ${{ needs.agent.outputs.secret_verification_result }}
@@ -838,6 +841,7 @@ jobs:
           GH_AW_COMMENT_REPO: ${{ needs.activation.outputs.comment_repo }}
           GH_AW_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           GH_AW_WORKFLOW_NAME: "Weekly Research"
+          GH_AW_TRACKER_ID: "weekly_research_2024"
           GH_AW_AGENT_CONCLUSION: ${{ needs.agent.result }}
           GH_AW_DETECTION_CONCLUSION: ${{ needs.detection.result }}
         with:
@@ -884,7 +888,7 @@ jobs:
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         env:
           WORKFLOW_NAME: "Weekly Research"
-          WORKFLOW_DESCRIPTION: "This workflow performs research to  provides industry insights and competitive analysis.\nReviews recent code, issues, PRs, industry news, and trends to create comprehensive\nresearch reports. Covers related products, research papers, market opportunities,\nbusiness analysis, and new ideas. Creates GitHub discussions with findings to inform\nstrategic decision-making."
+          WORKFLOW_DESCRIPTION: "This workflow performs research to provides industry insights and competitive analysis.\nReviews recent code, issues, PRs, industry news, and trends to create comprehensive\nresearch reports. Covers related products, research papers, market opportunities,\nbusiness analysis, and new ideas. Creates GitHub discussions with findings to inform\nstrategic decision-making."
           HAS_PATCH: ${{ needs.agent.outputs.has_patch }}
         with:
           script: |
@@ -984,6 +988,7 @@ jobs:
     timeout-minutes: 15
     env:
       GH_AW_ENGINE_ID: "copilot"
+      GH_AW_TRACKER_ID: "weekly_research_2024"
       GH_AW_WORKFLOW_ID: "weekly-research"
       GH_AW_WORKFLOW_NAME: "Weekly Research"
       GH_AW_WORKFLOW_SOURCE: "githubnext/agentics/workflows/weekly-research.md@e43596e069e74a65cd7d93315091672d278c2642"
@@ -1014,7 +1019,7 @@ jobs:
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         env:
           GH_AW_AGENT_OUTPUT: ${{ env.GH_AW_AGENT_OUTPUT }}
-          GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG: "{\"create_discussion\":{\"category\":\"ideas\",\"expires\":168,\"fallback_to_issue\":true,\"max\":1,\"title_prefix\":\"${{ github.workflow }}\"},\"missing_data\":{},\"missing_tool\":{}}"
+          GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG: "{\"create_discussion\":{\"category\":\"ideas\",\"close_older_discussions\":true,\"expires\":168,\"fallback_to_issue\":true,\"max\":1,\"title_prefix\":\"${{ github.workflow }}\"},\"missing_data\":{},\"missing_tool\":{}}"
         with:
           github-token: ${{ secrets.GH_AW_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
           script: |

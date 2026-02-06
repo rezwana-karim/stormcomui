@@ -1,6 +1,6 @@
 ---
 description: |
-  This workflow performs research to  provides industry insights and competitive analysis.
+  This workflow performs research to provides industry insights and competitive analysis.
   Reviews recent code, issues, PRs, industry news, and trends to create comprehensive
   research reports. Covers related products, research papers, market opportunities,
   business analysis, and new ideas. Creates GitHub discussions with findings to inform
@@ -21,10 +21,15 @@ permissions:
 
 network: defaults
 
+labels: [automation, research, weekly]
+
+tracker-id: "weekly_research_2024"
+
 safe-outputs:
   create-discussion:
     title-prefix: "${{ github.workflow }}"
     category: "ideas"
+    close-older-discussions: true
 
 tools:
   github:

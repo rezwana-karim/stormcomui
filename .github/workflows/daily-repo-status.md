@@ -13,19 +13,26 @@ permissions:
   contents: read
   issues: read
   pull-requests: read
+  discussions: read
 
 network: defaults
+
+labels: [automation, daily, status-report]
+
+tracker-id: "daily_status_2024"
 
 timeout-minutes: 20
 
 tools:
   github:
-    toolsets: [issues]
+    toolsets: [issues, pull_requests, discussions]
 
 safe-outputs:
   create-issue:
     title-prefix: "[repo-status] "
-    labels: [report, daily-status]
+    labels: [report, daily-status, automated]
+    expires: 7
+
 source: githubnext/agentics/workflows/daily-repo-status.md@e43596e069e74a65cd7d93315091672d278c2642
 ---
 

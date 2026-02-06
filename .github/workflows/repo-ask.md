@@ -16,19 +16,25 @@ roles: [admin, maintainer, write]
 permissions:
   contents: read
   issues: read
+  pull-requests: read
 
 network: defaults
 
+labels: [automation, qa, interactive]
+
+tracker-id: "repo_ask_2024"
+
 safe-outputs:
   add-comment:
+    max: 1
 
 tools:
   web-fetch:
   bash:
   github:
-    toolsets: [issues]
+    toolsets: [issues, pull_requests]
 
-timeout-minutes: 20
+timeout-minutes: 15
 
 source: githubnext/agentics/workflows/repo-ask.md@e43596e069e74a65cd7d93315091672d278c2642
 ---
