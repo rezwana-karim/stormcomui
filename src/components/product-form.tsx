@@ -405,11 +405,16 @@ export function ProductForm() {
                   <FormLabel>Price *</FormLabel>
                   <FormControl>
                     <Input
-                      {...field}
                       type="number"
                       step="0.01"
                       min="0"
                       placeholder="0.00"
+                      name={field.name}
+                      ref={field.ref}
+                      value={field.value ?? ''}
+                      onBlur={field.onBlur}
+                      onChange={(e) => field.onChange(e.target.value)}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
                   </FormControl>
                   <FormMessage />
@@ -425,15 +430,16 @@ export function ProductForm() {
                   <FormLabel>Compare at Price</FormLabel>
                   <FormControl>
                     <Input
-                      {...field}
                       type="number"
                       step="0.01"
                       min="0"
                       placeholder="0.00"
+                      name={field.name}
+                      ref={field.ref}
                       value={field.value ?? ''}
-                      onChange={(e) =>
-                        field.onChange(e.target.value ? parseFloat(e.target.value) : null)
-                      }
+                      onBlur={field.onBlur}
+                      onChange={(e) => field.onChange(e.target.value === '' ? null : e.target.value)}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
                   </FormControl>
                   <FormDescription>Original price for sale display</FormDescription>
@@ -450,15 +456,16 @@ export function ProductForm() {
                   <FormLabel>Cost per Item</FormLabel>
                   <FormControl>
                     <Input
-                      {...field}
                       type="number"
                       step="0.01"
                       min="0"
                       placeholder="0.00"
+                      name={field.name}
+                      ref={field.ref}
                       value={field.value ?? ''}
-                      onChange={(e) =>
-                        field.onChange(e.target.value ? parseFloat(e.target.value) : null)
-                      }
+                      onBlur={field.onBlur}
+                      onChange={(e) => field.onChange(e.target.value === '' ? null : e.target.value)}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
                   </FormControl>
                   <FormDescription>Your cost (not shown to customers)</FormDescription>
@@ -486,15 +493,16 @@ export function ProductForm() {
                   <FormLabel>Inside Dhaka</FormLabel>
                   <FormControl>
                     <Input
-                      {...field}
                       type="number"
                       step="0.01"
                       min="0"
                       placeholder="0.00"
+                      name={field.name}
+                      ref={field.ref}
                       value={field.value ?? ''}
-                      onChange={(e) =>
-                        field.onChange(e.target.value ? parseFloat(e.target.value) : null)
-                      }
+                      onBlur={field.onBlur}
+                      onChange={(e) => field.onChange(e.target.value === '' ? null : e.target.value)}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
                   </FormControl>
                   <FormDescription>Delivery charge for Dhaka city</FormDescription>
@@ -511,15 +519,16 @@ export function ProductForm() {
                   <FormLabel>Outside Dhaka</FormLabel>
                   <FormControl>
                     <Input
-                      {...field}
                       type="number"
                       step="0.01"
                       min="0"
                       placeholder="0.00"
+                      name={field.name}
+                      ref={field.ref}
                       value={field.value ?? ''}
-                      onChange={(e) =>
-                        field.onChange(e.target.value ? parseFloat(e.target.value) : null)
-                      }
+                      onBlur={field.onBlur}
+                      onChange={(e) => field.onChange(e.target.value === '' ? null : e.target.value)}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
                   </FormControl>
                   <FormDescription>Delivery charge outside Dhaka</FormDescription>
@@ -583,17 +592,17 @@ export function ProductForm() {
                     <FormControl>
                       <div className="relative">
                         <Input
-                          {...field}
                           type="number"
                           step="any"
                           min="0"
                           max={form.watch('discountType') === 'PERCENTAGE' ? 100 : undefined}
                           placeholder="0"
+                          name={field.name}
+                          ref={field.ref}
                           value={field.value ?? ''}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            field.onChange(value ? Number(value) : null);
-                          }}
+                          onBlur={field.onBlur}
+                          onChange={(e) => field.onChange(e.target.value === '' ? null : e.target.value)}
+                          onWheel={(e) => (e.target as HTMLInputElement).blur()}
                           disabled={form.watch('discountType') === 'NONE'}
                           className="pr-10"
                         />
@@ -710,10 +719,16 @@ export function ProductForm() {
                   <FormLabel>Stock Quantity *</FormLabel>
                   <FormControl>
                     <Input
-                      {...field}
                       type="number"
+                      step="1"
                       min="0"
                       placeholder="0"
+                      name={field.name}
+                      ref={field.ref}
+                      value={field.value ?? ''}
+                      onBlur={field.onBlur}
+                      onChange={(e) => field.onChange(e.target.value)}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
                   </FormControl>
                   <FormMessage />
