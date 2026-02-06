@@ -32,12 +32,13 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { StoreSelector } from '@/components/store-selector';
 import { VariantManager, type ProductVariant } from '@/components/product/variant-manager';
 import { ImageUpload } from '@/components/product/image-upload';
 import { AttributesManager, type ProductAttribute } from '@/components/product/attributes-manager';
 import { toast } from 'sonner';
-import { Loader2, Percent, DollarSign } from 'lucide-react';
+import { Loader2, Percent, DollarSign, AlertCircle } from 'lucide-react';
 
 // Discount type options
 const DISCOUNT_TYPE_OPTIONS = [
@@ -76,7 +77,7 @@ type ProductFormValues = z.infer<typeof productFormSchema>;
 
 export function ProductForm() {
   const router = useRouter();
-  const { execute: submitProduct, loading } = useAsyncOperation();
+  const { execute: submitProduct, loading, error } = useAsyncOperation();
   const [storeId, setStoreId] = useState<string>('');
   const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [attributes, setAttributes] = useState<ProductAttribute[]>([]);
@@ -163,8 +164,9 @@ export function ProductForm() {
           costPrice: data.costPerItem ?? null,
           discountType: data.discountType || 'NONE',
           discountValue: data.discountValue ?? null,
-          discountStartDate: data.discountStartDate || null,
-          discountEndDate: data.discountEndDate || null,
+          // Convert datetime-local string to ISO string for API (service will parse to Date)
+          discountStartDate: data.discountStartDate ? new Date(data.discountStartDate).toISOString() : null,
+          discountEndDate: data.discountEndDate ? new Date(data.discountEndDate).toISOString() : null,
           courierPriceInsideDhaka: data.courierPriceInsideDhaka ?? null,
           courierPriceOutsideDhaka: data.courierPriceOutsideDhaka ?? null,
           inventoryQty: data.inventoryQty,
@@ -187,6 +189,10 @@ export function ProductForm() {
     if (result) {
       toast.success('Product created successfully');
       router.push('/dashboard/products');
+    } else if (error) {
+      // Error is already captured by useAsyncOperation and stored in error state
+      // Display it as a toast for user feedback
+      toast.error(error);
     }
   };
 
@@ -798,6 +804,15 @@ export function ProductForm() {
         )}
       </TabsContent>
     </Tabs>
+
+        {/* Error Alert */}
+        {error && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Error</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
 
         {/* Actions */}
         <div className="flex gap-6">
