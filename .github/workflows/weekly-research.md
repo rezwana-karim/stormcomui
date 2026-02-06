@@ -1,8 +1,10 @@
 ---
 description: |
-  Weekly competitive intelligence and research report for the StormCom
-  multi-tenant SaaS e-commerce platform. Analyzes repository activity,
-  industry news, trends, and research papers every Monday.
+  This workflow performs research to  provides industry insights and competitive analysis.
+  Reviews recent code, issues, PRs, industry news, and trends to create comprehensive
+  research reports. Covers related products, research papers, market opportunities,
+  business analysis, and new ideas. Creates GitHub discussions with findings to inform
+  strategic decision-making.
 
 on:
   schedule:
@@ -10,28 +12,16 @@ on:
     - cron: "weekly on monday"
   workflow_dispatch:
 
-  stop-after: +30d # workflow will no longer trigger after 30 days. Remove this and recompile to run indefinitely
+  stop-after: +1mo # workflow will no longer trigger after 1 month. Remove this and recompile to run indefinitely
 
 permissions: read-all
 
-engine: copilot
-
-network:
-  allowed:
-    - "news.ycombinator.com"
-    - "vercel.com"
-    - "nextjs.org"
-    - "techcrunch.com"
-    - "dev.to"
-    - "medium.com"
-    - "*.hashnode.dev"
-    - "arxiv.org"
-    - "github.blog"
+network: defaults
 
 safe-outputs:
-  github-token: "${{ secrets.GITHUB_TOKEN }}"
-  create-issue:
+  create-discussion:
     title-prefix: "${{ github.workflow }}"
+    category: "ideas"
 
 tools:
   github:
@@ -51,7 +41,7 @@ Do a deep research investigation in ${{ github.repository }} repository, and the
 - Read selections of the latest code, issues and PRs for this repo.
 - Read latest trends and news from the software industry news source on the Web.
 
-Create a new GitHub issue with title starting with "${{ github.workflow }}" containing a markdown report with
+Create a new GitHub discussion with title starting with "${{ github.workflow }}" containing a markdown report with
 
 - Interesting news about the area related to this software project.
 - Related products and competitive analysis
@@ -61,13 +51,10 @@ Create a new GitHub issue with title starting with "${{ github.workflow }}" cont
 - Business analysis
 - Enjoyable anecdotes
 
-Only a new issue should be created, no existing issues should be adjusted.
+Only a new discussion should be created, no existing discussions should be adjusted.
 
 At the end of the report list write a collapsed section with the following:
 - All search queries (web, issues, pulls, content) you used
 - All bash commands you executed
 - All MCP tools you used
-
-<!-- You can customize prompting and tools in .github/workflows/agentics/weekly-research.config -->
-{{#import? agentics/weekly-research.config}}
 
