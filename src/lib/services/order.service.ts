@@ -707,6 +707,10 @@ export class OrderService {
       totalAmount: order.totalAmount,
       trackingNumber: order.trackingNumber,
       trackingUrl: order.trackingUrl,
+      // Pathao courier tracking fields
+      pathaoConsignmentId: order.pathaoConsignmentId,
+      pathaoTrackingCode: order.pathaoTrackingCode,
+      pathaoStatus: order.pathaoStatus,
     };
   }
 
