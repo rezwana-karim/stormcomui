@@ -16,8 +16,11 @@ permissions:
 
 network: defaults
 
+timeout-minutes: 20
+
 tools:
   github:
+    toolsets: [issues]
 
 safe-outputs:
   create-issue:
