@@ -56,7 +56,7 @@ export default async function TrackingPage({ params }: TrackingPageProps) {
   } catch (error) {
     console.error('Failed to fetch tracking info:', error);
     tracking = {
-      order_status: order.shippingStatus || 'PENDING',
+      order_status: order.status || 'PENDING',
       order_status_slug: 'pending',
       picked_at: null,
       delivered_at: order.deliveredAt?.toISOString() || null,

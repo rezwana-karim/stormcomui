@@ -85,7 +85,7 @@ export default async function OrderTrackingPage({ params }: TrackingPageProps) {
   }
 
   // Display status from Pathao if available, otherwise use order status
-  const currentStatus = pathaoTracking?.order_status || order.shippingStatus || order.status;
+  const currentStatus = pathaoTracking?.order_status || order.status;
 
   return (
     <div className="container max-w-3xl py-8 px-4">
