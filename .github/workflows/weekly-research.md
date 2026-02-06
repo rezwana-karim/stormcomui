@@ -1,13 +1,15 @@
 ---
 on:
   schedule:
-    # Every week, 9AM UTC, Monday
-    - cron: "0 9 * * 1"
+    # Every week, Monday (fuzzy scheduling to distribute load)
+    - cron: "weekly on monday"
   workflow_dispatch:
 
   stop-after: +30d # workflow will no longer trigger after 30 days. Remove this and recompile to run indefinitely
 
 permissions: read-all
+
+engine: copilot
 
 network: defaults
 
@@ -17,9 +19,8 @@ safe-outputs:
 
 tools:
   web-fetch:
-  web-search:
 
-timeout_minutes: 15
+timeout-minutes: 15
 
 ---
 
@@ -49,12 +50,6 @@ At the end of the report list write a collapsed section with the following:
 - All bash commands you executed
 - All MCP tools you used
 
-@include agentics/shared/include-link.md
-
-@include agentics/shared/xpia.md
-
-@include agentics/shared/tool-refused.md
-
 <!-- You can customize prompting and tools in .github/workflows/agentics/weekly-research.config -->
-@include? agentics/weekly-research.config
+{{#import? agentics/weekly-research.config}}
 
