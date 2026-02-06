@@ -281,6 +281,10 @@ model Product {
   length                     Float?
   width                      Float?
   height                     Float?
+  discountType               DiscountType                @default(NONE)
+  discountValue              Float?
+  discountStartDate          DateTime?
+  discountEndDate            DateTime?
   categoryId                 String?
   brandId                    String?
   images                     String
