@@ -1,4 +1,9 @@
 ---
+description: |
+  Weekly competitive intelligence and research report for the StormCom
+  multi-tenant SaaS e-commerce platform. Analyzes repository activity,
+  industry news, trends, and research papers every Monday.
+
 on:
   schedule:
     # Every week, Monday (fuzzy scheduling to distribute load)
@@ -11,13 +16,26 @@ permissions: read-all
 
 engine: copilot
 
-network: defaults
+network:
+  allowed:
+    - "news.ycombinator.com"
+    - "vercel.com"
+    - "nextjs.org"
+    - "techcrunch.com"
+    - "dev.to"
+    - "medium.com"
+    - "*.hashnode.dev"
+    - "arxiv.org"
+    - "github.blog"
 
 safe-outputs:
+  github-token: "${{ secrets.GITHUB_TOKEN }}"
   create-issue:
     title-prefix: "${{ github.workflow }}"
 
 tools:
+  github:
+    toolsets: [all]
   web-fetch:
 
 timeout-minutes: 15
