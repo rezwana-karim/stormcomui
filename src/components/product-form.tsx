@@ -159,17 +159,17 @@ export function ProductForm() {
           brandId: data.brandId && data.brandId !== '__none' ? data.brandId : undefined,
           description: data.description || undefined,
           sku: data.sku,
-          price: data.price,
-          compareAtPrice: data.compareAtPrice ?? null,
-          costPrice: data.costPerItem ?? null,
+          price: Number(data.price) || 0,
+          compareAtPrice: data.compareAtPrice != null ? Number(data.compareAtPrice) : null,
+          costPrice: data.costPerItem != null ? Number(data.costPerItem) : null,
           discountType: data.discountType || 'NONE',
-          discountValue: data.discountValue ?? null,
+          discountValue: data.discountValue != null ? Number(data.discountValue) : null,
           // Convert datetime-local string to ISO string for API (service will parse to Date)
           discountStartDate: data.discountStartDate ? new Date(data.discountStartDate).toISOString() : null,
           discountEndDate: data.discountEndDate ? new Date(data.discountEndDate).toISOString() : null,
-          courierPriceInsideDhaka: data.courierPriceInsideDhaka ?? null,
-          courierPriceOutsideDhaka: data.courierPriceOutsideDhaka ?? null,
-          inventoryQty: data.inventoryQty,
+          courierPriceInsideDhaka: data.courierPriceInsideDhaka != null ? Number(data.courierPriceInsideDhaka) : null,
+          courierPriceOutsideDhaka: data.courierPriceOutsideDhaka != null ? Number(data.courierPriceOutsideDhaka) : null,
+          inventoryQty: Number(data.inventoryQty) || 0,
           status: data.status,
           images: images,
           variants: apiVariants.length > 0 ? apiVariants : undefined,
@@ -412,7 +412,7 @@ export function ProductForm() {
                       name={field.name}
                       ref={field.ref}
                       value={field.value ?? ''}
-                      onBlur={field.onBlur}
+                      onBlur={() => { if (field.value !== '' && field.value != null) field.onChange(Number(field.value)); field.onBlur(); }}
                       onChange={(e) => field.onChange(e.target.value)}
                       onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
@@ -437,7 +437,7 @@ export function ProductForm() {
                       name={field.name}
                       ref={field.ref}
                       value={field.value ?? ''}
-                      onBlur={field.onBlur}
+                      onBlur={() => { field.onChange(field.value === '' || field.value == null ? null : Number(field.value)); field.onBlur(); }}
                       onChange={(e) => field.onChange(e.target.value === '' ? null : e.target.value)}
                       onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
@@ -463,7 +463,7 @@ export function ProductForm() {
                       name={field.name}
                       ref={field.ref}
                       value={field.value ?? ''}
-                      onBlur={field.onBlur}
+                      onBlur={() => { field.onChange(field.value === '' || field.value == null ? null : Number(field.value)); field.onBlur(); }}
                       onChange={(e) => field.onChange(e.target.value === '' ? null : e.target.value)}
                       onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
@@ -500,7 +500,7 @@ export function ProductForm() {
                       name={field.name}
                       ref={field.ref}
                       value={field.value ?? ''}
-                      onBlur={field.onBlur}
+                      onBlur={() => { field.onChange(field.value === '' || field.value == null ? null : Number(field.value)); field.onBlur(); }}
                       onChange={(e) => field.onChange(e.target.value === '' ? null : e.target.value)}
                       onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
@@ -526,7 +526,7 @@ export function ProductForm() {
                       name={field.name}
                       ref={field.ref}
                       value={field.value ?? ''}
-                      onBlur={field.onBlur}
+                      onBlur={() => { field.onChange(field.value === '' || field.value == null ? null : Number(field.value)); field.onBlur(); }}
                       onChange={(e) => field.onChange(e.target.value === '' ? null : e.target.value)}
                       onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
@@ -600,7 +600,7 @@ export function ProductForm() {
                           name={field.name}
                           ref={field.ref}
                           value={field.value ?? ''}
-                          onBlur={field.onBlur}
+                          onBlur={() => { field.onChange(field.value === '' || field.value == null ? null : Number(field.value)); field.onBlur(); }}
                           onChange={(e) => field.onChange(e.target.value === '' ? null : e.target.value)}
                           onWheel={(e) => (e.target as HTMLInputElement).blur()}
                           disabled={form.watch('discountType') === 'NONE'}
@@ -726,7 +726,7 @@ export function ProductForm() {
                       name={field.name}
                       ref={field.ref}
                       value={field.value ?? ''}
-                      onBlur={field.onBlur}
+                      onBlur={() => { if (field.value !== '' && field.value != null) field.onChange(Number(field.value)); field.onBlur(); }}
                       onChange={(e) => field.onChange(e.target.value)}
                       onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
