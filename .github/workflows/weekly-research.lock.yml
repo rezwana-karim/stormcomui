@@ -107,16 +107,23 @@ jobs:
       - name: Create gh-aw temp directory
         run: bash /opt/gh-aw/actions/create_gh_aw_tmp_dir.sh
       - name: Configure Git credentials
+        working-directory: ${{ github.workspace }}
         env:
           REPO_NAME: ${{ github.repository }}
           SERVER_URL: ${{ github.server_url }}
         run: |
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git config --global user.name "github-actions[bot]"
-          # Re-authenticate git with GitHub token
-          SERVER_URL_STRIPPED="${SERVER_URL#https://}"
-          git remote set-url origin "https://x-access-token:${{ github.token }}@${SERVER_URL_STRIPPED}/${REPO_NAME}.git"
-          echo "Git configured with standard GitHub Actions identity"
+          set -euo pipefail
+          cd "${GITHUB_WORKSPACE:-$PWD}"
+          if [ -d .git ]; then
+            git config --global user.email "github-actions[bot]@users.noreply.github.com"
+            git config --global user.name "github-actions[bot]"
+            # Re-authenticate git with GitHub token
+            SERVER_URL_STRIPPED="${SERVER_URL#https://}"
+            git remote set-url origin "https://x-access-token:${{ github.token }}@${SERVER_URL_STRIPPED}/${REPO_NAME}.git"
+            echo "Git configured with standard GitHub Actions identity"
+          else
+            echo "Warning: ${GITHUB_WORKSPACE} does not appear to be a git repository; skipping git remote configuration" >&2
+          fi
       - name: Checkout PR branch
         id: checkout-pr
         if: |
@@ -648,6 +655,15 @@ jobs:
           SECRET_GH_AW_GITHUB_MCP_SERVER_TOKEN: ${{ secrets.GH_AW_GITHUB_MCP_SERVER_TOKEN }}
           SECRET_GH_AW_GITHUB_TOKEN: ${{ secrets.GH_AW_GITHUB_TOKEN }}
           SECRET_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Ensure agent output fallback file
+        if: always()
+        run: |
+          mkdir -p /tmp/gh-aw/safeoutputs
+          # If the safeoutputs outputs.jsonl exists, copy it to the expected agent_output.json for downstream steps
+          if [ -f /opt/gh-aw/safeoutputs/outputs.jsonl ]; then
+            cp /opt/gh-aw/safeoutputs/outputs.jsonl /tmp/gh-aw/safeoutputs/agent_output.json || true
+            echo "Copied /opt/gh-aw/safeoutputs/outputs.jsonl -> /tmp/gh-aw/safeoutputs/agent_output.json"
+          fi
       - name: Upload Safe Outputs
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
@@ -768,11 +784,30 @@ jobs:
         with:
           name: agent-output
           path: /tmp/gh-aw/safeoutputs/
-      - name: Setup agent output environment variable
+      - name: Download safe-output artifact (fallback)
+        continue-on-error: true
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          name: safe-output
+          path: /tmp/gh-aw/safeoutputs/
+
+      - name: Setup agent output environment variable (robust)
         run: |
+          set -euo pipefail
           mkdir -p /tmp/gh-aw/safeoutputs/
-          find "/tmp/gh-aw/safeoutputs/" -type f -print
-          echo "GH_AW_AGENT_OUTPUT=/tmp/gh-aw/safeoutputs/agent_output.json" >> "$GITHUB_ENV"
+          echo "Contents of /tmp/gh-aw/safeoutputs/:" >&2
+          find "/tmp/gh-aw/safeoutputs/" -type f -print || true
+          # Prefer agent_output.json, then outputs.jsonl, then fallback to a predictable path
+          if [ -f /tmp/gh-aw/safeoutputs/agent_output.json ]; then
+            echo "GH_AW_AGENT_OUTPUT=/tmp/gh-aw/safeoutputs/agent_output.json" >> "$GITHUB_ENV"
+          elif [ -f /tmp/gh-aw/safeoutputs/outputs.jsonl ]; then
+            cp /tmp/gh-aw/safeoutputs/outputs.jsonl /tmp/gh-aw/safeoutputs/agent_output.json || true
+            echo "GH_AW_AGENT_OUTPUT=/tmp/gh-aw/safeoutputs/agent_output.json" >> "$GITHUB_ENV"
+          else
+            # No output found; downstream steps may be no-op
+            echo "GH_AW_AGENT_OUTPUT=/tmp/gh-aw/safeoutputs/agent_output.json" >> "$GITHUB_ENV"
+            echo "Warning: no agent output artifact found in /tmp/gh-aw/safeoutputs/" >&2
+          fi
       - name: Process No-Op Messages
         id: noop
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
