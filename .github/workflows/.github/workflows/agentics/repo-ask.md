@@ -13,7 +13,8 @@ on:
   stop-after: +1mo
 roles: [admin, maintainer, write]
 
-permissions: read-all
+permissions:
+  contents: read
 
 network: defaults
 
@@ -23,6 +24,8 @@ safe-outputs:
 tools:
   web-fetch:
   bash:
+  github:
+    toolsets: [issues]
 
 timeout-minutes: 20
 
