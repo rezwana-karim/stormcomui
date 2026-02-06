@@ -264,12 +264,9 @@ export default function CheckoutPage() {
               },
           items: items.map((item) => ({
             productId: item.productId,
-            variantId: item.variantId,
+            ...(item.variantId ? { variantId: item.variantId } : {}),
             quantity: item.quantity,
             price: item.price,
-            courierPrice: data.deliveryLocation === 'inside_dhaka'
-              ? (item.courierPriceInsideDhaka ?? 0)
-              : (item.courierPriceOutsideDhaka ?? 0),
           })),
           subtotal,
           taxAmount: 0,
