@@ -12,12 +12,11 @@ import {
   Text,
   View,
   StyleSheet,
-  Font,
 } from '@react-pdf/renderer';
 import type { OrderStatus, PaymentStatus, PaymentMethod } from '@prisma/client';
 
 // Register fonts (optional - using built-in Helvetica for now)
-// You can register custom fonts here if needed
+// You can register custom fonts here if needed using Font from @react-pdf/renderer
 
 // Define styles
 const styles = StyleSheet.create({
