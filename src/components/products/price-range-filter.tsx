@@ -269,6 +269,7 @@ export function PriceRangeFilter({
                 step={step}
                 className="w-24 pl-6"
                 aria-label="Minimum price"
+                onWheel={(e) => (e.target as HTMLInputElement).blur()}
               />
             </div>
           </div>
@@ -291,6 +292,7 @@ export function PriceRangeFilter({
                 step={step}
                 className="w-24 pl-6"
                 aria-label="Maximum price"
+                onWheel={(e) => (e.target as HTMLInputElement).blur()}
               />
             </div>
           </div>

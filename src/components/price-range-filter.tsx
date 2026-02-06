@@ -168,6 +168,7 @@ export function PriceRangeFilter({
                 value={currentValue.min}
                 onChange={handleMinInputChange}
                 onBlur={handleInputBlur}
+                onWheel={(e) => (e.target as HTMLInputElement).blur()}
                 disabled={disabled}
                 className="pl-7 h-8 text-sm"
               />
@@ -188,6 +189,7 @@ export function PriceRangeFilter({
                 value={currentValue.max}
                 onChange={handleMaxInputChange}
                 onBlur={handleInputBlur}
+                onWheel={(e) => (e.target as HTMLInputElement).blur()}
                 disabled={disabled}
                 className="pl-7 h-8 text-sm"
               />
