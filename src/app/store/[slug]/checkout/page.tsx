@@ -279,8 +279,21 @@ export default function CheckoutPage() {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to create order");
+        const errorData = await response.json();
+        // Handle validation errors with details
+        if (errorData.details) {
+          if (Array.isArray(errorData.details)) {
+            // Zod validation errors
+            const errorMessages = errorData.details.map((d: { path: string; message: string }) => 
+              `${d.path}: ${d.message}`
+            ).join(', ');
+            throw new Error(errorMessages);
+          } else if (typeof errorData.details === 'string') {
+            // Single error detail string
+            throw new Error(errorData.details);
+          }
+        }
+        throw new Error(errorData.error || errorData.message || "Failed to create order");
       }
 
       const result = await response.json();
