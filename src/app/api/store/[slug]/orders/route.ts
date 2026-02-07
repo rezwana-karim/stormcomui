@@ -10,6 +10,7 @@ import { randomBytes } from 'crypto';
 import { withRateLimit } from '@/middleware/rate-limit';
 import { webhookService, WEBHOOK_EVENTS } from '@/lib/services/webhook.service';
 import { discountService } from '@/lib/services/discount.service';
+import { createId } from '@paralleldrive/cuid2';
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -355,10 +356,12 @@ async function createOrderHandler(
         // Create order
         const newOrder = await tx.order.create({
           data: {
+            id: createId(),
             storeId: store.id,
             customerId: customer!.id,
             orderNumber: orderNumber!,
             status: OrderStatus.PENDING,
+            updatedAt: new Date(),
             paymentStatus: validatedData.paymentMethod === 'CASH_ON_DELIVERY' 
               ? PaymentStatus.PENDING 
               : PaymentStatus.PENDING,
@@ -387,7 +390,7 @@ async function createOrderHandler(
             // Shipping method - set to PATHAO if Pathao location is selected
             shippingMethod: validatedData.shippingAddress.pathao_area_id ? 'PATHAO' : null,
             // Note: pathao* fields will be added via migration later
-            items: {
+            OrderItem: {
               create: validatedData.items.map((item) => {
                 const product = productMap.get(item.productId)!;
                 const variant = item.variantId
@@ -395,6 +398,7 @@ async function createOrderHandler(
                   : undefined;
 
                 return {
+                  id: createId(),
                   productId: item.productId,
                   variantId: item.variantId || null,
                   productName: product.name,
@@ -407,13 +411,14 @@ async function createOrderHandler(
                   taxAmount: 0, // Tax is calculated at order level
                   discountAmount: 0,
                   totalAmount: item.price * item.quantity,
+                  updatedAt: new Date(),
                 };
               }),
             },
           },
           include: {
-            items: true,
-            customer: true,
+            OrderItem: true,
+            Customer: true,
           },
         });
 
@@ -476,6 +481,7 @@ async function createOrderHandler(
 
               await tx.inventoryLog.create({
                 data: {
+                  id: createId(),
                   storeId: store.id,
                   productId: item.productId,
                   variantId: item.variantId,
@@ -519,6 +525,7 @@ async function createOrderHandler(
 
               await tx.inventoryLog.create({
                 data: {
+                  id: createId(),
                   storeId: store.id,
                   productId: item.productId,
                   orderId: newOrder.id,
@@ -604,7 +611,7 @@ async function createOrderHandler(
         discount: order.discountAmount,
         total: order.totalAmount,
       },
-      itemCount: order.items.length,
+      itemCount: order.OrderItem.length,
       createdAt: order.createdAt.toISOString(),
     }).catch((error) => {
       console.error('Failed to dispatch webhook:', error);
