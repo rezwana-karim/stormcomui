@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       // Remove spaces, dashes, parentheses for flexible matching
       const normalizedPhone = trimmedQuery.replace(/[\s\-()]/g, '');
 
-      order = await prisma.order.findFirst({
+      order = await prisma.Order.findFirst({
         where: {
           OR: [
             { customerPhone: { contains: normalizedPhone } },
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
       });
     } else {
       // Search by order number - case insensitive
-      order = await prisma.order.findFirst({
+      order = await prisma.Order.findFirst({
         where: {
           orderNumber: {
             equals: trimmedQuery,
@@ -124,3 +124,4 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+

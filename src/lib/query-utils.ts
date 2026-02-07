@@ -404,7 +404,7 @@ export function parseCursorParams(
  * 
  * @example
  * const cursorQuery = buildCursorQuery(cursor, 20);
- * const items = await prisma.product.findMany({
+ * const items = await prisma.Product.findMany({
  *   where: { storeId },
  *   ...cursorQuery,
  *   orderBy: { createdAt: 'desc' },
@@ -430,7 +430,7 @@ export function buildCursorQuery(
  * Build cursor pagination metadata from query results
  * 
  * @example
- * const items = await prisma.product.findMany({ ...cursorQuery, take: 21 });
+ * const items = await prisma.Product.findMany({ ...cursorQuery, take: 21 });
  * const { data, meta } = buildCursorPaginationResult(items, 20);
  */
 export function buildCursorPaginationResult<T extends { id: string }>(
@@ -462,7 +462,7 @@ export function buildCursorPaginationResult<T extends { id: string }>(
  * 
  * @example
  * const result = await paginateWithCursor(
- *   prisma.product.findMany,
+ *   prisma.Product.findMany,
  *   { where: { storeId }, orderBy: { createdAt: 'desc' } },
  *   { cursor: 'abc123', take: 20 }
  * );
@@ -540,3 +540,4 @@ export async function executeBatch<T, R>(
   
   return results;
 }
+

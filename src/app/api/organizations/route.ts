@@ -31,7 +31,7 @@ export const POST = apiHandler(
     const baseSlug = providedSlug || createSlug(name);
     const slug = await ensureUniqueSlug(baseSlug);
 
-    const organization = await prisma.organization.create({
+    const organization = await prisma.Organization.create({
       data: {
         name,
         slug,
@@ -51,7 +51,7 @@ export const GET = apiHandler(
     const { authOptions } = await import('@/lib/auth');
     const session = await getServerSession(authOptions);
 
-    const organizations = await prisma.organization.findMany({
+    const organizations = await prisma.Organization.findMany({
       where: { Membership: { some: { userId: session!.user!.id } } },
       include: {
         Membership: { where: { userId: session!.user!.id }, select: { role: true } },
@@ -62,3 +62,4 @@ export const GET = apiHandler(
     return createSuccessResponse({ organizations });
   }
 );
+

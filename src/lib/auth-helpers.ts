@@ -50,7 +50,7 @@ export async function getUserContext(): Promise<UserContext | null> {
 
   // Get user with memberships and store staff assignments
   // Fetch ALL memberships and store staff, then prioritize in code
-  const user = await prisma.user.findUnique({
+  const user = await prisma.User.findUnique({
     where: { id: userId },
     include: {
       Membership: {
@@ -376,3 +376,4 @@ export async function getEffectiveRole(): Promise<Role | null> {
 
   return context.storeRole || context.organizationRole || null;
 }
+

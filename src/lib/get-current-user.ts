@@ -59,7 +59,7 @@ export async function getCurrentStoreId(): Promise<string | null> {
   }
 
   // Find user's first membership
-  const membership = await prisma.membership.findFirst({
+  const membership = await prisma.Membership.findFirst({
     where: {
       userId: session.user.id,
     },
@@ -89,11 +89,11 @@ export async function getCurrentStoreId(): Promise<string | null> {
 async function verifyStoreAccessInternal(userId: string, storeId: string): Promise<boolean> {
   // Single query with all checks to reduce database round-trips
   const [user, storeStaff, membership] = await Promise.all([
-    prisma.user.findUnique({
+    prisma.User.findUnique({
       where: { id: userId },
       select: { isSuperAdmin: true },
     }),
-    prisma.storeStaff.findFirst({
+    prisma.StoreStaff.findFirst({
       where: {
         userId: userId,
         storeId: storeId,
@@ -101,7 +101,7 @@ async function verifyStoreAccessInternal(userId: string, storeId: string): Promi
       },
       select: { id: true },
     }),
-    prisma.membership.findFirst({
+    prisma.Membership.findFirst({
       where: {
         userId: userId,
         Organization: {
@@ -135,7 +135,7 @@ export async function getCurrentStore() {
   }
 
   // Find user's first membership with store details
-  const membership = await prisma.membership.findFirst({
+  const membership = await prisma.Membership.findFirst({
     where: {
       userId: session.user.id,
     },
@@ -234,7 +234,7 @@ export async function getCurrentOrganizationId(): Promise<string | null> {
   }
 
   // Find user's first membership
-  const membership = await prisma.membership.findFirst({
+  const membership = await prisma.Membership.findFirst({
     where: {
       userId: session.user.id,
     },
@@ -260,3 +260,4 @@ export async function requireOrganizationId(): Promise<string> {
   
   return organizationId;
 }
+

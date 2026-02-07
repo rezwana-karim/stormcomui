@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     const { productIds, syncAll = false } = body;
 
     // Get user's store
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: {
         userId: session.user.id,
         role: { in: ['OWNER', 'ADMIN'] },
@@ -85,3 +85,4 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+

@@ -426,3 +426,4 @@ export function reportMemoryUsage(): void {
 
 // Export getRating for external use
 export { getRating };
+

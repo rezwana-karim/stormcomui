@@ -25,7 +25,7 @@ export async function PATCH(request: NextRequest) {
     const { autoSyncEnabled, inventorySyncEnabled, syncInterval, messengerEnabled, orderImportEnabled } = body;
 
     // Get user's membership with organization and store
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: {
         userId: session.user.id,
         OR: [
@@ -124,7 +124,7 @@ export async function GET(_request: NextRequest) {
     }
 
     // Get user's membership with organization and store
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: {
         userId: session.user.id,
       },
@@ -176,3 +176,4 @@ export async function GET(_request: NextRequest) {
     );
   }
 }
+

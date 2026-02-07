@@ -298,3 +298,4 @@ export interface ThemeTemplate {
   defaultHero: Partial<HeroSection>;
   defaultProductCard: ProductCardStyle;
 }
+

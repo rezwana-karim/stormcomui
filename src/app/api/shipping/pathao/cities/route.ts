@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Check if user is a Super Admin
-    const currentUser = await prisma.user.findUnique({
+    const currentUser = await prisma.User.findUnique({
       where: { id: session.user.id },
       select: { isSuperAdmin: true },
     });
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
     
     if (storeId) {
       // Verify user has access to this store
-      const store = await prisma.store.findUnique({
+      const store = await prisma.Store.findUnique({
         where: { id: storeId },
         select: { organizationId: true },
       });
@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
       }
 
       if (!isSuperAdmin) {
-        const membership = await prisma.membership.findFirst({
+        const membership = await prisma.Membership.findFirst({
           where: {
             userId: session.user.id,
             organizationId: store.organizationId,
@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
       pathaoService = await getPathaoServiceByStoreId(storeId);
     } else if (organizationId) {
       if (!isSuperAdmin) {
-        const membership = await prisma.membership.findFirst({
+        const membership = await prisma.Membership.findFirst({
           where: {
             userId: session.user.id,
             organizationId,
@@ -88,3 +88,4 @@ export async function GET(req: NextRequest) {
     );
   }
 }
+

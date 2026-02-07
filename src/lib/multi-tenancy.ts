@@ -38,7 +38,7 @@ export async function requireAuth() {
  * Get organization by slug with user membership validation
  */
 export async function getOrganizationBySlug(slug: string, userId: string) {
-  const organization = await prisma.organization.findUnique({
+  const organization = await prisma.Organization.findUnique({
     where: { slug },
     include: {
       Membership: {
@@ -110,7 +110,7 @@ export function isAdminOrOwner(
  * Get all organizations for a user
  */
 export async function getUserOrganizations(userId: string) {
-  return prisma.organization.findMany({
+  return prisma.Organization.findMany({
     where: {
       Membership: {
         some: { userId },
@@ -145,10 +145,11 @@ export async function ensureUniqueSlug(baseSlug: string): Promise<string> {
   let slug = baseSlug;
   let counter = 1;
 
-  while (await prisma.organization.findUnique({ where: { slug } })) {
+  while (await prisma.Organization.findUnique({ where: { slug } })) {
     slug = `${baseSlug}-${counter}`;
     counter++;
   }
 
   return slug;
 }
+

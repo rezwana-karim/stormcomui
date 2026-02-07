@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     const sync = searchParams.get('sync') === 'true';
 
     // Get user's store
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: {
         userId: session.user.id,
       },
@@ -207,7 +207,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Get user's store
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: {
         userId: session.user.id,
       },
@@ -307,3 +307,4 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+

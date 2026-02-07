@@ -32,7 +32,7 @@ export const GET = apiHandler(
     const { storeId: validatedStoreId } = QuerySchema.parse({ storeId });
 
     // Fetch customers for the store
-    const customers = await prisma.customer.findMany({
+    const customers = await prisma.Customer.findMany({
       where: {
         storeId: validatedStoreId,
       },
@@ -97,3 +97,4 @@ export const GET = apiHandler(
     });
   }
 );
+

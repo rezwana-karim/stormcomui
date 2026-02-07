@@ -494,3 +494,4 @@ export function getCommerceStatusMessage(countryCode: string): {
     message: `Facebook Shops and Instagram Shopping are not available in ${config.countryName}. Use Meta Pixel, Conversions API, Dynamic Ads, and Messenger/WhatsApp instead.`,
   };
 }
+

@@ -76,7 +76,7 @@ export const authOptions: NextAuthOptions = {
         }
 
         // Find user by email
-        const user = await prisma.user.findUnique({
+        const user = await prisma.User.findUnique({
           where: { email: credentials.email }
         });
 
@@ -170,7 +170,7 @@ export const authOptions: NextAuthOptions = {
         // Limit memberships and storeStaff queries to prevent expensive queries
         // for users with many memberships. We only need the highest-priority
         // membership/staff record, but fetch a few extras for sorting.
-        const dbUser = await prisma.user.findUnique({
+        const dbUser = await prisma.User.findUnique({
           where: { id: userId },
           select: {
             id: true,
@@ -267,3 +267,4 @@ export const authOptions: NextAuthOptions = {
     },
   },
 };
+

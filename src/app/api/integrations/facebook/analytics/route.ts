@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Get user's store and Facebook integration
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: {
         userId: session.user.id,
         role: { in: ['OWNER', 'ADMIN'] },
@@ -162,7 +162,7 @@ export async function GET(request: NextRequest) {
     const completedCheckouts = checkoutSessions.filter(s => s.completedAt);
     
     // Get Facebook orders for revenue calculation (orders with facebookOrder relation)
-    const orders = await prisma.order.findMany({
+    const orders = await prisma.Order.findMany({
       where: {
         storeId: membership.Organization.Store.id,
         facebookOrder: {
@@ -225,3 +225,4 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+

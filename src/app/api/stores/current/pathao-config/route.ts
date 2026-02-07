@@ -31,7 +31,7 @@ export async function GET(_request: NextRequest) {
     }
 
     // Find user's membership and associated store
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: { userId: session.user.id },
       include: {
         organization: {
@@ -81,7 +81,7 @@ export async function PATCH(request: NextRequest) {
     const validatedData = pathaoConfigSchema.parse(body);
 
     // Find user's membership and associated store
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: { userId: session.user.id },
       include: {
         organization: {
@@ -131,7 +131,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     // Update store
-    await prisma.store.update({
+    await prisma.Store.update({
       where: { id: store.id },
       data: updateData,
     });
@@ -173,3 +173,4 @@ export async function PATCH(request: NextRequest) {
     );
   }
 }
+

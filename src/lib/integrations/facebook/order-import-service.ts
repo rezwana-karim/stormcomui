@@ -126,7 +126,7 @@ export class OrderImportService {
       const total = subtotal + tax + shipping;
 
       // Create order in StormCom
-      const order = await prisma.order.create({
+      const order = await prisma.Order.create({
         data: {
           storeId: this.storeId,
           customerId: customer.id,
@@ -214,7 +214,7 @@ export class OrderImportService {
   private async findOrCreateCustomer(buyerDetails: FacebookOrderData['buyer_details']) {
     // Try to find existing customer by email
     if (buyerDetails.email) {
-      const existing = await prisma.customer.findFirst({
+      const existing = await prisma.Customer.findFirst({
         where: {
           storeId: this.storeId,
           email: buyerDetails.email,
@@ -231,7 +231,7 @@ export class OrderImportService {
     const firstName = nameParts[0] || 'Unknown';
     const lastName = nameParts.slice(1).join(' ') || 'Customer';
     
-    return prisma.customer.create({
+    return prisma.Customer.create({
       data: {
         storeId: this.storeId,
         firstName,
@@ -250,7 +250,7 @@ export class OrderImportService {
 
     for (const item of items) {
       // Find product by retailer_id (SKU)
-      const product = await prisma.product.findFirst({
+      const product = await prisma.Product.findFirst({
         where: {
           storeId: this.storeId,
           OR: [{ sku: item.retailer_id }, { id: item.retailer_id }],
@@ -297,7 +297,7 @@ export class OrderImportService {
    */
   private async reserveInventory(orderId: string, items: FacebookOrderData['items']) {
     for (const item of items) {
-      const product = await prisma.product.findFirst({
+      const product = await prisma.Product.findFirst({
         where: {
           storeId: this.storeId,
           OR: [{ sku: item.retailer_id }, { id: item.retailer_id }],
@@ -306,7 +306,7 @@ export class OrderImportService {
 
       if (product && product.inventoryQty !== null) {
         // Decrement stock
-        await prisma.product.update({
+        await prisma.Product.update({
           where: { id: product.id },
           data: {
             inventoryQty: Math.max(0, product.inventoryQty - item.quantity),
@@ -343,7 +343,7 @@ export class OrderImportService {
       const newStatus = this.mapOrderStatus(orderData.order_status.state);
 
       // Update StormCom order
-      await prisma.order.update({
+      await prisma.Order.update({
         where: { id: mapping.orderId },
         data: { status: newStatus },
       });
@@ -384,3 +384,4 @@ export async function getOrderImportService(
 
   return new OrderImportService(integration.id, storeId, pageAccessToken);
 }
+

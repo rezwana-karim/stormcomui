@@ -650,3 +650,4 @@ export class OrderProcessingService {
     return mapping[method] || PaymentGateway.MANUAL;
   }
 }
+

@@ -36,7 +36,7 @@ export const POST = apiHandler({}, async (request: NextRequest) => {
   }
 
   // Verify email matches
-  const user = await prisma.user.findUnique({
+  const user = await prisma.User.findUnique({
     where: { id: targetUserId },
   });
 
@@ -74,3 +74,4 @@ export const POST = apiHandler({}, async (request: NextRequest) => {
     },
   });
 });
+

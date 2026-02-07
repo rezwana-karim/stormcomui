@@ -80,3 +80,4 @@ export const POST = apiHandler(
     return createSuccessResponse({ data: store }, 201);
   }
 );
+

@@ -20,7 +20,7 @@ import 'server-only';
  * Includes relationships commonly needed across the app
  */
 export const getUserById = cache(async (userId: string) => {
-  return prisma.user.findUnique({
+  return prisma.User.findUnique({
     where: { id: userId },
     include: {
       Membership: {
@@ -51,7 +51,7 @@ export const getUserById = cache(async (userId: string) => {
  * Note: For persistent caching with revalidation, use getStoreBySlug from cached-queries.ts
  */
 export const getStoreById = cache(async (storeId: string) => {
-  return prisma.store.findUnique({
+  return prisma.Store.findUnique({
     where: { id: storeId },
     include: {
       Organization: true,
@@ -64,7 +64,7 @@ export const getStoreById = cache(async (storeId: string) => {
  * Includes store relationship
  */
 export const getOrganizationById = cache(async (orgId: string) => {
-  return prisma.organization.findUnique({
+  return prisma.Organization.findUnique({
     where: { id: orgId },
     include: {
       Store: true,
@@ -88,12 +88,12 @@ export const checkStoreAccess = cache(async (storeId: string, userId?: string) =
   // Run all checks in parallel for better performance
   const [user, storeStaff, membership] = await Promise.all([
     // Check if user is super admin
-    prisma.user.findUnique({
+    prisma.User.findUnique({
       where: { id: currentUserId },
       select: { isSuperAdmin: true },
     }),
     // Check if user is store staff
-    prisma.storeStaff.findFirst({
+    prisma.StoreStaff.findFirst({
       where: {
         userId: currentUserId,
         storeId,
@@ -101,7 +101,7 @@ export const checkStoreAccess = cache(async (storeId: string, userId?: string) =
       },
     }),
     // Check if user is member of organization that owns this store
-    prisma.membership.findFirst({
+    prisma.Membership.findFirst({
       where: {
         userId: currentUserId,
         Organization: {
@@ -127,7 +127,7 @@ export const getUserDefaultMembership = cache(async (userId?: string) => {
     return null;
   }
 
-  return prisma.membership.findFirst({
+  return prisma.Membership.findFirst({
     where: {
       userId: currentUserId,
     },
@@ -154,7 +154,7 @@ export const getUserMemberships = cache(async (userId?: string) => {
     return [];
   }
 
-  return prisma.membership.findMany({
+  return prisma.Membership.findMany({
     where: {
       userId: currentUserId,
     },
@@ -181,7 +181,7 @@ export const getUserStoreStaff = cache(async (userId?: string) => {
     return [];
   }
 
-  return prisma.storeStaff.findMany({
+  return prisma.StoreStaff.findMany({
     where: {
       userId: currentUserId,
       isActive: true,
@@ -194,3 +194,4 @@ export const getUserStoreStaff = cache(async (userId?: string) => {
     },
   });
 });
+

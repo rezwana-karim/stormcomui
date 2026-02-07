@@ -198,9 +198,9 @@ export class OrderService {
     if (search) {
       where.OR = [
         { orderNumber: { contains: search } },
-        { customer: { firstName: { contains: search } } },
-        { customer: { lastName: { contains: search } } },
-        { customer: { email: { contains: search } } },
+        { Customer: { firstName: { contains: search } } },
+        { Customer: { lastName: { contains: search } } },
+        { Customer: { email: { contains: search } } },
       ];
     }
 
@@ -212,10 +212,10 @@ export class OrderService {
 
     // Execute queries in parallel
     const [orders, total] = await Promise.all([
-      prisma.order.findMany({
+      prisma.Order.findMany({
         where,
         include: {
-          customer: {
+          Customer: {
             select: {
               id: true,
               firstName: true,
@@ -223,20 +223,20 @@ export class OrderService {
               email: true,
             },
           },
-          items: {
+          OrderItem: {
             include: {
-              product: {
+              Product: {
                 select: {
                   id: true,
-                  name: true,
-                  slug: true,
-                  thumbnailUrl: true,
+                  productName: true,
+                  sku: true,
+                  image: true,
                 },
               },
-              variant: {
+              ProductVariant: {
                 select: {
                   id: true,
-                  name: true,
+                  variantName: true,
                   sku: true,
                 },
               },
@@ -247,7 +247,7 @@ export class OrderService {
         skip,
         take: limit,
       }),
-      prisma.order.count({ where }),
+      prisma.Order.count({ where }),
     ]);
 
     return {
@@ -265,17 +265,17 @@ export class OrderService {
    * Get order by ID
    */
   async getOrderById(orderId: string, storeId: string) {
-    return prisma.order.findFirst({
+    return prisma.Order.findFirst({
       where: {
         id: orderId,
         storeId,
         deletedAt: null,
       },
       include: {
-        customer: true,
-        items: {
+        Customer: true,
+        OrderItem: {
           include: {
-            product: {
+            Product: {
               select: {
                 id: true,
                 name: true,
@@ -285,7 +285,7 @@ export class OrderService {
                 sku: true,
               },
             },
-            variant: {
+            ProductVariant: {
               select: {
                 id: true,
                 name: true,
@@ -295,7 +295,7 @@ export class OrderService {
             },
           },
         },
-        store: {
+        Store: {
           select: {
             id: true,
             name: true,
@@ -303,7 +303,7 @@ export class OrderService {
             email: true,
           },
         },
-        facebookOrder: {
+        facebook_orders: {
           select: {
             id: true,
             facebookOrderId: true,
@@ -319,7 +319,7 @@ export class OrderService {
   async createOrder(data: z.infer<typeof createOrderSchema>) {
     const validatedData = createOrderSchema.parse(data);
 
-    const order = await prisma.order.create({
+    const order = await prisma.Order.create({
       data: {
         storeId: validatedData.storeId,
         customerId: validatedData.customerId,
@@ -376,7 +376,7 @@ export class OrderService {
     const { orderId, storeId, newStatus, trackingNumber, trackingUrl, adminNote } = params;
 
     // Get current order
-    const order = await prisma.order.findFirst({
+    const order = await prisma.Order.findFirst({
       where: {
         id: orderId,
         storeId,
@@ -426,7 +426,7 @@ export class OrderService {
     }
 
     // Update order
-    const updatedOrder = await prisma.order.update({
+    const updatedOrder = await prisma.Order.update({
       where: { id: orderId },
       data: updateData,
       include: {
@@ -471,7 +471,7 @@ export class OrderService {
    * Delete order (soft delete)
    */
   async deleteOrder(orderId: string, storeId: string) {
-    const order = await prisma.order.findFirst({
+    const order = await prisma.Order.findFirst({
       where: {
         id: orderId,
         storeId,
@@ -490,7 +490,7 @@ export class OrderService {
       );
     }
 
-    await prisma.order.update({
+    await prisma.Order.update({
       where: { id: orderId },
       data: {
         deletedAt: new Date(),
@@ -503,7 +503,7 @@ export class OrderService {
    * Cancel order and restore inventory
    */
   async cancelOrder(orderId: string, storeId: string, reason?: string): Promise<OrderWithDetails | null> {
-    const order = await prisma.order.findFirst({
+    const order = await prisma.Order.findFirst({
       where: {
         id: orderId,
         storeId,
@@ -525,7 +525,7 @@ export class OrderService {
     }
 
     // Update order status
-    await prisma.order.update({
+    await prisma.Order.update({
       where: { id: orderId },
       data: {
         status: OrderStatus.CANCELED,
@@ -567,7 +567,7 @@ export class OrderService {
     refundAmount?: number,
     reason?: string
   ): Promise<OrderWithDetails | null> {
-    const order = await prisma.order.findFirst({
+    const order = await prisma.Order.findFirst({
       where: {
         id: orderId,
         storeId,
@@ -591,7 +591,7 @@ export class OrderService {
     const actualRefundAmount = refundAmount || order.totalAmount;
 
     // Update order
-    await prisma.order.update({
+    await prisma.Order.update({
       where: { id: orderId },
       data: {
         status: OrderStatus.REFUNDED,
@@ -630,7 +630,7 @@ export class OrderService {
    * Get invoice data for PDF generation
    */
   async getInvoiceData(orderId: string, storeId?: string) {
-    const order = await prisma.order.findFirst({
+    const order = await prisma.Order.findFirst({
       where: {
         id: orderId,
         ...(storeId && { storeId }),
@@ -730,14 +730,14 @@ export class OrderService {
     const { orderId, storeId, trackingNumber, trackingUrl, carrier, items, notes } = params;
 
     // Verify order exists and belongs to store
-    const order = await prisma.order.findFirst({
+    const order = await prisma.Order.findFirst({
       where: {
         id: orderId,
         storeId,
         deletedAt: null,
       },
       include: {
-        items: true,
+        OrderItem: true,
       },
     });
 
@@ -765,7 +765,7 @@ export class OrderService {
 
     // Auto-update order status to SHIPPED if tracking number is provided
     if (trackingNumber) {
-      await prisma.order.update({
+      await prisma.Order.update({
         where: { id: orderId },
         data: {
           status: OrderStatus.SHIPPED,
@@ -818,7 +818,7 @@ export class OrderService {
 
     // Auto-update order status based on fulfillment status
     if (status === FulfillmentStatus.DELIVERED) {
-      await prisma.order.update({
+      await prisma.Order.update({
         where: { id: fulfillment.orderId },
         data: {
           status: OrderStatus.DELIVERED,
@@ -835,7 +835,7 @@ export class OrderService {
    */
   async listFulfillments(orderId: string, storeId: string) {
     // Verify order belongs to store
-    const order = await prisma.order.findFirst({
+    const order = await prisma.Order.findFirst({
       where: {
         id: orderId,
         storeId,
@@ -853,3 +853,5 @@ export class OrderService {
     });
   }
 }
+
+

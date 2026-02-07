@@ -28,7 +28,7 @@ export const GET = apiHandler({}, async (request: NextRequest) => {
   }
 
   // Fetch all user data
-  const user = await prisma.user.findUnique({
+  const user = await prisma.User.findUnique({
     where: { id: userId },
     include: {
       accounts: true,
@@ -83,3 +83,4 @@ export const GET = apiHandler({}, async (request: NextRequest) => {
     },
   });
 });
+

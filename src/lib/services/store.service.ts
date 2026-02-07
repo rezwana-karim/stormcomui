@@ -101,7 +101,7 @@ export class StoreService {
    */
   async create(input: CreateStoreInput, userId: string) {
     // Validate slug uniqueness
-    const existingStore = await prisma.store.findUnique({
+    const existingStore = await prisma.Store.findUnique({
       where: { slug: input.slug },
     });
 
@@ -113,7 +113,7 @@ export class StoreService {
     const { organizationId, ...storeData } = input;
 
     // Check if user is super admin
-    const user = await prisma.user.findUnique({
+    const user = await prisma.User.findUnique({
       where: { id: userId },
       select: { isSuperAdmin: true },
     });
@@ -130,7 +130,7 @@ export class StoreService {
       const orgName = `${input.name} Organization`;
       
       // Check if organization slug already exists
-      const existingOrg = await prisma.organization.findUnique({
+      const existingOrg = await prisma.Organization.findUnique({
         where: { slug: orgSlug },
       });
       
@@ -139,7 +139,7 @@ export class StoreService {
         orgSlug = `${input.slug}-org-${Date.now()}`;
       }
       
-      const organization = await prisma.organization.create({
+      const organization = await prisma.Organization.create({
         data: {
           name: orgName,
           slug: orgSlug,
@@ -154,7 +154,7 @@ export class StoreService {
       finalOrganizationId = organization.id;
     }
 
-    const store = await prisma.store.create({
+    const store = await prisma.Store.create({
       data: {
         ...storeData,
         organizationId: finalOrganizationId,
@@ -173,7 +173,7 @@ export class StoreService {
    * Get store by ID
    */
   async getById(storeId: string) {
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId, deletedAt: null },
       include: {
         Organization: true,
@@ -198,7 +198,7 @@ export class StoreService {
    * Get store by slug
    */
   async getBySlug(slug: string) {
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { slug, deletedAt: null },
       include: {
         Organization: true,
@@ -273,10 +273,10 @@ export class StoreService {
     }
 
     // Get total count
-    const total = await prisma.store.count({ where });
+    const total = await prisma.Store.count({ where });
 
     // Get paginated stores
-    const stores = await prisma.store.findMany({
+    const stores = await prisma.Store.findMany({
       where,
       include: {
         _count: {
@@ -329,7 +329,7 @@ export class StoreService {
   async update(storeId: string, input: UpdateStoreInput) {
     // If slug is being updated, check uniqueness
     if (input.slug) {
-      const existingStore = await prisma.store.findFirst({
+      const existingStore = await prisma.Store.findFirst({
         where: {
           slug: input.slug,
           id: { not: storeId },
@@ -342,7 +342,7 @@ export class StoreService {
       }
     }
 
-    const store = await prisma.store.update({
+    const store = await prisma.Store.update({
       where: { id: storeId },
       data: input,
       include: {
@@ -357,7 +357,7 @@ export class StoreService {
    * Delete store (soft delete)
    */
   async delete(storeId: string) {
-    const store = await prisma.store.update({
+    const store = await prisma.Store.update({
       where: { id: storeId },
       data: {
         deletedAt: new Date(),
@@ -380,7 +380,7 @@ export class StoreService {
       where.id = { not: excludeStoreId };
     }
 
-    const existingStore = await prisma.store.findFirst({ where });
+    const existingStore = await prisma.Store.findFirst({ where });
     return !existingStore;
   }
 
@@ -392,7 +392,7 @@ export class StoreService {
     plan: SubscriptionPlan,
     status: SubscriptionStatus
   ) {
-    const store = await prisma.store.update({
+    const store = await prisma.Store.update({
       where: { id: storeId },
       data: {
         subscriptionPlan: plan,
@@ -406,3 +406,4 @@ export class StoreService {
     return store;
   }
 }
+

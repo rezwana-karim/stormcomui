@@ -41,7 +41,7 @@ export async function GET(
     }
 
     // Verify order exists and belongs to this store
-    const order = await prisma.order.findFirst({
+    const order = await prisma.Order.findFirst({
       where: {
         id: orderId,
         storeId: store.id

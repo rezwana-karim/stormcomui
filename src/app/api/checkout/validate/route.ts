@@ -32,3 +32,4 @@ export const POST = apiHandler(
     return createSuccessResponse(result);
   }
 );
+

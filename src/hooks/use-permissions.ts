@@ -131,3 +131,4 @@ export function useUserContext() {
     isAuthenticated: status === 'authenticated',
   };
 }
+

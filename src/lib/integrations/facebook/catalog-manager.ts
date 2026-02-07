@@ -1451,3 +1451,4 @@ export function toMetaAvailability(
 export function formatMetaPrice(price: number, currency: string): string {
   return `${price} ${currency.toUpperCase()}`;
 }
+

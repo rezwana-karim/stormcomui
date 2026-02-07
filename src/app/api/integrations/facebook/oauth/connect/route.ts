@@ -25,7 +25,7 @@ export async function GET(_request: NextRequest) {
     }
 
     // Get user's store (assuming they have at least one with OWNER or ADMIN role)
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: {
         userId: session.user.id,
         role: { in: ['OWNER', 'ADMIN'] },
@@ -66,3 +66,4 @@ export async function GET(_request: NextRequest) {
     );
   }
 }
+

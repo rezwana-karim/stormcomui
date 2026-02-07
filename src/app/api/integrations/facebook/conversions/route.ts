@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Get user's organization for multi-tenancy filtering
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: {
         userId: session.user.id,
         role: { in: ['OWNER', 'ADMIN'] },
@@ -256,7 +256,7 @@ export async function POST(request: NextRequest) {
     let organizationId: string | undefined;
 
     if (storeSlug) {
-      const store = await prisma.store.findFirst({
+      const store = await prisma.Store.findFirst({
         where: {
           OR: [
             { slug: storeSlug },
@@ -493,7 +493,7 @@ export async function PUT(request: NextRequest) {
     }
 
     // Get user's organization and integration for multi-tenancy
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: {
         userId: session.user.id,
         role: { in: ['OWNER', 'ADMIN'] },
@@ -708,3 +708,4 @@ function getClientIP(request: NextRequest): string | undefined {
 
   return undefined;
 }
+

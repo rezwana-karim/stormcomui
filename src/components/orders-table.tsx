@@ -674,45 +674,60 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
           const canCancel = ['PENDING', 'PROCESSING'].includes(order.status);
 
           return (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <MoreHorizontal className="h-4 w-4" />
-                  <span className="sr-only">Open menu</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem asChild>
-                  <Link href={`/dashboard/orders/${order.id}`} className="flex items-center">
-                    <Eye className="h-4 w-4 mr-2" />
-                    View Details
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="flex items-center cursor-pointer"
-                  onClick={() => handleDownloadInvoice(order.id, order.orderNumber)}
-                  disabled={downloadingInvoiceId === order.id}
-                >
-                  <FileText className="h-4 w-4 mr-2" />
-                  {downloadingInvoiceId === order.id ? 'Downloading...' : 'Download Invoice'}
-                </DropdownMenuItem>
-                {canCancel && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      className="text-destructive focus:text-destructive"
-                      onClick={() => {
-                        setOrderToCancel(order);
-                        setCancelDialogOpen(true);
-                      }}
-                    >
-                      <XCircle className="h-4 w-4 mr-2" />
-                      Cancel Order
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <div className="flex items-center gap-2">
+              {/* Direct Invoice Download Button */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleDownloadInvoice(order.id, order.orderNumber)}
+                disabled={downloadingInvoiceId === order.id}
+                className="h-8"
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                {downloadingInvoiceId === order.id ? 'Downloading...' : 'Invoice'}
+              </Button>
+              
+              {/* Dropdown Menu for Other Actions */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <MoreHorizontal className="h-4 w-4" />
+                    <span className="sr-only">Open menu</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild>
+                    <Link href={`/dashboard/orders/${order.id}`} className="flex items-center">
+                      <Eye className="h-4 w-4 mr-2" />
+                      View Details
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="flex items-center cursor-pointer"
+                    onClick={() => handleDownloadInvoice(order.id, order.orderNumber)}
+                    disabled={downloadingInvoiceId === order.id}
+                  >
+                    <FileText className="h-4 w-4 mr-2" />
+                    {downloadingInvoiceId === order.id ? 'Downloading...' : 'Download Invoice'}
+                  </DropdownMenuItem>
+                  {canCancel && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        className="text-destructive focus:text-destructive"
+                        onClick={() => {
+                          setOrderToCancel(order);
+                          setCancelDialogOpen(true);
+                        }}
+                      >
+                        <XCircle className="h-4 w-4 mr-2" />
+                        Cancel Order
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           );
         },
       },

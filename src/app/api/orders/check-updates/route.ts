@@ -109,7 +109,7 @@ export async function GET(request: Request) {
 
     // SINGLE optimized query: count new orders and get latest timestamp in one query
     // This replaces two separate queries with one aggregation query
-    const result = await prisma.order.aggregate({
+    const result = await prisma.Order.aggregate({
       where: {
         storeId: params.storeId,
         createdAt: {
@@ -141,3 +141,4 @@ export async function GET(request: Request) {
     );
   }
 }
+

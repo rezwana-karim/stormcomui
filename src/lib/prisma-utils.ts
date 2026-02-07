@@ -21,3 +21,4 @@ export function caseInsensitiveStringFilter(value: string): { contains: string; 
 export function caseInsensitiveEquals(value: string): { equals: string; mode: 'insensitive' } {
   return { equals: value, mode: 'insensitive' };
 }
+

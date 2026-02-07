@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Verify user has access to this store
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       include: {
         organization: {
@@ -171,3 +171,4 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
