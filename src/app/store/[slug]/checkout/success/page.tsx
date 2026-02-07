@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Check, Package, Mail, ArrowRight } from "lucide-react";
+import { Check, Package, Mail, ArrowRight, Download, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 
 /**
  * Order success page
@@ -17,6 +18,7 @@ export default function CheckoutSuccessPage() {
   const router = useRouter();
   const storeSlug = params.slug;
   const orderId = searchParams.get("orderId");
+  const [isDownloadingInvoice, setIsDownloadingInvoice] = useState(false);
 
   // Redirect to cart if no orderId
   useEffect(() => {
@@ -24,6 +26,42 @@ export default function CheckoutSuccessPage() {
       router.push(`/store/${storeSlug}/cart`);
     }
   }, [orderId, router, storeSlug]);
+
+  // Handle invoice download
+  const handleDownloadInvoice = async () => {
+    if (!orderId) return;
+
+    try {
+      setIsDownloadingInvoice(true);
+      
+      // Fetch the invoice PDF
+      const response = await fetch(`/api/orders/${orderId}/invoice`);
+      
+      if (!response.ok) {
+        throw new Error('Failed to generate invoice');
+      }
+
+      // Get the PDF blob
+      const blob = await response.blob();
+      
+      // Create a download link and trigger it
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `invoice-${orderId.slice(0, 8)}-${new Date().toISOString().split('T')[0]}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
+      toast.success('Invoice downloaded successfully');
+    } catch (error) {
+      console.error('Error downloading invoice:', error);
+      toast.error('Failed to download invoice');
+    } finally {
+      setIsDownloadingInvoice(false);
+    }
+  };
 
   if (!orderId) {
     return null;
@@ -85,18 +123,39 @@ export default function CheckoutSuccessPage() {
           </div>
 
           {/* Actions */}
-          <div className="flex flex-col sm:flex-row gap-3 pt-4">
-            <Button asChild className="flex-1">
-              <Link href={`/store/${storeSlug}/products`}>
-                Continue Shopping
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Link>
+          <div className="flex flex-col gap-3 pt-4">
+            <Button
+              onClick={handleDownloadInvoice}
+              disabled={isDownloadingInvoice}
+              variant="default"
+              className="w-full"
+            >
+              {isDownloadingInvoice ? (
+                <>
+                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                  Generating Invoice...
+                </>
+              ) : (
+                <>
+                  <Download className="mr-2 h-4 w-4" />
+                  Download Invoice
+                </>
+              )}
             </Button>
-            <Button variant="outline" asChild className="flex-1">
-              <Link href={`/store/${storeSlug}`}>
-                Back to Store
-              </Link>
-            </Button>
+            
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Button asChild className="flex-1">
+                <Link href={`/store/${storeSlug}/products`}>
+                  Continue Shopping
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+              <Button variant="outline" asChild className="flex-1">
+                <Link href={`/store/${storeSlug}`}>
+                  Back to Store
+                </Link>
+              </Button>
+            </div>
           </div>
 
           {/* Support */}
