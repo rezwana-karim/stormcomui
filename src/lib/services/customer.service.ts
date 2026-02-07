@@ -10,6 +10,7 @@
 import { prisma } from '@/lib/prisma';
 import { caseInsensitiveStringFilter } from '@/lib/prisma-utils';
 import type { Customer, Prisma } from '@prisma/client';
+import { createId } from '@paralleldrive/cuid2';
 
 /**
  * Filters for retrieving customers
@@ -101,6 +102,7 @@ export class CustomerService {
 
     const customer = await prisma.Customer.create({
       data: {
+        id: createId(),
         storeId: data.storeId,
         userId: data.userId || null,
         email: data.email,

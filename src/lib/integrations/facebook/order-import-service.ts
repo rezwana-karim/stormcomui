@@ -7,6 +7,7 @@
 import { prisma } from '@/lib/prisma';
 import { FacebookGraphAPIClient } from './graph-api-client';
 import { decrypt } from './encryption';
+import { createId } from '@paralleldrive/cuid2';
 
 /**
  * Facebook order data structure
@@ -233,6 +234,7 @@ export class OrderImportService {
     
     return prisma.Customer.create({
       data: {
+        id: createId(),
         storeId: this.storeId,
         firstName,
         lastName,

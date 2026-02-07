@@ -298,6 +298,9 @@ export default function CheckoutPage() {
 
       const result = await response.json();
 
+      console.log('✅ ORDER CREATED:', result);
+      console.log('📦 Order ID:', result.order?.id);
+
       // Clear cart on success
       clearCart();
 
@@ -306,8 +309,10 @@ export default function CheckoutPage() {
         description: "You will receive a confirmation email shortly.",
       });
 
-      // Redirect to success page
-      router.push(`/store/${storeSlug}/checkout/success?orderId=${result.order.id}`);
+      // Redirect to success page with correct order ID
+      const orderId = result.order?.id || result.id;
+      console.log('🚀 REDIRECTING TO SUCCESS PAGE WITH ORDER ID:', orderId);
+      router.push(`/store/${storeSlug}/checkout/success?orderId=${orderId}`);
     } catch (error) {
       console.error("Checkout error:", error);
       toast.error("Checkout failed", {

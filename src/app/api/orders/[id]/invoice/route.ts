@@ -24,13 +24,22 @@ export const GET = apiHandler(
   { permission: 'orders:read' },
   async (request, context) => {
     const params = await (context as RouteContext).params;
-    const { id: orderId } = z.object({ id: z.string().min(1) }).parse(params);
+    console.log('📄 INVOICE API - Received params:', params);
+    
+    // Just extract the id without strict validation - let database handle it
+    const orderId = params.id;
+    console.log('📦 Order ID:', orderId);
 
     const { searchParams } = new URL(request.url);
     const storeId = searchParams.get('storeId');
+    console.log('🏪 Store ID:', storeId);
 
     if (!storeId) {
       throw new Error('storeId is required');
+    }
+
+    if (!orderId || orderId.trim() === '') {
+      throw new Error('Order ID is required');
     }
 
     // Get invoice data

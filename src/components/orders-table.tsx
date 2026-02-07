@@ -450,17 +450,31 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
   // Handle invoice download
   const handleDownloadInvoice = useCallback(async (orderId: string, orderNumber: string) => {
     try {
+      console.log('═══════════════════════════════════════════════');
+      console.log('📥 DASHBOARD - Starting invoice download');
+      console.log('📦 Order ID:', orderId);
+      console.log('📋 Order Number:', orderNumber);
+      console.log('🏪 Store ID:', storeId);
+      console.log('═══════════════════════════════════════════════');
+      
       setDownloadingInvoiceId(orderId);
 
       const queryParams = new URLSearchParams({ storeId });
-      const response = await fetch(`/api/orders/${orderId}/invoice?${queryParams.toString()}`);
+      const invoiceUrl = `/api/orders/${orderId}/invoice?${queryParams.toString()}`;
+      console.log('🔗 Fetching:', invoiceUrl);
+      
+      const response = await fetch(invoiceUrl);
+      console.log('📡 Response status:', response.status);
 
       if (!response.ok) {
+        const errorText = await response.text();
+        console.error('❌ Response error:', errorText);
         throw new Error('Failed to generate invoice');
       }
 
       // Get the PDF blob
       const blob = await response.blob();
+      console.log('📄 PDF blob size:', blob.size, 'bytes');
 
       // Create a download link and trigger it
       const url = window.URL.createObjectURL(blob);
@@ -472,10 +486,15 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
 
-      toast.success('Invoice downloaded successfully');
+      console.log('✅ Invoice downloaded successfully!');
+      toast.success('Invoice downloaded successfully!', {
+        description: `Invoice for order ${orderNumber} has been downloaded`
+      });
     } catch (error) {
-      console.error('Error downloading invoice:', error);
-      toast.error('Failed to download invoice');
+      console.error('❌ Error downloading invoice:', error);
+      toast.error('Failed to download invoice', {
+        description: error instanceof Error ? error.message : 'Please try again'
+      });
     } finally {
       setDownloadingInvoiceId(null);
     }

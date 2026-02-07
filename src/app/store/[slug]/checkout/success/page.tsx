@@ -29,21 +29,33 @@ export default function CheckoutSuccessPage() {
 
   // Handle invoice download
   const handleDownloadInvoice = async () => {
-    if (!orderId) return;
+    if (!orderId) {
+      console.error('❌ No orderId available');
+      toast.error('Cannot download invoice - order ID missing');
+      return;
+    }
 
     try {
       setIsDownloadingInvoice(true);
       
+      console.log('📥 Downloading invoice for order:', orderId);
+      console.log('🏪 Store slug:', storeSlug);
+      console.log('🔗 Invoice URL:', `/api/store/${storeSlug}/orders/${orderId}/invoice`);
+      
       // Fetch the invoice PDF from the public storefront endpoint (no auth required)
       const response = await fetch(`/api/store/${storeSlug}/orders/${orderId}/invoice`);
       
+      console.log('📡 Invoice API response status:', response.status);
+      
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
+        console.error('❌ Invoice API error:', errorData);
         throw new Error(errorData.error || 'Failed to generate invoice');
       }
 
       // Get the PDF blob
       const blob = await response.blob();
+      console.log('📄 PDF blob size:', blob.size, 'bytes');
       
       // Create a download link and trigger it
       const url = window.URL.createObjectURL(blob);
@@ -55,10 +67,13 @@ export default function CheckoutSuccessPage() {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
       
+      console.log('✅ Invoice downloaded successfully');
       toast.success('Invoice downloaded successfully');
     } catch (error) {
-      console.error('Error downloading invoice:', error);
-      toast.error('Failed to download invoice');
+      console.error('❌ Error downloading invoice:', error);
+      toast.error('Failed to download invoice', {
+        description: error instanceof Error ? error.message : 'Please try again'
+      });
     } finally {
       setIsDownloadingInvoice(false);
     }
@@ -69,9 +84,12 @@ export default function CheckoutSuccessPage() {
   }
 
   // Debug logging
+  console.log('═══════════════════════════════════════════════');
   console.log('🎯 SUCCESS PAGE LOADED');
-  console.log('📦 Order ID:', orderId);
+  console.log('📦 Order ID from URL:', orderId);
   console.log('🏪 Store Slug:', storeSlug);
+  console.log('🔗 Full URL:', window.location.href);
+  console.log('═══════════════════════════════════════════════');
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">

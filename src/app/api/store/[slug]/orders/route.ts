@@ -334,6 +334,7 @@ async function createOrderHandler(
     if (!customer) {
       customer = await prisma.Customer.create({
         data: {
+          id: createId(),
           storeId: store.id,
           email: normalizedCustomerEmail,
           firstName: validatedData.customer.firstName,
