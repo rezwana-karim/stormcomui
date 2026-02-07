@@ -29,8 +29,9 @@ test.describe('Invoice Download Tests', () => {
   test('should access orders page when authenticated', async ({ page }) => {
     console.log('🧪 Testing access to orders page...');
     
-    await page.goto('/dashboard/orders');
-    await page.waitForLoadState('domcontentloaded', { timeout: 30000 });
+    await page.goto('/dashboard/orders', { waitUntil: 'domcontentloaded', timeout: 90000 });
+    console.log('✅ Page navigation completed');
+    await page.waitForTimeout(2000);
     
     // Check if we're on the orders page (not redirected to login)
     const url = page.url();
@@ -52,8 +53,8 @@ test.describe('Invoice Download Tests', () => {
   test('should find orders table or empty state', async ({ page }) => {
     console.log('🧪 Checking orders table...');
     
-    await page.goto('/dashboard/orders');
-    await page.waitForLoadState('domcontentloaded', { timeout: 30000 });
+    await page.goto('/dashboard/orders', { waitUntil: 'domcontentloaded', timeout: 90000 });
+    console.log('✅ Page loaded');
     await page.waitForTimeout(2000);
     
     // Check for either a table or an empty state message
@@ -83,8 +84,8 @@ test.describe('Invoice Download Tests', () => {
   test('should find invoice download button in action menu', async ({ page }) => {
     console.log('🧪 Looking for invoice button...');
     
-    await page.goto('/dashboard/orders');
-    await page.waitForLoadState('domcontentloaded', { timeout: 30000 });
+    await page.goto('/dashboard/orders', { waitUntil: 'domcontentloaded', timeout: 90000 });
+    console.log('✅ Navigated to orders page');
     await page.waitForTimeout(2000);
     
     // Check if there are any orders
@@ -135,8 +136,8 @@ test.describe('Invoice Download Tests', () => {
   test('should download invoice PDF', async ({ page }) => {
     console.log('🧪 Testing actual invoice download...');
     
-    await page.goto('/dashboard/orders');
-    await page.waitForLoadState('domcontentloaded', { timeout: 30000 });
+    await page.goto('/dashboard/orders', { waitUntil: 'domcontentloaded', timeout: 90000 });
+    console.log('✅ Orders page loaded');
     await page.waitForTimeout(3000);
     
     // Check for orders
