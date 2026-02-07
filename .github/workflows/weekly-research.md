@@ -1,6 +1,6 @@
 ---
 description: |
-  This workflow performs research to  provides industry insights and competitive analysis.
+  This workflow performs research to provide industry insights and competitive analysis.
   Reviews recent code, issues, PRs, industry news, and trends to create comprehensive
   research reports. Covers related products, research papers, market opportunities,
   business analysis, and new ideas. Creates GitHub discussions with findings to inform
@@ -21,10 +21,19 @@ permissions:
 
 network: defaults
 
+labels: [automation, research, weekly]
+
+tracker-id: "weekly_research_2026"
+
+engine:
+  id: copilot
+  model: gpt-4.1
+
 safe-outputs:
   create-discussion:
     title-prefix: "${{ github.workflow }}"
     category: "ideas"
+    close-older-discussions: true
 
 tools:
   github:
@@ -55,7 +64,7 @@ Create a new GitHub discussion with title starting with "${{ github.workflow }}"
 - Business analysis
 - Enjoyable anecdotes
 
-Only a new discussion should be created, no existing discussions should be adjusted.
+A new discussion will be created with your findings. Note: Older discussions with the same title prefix may be automatically closed to keep the discussion board organized.
 
 At the end of the report list write a collapsed section with the following:
 - All search queries (web, issues, pulls, content) you used
