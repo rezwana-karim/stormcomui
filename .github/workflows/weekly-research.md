@@ -9,25 +9,17 @@ description: |
 on:
   schedule:
     # Every week, Monday (fuzzy scheduling to distribute load)
-    - cron: "0 6 * * 1"
+    - cron: "weekly on monday"
   workflow_dispatch:
 
   stop-after: +1mo # workflow will no longer trigger after 1 month. Remove this and recompile to run indefinitely
 
-permissions: read-all
+permissions:
+  contents: read
+  discussions: read
+  issues: read
 
-network:
-  allowed:
-    - defaults
-    - news.ycombinator.com
-    - vercel.com
-    - nextjs.org
-    - arxiv.org
-    - scholar.google.com
-    - google.com
-    - bing.com
-    - api.github.com
-    - raw.githubusercontent.com
+network: defaults
 
 safe-outputs:
   create-discussion:
@@ -36,15 +28,12 @@ safe-outputs:
 
 tools:
   github:
-    toolsets: [all]
+    toolsets: [discussions, issues]
   web-fetch:
 
 timeout-minutes: 15
 
-env:
-  GH_AW_MODEL_AGENT_COPILOT: "gpt-4.1"
-  GH_AW_MODEL_DETECTION_COPILOT: "gpt-5-mini"
-
+source: githubnext/agentics/workflows/weekly-research.md@e43596e069e74a65cd7d93315091672d278c2642
 ---
 
 # Weekly Research
@@ -72,4 +61,3 @@ At the end of the report list write a collapsed section with the following:
 - All search queries (web, issues, pulls, content) you used
 - All bash commands you executed
 - All MCP tools you used
-
