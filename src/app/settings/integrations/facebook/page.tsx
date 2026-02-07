@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 
 async function getIntegrationData(userId: string) {
   // Get user's organization with store and Facebook integration
-  const membership = await prisma.membership.findFirst({
+  const membership = await prisma.Membership.findFirst({
     where: {
       userId,
       OR: [

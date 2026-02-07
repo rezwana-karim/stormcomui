@@ -32,11 +32,11 @@ async function getAdminStats() {
     pendingStoreRequests,
     recentActivity,
   ] = await Promise.all([
-    prisma.user.count(),
-    prisma.user.count({ where: { accountStatus: 'PENDING' } }),
-    prisma.user.count({ where: { accountStatus: 'APPROVED' } }),
-    prisma.user.count({ where: { accountStatus: 'SUSPENDED' } }),
-    prisma.store.count(),
+    prisma.User.count(),
+    prisma.User.count({ where: { accountStatus: 'PENDING' } }),
+    prisma.User.count({ where: { accountStatus: 'APPROVED' } }),
+    prisma.User.count({ where: { accountStatus: 'SUSPENDED' } }),
+    prisma.Store.count(),
     prisma.storeRequest.count({ where: { status: 'PENDING' } }),
     prisma.platformActivity.findMany({
       take: 5,
@@ -52,7 +52,7 @@ async function getAdminStats() {
   // Get recent registrations (last 7 days)
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-  const recentRegistrations = await prisma.user.count({
+  const recentRegistrations = await prisma.User.count({
     where: { createdAt: { gte: sevenDaysAgo } },
   });
 
@@ -69,7 +69,7 @@ async function getAdminStats() {
 }
 
 async function getPendingUsers() {
-  return prisma.user.findMany({
+  return prisma.User.findMany({
     where: { accountStatus: 'PENDING' },
     select: {
       id: true,

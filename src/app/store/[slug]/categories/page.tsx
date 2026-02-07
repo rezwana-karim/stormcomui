@@ -22,14 +22,14 @@ export default async function CategoriesPage({ params }: CategoriesPageProps) {
   const headersList = await headers();
   const storeId = headersList.get("x-store-id");
 
-  const store = await prisma.store.findFirst({
+  const store = await prisma.Store.findFirst({
     where: storeId ? { id: storeId, deletedAt: null } : { slug, deletedAt: null },
     select: { id: true, name: true, slug: true },
   });
 
   if (!store) notFound();
 
-  const categories = await prisma.category.findMany({
+  const categories = await prisma.Category.findMany({
     where: {
       storeId: store.id,
       isPublished: true,

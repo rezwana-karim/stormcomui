@@ -29,14 +29,14 @@ export default async function ShipmentsPage({ params }: ShipmentsPageProps) {
   const { storeId } = await params;
 
   // Check if user is a Super Admin
-  const currentUser = await prisma.user.findUnique({
+  const currentUser = await prisma.User.findUnique({
     where: { id: session.user.id },
     select: { isSuperAdmin: true },
   });
   const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
 
   // Verify store exists and get user's access level
-  const store = await prisma.store.findUnique({
+  const store = await prisma.Store.findUnique({
     where: { id: storeId },
     select: {
       id: true,

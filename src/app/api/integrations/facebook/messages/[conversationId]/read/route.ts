@@ -32,7 +32,7 @@ export async function PATCH(
     const { conversationId } = await params;
 
     // Get user's store
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: {
         userId: session.user.id,
       },

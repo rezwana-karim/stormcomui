@@ -84,7 +84,7 @@ export default async function StoreProductsPage({
   const storeId = headersList.get("x-store-id");
 
   // Get store
-  const store = await prisma.store.findFirst({
+  const store = await prisma.Store.findFirst({
     where: storeId
       ? { id: storeId, deletedAt: null }
       : { slug, deletedAt: null },
@@ -118,7 +118,7 @@ export default async function StoreProductsPage({
   };
 
   if (categorySlug) {
-    const category = await prisma.category.findFirst({
+    const category = await prisma.Category.findFirst({
       where: { storeId: store.id, slug: categorySlug },
       select: { id: true },
     });
@@ -128,7 +128,7 @@ export default async function StoreProductsPage({
   }
 
   if (brandSlug) {
-    const brand = await prisma.brand.findFirst({
+    const brand = await prisma.Brand.findFirst({
       where: { storeId: store.id, slug: brandSlug },
       select: { id: true },
     });
@@ -156,7 +156,7 @@ export default async function StoreProductsPage({
 
   // Fetch products
   const [products, totalCount] = await Promise.all([
-    prisma.product.findMany({
+    prisma.Product.findMany({
       where: whereClause,
       skip,
       take: limit,
@@ -174,19 +174,19 @@ export default async function StoreProductsPage({
         },
       },
     }),
-    prisma.product.count({ where: whereClause }),
+    prisma.Product.count({ where: whereClause }),
   ]);
 
   const totalPages = Math.ceil(totalCount / limit);
 
   // Fetch categories and brands for filters
   const [categories, brands] = await Promise.all([
-    prisma.category.findMany({
+    prisma.Category.findMany({
       where: { storeId: store.id, isPublished: true, deletedAt: null },
       orderBy: { name: "asc" },
       select: { id: true, name: true, slug: true },
     }),
-    prisma.brand.findMany({
+    prisma.Brand.findMany({
       where: { storeId: store.id, isPublished: true, deletedAt: null },
       orderBy: { name: "asc" },
       select: { id: true, name: true, slug: true },

@@ -35,7 +35,7 @@ export const PATCH = apiHandler({}, async (
   const { plan, status, trialEndsAt, subscriptionEndsAt } = UpdateSubscriptionSchema.parse(body);
 
   // Check if store exists
-  const store = await prisma.store.findFirst({
+  const store = await prisma.Store.findFirst({
     where: {
       id: validId,
       deletedAt: null,
@@ -50,7 +50,7 @@ export const PATCH = apiHandler({}, async (
   }
 
   // Update subscription
-  const updatedStore = await prisma.store.update({
+  const updatedStore = await prisma.Store.update({
     where: { id: validId },
     data: {
       ...(plan && { subscriptionPlan: plan }),

@@ -28,7 +28,7 @@ export const GET = apiHandler({}, async (
   const params = await extractParams<{ id: string }>(context as RouteContext<{ id: string }>);
   const validId = cuidSchema.parse(params?.id || '');
   
-  const storeStaff = await prisma.storeStaff.findUnique({
+  const storeStaff = await prisma.StoreStaff.findUnique({
     where: { id: validId },
     include: {
       user: {
@@ -57,7 +57,7 @@ export const GET = apiHandler({}, async (
   }
 
   // Verify user has access to this store's organization
-  const userMembership = await prisma.membership.findFirst({
+  const userMembership = await prisma.Membership.findFirst({
     where: {
       userId: session?.user?.id,
       organizationId: storeStaff.store.organizationId,
@@ -88,11 +88,11 @@ export const PATCH = apiHandler({}, async (
   const validatedData = UpdateStoreStaffSchema.parse(body);
 
   // Get old data for audit log
-  const oldData = await prisma.storeStaff.findUnique({
+  const oldData = await prisma.StoreStaff.findUnique({
     where: { id: validId },
   });
 
-  const storeStaff = await prisma.storeStaff.update({
+  const storeStaff = await prisma.StoreStaff.update({
     where: { id: validId },
     data: validatedData,
     include: {
@@ -153,7 +153,7 @@ export const DELETE = apiHandler({}, async (
   const staffId = cuidSchema.parse(params?.id || '');
   
   // Get staff data before deletion for audit log
-  const staffData = await prisma.storeStaff.findUnique({
+  const staffData = await prisma.StoreStaff.findUnique({
     where: { id: staffId },
     include: {
       user: {
@@ -172,7 +172,7 @@ export const DELETE = apiHandler({}, async (
     );
   }
   
-  await prisma.storeStaff.delete({
+  await prisma.StoreStaff.delete({
     where: { id: staffId },
   });
 

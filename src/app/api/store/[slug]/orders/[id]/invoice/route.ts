@@ -28,7 +28,7 @@ export async function GET(
     const { slug, id: orderId } = params;
 
     // Get store by slug
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { slug },
       select: { id: true, name: true }
     });

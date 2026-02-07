@@ -31,7 +31,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
   const storeId = headersList.get("x-store-id");
 
   // Get store and featured products
-  const store = await prisma.store.findFirst({
+  const store = await prisma.Store.findFirst({
     where: storeId 
       ? { id: storeId, deletedAt: null }
       : { slug, deletedAt: null },
@@ -52,7 +52,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
   const config = parseStorefrontConfig(store.storefrontConfig, store.name);
 
   // Fetch featured products
-  const featuredProducts = await prisma.product.findMany({
+  const featuredProducts = await prisma.Product.findMany({
     where: {
       storeId: store.id,
       isFeatured: true,
@@ -80,7 +80,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
   });
 
   // Fetch new arrivals (latest products)
-  const newArrivals = await prisma.product.findMany({
+  const newArrivals = await prisma.Product.findMany({
     where: {
       storeId: store.id,
       status: "ACTIVE",
@@ -107,7 +107,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
   });
 
   // Fetch best sellers (products ordered by sales/views - using featured as proxy)
-  const bestSellers = await prisma.product.findMany({
+  const bestSellers = await prisma.Product.findMany({
     where: {
       storeId: store.id,
       status: "ACTIVE",
@@ -137,7 +137,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
   });
 
   // Fetch categories for navigation
-  const categories = await prisma.category.findMany({
+  const categories = await prisma.Category.findMany({
     where: {
       storeId: store.id,
       isPublished: true,

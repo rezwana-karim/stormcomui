@@ -24,10 +24,10 @@ export const GET = apiHandler(
 
     // Get product stats  
     const [totalProducts, activeProducts, lowStockProducts, outOfStockProducts] = await Promise.all([
-      prisma.product.count({ where: { storeId } }),
-      prisma.product.count({ where: { storeId } }),
-      prisma.product.count({ where: { storeId } }),  // TODO: Add stock tracking
-      prisma.product.count({ where: { storeId } }),  // TODO: Add stock tracking
+      prisma.Product.count({ where: { storeId } }),
+      prisma.Product.count({ where: { storeId } }),
+      prisma.Product.count({ where: { storeId } }),  // TODO: Add stock tracking
+      prisma.Product.count({ where: { storeId } }),  // TODO: Add stock tracking
     ]);
 
     // Get order stats

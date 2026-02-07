@@ -117,7 +117,7 @@ async function createOrderHandler(
     const validatedData = createOrderSchema.parse(body);
 
     // Step 1: Validate store exists and is active
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { slug, deletedAt: null },
       select: {
         id: true,
@@ -150,7 +150,7 @@ async function createOrderHandler(
       .map((item) => item.variantId!);
 
     const [products, variants] = await Promise.all([
-      prisma.product.findMany({
+      prisma.Product.findMany({
         where: {
           id: { in: productIds },
           storeId: store.id,
@@ -169,7 +169,7 @@ async function createOrderHandler(
         },
       }),
       variantIds.length > 0
-        ? prisma.productVariant.findMany({
+        ? prisma.ProductVariant.findMany({
             where: {
               id: { in: variantIds },
               // SECURITY: Filter variants by storeId to enforce multi-tenant isolation
@@ -322,7 +322,7 @@ async function createOrderHandler(
     const normalizedCustomerEmail = validatedData.customer.email.trim().toLowerCase();
 
     // Step 6: Create or get customer
-    let customer = await prisma.customer.findUnique({
+    let customer = await prisma.Customer.findUnique({
       where: {
         storeId_email: {
           storeId: store.id,
@@ -332,7 +332,7 @@ async function createOrderHandler(
     });
 
     if (!customer) {
-      customer = await prisma.customer.create({
+      customer = await prisma.Customer.create({
         data: {
           storeId: store.id,
           email: normalizedCustomerEmail,

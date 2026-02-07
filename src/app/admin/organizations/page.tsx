@@ -15,7 +15,7 @@ import { Building2, Users, Store, Plus } from "lucide-react";
 import { format } from "date-fns";
 
 async function getOrganizations() {
-  return prisma.organization.findMany({
+  return prisma.Organization.findMany({
     include: {
       Store: {
         select: {

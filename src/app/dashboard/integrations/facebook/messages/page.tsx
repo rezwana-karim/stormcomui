@@ -19,7 +19,7 @@ export const metadata = {
 
 async function getIntegrationStatus(userId: string) {
   // Get user's store
-  const membership = await prisma.membership.findFirst({
+  const membership = await prisma.Membership.findFirst({
     where: {
       userId,
     },

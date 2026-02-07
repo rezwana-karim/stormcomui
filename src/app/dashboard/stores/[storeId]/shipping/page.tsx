@@ -29,14 +29,14 @@ export default async function PathaoSettingsPage({ params }: PathaoSettingsPageP
   const { storeId } = await params;
 
   // Check if user is a Super Admin
-  const currentUser = await prisma.user.findUnique({
+  const currentUser = await prisma.User.findUnique({
     where: { id: session.user.id },
     select: { isSuperAdmin: true },
   });
   const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
 
   // Verify store exists and get user's access level
-  const store = await prisma.store.findUnique({
+  const store = await prisma.Store.findUnique({
     where: { id: storeId },
     select: {
       id: true,
@@ -68,7 +68,7 @@ export default async function PathaoSettingsPage({ params }: PathaoSettingsPageP
   }
 
   // Check if user is also store staff
-  const isStoreStaff = await prisma.storeStaff.findUnique({
+  const isStoreStaff = await prisma.StoreStaff.findUnique({
     where: {
       userId_storeId: {
         userId: session.user.id,

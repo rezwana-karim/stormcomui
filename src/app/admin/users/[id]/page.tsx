@@ -34,7 +34,7 @@ interface PageProps {
 }
 
 async function getUserDetails(id: string) {
-  return prisma.user.findUnique({
+  return prisma.User.findUnique({
     where: { id },
     include: {
       StoreStaff: {

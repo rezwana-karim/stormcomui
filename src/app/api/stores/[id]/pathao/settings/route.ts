@@ -34,7 +34,7 @@ export async function GET(
     const storeId = params.id;
 
     // Verify user has access to this store
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: {
         id: true,
@@ -60,7 +60,7 @@ export async function GET(
     }
 
     // Check if user is store staff
-    const isStoreStaff = await prisma.storeStaff.findUnique({
+    const isStoreStaff = await prisma.StoreStaff.findUnique({
       where: {
         userId_storeId: {
           userId: session.user.id,
@@ -119,7 +119,7 @@ export async function PATCH(
     const validatedData = pathaoSettingsSchema.parse(body);
 
     // Verify user has access to this store
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: {
         id: true,
@@ -140,7 +140,7 @@ export async function PATCH(
     }
 
     // Check if user is store staff
-    const isStoreStaff = await prisma.storeStaff.findUnique({
+    const isStoreStaff = await prisma.StoreStaff.findUnique({
       where: {
         userId_storeId: {
           userId: session.user.id,
@@ -162,7 +162,7 @@ export async function PATCH(
     }
 
     // Update store with Pathao settings
-    const updatedStore = await prisma.store.update({
+    const updatedStore = await prisma.Store.update({
       where: { id: storeId },
       data: {
         pathaoClientId: validatedData.pathaoClientId,

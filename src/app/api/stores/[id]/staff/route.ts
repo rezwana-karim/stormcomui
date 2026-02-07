@@ -37,7 +37,7 @@ interface RouteContext {
  */
 async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasAccess: boolean; isOwner: boolean; isAdmin: boolean }> {
   // Check if user is owner through org membership
-  const ownerMembership = await prisma.membership.findFirst({
+  const ownerMembership = await prisma.Membership.findFirst({
     where: {
       userId,
       role: 'OWNER',
@@ -52,7 +52,7 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasA
   }
   
   // Check if user is staff
-  const staffMember = await prisma.storeStaff.findFirst({
+  const staffMember = await prisma.StoreStaff.findFirst({
     where: {
       userId,
       storeId,
@@ -66,7 +66,7 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasA
   }
   
   // Check org membership
-  const membership = await prisma.membership.findFirst({
+  const membership = await prisma.Membership.findFirst({
     where: {
       userId,
       organization: {
@@ -108,7 +108,7 @@ export const GET = apiHandler(
     }
     
     // Get store info
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: { 
         id: true, 
@@ -161,7 +161,7 @@ export const GET = apiHandler(
     }
     
     // Get staff members
-    const staff = await prisma.storeStaff.findMany({
+    const staff = await prisma.StoreStaff.findMany({
       where,
       include: {
         user: {
@@ -275,7 +275,7 @@ export const POST = apiHandler(
     }
     
     // Get store
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: { id: true, name: true },
     });
@@ -292,7 +292,7 @@ export const POST = apiHandler(
     const { email, role, customRoleId } = inviteStaffSchema.parse(body);
     
     // Find the user by email
-    const invitedUser = await prisma.user.findUnique({
+    const invitedUser = await prisma.User.findUnique({
       where: { email },
       select: { id: true, name: true, email: true, accountStatus: true },
     });
@@ -313,7 +313,7 @@ export const POST = apiHandler(
     }
     
     // Check if already a staff member
-    const existingStaff = await prisma.storeStaff.findUnique({
+    const existingStaff = await prisma.StoreStaff.findUnique({
       where: {
         userId_storeId: {
           userId: invitedUser.id,
@@ -330,7 +330,7 @@ export const POST = apiHandler(
         );
       } else {
         // Reactivate existing staff
-        const updatedStaff = await prisma.storeStaff.update({
+        const updatedStaff = await prisma.StoreStaff.update({
           where: { id: existingStaff.id },
           data: {
             isActive: true,
@@ -386,7 +386,7 @@ export const POST = apiHandler(
     }
     
     // Create staff invitation
-    const newStaff = await prisma.storeStaff.create({
+    const newStaff = await prisma.StoreStaff.create({
       data: {
         userId: invitedUser.id,
         storeId,
@@ -436,7 +436,7 @@ export const POST = apiHandler(
     });
     
     // Get inviter name for email
-    const inviter = await prisma.user.findUnique({
+    const inviter = await prisma.User.findUnique({
       where: { id: session.user!.id },
       select: { name: true, email: true },
     });

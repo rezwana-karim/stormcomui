@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UsersDataTable } from "@/components/admin/users-data-table";
 
 async function getAllUsers() {
-  return prisma.user.findMany({
+  return prisma.User.findMany({
     select: {
       id: true,
       name: true,

@@ -228,15 +228,15 @@ export class OrderService {
               Product: {
                 select: {
                   id: true,
-                  productName: true,
+                  name: true,
                   sku: true,
-                  image: true,
+                  thumbnailUrl: true,
                 },
               },
               ProductVariant: {
                 select: {
                   id: true,
-                  variantName: true,
+                  name: true,
                   sku: true,
                 },
               },

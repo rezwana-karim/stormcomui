@@ -33,7 +33,7 @@ export default async function RequestRolePage({ params }: PageProps) {
   const { storeId } = await params;
   
   // Verify user is store owner via organization membership
-  const ownerMembership = await prisma.membership.findFirst({
+  const ownerMembership = await prisma.Membership.findFirst({
     where: {
       userId: session.user.id,
       role: 'OWNER',

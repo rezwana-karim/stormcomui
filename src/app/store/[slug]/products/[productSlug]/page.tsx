@@ -19,7 +19,7 @@ export async function generateMetadata({
 }: StoreProductPageProps): Promise<Metadata> {
   const { slug, productSlug } = await params;
 
-  const store = await prisma.store.findFirst({
+  const store = await prisma.Store.findFirst({
     where: { slug, deletedAt: null },
     select: { id: true, name: true },
   });
@@ -28,7 +28,7 @@ export async function generateMetadata({
     return { title: "Product Not Found" };
   }
 
-  const product = await prisma.product.findFirst({
+  const product = await prisma.Product.findFirst({
     where: {
       storeId: store.id,
       slug: productSlug,
@@ -64,7 +64,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
   const headersList = await headers();
   const storeId = headersList.get("x-store-id");
 
-  const store = await prisma.store.findFirst({
+  const store = await prisma.Store.findFirst({
     where: storeId ? { id: storeId, deletedAt: null } : { slug, deletedAt: null },
     select: {
       id: true,
@@ -77,7 +77,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
     notFound();
   }
 
-  const product = await prisma.product.findFirst({
+  const product = await prisma.Product.findFirst({
     where: {
       storeId: store.id,
       slug: productSlug,
@@ -124,7 +124,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
   })();
 
   // Fetch related products
-  const relatedProducts = await prisma.product.findMany({
+  const relatedProducts = await prisma.Product.findMany({
     where: {
       storeId: store.id,
       status: "ACTIVE",

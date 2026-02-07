@@ -20,7 +20,7 @@ export async function GET(
     const { storeId } = await params;
 
     // Verify user has access to this store
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: {
         id: true,
@@ -39,13 +39,13 @@ export async function GET(
     }
 
     // Check if user is Super Admin
-    const currentUser = await prisma.user.findUnique({
+    const currentUser = await prisma.User.findUnique({
       where: { id: session.user.id },
       select: { isSuperAdmin: true },
     });
     const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
 
-    const membership = await prisma.membership.findUnique({
+    const membership = await prisma.Membership.findUnique({
       where: {
         userId_organizationId: {
           userId: session.user.id,
@@ -103,7 +103,7 @@ export async function POST(
     } = body;
 
     // Verify user has access to this store
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: { id: true, organizationId: true },
     });
@@ -113,13 +113,13 @@ export async function POST(
     }
 
     // Check if user is Super Admin
-    const currentUser = await prisma.user.findUnique({
+    const currentUser = await prisma.User.findUnique({
       where: { id: session.user.id },
       select: { isSuperAdmin: true },
     });
     const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
 
-    const membership = await prisma.membership.findUnique({
+    const membership = await prisma.Membership.findUnique({
       where: {
         userId_organizationId: {
           userId: session.user.id,
@@ -155,7 +155,7 @@ export async function POST(
     }
 
     // Update store
-    const updatedStore = await prisma.store.update({
+    const updatedStore = await prisma.Store.update({
       where: { id: storeId },
       data: updateData,
       select: {
@@ -197,7 +197,7 @@ export async function DELETE(
     const { storeId } = await params;
 
     // Verify user has access to this store
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: { id: true, organizationId: true },
     });
@@ -206,7 +206,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Store not found' }, { status: 404 });
     }
 
-    const membership = await prisma.membership.findUnique({
+    const membership = await prisma.Membership.findUnique({
       where: {
         userId_organizationId: {
           userId: session.user.id,
@@ -220,7 +220,7 @@ export async function DELETE(
     }
 
     // Clear all Pathao settings
-    await prisma.store.update({
+    await prisma.Store.update({
       where: { id: storeId },
       data: {
         pathaoClientId: null,
