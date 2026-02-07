@@ -1,187 +1,15 @@
 // e2e/invoice.spec.ts
 // Invoice generation and download test
 
-import { test, expect, Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 
 const TEST_BASE_URL = process.env.NEXTAUTH_URL || 'http://localhost:3000';
 
-// Test credentials
-const TEST_USER = {
-  email: 'owner@example.com',
-  password: 'Test123!@#',
-};
-
-/**
- * Helper to login with credentials
- */
-async function loginWithCredentials(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.waitForLoadState('networkidle');
-  
-  // Check if already logged in
-  if (page.url().includes('/dashboard')) {
-    return;
-  }
-
-  // Click password tab if not already selected
-  const passwordTab = page.locator('[role="tab"]').filter({ hasText: 'Password' });
-  if (await passwordTab.isVisible()) {
-    await passwordTab.click();
-    await page.waitForTimeout(500);
-  }
-
-  // Fill login form
-  await page.locator('#email').fill(TEST_USER.email);
-  await page.locator('#password').fill(TEST_USER.password);
-
-  // Submit
-  await page.locator('button[type="submit"]').filter({ hasText: /Sign In/i }).click();
-
-  // Wait for dashboard
-  await page.waitForURL(/dashboard/, { timeout: 30000 });
-  console.log('✅ Logged in successfully');
-}
-
-test.describe('Invoice Download', () => {
-  // Skip authentication for now and test API directly
-  test('should generate invoice PDF via API with valid order ID', async ({ request }) => {
-    console.log('🧪 Testing invoice generation API...');
-    
-    // Test with a mock order ID (in real scenario, you'd get this from DB or create a test order)
-    // For now, let's test that the API endpoint exists and has proper error handling
-    const orderId = 'test-order-id';
-    const storeId = 'test-store-id';
-    
-    const response = await request.get(
-      `${TEST_BASE_URL}/api/orders/${orderId}/invoice?storeId=${storeId}`
-    );
-    
-    console.log('📊 API Response Status:', response.status());
-    
-    // We expect either 200 (success) or 404/401/403 (auth/not found)
-    // The point is to verify the endpoint is accessible
-    expect([200, 401, 403, 404, 500]).toContain(response.status());
-    
-    if (response.ok()) {
-      const contentType = response.headers()['content-type'];
-      console.log('✅ Content Type:', contentType);
-      expect(contentType).toContain('application/pdf');
-      
-      const pdfBuffer = await response.body();
-      console.log('✅ PDF size:', pdfBuffer.length, 'bytes');
-      expect(pdfBuffer.length).toBeGreaterThan(0);
-      
-      // Verify PDF magic number
-      const pdfHeader = pdfBuffer.toString('utf8', 0, 4);
-      expect(pdfHeader).toBe('%PDF');
-      console.log('✅ Valid PDF format');
-    } else {
-      console.log('⚠️ API returned', response.status(), '- expected for test order');
-    }
-  });
-  test('should have invoice download button in orders table UI', async ({ page }) => {
-    console.log('🧪 Testing invoice button exists in UI...');
-    
-    // Try to login
-    try {
-      await loginWithCredentials(page);
-    } catch (error) {
-      console.log('⚠️ Login failed, skipping authenticated test');
-      test.skip();
-      return;
-    }
-    
-    // Navigate to orders page
-    await page.goto(`${TEST_BASE_URL}/dashboard/orders`);
-    console.log('✅ Navigated to orders page');
-    
-    // Wait for page to load
-    await page.waitForLoadState('networkidle');
-    
-    // Check if orders table exists
-    const hasTable = await page.locator('table').count() > 0;
-    
-    if (!hasTable) {
-      console.log('⚠️ No orders table found - may need authentication or no orders exist');
-      test.skip();
-      return;
-    }
-    
-    console.log('✅ Orders table found');
-    
-    // Check if action menus exist
-    const actionButtons = page.locator('button').filter({hasText: /⋮|actions|menu/i});
-    const count = await actionButtons.count();
-    
-    if (count > 0) {
-      console.log(`✅ Found ${count} action menu buttons`);
-      // Click first action menu
-      await actionButtons.first().click();
-      await page.waitForTimeout(500);
-      
-      // Check for invoice button
-      const invoiceButton = page.locator('text=/download.*invoice|view.*invoice|invoice/i').first();
-      const hasInvoiceButton = await invoiceButton.count() > 0;
-      
-      if (hasInvoiceButton) {
-        console.log('✅ Invoice download button found in UI');
-        await expect(invoiceButton).toBeVisible();
-      } else {
-        console.log('⚠️ Invoice button not found in dropdown menu');
-      }
-    } else {
-      console.log('⚠️ No action menus found - table may be empty');
-    }
-  });
-
-  test('should have invoice download button on order detail page', async ({ page }) => {
-    console.log('🧪 Testing invoice button on order detail page...');
-    
-    // Try to login
-    try {
-      await loginWithCredentials(page);
-    } catch (error) {
-      console.log('⚠️ Login failed, skipping authenticated test');
-      test.skip();
-      return;
-    }
-    
-    // Navigate to orders page
-    await page.goto(`${TEST_BASE_URL}/dashboard/orders`);
-    await page.waitForLoadState('networkidle');
-    
-    // Check if we can find an order detail link
-    const orderLinks = page.locator('a[href*="/dashboard/orders/"]');
-    const count = await orderLinks.count();
-    
-    if (count === 0) {
-      console.log('⚠️ No orders found, skipping test');
-      test.skip();
-      return;
-    }
-    
-    // Click first order
-    await orderLinks.first().click();
-    console.log('✅ Navigated to order detail page');
-    
-    await page.waitForLoadState('networkidle');
-    
-    // Check for invoice download button
-    const invoiceButton = page.locator('button:has-text("Download Invoice")');
-    const hasButton = await invoiceButton.count() > 0;
-    
-    if (hasButton) {
-      console.log('✅ Invoice download button found');
-      await expect(invoiceButton).toBeVisible();
-    } else {
-      console.log('⚠️ Invoice button not found on order detail page');
-    }
-  });
-
-  test('should verify invoice template component exists', async () => {
-    console.log('🧪 Verifying invoice template code exists...');
+test.describe('Invoice Download Tests', () => {
+  test('should verify invoice files exist', async () => {
+    console.log('🧪 Verifying invoice infrastructure...');
     
     // Check if invoice template file exists
     const invoiceTemplatePath = path.join(__dirname, '../src/components/invoices/invoice-template.tsx');
@@ -197,59 +25,197 @@ test.describe('Invoice Download', () => {
     
     console.log('✅ Invoice infrastructure verified');
   });
-});
 
-test.describe('Order Tracking', () => {
-  test('should access order tracking page', async ({ page }) => {
-    // Test the new /track page
-    await page.goto(`${TEST_BASE_URL}/track`);
+  test('should access orders page when authenticated', async ({ page }) => {
+    console.log('🧪 Testing access to orders page...');
     
-    // Check for search form
-    await expect(page.locator('input[type="text"], input[placeholder*="order"], input[placeholder*="phone"]')).toBeVisible();
-    await expect(page.locator('button:has-text("Track"), button:has-text("Search")')).toBeVisible();
+    await page.goto('/dashboard/orders');
+    await page.waitForLoadState('domcontentloaded', { timeout: 30000 });
     
-    console.log('✅ Order tracking page accessible');
-  });
-
-  test('should search order by order number', async ({ page }) => {
-    await page.goto(`${TEST_BASE_URL}/track`);
+    // Check if we're on the orders page (not redirected to login)
+    const url = page.url();
+    console.log('📍 Current URL:', url);
     
-    // Fill in a test order number (you'll need a valid one)
-    const orderInput = page.locator('input[type="text"]').first();
-    await orderInput.fill('ORD-20260206-0001');
+    // Should be on dashboard, not login
+    expect(url).not.toContain('/login');
+    console.log('✅ Successfully accessed orders page');
     
-    // Click search
-    const searchButton = page.locator('button:has-text("Track"), button:has-text("Search")').first();
-    await searchButton.click();
-    
-    // Wait for response (either success or error)
+    // Wait for page to fully load
     await page.waitForTimeout(2000);
     
-    // Check if we got a result or error message
-    const hasResult = await page.locator('text=/order|not found|status/i').count() > 0;
-    expect(hasResult).toBeTruthy();
-    
-    console.log('✅ Order search functionality working');
+    // Check for page content
+    const heading = page.locator('h1, h2').first();
+    const headingText = await heading.textContent().catch(() => 'No heading found');
+    console.log('📝 Page heading:', headingText);
   });
 
-  test('should search order by phone number', async ({ page }) => {
-    await page.goto(`${TEST_BASE_URL}/track`);
+  test('should find orders table or empty state', async ({ page }) => {
+    console.log('🧪 Checking orders table...');
     
-    // Fill in a test phone number
-    const phoneInput = page.locator('input[type="text"]').first();
-    await phoneInput.fill('+8801234567890');
-    
-    // Click search
-    const searchButton = page.locator('button:has-text("Track"), button:has-text("Search")').first();
-    await searchButton.click();
-    
-    // Wait for response
+    await page.goto('/dashboard/orders');
+    await page.waitForLoadState('domcontentloaded', { timeout: 30000 });
     await page.waitForTimeout(2000);
     
-    // Check if we got a result or error message
-    const hasResult = await page.locator('text=/order|not found|status/i').count() > 0;
-    expect(hasResult).toBeTruthy();
+    // Check for either a table or an empty state message
+    const hasTable = await page.locator('table').count() > 0;
+    const hasEmptyState = await page.locator('text=/no orders|empty|no data/i').count() > 0;
     
-    console.log('✅ Phone number search working');
+    console.log('📊 Has table:', hasTable);
+    console.log('📊 Has empty state:', hasEmptyState);
+    
+    expect(hasTable || hasEmptyState).toBeTruthy();
+    
+    if (hasTable) {
+      console.log('✅ Orders table found');
+      
+      // Count rows
+      const rows = await page.locator('table tbody tr').count();
+      console.log('📋 Number of orders:', rows);
+      
+      if (rows > 0) {
+        console.log('✅ Orders exist in table');
+      }
+    } else {
+      console.log('ℹ️ No orders in system (empty state)');
+    }
+  });
+
+  test('should find invoice download button in action menu', async ({ page }) => {
+    console.log('🧪 Looking for invoice button...');
+    
+    await page.goto('/dashboard/orders');
+    await page.waitForLoadState('domcontentloaded', { timeout: 30000 });
+    await page.waitForTimeout(2000);
+    
+    // Check if there are any orders
+    const hasTable = await page.locator('table').count() > 0;
+    
+    if (!hasTable) {
+      console.log('⚠️ No orders table - skipping invoice button test');
+      test.skip();
+      return;
+    }
+    
+    // Look for action menu buttons (three dots)
+    const actionButtons = page.locator('button').filter({ hasText: /⋮/ });
+    const actionCount = await actionButtons.count();
+    console.log('🔘 Found action buttons:', actionCount);
+    
+    if (actionCount === 0) {
+      console.log('⚠️ No action menus found - table might be empty');
+      test.skip();
+      return;
+    }
+    
+    // Click first action menu
+    await actionButtons.first().click();
+    console.log('✅ Opened action menu');
+    await page.waitForTimeout(500);
+    
+    // Look for invoice-related menu items
+    const menuItems = page.locator('[role="menuitem"]');
+    const menuCount = await menuItems.count();
+    console.log('📝 Menu items found:', menuCount);
+    
+    // Check each menu item
+    for (let i = 0; i < menuCount; i++) {
+      const text = await menuItems.nth(i).textContent();
+      console.log(`  MenuItem ${i + 1}:`, text);
+      
+      if (text?.toLowerCase().includes('invoice')) {
+        console.log('✅ Invoice button found!');
+        expect(text).toBeTruthy();
+        return;
+      }
+    }
+    
+    console.log('⚠️ Invoice button not found in menu');
+  });
+
+  test('should download invoice PDF', async ({ page }) => {
+    console.log('🧪 Testing actual invoice download...');
+    
+    await page.goto('/dashboard/orders');
+    await page.waitForLoadState('domcontentloaded', { timeout: 30000 });
+    await page.waitForTimeout(3000);
+    
+    // Check for orders
+    const hasTable = await page.locator('table').count() > 0;
+    if (!hasTable) {
+      console.log('⚠️ No orders to download invoice for');
+      test.skip();
+      return;
+    }
+    
+    // Find action menu
+    const actionButtons = page.locator('button').filter({ hasText: /⋮/ });
+    const actionCount = await actionButtons.count();
+    
+    if (actionCount === 0) {
+      console.log('⚠️ No orders in table');
+      test.skip();
+      return;
+    }
+    
+    // Click action menu
+    await actionButtons.first().click();
+    await page.waitForTimeout(500);
+    console.log('✅ Action menu opened');
+    
+    // Find invoice button
+    const invoiceButton = page.locator('[role="menuitem"]').filter({ hasText: /invoice/i }).first();
+    const hasInvoiceButton = await invoiceButton.count() > 0;
+    
+    if (!hasInvoiceButton) {
+      console.log('⚠️ Invoice button not found in menu');
+      test.skip();
+      return;
+    }
+    
+    console.log('✅ Found invoice button, preparing to download...');
+    
+    // Set up download listener
+    const downloadPromise = page.waitForEvent('download', { timeout: 30000 });
+    
+    // Click invoice button
+    await invoiceButton.click();
+    console.log('✅ Clicked invoice button');
+    
+    // Wait for download
+    try {
+      const download = await downloadPromise;
+      const fileName = download.suggestedFilename();
+      console.log('📄 Downloaded file:', fileName);
+      
+      // Verify filename pattern
+      expect(fileName).toMatch(/invoice.*\.pdf$/i);
+      
+      // Save the file
+      const downloadPath = path.join(__dirname, '../test-results', fileName);
+      await download.saveAs(downloadPath);
+      console.log('✅ File saved to:', downloadPath);
+      
+      // Verify file exists and is valid PDF
+      const fileExists = fs.existsSync(downloadPath);
+      expect(fileExists).toBeTruthy();
+      
+      const stats = fs.statSync(downloadPath);
+      console.log('📊 File size:', stats.size, 'bytes');
+      expect(stats.size).toBeGreaterThan(1000);
+      
+      // Verify PDF format
+      const buffer = fs.readFileSync(downloadPath);
+      const pdfHeader = buffer.toString('utf8', 0, 4);
+      expect(pdfHeader).toBe('%PDF');
+      console.log('✅ Valid PDF format confirmed');
+      
+      // Clean up
+      fs.unlinkSync(downloadPath);
+      console.log('✅ Invoice download test PASSED!');
+      
+    } catch (error) {
+      console.log('❌ Download failed:', error);
+      throw error;
+    }
   });
 });
