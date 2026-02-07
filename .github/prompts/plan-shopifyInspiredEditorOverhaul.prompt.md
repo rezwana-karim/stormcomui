@@ -21,9 +21,9 @@
    - Reference existing pattern from [`src/lib/stores/cart-store.ts`](src/lib/stores/cart-store.ts) (270 lines, using `create<T>()(persist(...))`)
 
 3. **Create editor context provider** at `src/components/dashboard/storefront/editor/appearance-editor-context.tsx`:
-   - Compound component pattern per [vercel-composition-patterns](../skills/vercel-composition-patterns\SKILL.md): context interface with `state`, `actions`, `meta`
+   - Compound component pattern per [vercel-composition-patterns](SKILL.md): context interface with `state`, `actions`, `meta`
    - All 9 child editors consume context via `useAppearanceEditor()` hook instead of receiving props
-   - Eliminates prop-drilling from current [`appearance-editor.tsx`](../../src/app/dashboard/stores/[storeId]/appearance/appearance-editor.tsx) (line 88-378)
+   - Eliminates prop-drilling from current [`appearance-editor.tsx`](src/app/dashboard/stores/[storeId]/appearance/appearance-editor.tsx) (line 88-378)
 
 4. **Refactor existing [`appearance-editor.tsx`](src/app/dashboard/stores/[storeId]/appearance/appearance-editor.tsx) (378 lines)**:
    - Remove `useState` for config/isSaving/hasChanges (lines 88-110)
