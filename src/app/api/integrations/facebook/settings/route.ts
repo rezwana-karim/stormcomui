@@ -47,14 +47,14 @@ export async function PATCH(request: NextRequest) {
       },
     });
 
-    if (!membership?.organization?.store) {
+    if (!membership?.Organization?.Store) {
       return NextResponse.json(
         { success: false, error: 'No store found' },
         { status: 404 }
       );
     }
 
-    const integration = membership.organization.store.facebookIntegration;
+    const integration = membership.Organization.Store.facebookIntegration;
     
     if (!integration) {
       return NextResponse.json(
@@ -166,7 +166,7 @@ export async function GET(_request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      integration: membership.organization.store.facebookIntegration,
+      integration: membership.Organization.Store.facebookIntegration,
     });
   } catch (error) {
     console.error('Error fetching Facebook settings:', error);

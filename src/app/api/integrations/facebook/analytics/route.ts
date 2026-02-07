@@ -108,14 +108,14 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    if (!membership?.organization?.store) {
+    if (!membership?.Organization?.Store) {
       return NextResponse.json(
         { error: 'Store not found' },
         { status: 404 }
       );
     }
 
-    const integration = membership.organization.store.facebookIntegration;
+    const integration = membership.Organization.Store.facebookIntegration;
 
     if (!integration) {
       return NextResponse.json(
@@ -154,7 +154,7 @@ export async function GET(request: NextRequest) {
     // Get checkout sessions for conversion metrics
     const checkoutSessions = await prisma.facebookCheckoutSession.findMany({
       where: {
-        storeId: membership.organization.store.id,
+        storeId: membership.Organization.Store.id,
         redirectedAt: { gte: startDate },
       },
     });
@@ -164,7 +164,7 @@ export async function GET(request: NextRequest) {
     // Get Facebook orders for revenue calculation (orders with facebookOrder relation)
     const orders = await prisma.order.findMany({
       where: {
-        storeId: membership.organization.store.id,
+        storeId: membership.Organization.Store.id,
         facebookOrder: {
           isNot: null,
         },

@@ -42,11 +42,11 @@ export async function GET(_request: NextRequest) {
       },
     });
 
-    if (!membership?.organization?.store) {
+    if (!membership?.Organization?.Store) {
       return NextResponse.json({ error: 'No store found for user' }, { status: 404 });
     }
 
-    const store = membership.organization.store;
+    const store = membership.Organization.Store;
 
     return NextResponse.json({
       pathaoClientId: store.pathaoClientId || '',
@@ -92,7 +92,7 @@ export async function PATCH(request: NextRequest) {
       },
     });
 
-    if (!membership?.organization?.store) {
+    if (!membership?.Organization?.Store) {
       return NextResponse.json({ error: 'No store found for user' }, { status: 404 });
     }
 
@@ -104,7 +104,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const store = membership.organization.store;
+    const store = membership.Organization.Store;
 
     // Build update data - only include fields that are not masked
     const updateData: Record<string, string | number | null | undefined> = {};

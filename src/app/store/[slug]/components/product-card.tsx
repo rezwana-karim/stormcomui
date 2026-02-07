@@ -103,9 +103,9 @@ export function ProductCard({ product, storeSlug, className }: ProductCardProps)
           {/* Product Info */}
           <div className="p-4 space-y-2">
             {/* Category */}
-            {product.category && (
+            {product.Category && (
               <p className="text-xs text-muted-foreground uppercase tracking-wide">
-                {product.category.name}
+                {product.Category.name}
               </p>
             )}
 

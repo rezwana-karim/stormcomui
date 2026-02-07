@@ -32,14 +32,14 @@ async function getIntegrationStatus(userId: string) {
     },
   });
 
-  if (!membership?.organization.store) {
+  if (!membership?.Organization.Store) {
     return { hasStore: false, integration: null };
   }
 
   // Get Facebook integration
   const integration = await prisma.facebookIntegration.findUnique({
     where: {
-      storeId: membership.organization.store.id,
+      storeId: membership.Organization.Store.id,
     },
     select: {
       id: true,

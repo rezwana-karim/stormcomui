@@ -89,12 +89,12 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    if (!membership?.organization) {
+    if (!membership?.Organization) {
       return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
     }
 
     const organizationId = membership.organizationId;
-    const integrationId = membership.organization.store?.facebookIntegration?.id;
+    const integrationId = membership.Organization.Store?.facebookIntegration?.id;
 
     // Parse query parameters
     const { searchParams } = new URL(request.url);
@@ -516,12 +516,12 @@ export async function PUT(request: NextRequest) {
       },
     });
 
-    if (!membership?.organization) {
+    if (!membership?.Organization) {
       return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
     }
 
     const organizationId = membership.organizationId;
-    const integrationId = membership.organization.store?.facebookIntegration?.id;
+    const integrationId = membership.Organization.Store?.facebookIntegration?.id;
 
     const body = await request.json() as { events: ConversionEventRequest[] };
     

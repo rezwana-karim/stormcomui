@@ -49,14 +49,14 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    if (!membership?.organization.store) {
+    if (!membership?.Organization.Store) {
       return NextResponse.json(
         { error: 'Store not found' },
         { status: 404 }
       );
     }
 
-    const storeId = membership.organization.store.id;
+    const storeId = membership.Organization.Store.id;
 
     // Get integration
     const integration = await prisma.facebookIntegration.findUnique({
@@ -220,14 +220,14 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if (!membership?.organization.store) {
+    if (!membership?.Organization.Store) {
       return NextResponse.json(
         { error: 'Store not found' },
         { status: 404 }
       );
     }
 
-    const storeId = membership.organization.store.id;
+    const storeId = membership.Organization.Store.id;
 
     // Get conversation to verify ownership
     const conversation = await prisma.facebookConversation.findFirst({

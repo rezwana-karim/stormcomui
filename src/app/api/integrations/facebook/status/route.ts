@@ -52,14 +52,14 @@ export async function GET(_request: NextRequest) {
       },
     });
 
-    if (!membership?.organization?.store) {
+    if (!membership?.Organization?.Store) {
       return NextResponse.json(
         { error: 'Store not found' },
         { status: 404 }
       );
     }
 
-    const store = membership.organization.store;
+    const store = membership.Organization.Store;
     const integration = store.facebookIntegration;
     const countryCode = store.country || 'BD'; // Default to BD for this deployment
 
@@ -182,14 +182,14 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if (!membership?.organization?.store?.facebookIntegration) {
+    if (!membership?.Organization?.Store?.facebookIntegration) {
       return NextResponse.json(
         { error: 'Facebook integration not found' },
         { status: 404 }
       );
     }
 
-    const integration = membership.organization.store.facebookIntegration;
+    const integration = membership.Organization.Store.facebookIntegration;
 
     // Reset errors
     const monitor = new IntegrationHealthMonitor(integration.id);

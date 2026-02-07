@@ -37,17 +37,17 @@ export const GET = apiHandler(
     const user = await prisma.user.findUnique({
       where: { id: userId },
       include: {
-        storeStaff: {
+        StoreStaff: {
           where: { isActive: true },
           include: {
-            store: {
+            Store: {
               select: { id: true, name: true, slug: true },
             },
           },
         },
-        memberships: {
+        Membership: {
           include: {
-            organization: {
+            Organization: {
               select: { id: true, name: true, slug: true },
             },
           },

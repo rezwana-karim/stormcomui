@@ -70,7 +70,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       thumbnailUrl: true,
       images: true,
       isFeatured: true,
-      category: {
+      Category: {
         select: {
           name: true,
           slug: true,
@@ -97,7 +97,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       thumbnailUrl: true,
       images: true,
       isFeatured: true,
-      category: {
+      Category: {
         select: {
           name: true,
           slug: true,
@@ -127,7 +127,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       thumbnailUrl: true,
       images: true,
       isFeatured: true,
-      category: {
+      Category: {
         select: {
           name: true,
           slug: true,
@@ -154,7 +154,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       description: true,
       _count: {
         select: {
-          products: {
+          Product: {
             where: {
               status: "ACTIVE",
               deletedAt: null,
@@ -252,14 +252,14 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
                     {category.name}
                   </h3>
                   <p className="text-white/80 text-xs lg:text-sm font-medium">
-                    {category._count.products} {category._count.products === 1 ? 'Item' : 'Items'}
+                    {category._count.Product} {category._count.Product === 1 ? 'Item' : 'Items'}
                   </p>
                 </div>
                 
                 {/* Product Count Badge */}
-                {category._count.products > 0 && (
+                {category._count.Product > 0 && (
                   <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm text-foreground px-3 py-1.5 rounded-full text-xs font-bold shadow-lg">
-                    {category._count.products}
+                    {category._count.Product}
                   </div>
                 )}
               </Link>

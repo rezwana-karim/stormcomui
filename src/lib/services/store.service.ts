@@ -162,7 +162,7 @@ export class StoreService {
         trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), // 14 days trial
       },
       include: {
-        organization: true,
+        Organization: true,
       },
     });
 
@@ -176,12 +176,12 @@ export class StoreService {
     const store = await prisma.store.findUnique({
       where: { id: storeId, deletedAt: null },
       include: {
-        organization: true,
+        Organization: true,
         _count: {
           select: {
-            products: true,
-            orders: true,
-            customers: true,
+            Product: true,
+            Order: true,
+            Customer: true,
           },
         },
       },
@@ -201,12 +201,12 @@ export class StoreService {
     const store = await prisma.store.findUnique({
       where: { slug, deletedAt: null },
       include: {
-        organization: true,
+        Organization: true,
         _count: {
           select: {
-            products: true,
-            orders: true,
-            customers: true,
+            Product: true,
+            Order: true,
+            Customer: true,
           },
         },
       },
@@ -281,9 +281,9 @@ export class StoreService {
       include: {
         _count: {
           select: {
-            products: true,
-            orders: true,
-            customers: true,
+            Product: true,
+            Order: true,
+            Customer: true,
           },
         },
       },

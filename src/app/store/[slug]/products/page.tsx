@@ -169,7 +169,7 @@ export default async function StoreProductsPage({
         compareAtPrice: true,
         thumbnailUrl: true,
         images: true,
-        category: {
+        Category: {
           select: { name: true, slug: true },
         },
       },

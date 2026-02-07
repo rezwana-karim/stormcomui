@@ -52,14 +52,14 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if (!membership?.organization?.store) {
+    if (!membership?.Organization?.Store) {
       return NextResponse.json(
         { error: 'Store not found' },
         { status: 404 }
       );
     }
 
-    const integration = membership.organization.store.facebookIntegration;
+    const integration = membership.Organization.Store.facebookIntegration;
 
     if (!integration || !integration.isActive) {
       return NextResponse.json(

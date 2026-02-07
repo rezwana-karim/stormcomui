@@ -85,21 +85,21 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
       deletedAt: null,
     },
     include: {
-      category: {
+      Category: {
         select: {
           id: true,
           name: true,
           slug: true,
         },
       },
-      brand: {
+      Brand: {
         select: {
           id: true,
           name: true,
           slug: true,
         },
       },
-      variants: {
+      ProductVariant: {
         orderBy: { isDefault: "desc" },
       },
     },
@@ -142,7 +142,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
       compareAtPrice: true,
       thumbnailUrl: true,
       images: true,
-      category: {
+      Category: {
         select: { name: true, slug: true },
       },
     },
@@ -154,10 +154,10 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
     { label: "Products", href: `/store/${store.slug}/products` },
   ];
 
-  if (product.category) {
+  if (product.Category) {
     breadcrumbItems.push({
-      label: product.category.name,
-      href: `/store/${store.slug}/categories/${product.category.slug}`,
+      label: product.Category.name,
+      href: `/store/${store.slug}/categories/${product.Category.slug}`,
     });
   }
 
@@ -180,11 +180,11 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
           <div className="space-y-6">
             {/* Category & Brand */}
             <div className="flex flex-wrap items-center gap-2">
-              {product.category && (
-                <Badge variant="secondary">{product.category.name}</Badge>
+              {product.Category && (
+                <Badge variant="secondary">{product.Category.name}</Badge>
               )}
-              {product.brand && (
-                <Badge variant="outline">{product.brand.name}</Badge>
+              {product.Brand && (
+                <Badge variant="outline">{product.Brand.name}</Badge>
               )}
               {product.isFeatured && (
                 <Badge className="bg-blue-500">Featured</Badge>
@@ -217,7 +217,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
                 courierPriceInsideDhaka: product.courierPriceInsideDhaka,
                 courierPriceOutsideDhaka: product.courierPriceOutsideDhaka,
               }}
-              variants={product.variants.map((v) => ({
+              variants={product.ProductVariant.map((v) => ({
                 id: v.id,
                 name: v.name,
                 sku: v.sku,

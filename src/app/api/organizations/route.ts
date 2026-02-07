@@ -35,9 +35,9 @@ export const POST = apiHandler(
       data: {
         name,
         slug,
-        memberships: { create: { userId: session!.user!.id, role: "OWNER" } },
+        Membership: { create: { userId: session!.user!.id, role: "OWNER" } },
       },
-      include: { memberships: { where: { userId: session!.user!.id } } },
+      include: { Membership: { where: { userId: session!.user!.id } } },
     });
 
     return createSuccessResponse(organization, 201);
@@ -52,10 +52,10 @@ export const GET = apiHandler(
     const session = await getServerSession(authOptions);
 
     const organizations = await prisma.organization.findMany({
-      where: { memberships: { some: { userId: session!.user!.id } } },
+      where: { Membership: { some: { userId: session!.user!.id } } },
       include: {
-        memberships: { where: { userId: session!.user!.id }, select: { role: true } },
-        _count: { select: { memberships: true } },
+        Membership: { where: { userId: session!.user!.id }, select: { role: true } },
+        _count: { select: { Membership: true } },
       },
     });
 

@@ -73,10 +73,10 @@ export default async function StoreLayout({
       ? { id: storeId, deletedAt: null }
       : { slug, deletedAt: null },
     include: {
-      organization: {
+      Organization: {
         select: { name: true, image: true },
       },
-      categories: {
+      Category: {
         where: { isPublished: true, deletedAt: null, parentId: null },
         orderBy: { sortOrder: "asc" },
         take: 10,
@@ -105,7 +105,7 @@ export default async function StoreLayout({
           logo: store.logo,
           description: store.description,
         }}
-        categories={store.categories}
+        categories={store.Category}
       />
 
       {/* Store Content */}

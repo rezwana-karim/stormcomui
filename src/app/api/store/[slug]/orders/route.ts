@@ -173,7 +173,7 @@ async function createOrderHandler(
             where: {
               id: { in: variantIds },
               // SECURITY: Filter variants by storeId to enforce multi-tenant isolation
-              product: {
+              Product: {
                 storeId: store.id,
               },
             },

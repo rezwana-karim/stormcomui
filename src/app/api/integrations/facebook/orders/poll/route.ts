@@ -44,14 +44,14 @@ export async function POST(_request: NextRequest) {
       },
     });
 
-    if (!membership?.organization?.store) {
+    if (!membership?.Organization?.Store) {
       return NextResponse.json(
         { error: 'Store not found' },
         { status: 404 }
       );
     }
 
-    const integration = membership.organization.store.facebookIntegration;
+    const integration = membership.Organization.Store.facebookIntegration;
 
     if (!integration) {
       return NextResponse.json(
@@ -184,14 +184,14 @@ export async function GET(_request: NextRequest) {
       },
     });
 
-    if (!membership?.organization?.store) {
+    if (!membership?.Organization?.Store) {
       return NextResponse.json(
         { error: 'Store not found' },
         { status: 404 }
       );
     }
 
-    const integration = membership.organization.store.facebookIntegration;
+    const integration = membership.Organization.Store.facebookIntegration;
 
     if (!integration) {
       return NextResponse.json(

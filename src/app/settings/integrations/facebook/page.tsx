@@ -86,11 +86,11 @@ export default async function FacebookIntegrationPage() {
 
   const membership = await getIntegrationData(session.user.id);
 
-  if (!membership?.organization?.store) {
+  if (!membership?.Organization?.Store) {
     redirect('/onboarding?step=store');
   }
 
-  const integration = membership.organization.store.facebookIntegration;
+  const integration = membership.Organization.Store.facebookIntegration;
   const pendingOrders = integration?.orders || [];
 
   // Calculate sync stats

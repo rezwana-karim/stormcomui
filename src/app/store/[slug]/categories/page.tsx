@@ -45,8 +45,8 @@ export default async function CategoriesPage({ params }: CategoriesPageProps) {
       image: true,
       _count: {
         select: {
-          products: { where: { status: "ACTIVE", deletedAt: null } },
-          children: true,
+          Product: { where: { status: "ACTIVE", deletedAt: null } },
+          other_Category: true,
         },
       },
     },
@@ -86,7 +86,7 @@ export default async function CategoriesPage({ params }: CategoriesPageProps) {
                     <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/20 to-transparent" />
                     <div className="absolute top-3 right-3">
                       <Badge variant="secondary" className="bg-white/90 backdrop-blur-sm">
-                        {category._count.products} {category._count.products === 1 ? 'product' : 'products'}
+                        {category._count.Product} {category._count.Product === 1 ? 'product' : 'products'}
                       </Badge>
                     </div>
                   </div>

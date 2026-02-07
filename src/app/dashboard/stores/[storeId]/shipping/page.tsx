@@ -51,9 +51,9 @@ export default async function PathaoSettingsPage({ params }: PathaoSettingsPageP
       pathaoStoreName: true,
       pathaoMode: true,
       pathaoEnabled: true,
-      organization: {
+      Organization: {
         select: {
-          memberships: {
+          Membership: {
             where: { userId: session.user.id },
             select: { role: true },
           },
@@ -63,7 +63,7 @@ export default async function PathaoSettingsPage({ params }: PathaoSettingsPageP
   });
 
   // Super admins can access any store; regular users need membership
-  if (!store || (!isSuperAdmin && store.organization.memberships.length === 0)) {
+  if (!store || (!isSuperAdmin && store.Organization.Membership.length === 0)) {
     redirect('/dashboard');
   }
 
@@ -79,7 +79,7 @@ export default async function PathaoSettingsPage({ params }: PathaoSettingsPageP
   });
 
   // Only allow Super Admin, OWNER, ADMIN, or STORE_ADMIN to configure Pathao
-  const userRole = store.organization.memberships[0]?.role;
+  const userRole = store.Organization.Membership[0]?.role;
   const canManageShipping = 
     isSuperAdmin ||
     userRole === 'OWNER' || 
