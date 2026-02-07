@@ -637,7 +637,7 @@ export class OrderService {
         deletedAt: null,
       },
       include: {
-        customer: {
+        Customer: {
           select: {
             id: true,
             email: true,
@@ -646,16 +646,16 @@ export class OrderService {
             lastName: true,
           },
         },
-        items: {
+        OrderItem: {
           include: {
-            product: {
+            Product: {
               select: {
                 id: true,
                 name: true,
                 sku: true,
               },
             },
-            variant: {
+            ProductVariant: {
               select: {
                 id: true,
                 name: true,
@@ -664,7 +664,7 @@ export class OrderService {
             },
           },
         },
-        store: {
+        Store: {
           select: {
             id: true,
             name: true,
@@ -688,14 +688,14 @@ export class OrderService {
       status: order.status,
       paymentStatus: order.paymentStatus,
       paymentMethod: order.paymentMethod,
-      store: order.store,
-      customer: order.customer,
+      store: order.Store,
+      customer: order.Customer,
       billingAddress: order.billingAddress as unknown as Record<string, unknown>,
       shippingAddress: order.shippingAddress as unknown as Record<string, unknown>,
-      items: order.items.map(item => ({
-        productName: item.product?.name || item.productName || 'Unknown Product',
-        variantName: item.variant?.name || item.variantName || null,
-        sku: item.variant?.sku || item.product?.sku || item.sku || 'N/A',
+      items: order.OrderItem.map(item => ({
+        productName: item.Product?.name || item.productName || 'Unknown Product',
+        variantName: item.ProductVariant?.name || item.variantName || null,
+        sku: item.ProductVariant?.sku || item.Product?.sku || item.sku || 'N/A',
         quantity: item.quantity,
         unitPrice: item.price,
         lineTotal: item.totalAmount,

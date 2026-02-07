@@ -34,11 +34,12 @@ export default function CheckoutSuccessPage() {
     try {
       setIsDownloadingInvoice(true);
       
-      // Fetch the invoice PDF
-      const response = await fetch(`/api/orders/${orderId}/invoice`);
+      // Fetch the invoice PDF from the public storefront endpoint (no auth required)
+      const response = await fetch(`/api/store/${storeSlug}/orders/${orderId}/invoice`);
       
       if (!response.ok) {
-        throw new Error('Failed to generate invoice');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to generate invoice');
       }
 
       // Get the PDF blob
