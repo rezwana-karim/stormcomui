@@ -11,7 +11,6 @@
 import { NextResponse } from "next/server";
 import { renderToBuffer } from '@react-pdf/renderer';
 import { apiHandler } from '@/lib/api-middleware';
-import { cuidSchema } from '@/lib/validation-utils';
 import { OrderService } from '@/lib/services/order.service';
 import { InvoiceTemplate } from '@/components/invoices/invoice-template';
 import { z } from 'zod';
@@ -25,7 +24,7 @@ export const GET = apiHandler(
   { permission: 'orders:read' },
   async (request, context) => {
     const params = await (context as RouteContext).params;
-    const { id: orderId } = z.object({ id: cuidSchema }).parse(params);
+    const { id: orderId } = z.object({ id: z.string().min(1) }).parse(params);
 
     const { searchParams } = new URL(request.url);
     const storeId = searchParams.get('storeId');
