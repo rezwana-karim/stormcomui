@@ -1,0 +1,45 @@
+{
+  "cookies": [
+    {
+      "name": "next-auth.csrf-token",
+      "value": "d8d05a402657e1e4b1c92d7b258906ced39f6915d894ee07052a9ee3879face8%7Cf8b8a832019c49074f5786cc810695aca6b39740c6ead9ace3dc4cad99e4dc31",
+      "domain": "localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "next-auth.callback-url",
+      "value": "http%3A%2F%2Flocalhost%3A3000%2Fdashboard",
+      "domain": "localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "next-auth.session-token",
+      "value": "eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..2wHYKwBSTeuYahbq.Wu9ieCuosugP8zxkAzNsYeRs_ia5AvzG5RSrZeRuN_W-QJync5KGJSb7GPMcmgauair4OJ6CATY7HKKL6fEfwDhfo1fvbOJrtHi69_bZXhtwxl2tnB8oAHYJptc9iTeI0NAthZ6I1pL9jadv9R-qqZ-qLJW-LpjdD_WKbw9aw2bS12YbP_o4VAcK5ZUBvO7W-BR-D_tbUPpmOULl3TXuMTEUlei-0Ajve6w8FehbTcf-P65r2gtN615jZBEHR42Mr5HmpaccskERYln8OWZ6Nwg8I4NjwrlXHNBYZBZSaw7hZZ6MPO_bCyqi9uVmbycpdQDnEjCPNJhG_23t2-X7uN7yqC2YfRodIvN54GKIYB2Tpou0p28caxA-PfDXKg5AYPcVzp-OApU1smZO58JS2PX8bMzGxsP_RAGJLhA34eIKRiTmfB98EIBWMnYsekJlV0-cPeNAMBoCNwwfj4gn9mXJGapWnbJVXbbulJ64GfpM29vTLaoW2wphxm1onCAAlqiCB6FwkVhBPvcV-5XEceWinrA0Pc-yWdHpXUU2DMQK5v2t_8O2akWoRSS5JM-K0CqbddTWLRrSjaSLllWSnwh2RaBE8SVquKhUKjZvaG1_noR86qR2vOqNbLMjcYJIfz8ISc1DK0mIeFiKKz4MtGC2zh_S7OBGLQjsFe9YwAzqT1MrbaKz1M0U6-srHuz9z9iYXpEWCfckoByjVgk4DrAacNbfpW-3wKYkEoG_NDaEJegnRDZwgb5RfJ_LTDG1lWucLVpV2pq0PCMXhld6wAtFgl_n7pAx5t11f5lcvqon3jfsyxr_E2yoDmDJDxcloppKA4LaQIRetm2Y_5LGGclfu7IXRdAjQ5QkRU1OkDjS4qVMUaXZ4NJB8E5jiXO4smLglBXOfmLbE38yzM60bGIgpDnC4oG3k3pIS9oWlg.RlDAXhpPnV3uPbbuGvaMBw",
+      "domain": "localhost",
+      "path": "/",
+      "expires": 1773063014.435242,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": [
+    {
+      "origin": "http://localhost:3000",
+      "localStorage": [
+        {
+          "name": "nextauth.message",
+          "value": "{\"event\":\"session\",\"data\":{\"trigger\":\"getSession\"},\"timestamp\":1770471008}"
+        }
+      ]
+    }
+  ]
+}
