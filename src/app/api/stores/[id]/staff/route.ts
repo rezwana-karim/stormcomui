@@ -115,7 +115,7 @@ export const GET = apiHandler(
         name: true,
         organization: {
           select: {
-            memberships: {
+            Membership: {
               where: { role: 'OWNER' },
               select: {
                 user: {
@@ -237,7 +237,7 @@ export const GET = apiHandler(
     };
     
     // Get owner info
-    const owner = store.organization.memberships[0]?.user || null;
+    const owner = store.organization.Membership[0]?.user || null;
     
     return NextResponse.json({
       staff: formattedStaff,

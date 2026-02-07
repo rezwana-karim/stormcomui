@@ -33,7 +33,7 @@ export const GET = apiHandler({}, async (request: NextRequest) => {
     include: {
       accounts: true,
       sessions: true,
-      memberships: {
+      Membership: {
         include: {
           organization: true,
         },
@@ -63,8 +63,8 @@ export const GET = apiHandler({}, async (request: NextRequest) => {
     sessions: user.sessions.map((session) => ({
       expires: session.expires,
     })),
-    organizations: user.memberships.map((membership) => ({
-      name: membership.organization.name,
+    organizations: user.Membership.map((membership) => ({
+      name: membership.Organization.name,
       role: membership.role,
       joinedAt: membership.createdAt,
     })),

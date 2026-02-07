@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
           include: {
             organization: {
               include: {
-                memberships: {
+                Membership: {
                   where: { userId: session.user.id },
                 },
               },
@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Verify user has access to this store
-    const hasAccess = batchJob.store.organization.memberships.length > 0;
+    const hasAccess = batchJob.store.organization.Membership.length > 0;
     if (!hasAccess) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
@@ -127,7 +127,7 @@ export async function POST(req: NextRequest) {
       include: {
         organization: {
           include: {
-            memberships: {
+            Membership: {
               where: { userId: session.user.id },
             },
           },
@@ -139,7 +139,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Store not found' }, { status: 404 });
     }
 
-    const hasAccess = store.organization.memberships.length > 0;
+    const hasAccess = store.organization.Membership.length > 0;
     if (!hasAccess) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }

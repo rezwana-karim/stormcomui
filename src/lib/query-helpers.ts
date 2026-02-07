@@ -23,21 +23,21 @@ export const getUserById = cache(async (userId: string) => {
   return prisma.user.findUnique({
     where: { id: userId },
     include: {
-      memberships: {
+      Membership: {
         include: {
-          organization: {
+          Organization: {
             include: {
-              store: true,
+              Store: true,
             },
           },
         },
       },
-      storeStaff: {
+      StoreStaff: {
         where: {
           isActive: true,
         },
         include: {
-          store: true,
+          Store: true,
         },
       },
     },
@@ -54,7 +54,7 @@ export const getStoreById = cache(async (storeId: string) => {
   return prisma.store.findUnique({
     where: { id: storeId },
     include: {
-      organization: true,
+      Organization: true,
     },
   });
 });
@@ -67,7 +67,7 @@ export const getOrganizationById = cache(async (orgId: string) => {
   return prisma.organization.findUnique({
     where: { id: orgId },
     include: {
-      store: true,
+      Store: true,
     },
   });
 });
@@ -104,8 +104,8 @@ export const checkStoreAccess = cache(async (storeId: string, userId?: string) =
     prisma.membership.findFirst({
       where: {
         userId: currentUserId,
-        organization: {
-          store: {
+        Organization: {
+          Store: {
             id: storeId,
           },
         },
@@ -132,9 +132,9 @@ export const getUserDefaultMembership = cache(async (userId?: string) => {
       userId: currentUserId,
     },
     include: {
-      organization: {
+      Organization: {
         include: {
-          store: true,
+          Store: true,
         },
       },
     },
@@ -159,9 +159,9 @@ export const getUserMemberships = cache(async (userId?: string) => {
       userId: currentUserId,
     },
     include: {
-      organization: {
+      Organization: {
         include: {
-          store: true,
+          Store: true,
         },
       },
     },
@@ -187,7 +187,7 @@ export const getUserStoreStaff = cache(async (userId?: string) => {
       isActive: true,
     },
     include: {
-      store: true,
+      Store: true,
     },
     orderBy: {
       createdAt: 'desc',

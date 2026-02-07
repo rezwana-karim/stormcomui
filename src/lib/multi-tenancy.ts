@@ -15,7 +15,7 @@ export interface OrganizationWithMemberships {
   name: string;
   slug: string;
   image: string | null;
-  memberships: {
+  Membership: {
     role: Role;
     userId: string;
   }[];
@@ -41,7 +41,7 @@ export async function getOrganizationBySlug(slug: string, userId: string) {
   const organization = await prisma.organization.findUnique({
     where: { slug },
     include: {
-      memberships: {
+      Membership: {
         where: { userId },
         select: { role: true, userId: true },
       },
@@ -53,7 +53,7 @@ export async function getOrganizationBySlug(slug: string, userId: string) {
   }
 
   // Check if user is a member
-  if (organization.memberships.length === 0) {
+  if (organization.Membership.length === 0) {
     return null;
   }
 
@@ -68,7 +68,7 @@ export function hasRole(
   userId: string,
   requiredRole: Role | Role[]
 ): boolean {
-  const membership = organization.memberships.find((m) => m.userId === userId);
+  const membership = organization.Membership.find((m) => m.userId === userId);
   if (!membership) return false;
 
   const roles = Array.isArray(requiredRole) ? requiredRole : [requiredRole];
@@ -82,7 +82,7 @@ export function getUserRole(
   organization: OrganizationWithMemberships,
   userId: string
 ): Role | null {
-  const membership = organization.memberships.find((m) => m.userId === userId);
+  const membership = organization.Membership.find((m) => m.userId === userId);
   return membership?.role ?? null;
 }
 
@@ -112,12 +112,12 @@ export function isAdminOrOwner(
 export async function getUserOrganizations(userId: string) {
   return prisma.organization.findMany({
     where: {
-      memberships: {
+      Membership: {
         some: { userId },
       },
     },
     include: {
-      memberships: {
+      Membership: {
         where: { userId },
         select: { role: true },
       },

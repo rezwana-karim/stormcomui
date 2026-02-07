@@ -143,7 +143,7 @@ export class StoreService {
         data: {
           name: orgName,
           slug: orgSlug,
-          memberships: {
+          Membership: {
             create: {
               userId,
               role: 'OWNER',

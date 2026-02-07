@@ -18,11 +18,11 @@ export const GET = apiHandler(
       where: { id: session!.user!.id },
       select: {
         isSuperAdmin: true,
-        storeStaff: {
+        StoreStaff: {
           where: { isActive: true, role: { in: ['STORE_ADMIN', 'OWNER'] } },
           select: { storeId: true },
         },
-        memberships: {
+        Membership: {
           where: { role: { in: ['OWNER', 'ADMIN'] } },
           select: { organizationId: true },
         },
@@ -34,8 +34,8 @@ export const GET = apiHandler(
     }
     
     const hasAdminAccess = user.isSuperAdmin || 
-      user.storeStaff.length > 0 || 
-      user.memberships.length > 0;
+      user.StoreStaff.length > 0 || 
+      user.Membership.length > 0;
     
     if (!hasAdminAccess) {
       return createErrorResponse('Admin access required', 403);

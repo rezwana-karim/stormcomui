@@ -47,8 +47,8 @@ async function checkStorePermission(userId: string, storeId: string): Promise<bo
     where: {
       userId,
       role: 'OWNER',
-      organization: {
-        store: { id: storeId }
+      Organization: {
+        Store: { id: storeId }
       }
     },
   });

@@ -64,9 +64,9 @@ export async function getCurrentStoreId(): Promise<string | null> {
       userId: session.user.id,
     },
     include: {
-      organization: {
+      Organization: {
         include: {
-          store: true,
+          Store: true,
         },
       },
     },
@@ -76,7 +76,7 @@ export async function getCurrentStoreId(): Promise<string | null> {
   });
 
   // Return store ID if organization has a store
-  return membership?.organization?.store?.id || null;
+  return membership?.Organization?.Store?.id || null;
 }
 
 /**
@@ -104,8 +104,8 @@ async function verifyStoreAccessInternal(userId: string, storeId: string): Promi
     prisma.membership.findFirst({
       where: {
         userId: userId,
-        organization: {
-          store: {
+        Organization: {
+          Store: {
             id: storeId,
           },
         },
@@ -140,9 +140,9 @@ export async function getCurrentStore() {
       userId: session.user.id,
     },
     include: {
-      organization: {
+      Organization: {
         include: {
-          store: true,
+          Store: true,
         },
       },
     },
@@ -151,7 +151,7 @@ export async function getCurrentStore() {
     },
   });
 
-  return membership?.organization?.store || null;
+  return membership?.Organization?.Store || null;
 }
 
 /**

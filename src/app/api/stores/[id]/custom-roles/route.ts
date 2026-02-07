@@ -24,14 +24,14 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<boolea
         // User is a member of the organization that owns the store
         { 
           organization: {
-            memberships: {
+            Membership: {
               some: { userId }
             }
           }
         },
         // User is staff at this store
         { 
-          staff: { 
+          StoreStaff: { 
             some: { 
               userId,
               isActive: true,
@@ -54,7 +54,7 @@ async function isStoreOwner(userId: string, storeId: string): Promise<boolean> {
     where: {
       id: storeId,
       organization: {
-        memberships: {
+        Membership: {
           some: {
             userId,
             role: 'OWNER',
