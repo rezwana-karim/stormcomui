@@ -13,7 +13,7 @@ import { renderToBuffer } from '@react-pdf/renderer';
 import { OrderService } from '@/lib/services/order.service';
 import { InvoiceTemplate } from '@/components/invoices/invoice-template';
 import React from 'react';
-import prisma from '@/lib/prisma';
+import { prisma } from '@/lib/prisma'; // FIX: Named import, not default
 
 type RouteContext = {
   params: Promise<{ slug: string; id: string }>;

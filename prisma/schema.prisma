@@ -87,7 +87,7 @@ model Customer {
   averageOrderValue Float     @default(0)
   lastOrderAt       DateTime?
   createdAt         DateTime  @default(now())
-  updatedAt         DateTime
+  updatedAt         DateTime  @updatedAt
   deletedAt         DateTime?
   Store             Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
   User              User?     @relation(fields: [userId], references: [id])

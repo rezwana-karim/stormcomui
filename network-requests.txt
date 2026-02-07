@@ -1,0 +1,13 @@
+[GET] http://localhost:3000/api/auth/session => [200] OK
+[GET] http://localhost:3000/store/demo-store/products/w?_rsc=1br3c => [200] OK
+[GET] http://localhost:3000/store/demo-store/products/w?_rsc=1br3c => [200] OK
+[GET] http://localhost:3000/store/demo-store/cart?_rsc=1dd48 => [200] OK
+[GET] http://localhost:3000/store/demo-store/cart?_rsc=1dd48 => [200] OK
+[GET] http://localhost:3000/store/demo-store/checkout?_rsc=8gu5l => [200] OK
+[GET] http://localhost:3000/api/store/demo-store => [200] OK
+[GET] http://localhost:3000/api/store/demo-store => [200] OK
+[GET] http://localhost:3000/store/demo-store/checkout?_rsc=8gu5l => [200] OK
+[GET] http://localhost:3000/api/shipping/pathao/cities?organizationId=cmladfieh0000kan0helpks6j => [500] Internal Server Error
+[GET] http://localhost:3000/api/shipping/pathao/cities?organizationId=cmladfieh0000kan0helpks6j => [500] Internal Server Error
+[POST] http://localhost:3000/api/store/demo-store/orders => [400] Bad Request
+[POST] http://localhost:3000/__nextjs_original-stack-frames => [200] OK

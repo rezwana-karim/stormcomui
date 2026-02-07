@@ -2,7 +2,7 @@
   "cookies": [
     {
       "name": "next-auth.csrf-token",
-      "value": "8d899463d86a0b76d266e001472e5c9d13a26eab7be288dde294d5725ef944fb%7C1e09a8b97696cff35c295bef79db3d7b6f4c6e2ebb80bd0569ea6d5e2657bc1d",
+      "value": "a96cc1e73d0ac0f17182bae5f636d5a6ebd548753d80df2693a3a5607263d983%7C88bbf917aeaff824568910a3bcea1ef5e9cd970af7aa984f93462baf02ba3f84",
       "domain": "localhost",
       "path": "/",
       "expires": -1,
@@ -22,10 +22,10 @@
     },
     {
       "name": "next-auth.session-token",
-      "value": "eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0.._eQnbbpt_ufPsO4W.2OhYrvIe2UY3zt95bWOLdNNcUWQ24s03mfkzuVHdMNML4UGDwAkN7w0UwAWUjgAX0EFUjiwZ8LGtmsJEbh9d7JKKMm24ncY4Uut5tiuUVkSi8A0pXpQ20vJ8fy6lT0q9jqvefAhP7R-8d-cMG8_zCz1gnjSbLMKTMA_xF53lsUGtrkXw1HPn9sY2SA6VNDyfLh5KERwGdumhyb_kAj7QUc9T2jgaMf5a35nhS5odq5EEEPiScCi0CFSuX9KtduLfsTNVKi2536-0EeMtLjWHXUGOmYaTUGpwEH2QV716ZBYbdSnvSegg0_6VK8stbP9iHwZhR04wMO5_k6vAWttlTXohaukxPP_wiUgTJt1pkMStH6RAQ91tuYKT1B136PX3_YZkxlfQRVcOecyNfd34alzmZQxj38e8UlrJQef5gxEPYhQ_7njwn_dZTsyFwSN_1DdkV9sDTsaz_XXnulQiu69GCF_CVmY0IgCzYTeWqa6O687CpCnRHM5HvLSsLVrakZPfjC4OBk4PcLxjh0U7mtLr7e2Owfs8UsBaJD_YZbUCsSx3HOhUYLTPsZ48Zy6kKF2w5igHxK5y799jcwNbV7cjUNUuaLUunK_ZJyK3BikgI4bsRocMvAgktg7zetSilG-1cPKnBkkJSzji88cvRPNBrYFias2d2eDZPAxb6WwOYElsXOY0vjyc0y_VunyWJ80JtQAQm9_A-4FzotMWo5zilaJby8L-lEevo2mUuYq9I3TKIUFq-SE3EJiwe2CdZjMkz28afnjWUCToJ7irk480t_51yCmkUb5PaP71Lvc16mt0n7ev8qhuuOgW253H-5yXQQ_5c21ws6GhNfUs8fV0eFW8iMxs5psbqJKAFVa8seR_jlN0Oo1CHetm54p7WlWXXofKRHQanCqd1MSkX62TO4i6mPw30pu5Ol5RMQ.M2BN7G5kjlaYObTS8J2Qfw",
+      "value": "eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0..SDEhGYdY8B0BZ80A.--XqDP_ZTlHiKZZySpWsqUedkRaPqF6vyY2-ajfxKqPJ0P_1AKm4lPc49EKXR0Q6SZzTyLRSoS1_0CBddaVjPF8qIRsSp2ekCQnz3vRPYsoGMOyLOb4YEvzL4COWigcMetTwG8XbjS0pRWG-LoUcGuuk9fE-TdS3OCbTnmTCPdbPHq9eTsrzzogQ-1J6EA2TxuI5r0rlMLMfjXqcY6X_mgwgZaTbGa-uPU_8EwQX2QWLqihy0b0sHN0DuAP1LZkHKbxUv20qPSceDV8frL1latjST49MQbqmezkdX9_ORjkH06GLyQicqCzPhpP5S_M1AVrQq2osRiYGmJA9kEF5CuQ2mlFeLJwEj5an4uO3CtAlJLYY7y9JP3mBEBaIjY6n7LE4dyJ10qXFqPp3Wc5zF0OM2Q8SEio2f1TtQkbTsM0rTydyggtg_P9HFlwTph4gZ2Dlh5UWTG4BsbwMzZSb41ykyXBRI3onEuEApCdie4wAvWNab6pAB6xmFIoPrTAnfT_K38txcHX-q5S6N2LutBtr5txEkmn0CGyQE7OIsvE0alG45jYKneuH0U4u_1ZOfDusrZ5filNgm3Nb1Z-2VappbsGtTpZ3yOwjXomUKdz6DK6JyZlkp4T0721Bre1MQxoV2IUDvRlm3nW_lSbL5TkhRdB2XCkJ-U8Rg8VeJB4gtDnuMssMcGvOoRjsLnaf10MJwhyhh5wRiPg4ZQBw1Rbp2wok0tGQ7Yu1Lji88JsoRZhQubSdZu-R3Crv87ppc9qsot64uhBZ9T7jL9UhfCgTrNvP2kc69KgsGpsCGhepoTt5Ct438600t8VfWEsO5yQaxuNIsczmlmiQLhhkhB1BkaEXPRMwgCjsKHvXOV2Cvp3mglff10nqnEH_NOTyPJ2Laj-J-UwvLCHKeElLOf81kFDdeX9PhNiGwQ4l5A.LWj4IbX4Rqjtjx9BJtoqkQ",
       "domain": "localhost",
       "path": "/",
-      "expires": 1773063164.199837,
+      "expires": 1773070934.350586,
       "httpOnly": true,
       "secure": false,
       "sameSite": "Lax"
@@ -37,7 +37,7 @@
       "localStorage": [
         {
           "name": "nextauth.message",
-          "value": "{\"event\":\"session\",\"data\":{\"trigger\":\"getSession\"},\"timestamp\":1770471158}"
+          "value": "{\"event\":\"session\",\"data\":{\"trigger\":\"getSession\"},\"timestamp\":1770478930}"
         }
       ]
     }

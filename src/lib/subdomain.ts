@@ -7,7 +7,7 @@
  * @see https://nextjs.org/docs/app/getting-started/proxy
  */
 
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 
 /**
  * Simple in-memory cache with TTL support

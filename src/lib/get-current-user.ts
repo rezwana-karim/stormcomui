@@ -7,7 +7,7 @@
 
 import { getCachedSession } from "@/lib/cached-session";
 import { cookies } from 'next/headers';
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 
 // Cookie name for storing selected store ID
 export const SELECTED_STORE_COOKIE = 'selected_store_id';
