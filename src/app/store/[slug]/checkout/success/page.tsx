@@ -150,6 +150,13 @@ export default function CheckoutSuccessPage() {
                 </>
               )}
             </Button>
+
+            <Button asChild variant="outline" size="lg" className="w-full">
+              <Link href={`/store/${storeSlug}/orders/track`}>
+                <Package className="mr-2 h-4 w-4" />
+                Track Your Order
+              </Link>
+            </Button>
             
             <div className="flex flex-col sm:flex-row gap-3">
               <Button asChild className="flex-1">
