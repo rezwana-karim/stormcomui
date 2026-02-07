@@ -67,6 +67,11 @@ export default function CheckoutSuccessPage() {
     return null;
   }
 
+  // Debug logging
+  console.log('🎯 SUCCESS PAGE LOADED');
+  console.log('📦 Order ID:', orderId);
+  console.log('🏪 Store Slug:', storeSlug);
+
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="max-w-2xl w-full">
@@ -124,21 +129,23 @@ export default function CheckoutSuccessPage() {
 
           {/* Actions */}
           <div className="flex flex-col gap-3 pt-4">
+            {/* INVOICE DOWNLOAD BUTTON - SUPER PROMINENT */}
             <Button
               onClick={handleDownloadInvoice}
               disabled={isDownloadingInvoice}
               variant="default"
-              className="w-full"
+              size="lg"
+              className="w-full bg-green-600 hover:bg-green-700 text-white font-bold text-lg py-6"
             >
               {isDownloadingInvoice ? (
                 <>
-                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                  <RefreshCw className="mr-2 h-5 w-5 animate-spin" />
                   Generating Invoice...
                 </>
               ) : (
                 <>
-                  <Download className="mr-2 h-4 w-4" />
-                  Download Invoice
+                  <Download className="mr-2 h-5 w-5" />
+                  📄 DOWNLOAD INVOICE
                 </>
               )}
             </Button>
