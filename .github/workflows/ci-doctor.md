@@ -28,7 +28,11 @@ network: defaults
 
 labels: [automation, ci, diagnostics]
 
-tracker-id: "ci_doctor_2024"
+tracker-id: "ci_doctor_2026"
+
+engine:
+  id: copilot
+  model: gpt-5-mini
 
 safe-outputs:
   create-issue:

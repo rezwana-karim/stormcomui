@@ -22,7 +22,11 @@ network: defaults
 
 labels: [automation, qa, interactive]
 
-tracker-id: "repo_ask_2024"
+tracker-id: "repo_ask_2026"
+
+engine:
+  id: copilot
+  model: gpt-5-mini
 
 safe-outputs:
   add-comment:
@@ -30,7 +34,7 @@ safe-outputs:
 
 tools:
   web-fetch:
-  bash:
+  bash: true
   github:
     toolsets: [issues, pull_requests]
 

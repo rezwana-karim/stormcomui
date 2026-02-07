@@ -29,7 +29,6 @@ Workflows may optionally include:
 - Shared components: `.github/workflows/shared/*.md`
 - Configuration: https://github.com/github/gh-aw/blob/v0.42.7/.github/aw/github-agentic-workflows.md
 
-close-older-discussions: true
 ## Problems This Solves
 
 - **Workflow Creation**: Design secure, validated agentic workflows with proper triggers, tools, and permissions

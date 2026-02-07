@@ -19,7 +19,11 @@ network: defaults
 
 labels: [automation, daily, status-report]
 
-tracker-id: "daily_status_2024"
+tracker-id: "daily_status_2026"
+
+engine:
+  id: copilot
+  model: gpt-5-mini
 
 timeout-minutes: 20
 

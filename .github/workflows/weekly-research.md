@@ -23,7 +23,11 @@ network: defaults
 
 labels: [automation, research, weekly]
 
-tracker-id: "weekly_research_2024"
+tracker-id: "weekly_research_2026"
+
+engine:
+  id: copilot
+  model: gpt-4.1
 
 safe-outputs:
   create-discussion:
@@ -60,7 +64,7 @@ Create a new GitHub discussion with title starting with "${{ github.workflow }}"
 - Business analysis
 - Enjoyable anecdotes
 
-Only a new discussion should be created, no existing discussions should be adjusted.
+A new discussion will be created with your findings. Note: Older discussions with the same title prefix may be automatically closed to keep the discussion board organized.
 
 At the end of the report list write a collapsed section with the following:
 - All search queries (web, issues, pulls, content) you used
