@@ -100,7 +100,7 @@ export async function GET(
         id: order.id,
         orderNumber: order.orderNumber,
         status: order.status,
-        total: order.total,
+        total: order.totalAmount,
         subtotal: order.subtotal,
         taxAmount: order.taxAmount,
         shippingAmount: order.shippingAmount,
