@@ -186,6 +186,9 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [orderToCancel, setOrderToCancel] = useState<Order | null>(null);
   
+  // Invoice download state
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null);
+  
   // Use async operation hook for cancel
   const { execute: executeCancel, loading: canceling } = useAsyncOperation();
 
@@ -444,6 +447,40 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
     });
   }, [updateFilters]);
 
+  // Handle invoice download
+  const handleDownloadInvoice = useCallback(async (orderId: string, orderNumber: string) => {
+    try {
+      setDownloadingInvoiceId(orderId);
+
+      const queryParams = new URLSearchParams({ storeId });
+      const response = await fetch(`/api/orders/${orderId}/invoice?${queryParams.toString()}`);
+
+      if (!response.ok) {
+        throw new Error('Failed to generate invoice');
+      }
+
+      // Get the PDF blob
+      const blob = await response.blob();
+
+      // Create a download link and trigger it
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `invoice-${orderNumber}-${new Date().toISOString().split('T')[0]}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success('Invoice downloaded successfully');
+    } catch (error) {
+      console.error('Error downloading invoice:', error);
+      toast.error('Failed to download invoice');
+    } finally {
+      setDownloadingInvoiceId(null);
+    }
+  }, [storeId]);
+
   // Handle cancel order
   const handleCancelOrder = async (reason?: string) => {
     if (!orderToCancel) return;
@@ -651,11 +688,13 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
                     View Details
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href={`/api/orders/${order.id}/invoice?storeId=${storeId}`} target="_blank" className="flex items-center">
-                    <FileText className="h-4 w-4 mr-2" />
-                    View Invoice
-                  </Link>
+                <DropdownMenuItem
+                  className="flex items-center cursor-pointer"
+                  onClick={() => handleDownloadInvoice(order.id, order.orderNumber)}
+                  disabled={downloadingInvoiceId === order.id}
+                >
+                  <FileText className="h-4 w-4 mr-2" />
+                  {downloadingInvoiceId === order.id ? 'Downloading...' : 'Download Invoice'}
                 </DropdownMenuItem>
                 {canCancel && (
                   <>
@@ -678,7 +717,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
         },
       },
     ],
-    [storeId]
+    [storeId, handleDownloadInvoice, downloadingInvoiceId]
   );
 
   // TanStack Table instance

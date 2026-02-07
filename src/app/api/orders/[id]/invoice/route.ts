@@ -44,7 +44,7 @@ export const GET = apiHandler(
 
     // Generate PDF using InvoiceTemplate
     const invoiceElement = React.createElement(InvoiceTemplate, { data: invoiceData });
-    const pdfBuffer = await renderToBuffer(invoiceElement as any);
+    const pdfBuffer = await renderToBuffer(invoiceElement as React.ReactElement);
 
     // Return PDF with proper headers
     const filename = `invoice-${invoiceData.orderNumber}-${new Date().toISOString().split('T')[0]}.pdf`;
