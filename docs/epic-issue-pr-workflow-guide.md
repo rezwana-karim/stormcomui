@@ -865,7 +865,7 @@ Create `.github/PULL_REQUEST_TEMPLATE.md`:
 
 ### GitHub Actions Workflow for Epic Management
 
-Create `.github/workflows/epic-management.yml`:
+Create `.github/workflows/epic-progress-tracker.yml`:
 
 ```yaml
 name: Epic Management
@@ -874,12 +874,13 @@ on:
   issues:
     types: [opened, edited, closed]
   pull_request:
-    types: [opened, closed, merged]
+    # Note: merged pull requests trigger the "closed" event with pull_request.merged == true
+    types: [opened, closed]
 
 jobs:
   update-epic-progress:
     runs-on: ubuntu-latest
-    if: github.event.issue.labels.*.name contains 'sub-issue' || github.event.pull_request.labels.*.name contains 'sub-issue'
+    if: contains(github.event.issue.labels.*.name, 'sub-issue') || contains(github.event.pull_request.labels.*.name, 'sub-issue')
     steps:
       - name: Checkout
         uses: actions/checkout@v4

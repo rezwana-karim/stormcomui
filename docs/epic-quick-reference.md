@@ -183,7 +183,7 @@ gh pr merge 301 --squash --delete-branch
 
 ### Issue: Epic branch diverged from main
 ```bash
-# Solution: Rebase epic on main
+# Solution: Merge main into epic branch
 git checkout epic/204-theme-editor
 git pull origin main
 # Resolve conflicts
