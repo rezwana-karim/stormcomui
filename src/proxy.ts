@@ -231,8 +231,11 @@ async function getStoreBySubdomainOrDomain(
 /**
  * Apply security headers to response
  */
-function applySecurityHeaders(response: NextResponse): NextResponse {
-  response.headers.set("X-Frame-Options", "DENY");
+function applySecurityHeaders(response: NextResponse, pathname?: string): NextResponse {
+  // Allow same-origin iframe embedding for store preview routes
+  // (used by the visual theme editor's preview pane)
+  const isStorePreview = pathname?.startsWith('/store/');
+  response.headers.set("X-Frame-Options", isStorePreview ? "SAMEORIGIN" : "DENY");
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set(
@@ -318,10 +321,10 @@ export async function proxy(request: NextRequest) {
       response.headers.set("x-store-id", store.id);
       response.headers.set("x-store-slug", store.slug);
       response.headers.set("x-store-name", store.name);
-      return applySecurityHeaders(response);
+      return applySecurityHeaders(response, pathname);
     }
   }
-  
+
   if (!shouldSkip) {
     // Subdomain or custom domain detected - handle store routing
     console.log("[proxy] Looking up store with apiBaseUrl:", apiBaseUrl);
@@ -378,7 +381,7 @@ export async function proxy(request: NextRequest) {
 
   // Apply security headers and return
   const response = NextResponse.next();
-  return applySecurityHeaders(response);
+  return applySecurityHeaders(response, pathname);
 }
 
 export const config = {

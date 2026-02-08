@@ -2,13 +2,13 @@
 description: "Comprehensive plan to transform StormCom's appearance editor into Shopify-inspired live preview theme editor with drag-and-drop, undo/redo, and real-time updates"
 name: "shopify-theme-editor-plan"
 agent: "agent"
-model: "GPT-4o"
+model: "Claude Opus 4.6"
 tools:
   - "edit"
   - "search"
-  - "runCommands"
-  - "changes"
-  - "fetch"
+  - "execute"
+  - "search/changes"
+  - "web/fetch"
 argument-hint: "Execute comprehensive Shopify-style theme editor implementation"
 handoffs:
   - label: "Start Implementation"

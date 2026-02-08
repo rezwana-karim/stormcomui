@@ -122,7 +122,7 @@ export function TestimonialsSection({ config }: TestimonialsSectionProps) {
   }
 
   return (
-    <section className="py-16 lg:py-24 bg-muted/30">
+    <section data-section-id="testimonials" className="py-16 lg:py-24 bg-muted/30">
       <div className="container mx-auto px-4">
         {/* Header */}
         <div className="text-center mb-12 space-y-2">
