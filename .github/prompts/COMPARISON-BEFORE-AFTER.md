@@ -42,7 +42,7 @@ This document provides a visual comparison of the planning documents before and 
 └─────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────┐
-│ plan-shopifyThemeEditorEnhancement-extended.md      │
+│ plan-shopifyThemeEditorEnhancement-extended.prompt.md│
 │ 64 lines                                            │
 │                                                     │
 │ Focus: Block-level, media, dynamic sources          │

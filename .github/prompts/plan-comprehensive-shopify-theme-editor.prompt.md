@@ -4,11 +4,11 @@ name: "shopify-theme-editor-plan"
 agent: "agent"
 model: "GPT-4o"
 tools:
-  - "search/codebase"
-  - "bash"
-  - "view"
   - "edit"
-  - "create"
+  - "search"
+  - "runCommands"
+  - "changes"
+  - "fetch"
 argument-hint: "Execute comprehensive Shopify-style theme editor implementation"
 handoffs:
   - label: "Start Implementation"
@@ -253,7 +253,10 @@ export const useEditorStore = create<EditorState>()(
         set((state) => ({
           config: {
             ...state.config,
-            [sectionId]: { ...state.config[sectionId], ...updates }
+            sections: {
+              ...state.config.sections,
+              [sectionId]: { ...state.config.sections?.[sectionId], ...updates }
+            }
           },
           isDirty: true
         })),
@@ -308,18 +311,22 @@ export const { undo, redo, clear } = useEditorStore.temporal.getState();
 ```typescript
 'use client';
 
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { useEditorStore } from '@/lib/stores/appearance-editor-store';
+import type { StorefrontConfig } from '@/lib/storefront/types';
 
 interface EditorContextValue {
   config: StorefrontConfig;
   selectedSection: string | null;
   viewportMode: 'desktop' | 'tablet' | 'mobile';
+  inspectorMode: boolean;
   isDirty: boolean;
   isSaving: boolean;
   updateConfig: (updates: Partial<StorefrontConfig>) => void;
   updateSection: (sectionId: string, updates: any) => void;
   selectSection: (sectionId: string | null) => void;
+  setViewportMode: (mode: 'desktop' | 'tablet' | 'mobile') => void;
+  toggleInspector: () => void;
   undo: () => void;
   redo: () => void;
   canUndo: boolean;
@@ -351,23 +358,30 @@ export function AppearanceEditorProvider({
   const store = useEditorStore();
   
   // Initialize on mount
-  React.useEffect(() => {
+  useEffect(() => {
     store.resetConfig(initialConfig);
-  }, []);
+  }, [store, initialConfig]);
+  
+  // Use store selectors for reactive updates
+  const canUndo = useEditorStore((state) => state.temporal?.canUndo() ?? false);
+  const canRedo = useEditorStore((state) => state.temporal?.canRedo() ?? false);
   
   const contextValue: EditorContextValue = {
     config: store.config,
     selectedSection: store.selectedSection,
     viewportMode: store.viewportMode,
+    inspectorMode: store.inspectorMode,
     isDirty: store.isDirty,
     isSaving: store.isSaving,
     updateConfig: store.updateConfig,
     updateSection: store.updateSection,
     selectSection: store.setSelectedSection,
+    setViewportMode: store.setViewportMode,
+    toggleInspector: store.toggleInspector,
     undo: useEditorStore.temporal.getState().undo,
     redo: useEditorStore.temporal.getState().redo,
-    canUndo: useEditorStore.temporal.getState().canUndo(),
-    canRedo: useEditorStore.temporal.getState().canRedo(),
+    canUndo,
+    canRedo,
     save: () => store.saveConfig(storeId),
   };
   
@@ -438,7 +452,7 @@ interface PreviewPaneProps {
 
 export function PreviewPane({ storeSlug }: PreviewPaneProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const { config, viewportMode, selectSection } = useAppearanceEditor();
+  const { config, viewportMode, selectSection, setViewportMode } = useAppearanceEditor();
   const [isLoaded, setIsLoaded] = useState(false);
 
   // Send config updates to iframe (debounced)
@@ -454,6 +468,17 @@ export function PreviewPane({ storeSlug }: PreviewPaneProps) {
 
     return () => clearTimeout(timer);
   }, [config, isLoaded]);
+  
+  // Send inspector mode updates to iframe
+  const { inspectorMode } = useAppearanceEditor();
+  useEffect(() => {
+    if (!iframeRef.current || !isLoaded) return;
+    
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: 'SET_INSPECTOR_MODE', enabled: inspectorMode },
+      window.location.origin
+    );
+  }, [inspectorMode, isLoaded]);
   
   // Listen for section selection from preview
   useEffect(() => {
@@ -477,7 +502,13 @@ export function PreviewPane({ storeSlug }: PreviewPaneProps) {
   return (
     <div className="relative h-full w-full flex flex-col bg-muted">
       <div className="flex items-center justify-center gap-2 p-2 border-b">
-        <ToggleGroup type="single" value={viewportMode}>
+        <ToggleGroup 
+          type="single" 
+          value={viewportMode}
+          onValueChange={(value) => {
+            if (value) setViewportMode(value as 'desktop' | 'tablet' | 'mobile');
+          }}
+        >
           <ToggleGroupItem value="desktop" aria-label="Desktop view">
             <Monitor className="h-4 w-4" />
           </ToggleGroupItem>
@@ -606,10 +637,12 @@ import type { StorefrontConfig } from '@/lib/storefront/types';
 
 interface PreviewScriptProps {
   initialConfig: StorefrontConfig;
+  onConfigUpdate: (config: StorefrontConfig) => void;
 }
 
-export function PreviewScript({ initialConfig }: PreviewScriptProps) {
+export function PreviewScript({ initialConfig, onConfigUpdate }: PreviewScriptProps) {
   const [config, setConfig] = useState(initialConfig);
+  const [inspectorMode, setInspectorMode] = useState(false);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -617,16 +650,24 @@ export function PreviewScript({ initialConfig }: PreviewScriptProps) {
       
       if (event.data.type === 'UPDATE_CONFIG') {
         setConfig(event.data.config);
+        onConfigUpdate(event.data.config);
         // Apply CSS variable updates
         applyThemeVariables(event.data.config.theme);
       }
+      
+      if (event.data.type === 'SET_INSPECTOR_MODE') {
+        setInspectorMode(event.data.enabled);
+      }
     };
     
-    // Send section selection on click (inspector mode)
+    // Send section selection on click (only when inspector mode is active)
     const handleClick = (e: MouseEvent) => {
+      if (!inspectorMode) return;
+      
       const section = (e.target as HTMLElement).closest('[data-section-id]');
       if (section && window.parent !== window) {
         e.preventDefault();
+        e.stopPropagation();
         window.parent.postMessage({
           type: 'SELECT_SECTION',
           sectionId: section.getAttribute('data-section-id')
@@ -635,18 +676,18 @@ export function PreviewScript({ initialConfig }: PreviewScriptProps) {
     };
 
     window.addEventListener('message', handleMessage);
-    document.addEventListener('click', handleClick);
+    document.addEventListener('click', handleClick, true);
     
     return () => {
       window.removeEventListener('message', handleMessage);
-      document.removeEventListener('click', handleClick);
+      document.removeEventListener('click', handleClick, true);
     };
-  }, []);
+  }, [inspectorMode, onConfigUpdate]);
   
   return null;
 }
 
-function applyThemeVariables(theme: ThemeSettings) {
+function applyThemeVariables(theme: StorefrontConfig['theme']) {
   const root = document.documentElement;
   root.style.setProperty('--primary', theme.colors.primary);
   root.style.setProperty('--secondary', theme.colors.secondary);
@@ -657,14 +698,26 @@ function applyThemeVariables(theme: ThemeSettings) {
 **Modify**: `src/app/store/[slug]/page.tsx` to include preview script:
 
 ```typescript
-export default async function StorePage({ params, searchParams }) {
+'use client';
+
+import { useState } from 'react';
+import { PreviewScript } from './preview-script';
+import { StorefrontRenderer } from '@/components/storefront/renderer';
+import type { StorefrontConfig } from '@/lib/storefront/types';
+
+interface StorePageProps {
+  params: { slug: string };
+  searchParams: { preview?: string };
+  initialConfig: StorefrontConfig;
+}
+
+export default function StorePage({ params, searchParams, initialConfig }: StorePageProps) {
   const isPreview = searchParams.preview === 'true';
-  
-  // ... existing code
+  const [config, setConfig] = useState(initialConfig);
   
   return (
     <>
-      {isPreview && <PreviewScript initialConfig={config} />}
+      {isPreview && <PreviewScript initialConfig={initialConfig} onConfigUpdate={setConfig} />}
       <StorefrontRenderer config={config} />
     </>
   );
@@ -1200,7 +1253,7 @@ export function useAutosave(
   saveFunction: () => Promise<void>,
   delay = 2000
 ) {
-  const timeoutRef = useRef<NodeJS.Timeout>();
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const previousDataRef = useRef(data);
 
   useEffect(() => {
@@ -1209,8 +1262,8 @@ export function useAutosave(
       clearTimeout(timeoutRef.current);
     }
 
-    // Skip if data hasn't changed
-    if (JSON.stringify(data) === JSON.stringify(previousDataRef.current)) {
+    // Skip if data hasn't changed (reference comparison for performance)
+    if (data === previousDataRef.current) {
       return;
     }
 
@@ -1218,6 +1271,20 @@ export function useAutosave(
     timeoutRef.current = setTimeout(async () => {
       try {
         await saveFunction();
+        previousDataRef.current = data;
+      } catch (error) {
+        console.error('Autosave failed:', error);
+      }
+    }, delay);
+
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, [data, saveFunction, delay]);
+}
+```
         previousDataRef.current = data;
       } catch (error) {
         console.error('Autosave failed:', error);
@@ -1240,9 +1307,16 @@ export function useAutosave(
 import { useAutosave } from '@/hooks/use-autosave';
 
 export function AppearanceEditor() {
-  const { config, save } = useAppearanceEditor();
+  const { config, save, isDirty } = useAppearanceEditor();
   
-  useAutosave(config, save, 2000); // Autosave after 2 seconds
+  // Autosave after 2 seconds of inactivity
+  // Note: For better performance with large configs, consider using the store's
+  // isDirty flag or a revision counter instead of passing the entire config object
+  useAutosave(
+    isDirty ? Date.now() : null, // Only trigger on dirty state changes
+    save, 
+    2000
+  );
   
   return (
     // ... editor UI
