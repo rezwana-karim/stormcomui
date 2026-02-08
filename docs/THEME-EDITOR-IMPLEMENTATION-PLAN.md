@@ -3,7 +3,6 @@
 This document consolidates findings from the comprehensive review and the consolidated plan, and provides a prioritized implementation plan, user stories, business logic, test matrix, and UI/UX fixes for the Shopify-style Theme Editor feature.
 
 Repository context:
-- Branch: `copilot/merge-plan-prompt-files` (analysis and implementation were performed here)
 - Key editor files (already present): `src/components/dashboard/storefront/editor/*` (10 files), `src/components/storefront/preview-bridge.tsx`, `src/hooks/use-autosave.ts`
 
 ---
