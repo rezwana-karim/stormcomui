@@ -66,11 +66,17 @@ export const useEditorStore = create<EditorState>()(
 
       // ─── Actions ──────────────────────────────────────────────────────
 
-      updateConfig: (updates) =>
-        set((state) => ({
-          config: { ...state.config, ...updates },
-          isDirty: true,
-        })),
+      updateConfig: (updates) => {
+        console.log('[EditorStore] updateConfig called with:', updates);
+        set((state) => {
+          const newConfig = { ...state.config, ...updates };
+          console.log('[EditorStore] New config:', newConfig);
+          return {
+            config: newConfig,
+            isDirty: true,
+          };
+        });
+      },
 
       updateSection: (sectionId, updates) =>
         set((state) => {

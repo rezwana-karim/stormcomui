@@ -149,8 +149,20 @@ export function AppearanceEditorProvider({
     };
   }, [initialConfig]);
 
-  const undo = useCallback(() => editorTemporalActions().undo(), []);
-  const redo = useCallback(() => editorTemporalActions().redo(), []);
+  const undo = useCallback(() => {
+    console.log('[Editor] Undo called');
+    const temporal = editorTemporalActions();
+    console.log('[Editor] Temporal state:', {
+      pastStates: temporal.pastStates.length,
+      futureStates: temporal.futureStates.length
+    });
+    temporal.undo();
+    console.log('[Editor] Undo executed');
+  }, []);
+  const redo = useCallback(() => {
+    console.log('[Editor] Redo called');
+    editorTemporalActions().redo();
+  }, []);
   const save = useCallback(() => saveConfig(storeId), [saveConfig, storeId]);
 
   const value: EditorContextValue = {
