@@ -1,0 +1,260 @@
+name: Epic Progress Tracker
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened]
+  pull_request:
+    types: [opened, closed, merged]
+
+jobs:
+  update-epic-progress:
+    runs-on: ubuntu-latest
+    if: |
+      (github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'sub-issue')) ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'sub-issue-pr'))
+    
+    permissions:
+      issues: write
+      pull-requests: read
+    
+    steps:
+      - name: Update Epic Progress
+        uses: actions/github-script@v7
+        with:
+          script: |
+            console.log('Event:', context.eventName);
+            
+            const issue = context.payload.issue || context.payload.pull_request;
+            if (!issue) {
+              console.log('No issue or PR found');
+              return;
+            }
+            
+            const body = issue.body || '';
+            console.log('Issue/PR body:', body.substring(0, 200));
+            
+            // Extract parent epic number from sub-issue body
+            const epicMatch = body.match(/Parent Epic.*?#(\d+)/i) || body.match(/Part of.*?#(\d+)/i);
+            if (!epicMatch) {
+              console.log('No parent epic found in body');
+              return;
+            }
+            
+            const epicNumber = parseInt(epicMatch[1]);
+            console.log('Found epic number:', epicNumber);
+            
+            try {
+              // Get epic issue
+              const { data: epic } = await github.rest.issues.get({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: epicNumber
+              });
+              
+              console.log('Epic found:', epic.title);
+              
+              // Get all sub-issues for this epic
+              const { data: allIssues } = await github.rest.issues.listForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                labels: 'sub-issue',
+                state: 'all',
+                per_page: 100
+              });
+              
+              console.log('Total sub-issues found:', allIssues.length);
+              
+              // Filter to sub-issues that belong to this epic
+              const subIssues = allIssues.filter(i => 
+                i.body && (
+                  i.body.includes(`#${epicNumber}`) ||
+                  i.body.includes(`Parent Epic: #${epicNumber}`) ||
+                  i.body.includes(`Part of #${epicNumber}`)
+                )
+              );
+              
+              console.log('Sub-issues for this epic:', subIssues.length);
+              
+              const total = subIssues.length;
+              const completed = subIssues.filter(i => i.state === 'closed').length;
+              const inProgress = subIssues.filter(i => 
+                i.state === 'open' && i.assignees && i.assignees.length > 0
+              ).length;
+              const notStarted = total - completed - inProgress;
+              const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+              
+              // Build progress tracking section
+              const progressSection = `## Progress Tracking
+- **Total Sub-Issues**: ${total}
+- **Completed**: ${completed} (${percentage}%)
+- **In Progress**: ${inProgress}
+- **Not Started**: ${notStarted}
+
+### Sub-Issues Status
+${subIssues.map(i => 
+  `- ${i.state === 'closed' ? '✅' : '⏳'} #${i.number} - ${i.title}`
+).join('\n')}`;
+              
+              // Update epic issue body
+              const progressRegex = /## Progress Tracking[\s\S]*?(?=##|$)/;
+              let newBody = epic.body || '';
+              
+              if (progressRegex.test(newBody)) {
+                newBody = newBody.replace(progressRegex, progressSection + '\n\n');
+              } else {
+                newBody = newBody + '\n\n' + progressSection;
+              }
+              
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: epicNumber,
+                body: newBody
+              });
+              
+              console.log('Epic progress updated successfully');
+              
+              // Add comment to epic if sub-issue was just completed
+              if (context.eventName === 'issues' && issue.state === 'closed') {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: epicNumber,
+                  body: `✅ Sub-issue #${issue.number} completed: ${issue.title}\n\n**Progress**: ${completed}/${total} sub-issues completed (${percentage}%)`
+                });
+              }
+              
+            } catch (error) {
+              console.error('Error updating epic:', error.message);
+              core.setFailed(`Failed to update epic: ${error.message}`);
+            }
+
+  label-epic-prs:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' && github.event.action == 'opened'
+    
+    permissions:
+      pull-requests: write
+    
+    steps:
+      - name: Label PRs Based on Content
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const body = pr.body || '';
+            const title = pr.title || '';
+            const base = pr.base.ref;
+            const labelsToAdd = [];
+            
+            // Check if PR is for a sub-issue
+            if (body.includes('sub-issue') || body.includes('Sub-Issue') || title.includes('[Sub-Issue]')) {
+              labelsToAdd.push('sub-issue-pr');
+            }
+            
+            // Check if PR is for an epic
+            if (body.includes('[EPIC]') || body.includes('Epic') || title.includes('[EPIC]')) {
+              labelsToAdd.push('epic-pr');
+            }
+            
+            // Check if PR targets epic branch
+            if (base.startsWith('epic/')) {
+              labelsToAdd.push('epic-related');
+            }
+            
+            // Add size label based on changed lines
+            const changes = pr.additions + pr.deletions;
+            if (changes < 200) {
+              labelsToAdd.push('size: small');
+            } else if (changes < 500) {
+              labelsToAdd.push('size: medium');
+            } else if (changes < 1000) {
+              labelsToAdd.push('size: large');
+            } else {
+              labelsToAdd.push('size: x-large');
+            }
+            
+            if (labelsToAdd.length > 0) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                labels: labelsToAdd
+              });
+              
+              console.log('Added labels:', labelsToAdd.join(', '));
+            }
+
+  notify-epic-completion:
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.merged == true &&
+      contains(github.event.pull_request.labels.*.name, 'epic-pr')
+    
+    permissions:
+      issues: write
+    
+    steps:
+      - name: Close Epic and Sub-Issues
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const body = pr.body || '';
+            
+            // Extract epic number
+            const epicMatch = body.match(/Closes #(\d+)/i);
+            if (!epicMatch) {
+              console.log('No epic closure statement found');
+              return;
+            }
+            
+            const epicNumber = parseInt(epicMatch[1]);
+            console.log('Epic to close:', epicNumber);
+            
+            try {
+              // Get all sub-issues for this epic
+              const { data: allIssues } = await github.rest.issues.listForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                labels: 'sub-issue',
+                state: 'open',
+                per_page: 100
+              });
+              
+              const subIssues = allIssues.filter(i => 
+                i.body && i.body.includes(`#${epicNumber}`)
+              );
+              
+              console.log('Found', subIssues.length, 'open sub-issues');
+              
+              // Close all open sub-issues
+              for (const issue of subIssues) {
+                await github.rest.issues.update({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issue.number,
+                  state: 'closed'
+                });
+                
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issue.number,
+                  body: `🎉 Closed automatically as parent epic #${epicNumber} was merged to main.\n\nEpic PR: #${pr.number}`
+                });
+              }
+              
+              // Add completion comment to epic
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: epicNumber,
+                body: `🎊 **Epic Completed!**\n\nAll work has been merged to main via PR #${pr.number}.\n\n${subIssues.length} sub-issues were automatically closed.`
+              });
+              
+            } catch (error) {
+              console.error('Error:', error.message);
+            }
