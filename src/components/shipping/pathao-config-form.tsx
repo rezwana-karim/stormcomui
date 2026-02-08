@@ -97,7 +97,7 @@ export function PathaoConfigForm({ storeId, onSuccess }: PathaoConfigFormProps) 
   // Fetch existing configuration
   useEffect(() => {
     fetchConfig();
-  }, [storeId]);
+  }, [storeId, fetchConfig]);
 
   const fetchConfig = async () => {
     setLoading(true);

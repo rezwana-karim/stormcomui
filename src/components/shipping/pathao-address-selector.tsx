@@ -71,7 +71,7 @@ export function PathaoAddressSelector({
   // Fetch cities on mount
   useEffect(() => {
     fetchCities();
-  }, [storeId, organizationId]);
+  }, [storeId, organizationId, fetchCities]);
 
   const fetchCities = async () => {
     setLoadingCities(true);

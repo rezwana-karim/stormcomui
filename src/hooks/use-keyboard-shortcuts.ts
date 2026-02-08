@@ -13,7 +13,7 @@
  * re-registering event listeners on every render.
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 interface KeyboardShortcutHandlers {
   onSave?: () => void;
@@ -23,7 +23,10 @@ interface KeyboardShortcutHandlers {
 
 export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers) {
   const handlersRef = useRef(handlers);
-  handlersRef.current = handlers;
+  
+  useLayoutEffect(() => {
+    handlersRef.current = handlers;
+  }, [handlers]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

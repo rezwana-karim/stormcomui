@@ -184,7 +184,7 @@ export function PathaoShipmentPanel({
     if (hasShipment && order.pathaoConsignmentId) {
       fetchTrackingInfo();
     }
-  }, [order.pathaoConsignmentId]);
+  }, [order.pathaoConsignmentId, hasShipment, fetchTrackingInfo]);
 
   const fetchTrackingInfo = async () => {
     if (!order.pathaoConsignmentId) return;
