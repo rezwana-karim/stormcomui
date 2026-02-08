@@ -143,6 +143,12 @@ export const useEditorStore = create<EditorState>()(
       partialize: (state) => ({
         config: state.config,
       }),
+      // Reference equality on config prevents recording duplicate past states
+      // when non-config state changes (selectedSection, viewportMode, etc.)
+      // updateConfig/updateSection/reorderSections all create new config objects
+      // via spread, so reference inequality correctly signals a real change.
+      equality: (pastState, currentState) =>
+        pastState.config === currentState.config,
     },
   ),
 );

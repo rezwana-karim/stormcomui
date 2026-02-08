@@ -151,9 +151,11 @@ export function AppearanceEditorProvider({
 
   const undo = useCallback(() => {
     editorTemporalActions().undo();
+    useEditorStore.setState({ isDirty: true });
   }, []);
   const redo = useCallback(() => {
     editorTemporalActions().redo();
+    useEditorStore.setState({ isDirty: true });
   }, []);
   const save = useCallback(() => saveConfig(storeId), [saveConfig, storeId]);
 
