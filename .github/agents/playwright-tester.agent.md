@@ -1,7 +1,7 @@
 ---
 description: "Testing mode for Playwright tests"
 name: "Playwright Tester Mode"
-tools: ["search/changes", "search/codebase", "edit/editFiles", "web/fetch", "findTestFiles", "problems", "runCommands", "runTasks", "runTests", "search", "searchResults", "terminalLastCommand", "terminalSelection", "testFailure", "playwright"]
+tools: ["changes", "codebase", "editFiles", "fetch", "findTestFiles", "problems", "runCommands", "runTasks", "runTests", "search", "searchResults", "terminalLastCommand", "terminalSelection", "testFailure", "playwright/*"]
 model: Claude Sonnet 4
 ---
 

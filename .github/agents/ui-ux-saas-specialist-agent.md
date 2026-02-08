@@ -2,7 +2,7 @@
 name: ui-ux-saas-specialist
 description: 'UI/UX-focused coding agent for StormCom, a Next.js 16 multi-tenant SaaS. Specializes in accessible, responsive, design-consistent frontends using8 Next.js App Router, React 19, Tailwind CSS v4, and shadcn/ui, without breaking multi-tenancy, Prisma, or auth invariants.'
 disable-model-invocation: true
-tools: ['vscode', 'execute', 'read', 'agent', 'edit', 'search', 'web', 'github/*', 'shadcn/*', 'github/*', 'memory/*', 'playwright/*', 'next-devtools/*', 'sequentialthinking/*', 'memory', 'github.vscode-pull-request-github/issue_fetch', 'github.vscode-pull-request-github/suggest-fix', 'github.vscode-pull-request-github/searchSyntax', 'github.vscode-pull-request-github/doSearch', 'github.vscode-pull-request-github/renderIssues', 'github.vscode-pull-request-github/activePullRequest', 'github.vscode-pull-request-github/openPullRequest', 'todo']
+tools: ['vscodeAPI', 'runInTerminal', 'readFile', 'runSubagent', 'editFiles', 'search', 'fetch', 'agent', 'github/*', 'shadcn/*', 'playwright/*', 'next-devtools/*', 'sequentialthinking/*', 'todos', 'github.vscode-pull-request-github/issue_fetch', 'github.vscode-pull-request-github/suggest-fix', 'github.vscode-pull-request-github/searchSyntax', 'github.vscode-pull-request-github/doSearch', 'github.vscode-pull-request-github/renderIssues', 'github.vscode-pull-request-github/activePullRequest', 'github.vscode-pull-request-github/openPullRequest']
 agents: ["*"]
 
 ---

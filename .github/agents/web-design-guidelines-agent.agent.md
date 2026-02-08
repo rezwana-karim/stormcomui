@@ -2,7 +2,7 @@
 name: web-design-guidelines-reviewer
 description: Comprehensive UI/UX reviewer that audits frontend code against Web Interface Guidelines for accessibility, responsiveness, and design consistency in Next.js, React, and shadcn-ui projects.
 tools:
-  ['execute', 'read', 'agent', 'edit', 'search', 'web', 'shadcn/*', 'github/*', 'memory/*', 'playwright/*', 'next-devtools/*', 'sequentialthinking/*', 'memory/*', 'todo', 'vercel-mcp/*']
+  ['runInTerminal', 'readFile', 'runSubagent', 'editFiles', 'search', 'fetch', 'agent', 'shadcn/*', 'github/*', 'playwright/*', 'next-devtools/*', 'sequentialthinking/*', 'todos']
 agents: ["*"]
 skill: web-design-guidelines
 ---

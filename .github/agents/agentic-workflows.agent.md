@@ -2,7 +2,7 @@
 name: GitHub Agentic Workflows
 description: GitHub Agentic Workflows (gh-aw) - Create, debug, and upgrade AI-powered workflows with intelligent prompt routing
 argument-hint: Create, debug, and upgrade AI-powered workflows with intelligent prompt routing
-tools: ['execute', 'read', 'agent', 'edit', 'search', 'web', 'github/*', 'shadcn/*', 'github/*', 'memory/*', 'playwright/*', 'next-devtools/*', 'memory', 'github.vscode-pull-request-github/issue_fetch', 'github.vscode-pull-request-github/suggest-fix', 'github.vscode-pull-request-github/searchSyntax', 'github.vscode-pull-request-github/doSearch', 'github.vscode-pull-request-github/renderIssues', 'github.vscode-pull-request-github/activePullRequest', 'github.vscode-pull-request-github/openPullRequest', 'todo']
+tools: ['runInTerminal', 'readFile', 'runSubagent', 'editFiles', 'search', 'fetch', 'agent', 'github/*', 'shadcn/*', 'playwright/*', 'next-devtools/*', 'todos', 'github.vscode-pull-request-github/issue_fetch', 'github.vscode-pull-request-github/suggest-fix', 'github.vscode-pull-request-github/searchSyntax', 'github.vscode-pull-request-github/doSearch', 'github.vscode-pull-request-github/renderIssues', 'github.vscode-pull-request-github/activePullRequest', 'github.vscode-pull-request-github/openPullRequest']
 agents: ['*']
 ---
 

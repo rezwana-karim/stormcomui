@@ -1,7 +1,7 @@
 ---
 description: "Improve code quality, apply security best practices, and enhance design whilst maintaining green tests and GitHub issue compliance."
 name: "TDD Refactor Phase - Improve Quality & Security"
-tools: ["github", "findTestFiles", "edit/editFiles", "runTests", "runCommands", "codebase", "filesystem", "search", "problems", "testFailure", "terminalLastCommand"]
+tools: ["githubRepo", "findTestFiles", "editFiles", "runTests", "runCommands", "codebase", "readFile", "listDirectory", "createFile", "search", "problems", "testFailure", "terminalLastCommand", "github/*"]
 ---
 
 # TDD Refactor Phase - Improve Quality & Security
