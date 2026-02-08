@@ -1,0 +1,139 @@
+name: Sub-Issue (Epic Feature)
+description: Create a sub-issue for an existing epic
+title: "[Sub-Issue] "
+labels: ["sub-issue"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Sub-Issue Template
+        
+        This template is for creating tasks that are part of a larger epic.
+
+  - type: input
+    id: parent-epic
+    attributes:
+      label: Parent Epic Issue Number
+      description: The epic issue number this belongs to
+      placeholder: ex. #204
+    validations:
+      required: true
+
+  - type: input
+    id: phase
+    attributes:
+      label: Phase
+      description: Which phase of the epic is this part of?
+      placeholder: ex. Phase 1 - Foundation
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: Priority level within the epic
+      options:
+        - high
+        - medium
+        - low
+    validations:
+      required: true
+
+  - type: textarea
+    id: user-story
+    attributes:
+      label: User Story
+      description: Describe the user story in standard format
+      placeholder: |
+        As a [user type]
+        I want [capability]
+        So that [outcome]
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why is this needed and what problem does it solve?
+      placeholder: |
+        - Why needed: [Business driver]
+        - Current workflow: [How it's done now]
+        - Pain point: [Specific problem with data]
+        - Success metric: [Measurement with target]
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Testable criteria for completion (use checkboxes)
+      placeholder: |
+        - [ ] User can perform action X
+        - [ ] System responds with behavior Y
+        - [ ] Performance meets threshold Z
+        - [ ] Error handling works as expected
+    validations:
+      required: true
+
+  - type: textarea
+    id: technical-requirements
+    attributes:
+      label: Technical Requirements
+      description: Technical details and constraints
+      placeholder: |
+        - Files to modify: editor-context.tsx, editor-store.ts
+        - New dependencies: react-use-debounce
+        - Database changes: Add autosave_interval column
+        - API changes: POST /api/themes/:id/autosave
+    validations:
+      required: false
+
+  - type: input
+    id: estimate
+    attributes:
+      label: Estimated Effort
+      description: Time estimate in days
+      placeholder: ex. 3 days
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: What must be completed before this can start?
+      placeholder: |
+        - Depends on: #201 (must complete first)
+        - Blocks: #203 (waiting on this)
+        - Related: #205 (connected work)
+    validations:
+      required: false
+
+  - type: textarea
+    id: testing-notes
+    attributes:
+      label: Testing Notes
+      description: Specific testing scenarios or edge cases to consider
+      placeholder: |
+        - Test with slow network connections
+        - Verify behavior with large datasets
+        - Check error handling when save fails
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: dod
+    attributes:
+      label: Definition of Done
+      description: Check when complete
+      options:
+        - label: Code implemented following project conventions
+        - label: Unit tests written (≥85% coverage)
+        - label: Integration tests pass
+        - label: Code reviewed and approved
+        - label: Documentation updated
+        - label: All acceptance criteria verified
+        - label: PR merged to epic branch

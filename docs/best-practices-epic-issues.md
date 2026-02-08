@@ -1,16 +1,28 @@
 ## Best Practices for Working with Epic Issues and Sub-Issues in GitHub
 
+> **📚 Comprehensive Guides Available**
+> 
+> This document provides a quick overview of best practices. For detailed guidance, see:
+> - **[Epic Issue & PR Workflow Guide](./epic-issue-pr-workflow-guide.md)** - Complete guide with templates, examples, and automation
+> - **[Epic Workflow Diagrams](./epic-workflow-diagrams.md)** - Visual representations of all workflows
+> - **[Epic Quick Reference](./epic-quick-reference.md)** - Quick lookup for daily use
+> 
+> See also:
+> - Issue Templates: `.github/ISSUE_TEMPLATE/epic.yml` and `.github/ISSUE_TEMPLATE/sub-issue.yml`
+> - PR Template: `.github/PULL_REQUEST_TEMPLATE.md`
+> - Automation: `.github/workflows/epic-progress-tracker.yml`
+
 When dealing with an Epic Issue (like Issue #204) that encompasses multiple sub-issues (like Issues #201, #202, and #203), it's essential to follow a structured approach to ensure clarity, organization, and effective collaboration. Here are some best practices to consider:
 
 ### 1. **Create a Dedicated Branch for the Epic**
-   - **Branch Naming**: Create a branch specifically for the Epic Issue, e.g., `feature/204-theme-editor-epic`. This branch will serve as the main integration point for all related sub-issues.
+   - **Branch Naming**: Create a branch specifically for the Epic Issue, e.g., `epic/204-theme-editor`. This branch will serve as the main integration point for all related sub-issues.
    - **Base Branch**: Ensure this branch is created from the `main` branch to keep it up to date with the latest changes.
 
 ### 2. **Open Pull Requests for Each Sub-Issue**
    - **Sub-Issue Branches**: For each sub-issue (e.g., #201, #202, #203), create separate branches from the Epic branch. For example:
-     - `feature/204-201-autosave`
-     - `feature/204-202-dnd`
-     - `feature/204-203-block-level-editing`
+     - `epic/204/201-autosave`
+     - `epic/204/202-dnd`
+     - `epic/204/203-block-level-editing`
    - **Pull Requests**: Open a pull request for each sub-issue branch targeting the Epic branch. This allows for focused reviews and discussions on each specific feature or fix.
 
 ### 3. **Link Pull Requests to the Epic Issue**
