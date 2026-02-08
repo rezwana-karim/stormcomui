@@ -15,6 +15,7 @@ import { create } from 'zustand';
 import { temporal } from 'zundo';
 import type { StorefrontConfig, SectionId } from '@/lib/storefront/types';
 import { DEFAULT_SECTION_ORDER } from '@/lib/storefront/defaults';
+import { getThemeTemplate } from '@/lib/storefront/theme-templates';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -55,8 +56,11 @@ export const useEditorStore = create<EditorState>()(
   temporal(
     (set, get) => ({
       // Initial state (hydrated by EditorProvider via resetConfig)
-      // Must include sectionOrder to prevent crash on first render
-      config: { sectionOrder: DEFAULT_SECTION_ORDER } as StorefrontConfig,
+      // Must include sectionOrder and theme to prevent crash on first render
+      config: {
+        sectionOrder: DEFAULT_SECTION_ORDER,
+        theme: getThemeTemplate('modern').theme,
+      } as StorefrontConfig,
       selectedSection: null,
       viewportMode: 'desktop' as ViewportMode,
       inspectorMode: false,
@@ -67,15 +71,10 @@ export const useEditorStore = create<EditorState>()(
       // ─── Actions ──────────────────────────────────────────────────────
 
       updateConfig: (updates) => {
-        console.log('[EditorStore] updateConfig called with:', updates);
-        set((state) => {
-          const newConfig = { ...state.config, ...updates };
-          console.log('[EditorStore] New config:', newConfig);
-          return {
-            config: newConfig,
-            isDirty: true,
-          };
-        });
+        set((state) => ({
+          config: { ...state.config, ...updates },
+          isDirty: true,
+        }));
       },
 
       updateSection: (sectionId, updates) =>

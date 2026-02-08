@@ -46,6 +46,7 @@ import {
   Check,
 } from 'lucide-react';
 import { DEFAULT_COLOR_SCHEMES } from '@/lib/storefront/defaults';
+import { getThemeTemplate } from '@/lib/storefront/theme-templates';
 import type {
   ThemeSettings,
   ThemeColors,
@@ -132,7 +133,11 @@ const COLOR_LABELS: { key: keyof ThemeColors; label: string; description: string
 
 export function ThemeSettingsPanel() {
   const { config, updateConfig } = useAppearanceEditor();
-  const theme = config.theme;
+
+  // Defensive fallback: use modern theme defaults if config.theme is undefined
+  // (can happen briefly before store hydration completes)
+  const defaultTheme = getThemeTemplate('modern').theme;
+  const theme = config.theme ?? defaultTheme;
 
   // ─── Helpers ──────────────────────────────────────────────────────────
   const updateTheme = (updates: Partial<ThemeSettings>) => {

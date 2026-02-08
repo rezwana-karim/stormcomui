@@ -8,9 +8,12 @@
  * - Ctrl/Cmd + Z  → undo
  * - Ctrl/Cmd + Shift + Z  → redo
  * - Ctrl + Y      → redo (Windows alternative)
+ *
+ * Uses refs to always invoke the latest handler without
+ * re-registering event listeners on every render.
  */
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 interface KeyboardShortcutHandlers {
   onSave?: () => void;
@@ -19,6 +22,9 @@ interface KeyboardShortcutHandlers {
 }
 
 export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers) {
+  const handlersRef = useRef(handlers);
+  handlersRef.current = handlers;
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const mod = event.ctrlKey || event.metaKey;
@@ -26,32 +32,32 @@ export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers) {
       // Ctrl+S / Cmd+S → Save
       if (mod && event.key === 's') {
         event.preventDefault();
-        handlers.onSave?.();
+        handlersRef.current.onSave?.();
         return;
       }
 
       // Ctrl+Z / Cmd+Z (no Shift) → Undo
       if (mod && event.key === 'z' && !event.shiftKey) {
         event.preventDefault();
-        handlers.onUndo?.();
+        handlersRef.current.onUndo?.();
         return;
       }
 
       // Ctrl+Shift+Z / Cmd+Shift+Z → Redo
-      if (mod && event.shiftKey && event.key === 'z') {
+      if (mod && event.shiftKey && (event.key === 'z' || event.key === 'Z')) {
         event.preventDefault();
-        handlers.onRedo?.();
+        handlersRef.current.onRedo?.();
         return;
       }
 
       // Ctrl+Y → Redo (Windows)
       if (event.ctrlKey && event.key === 'y') {
         event.preventDefault();
-        handlers.onRedo?.();
+        handlersRef.current.onRedo?.();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handlers]);
+  }, []);
 }
