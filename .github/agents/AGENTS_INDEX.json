@@ -1,0 +1,128 @@
+[
+  {
+    "filename": "expert-nextjs-developer.agent.md",
+    "name": "Next.js Expert",
+    "description": "Expert Next.js 16 developer specializing in App Router, Server Components, Cache Components, Turbopack, and modern React patterns with TypeScript",
+    "path": ".github/agents/expert-nextjs-developer.agent.md"
+  },
+  {
+    "filename": "expert-react-frontend-engineer.agent.md",
+    "name": "Expert React Frontend Engineer",
+    "description": "Expert React 19.2 frontend engineer specializing in modern hooks, Server Components, Actions, TypeScript, and performance optimization",
+    "path": ".github/agents/expert-react-frontend-engineer.agent.md"
+  },
+  {
+    "filename": "playwright-tester.agent.md",
+    "name": "Playwright Tester Mode",
+    "description": "Testing mode for Playwright tests",
+    "path": ".github/agents/playwright-tester.agent.md"
+  },
+  {
+    "filename": "postgresql-dba.agent.md",
+    "name": "PostgreSQL Database Administrator",
+    "description": "Work with PostgreSQL databases using the PostgreSQL extension",
+    "path": ".github/agents/postgresql-dba.agent.md"
+  },
+  {
+    "filename": "github-actions-expert.agent.md",
+    "name": "GitHub Actions Expert",
+    "description": "GitHub Actions specialist focused on secure CI/CD workflows, action pinning, OIDC authentication, permissions least privilege, and supply-chain security",
+    "path": ".github/agents/github-actions-expert.agent.md"
+  },
+  {
+    "filename": "se-gitops-ci-specialist.agent.md",
+    "name": "SE: DevOps/CI",
+    "description": "DevOps specialist for CI/CD pipelines, deployment debugging, and GitOps workflows focused on making deployments boring and reliable",
+    "path": ".github/agents/se-gitops-ci-specialist.agent.md"
+  },
+  {
+    "filename": "se-security-reviewer.agent.md",
+    "name": "SE: Security",
+    "description": "Security-focused code review specialist with OWASP Top 10, Zero Trust, LLM security, and enterprise security standards",
+    "path": ".github/agents/se-security-reviewer.agent.md"
+  },
+  {
+    "filename": "custom-agent-foundry.agent.md",
+    "name": "Custom Agent Foundry",
+    "description": "Expert at designing and creating VS Code custom agents with optimal configurations",
+    "path": ".github/agents/custom-agent-foundry.agent.md"
+  },
+  {
+    "filename": "tdd-red.agent.md",
+    "name": "TDD Red Phase",
+    "description": "TDD Red Phase: Write failing tests first following test-driven development methodology",
+    "path": ".github/agents/tdd-red.agent.md"
+  },
+  {
+    "filename": "tdd-green.agent.md",
+    "name": "TDD Green Phase",
+    "description": "TDD Green Phase: Make tests pass quickly with minimal implementation",
+    "path": ".github/agents/tdd-green.agent.md"
+  },
+  {
+    "filename": "tdd-refactor.agent.md",
+    "name": "TDD Refactor Phase",
+    "description": "TDD Refactor Phase: Improve code quality and security after tests pass",
+    "path": ".github/agents/tdd-refactor.agent.md"
+  },
+  {
+    "filename": "se-technical-writer.agent.md",
+    "name": "SE: Technical Writer",
+    "description": "Technical documentation specialist for API docs, user guides, and technical content",
+    "path": ".github/agents/se-technical-writer.agent.md"
+  },
+  {
+    "filename": "se-product-manager-advisor.agent.md",
+    "name": "SE: Product Manager",
+    "description": "Product management advisor for SaaS features, roadmap planning, and requirements",
+    "path": ".github/agents/se-product-manager-advisor.agent.md"
+  },
+  {
+    "filename": "se-responsible-ai-code.agent.md",
+    "name": "SE: Responsible AI",
+    "description": "AI ethics and safety advisor for responsible AI development practices",
+    "path": ".github/agents/se-responsible-ai-code.agent.md"
+  },
+  {
+    "filename": "se-system-architecture-reviewer.agent.md",
+    "name": "SE: System Architect",
+    "description": "System architecture reviewer for multi-tenant SaaS design patterns and scalability",
+    "path": ".github/agents/se-system-architecture-reviewer.agent.md"
+  },
+  {
+    "filename": "prd.agent.md",
+    "name": "PRD Creator",
+    "description": "Product Requirements Document creation specialist for feature specifications",
+    "path": ".github/agents/prd.agent.md"
+  },
+  {
+    "filename": "implementation-plan.agent.md",
+    "name": "Implementation Planner",
+    "description": "Implementation planning agent for breaking down features into actionable tasks",
+    "path": ".github/agents/implementation-plan.agent.md"
+  },
+  {
+    "filename": "task-planner.agent.md",
+    "name": "Task Planner",
+    "description": "Task-level planning agent for granular work breakdown and estimation",
+    "path": ".github/agents/task-planner.agent.md"
+  },
+  {
+    "filename": "task-researcher.agent.md",
+    "name": "Task Researcher",
+    "description": "Task research and investigation agent for technical discovery",
+    "path": ".github/agents/task-researcher.agent.md"
+  },
+  {
+    "filename": "research-technical-spike.agent.md",
+    "name": "Technical Spike Researcher",
+    "description": "Technical spike research mode for exploring new technologies and approaches",
+    "path": ".github/agents/research-technical-spike.agent.md"
+  },
+  {
+    "filename": "typescript-mcp-expert.agent.md",
+    "name": "TypeScript MCP Expert",
+    "description": "TypeScript MCP server development expert for building Copilot extensions",
+    "path": ".github/agents/typescript-mcp-expert.agent.md"
+  }
+]

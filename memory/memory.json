@@ -1,3 +1,10 @@
 {
-    
+  "observations": [
+    {
+      "entityName": "custom-agents",
+      "contents": [
+        "Added the following custom agents to .github/agents from github/awesome-copilot: expert-nextjs-developer.agent.md, expert-react-frontend-engineer.agent.md, playwright-tester.agent.md, postgresql-dba.agent.md, github-actions-expert.agent.md, se-gitops-ci-specialist.agent.md, se-security-reviewer.agent.md, custom-agent-foundry.agent.md"
+      ]
+    }
+  ]
 }
