@@ -201,6 +201,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
     return (
       <section 
         ref={heroRef}
+        data-section-id="hero"
         className={cn(
           "relative overflow-hidden",
           minHeightClass,
@@ -338,12 +339,12 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
           </div>
         </div>
         
-        <style jsx>{`
+        <style dangerouslySetInnerHTML={{ __html: `
           @keyframes float {
             0%, 100% { transform: translateY(0) translateX(0); }
             50% { transform: translateY(-20px) translateX(20px); }
           }
-        `}</style>
+        ` }} />
       </section>
     );
   }
@@ -352,6 +353,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
   return (
     <section 
       ref={heroRef}
+      data-section-id="hero"
       className={cn(
         "relative overflow-hidden",
         minHeightClass,
@@ -561,7 +563,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
       </div>
 
       {/* Add custom keyframes */}
-      <style jsx>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         @keyframes ken-burns {
           0%, 100% { transform: scale(1); }
           50% { transform: scale(1.1); }
@@ -570,7 +572,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
           0%, 100% { transform: translateY(0) translateX(0); }
           50% { transform: translateY(-20px) translateX(20px); }
         }
-      `}</style>
+      ` }} />
     </section>
   );
 }

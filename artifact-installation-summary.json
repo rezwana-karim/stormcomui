@@ -1,0 +1,83 @@
+{
+  "Timestamp": "2026-02-08 11:54:25",
+  "ByDirectory": [
+    {
+      "Files": [
+        "tdd-green.agent.md",
+        "tdd-red.agent.md",
+        "tdd-refactor.agent.md",
+        "se-technical-writer.agent.md",
+        "se-product-manager-advisor.agent.md",
+        "se-responsible-ai-code.agent.md",
+        "se-system-architecture-reviewer.agent.md",
+        "prd.agent.md",
+        "implementation-plan.agent.md",
+        "task-planner.agent.md",
+        "task-researcher.agent.md",
+        "research-technical-spike.agent.md",
+        "typescript-mcp-expert.agent.md"
+      ],
+      "Count": 13,
+      "Directory": ".github/agents"
+    },
+    {
+      "Files": [
+        "nodejs-javascript-vitest.instructions.md",
+        "nextjs-tailwind.instructions.md",
+        "nextjs.instructions.md",
+        "reactjs.instructions.md",
+        "tanstack-start-shadcn-tailwind.instructions.md",
+        "playwright-typescript.instructions.md",
+        "sql-sp-generation.instructions.md",
+        "a11y.instructions.md",
+        "object-calisthenics.instructions.md",
+        "performance-optimization.instructions.md",
+        "security-and-owasp.instructions.md",
+        "self-explanatory-code-commenting.instructions.md",
+        "devops-core-principles.instructions.md",
+        "containerization-docker-best-practices.instructions.md",
+        "spec-driven-workflow-v1.instructions.md",
+        "task-implementation.instructions.md",
+        "copilot-sdk-nodejs.instructions.md",
+        "typescript-mcp-server.instructions.md"
+      ],
+      "Count": 18,
+      "Directory": ".github/instructions"
+    },
+    {
+      "Files": [
+        "playwright-generate-test.prompt.md",
+        "playwright-explore-website.prompt.md",
+        "ai-prompt-engineering-safety-review.prompt.md",
+        "playwright-generate-test.prompt.md",
+        "playwright-explore-website.prompt.md",
+        "postgresql-code-review.prompt.md",
+        "postgresql-optimization.prompt.md",
+        "sql-code-review.prompt.md",
+        "sql-optimization.prompt.md",
+        "ai-prompt-engineering-safety-review.prompt.md",
+        "multi-stage-dockerfile.prompt.md",
+        "create-github-issues-feature-from-implementation-plan.prompt.md",
+        "create-implementation-plan.prompt.md",
+        "create-technical-spike.prompt.md",
+        "breakdown-epic-arch.prompt.md",
+        "breakdown-epic-pm.prompt.md",
+        "breakdown-feature-implementation.prompt.md",
+        "breakdown-feature-prd.prompt.md",
+        "update-implementation-plan.prompt.md",
+        "typescript-mcp-server-generator.prompt.md"
+      ],
+      "Count": 20,
+      "Directory": ".github/prompts"
+    },
+    {
+      "Files": "SKILL.md",
+      "Count": 1,
+      "Directory": ".github/skills/copilot-sdk"
+    }
+  ],
+  "TotalArtifacts": 52,
+  "Failed": 0,
+  "Successful": 52,
+  "FailedArtifacts": null
+}

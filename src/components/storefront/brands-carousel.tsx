@@ -102,7 +102,7 @@ export function BrandsCarousel({ config }: BrandsCarouselProps) {
     : brands;
 
   return (
-    <section className="py-12 lg:py-16 border-y bg-background">
+    <section data-section-id="brands" className="py-12 lg:py-16 border-y bg-background">
       <div className="container mx-auto px-4">
         {/* Header */}
         {(config.title || config.subtitle) && (

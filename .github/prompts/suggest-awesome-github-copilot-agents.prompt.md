@@ -1,7 +1,7 @@
 ---
 agent: "agent"
 description: "Suggest relevant GitHub Copilot Custom Agents files from the awesome-copilot repository based on current repository context and chat history, avoiding duplicates with existing custom agents in this repository."
-tools: ["edit", "search", "runCommands", "runTasks", "changes", "testFailure", "openSimpleBrowser", "fetch", "githubRepo", "todos"]
+tools: ['vscode', 'execute', 'read', 'agent', 'edit', 'search', 'web', 'github/*', 'shadcn/*', 'github-agentic-workflows/*', 'github/*', 'memory/*', 'next-devtools/*', 'vercel-mcp/*', 'memory', 'todo']
 ---
 
 # Suggest Awesome GitHub Copilot Custom Agents
@@ -56,7 +56,7 @@ Display analysis results in structured table comparing awesome-copilot custom ag
 
 ## Requirements
 
-- Use `githubRepo` tool to get content from awesome-copilot repository agents folder
+- Use `githubRepo` or `github/search_repositories` tool to get content from awesome-copilot repository agents folder
 - Scan local file system for existing agents in `.github/agents/` directory
 - Read YAML front matter from local agent files to extract descriptions
 - Compare against existing agents in this repository to avoid duplicates

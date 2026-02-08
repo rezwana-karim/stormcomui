@@ -1,0 +1,476 @@
+{
+  "frontend-web-dev.md": {
+    "items": [
+      {
+        "name": "Angular Development Instructions",
+        "type": "instruction",
+        "relativeUrl": "../instructions/angular.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/angular.instructions.md"
+      },
+      {
+        "name": "Code Generation Guidelines",
+        "type": "instruction",
+        "relativeUrl": "../instructions/nodejs-javascript-vitest.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/nodejs-javascript-vitest.instructions.md"
+      },
+      {
+        "name": "Electron Code Review Mode Instructions",
+        "type": "agent",
+        "relativeUrl": "../agents/electron-angular-native.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/electron-angular-native.agent.md"
+      },
+      {
+        "name": "Expert React Frontend Engineer",
+        "type": "agent",
+        "relativeUrl": "../agents/expert-react-frontend-engineer.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/expert-react-frontend-engineer.agent.md"
+      },
+      {
+        "name": "Next.js + Tailwind Development Instructions",
+        "type": "instruction",
+        "relativeUrl": "../instructions/nextjs-tailwind.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/nextjs-tailwind.instructions.md"
+      },
+      {
+        "name": "Next.js Best Practices for LLMs (2026)",
+        "type": "instruction",
+        "relativeUrl": "../instructions/nextjs.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/nextjs.instructions.md"
+      },
+      {
+        "name": "ReactJS Development Instructions",
+        "type": "instruction",
+        "relativeUrl": "../instructions/reactjs.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/reactjs.instructions.md"
+      },
+      {
+        "name": "TanStack Start with Shadcn/ui Development Guide",
+        "type": "instruction",
+        "relativeUrl": "../instructions/tanstack-start-shadcn-tailwind.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/tanstack-start-shadcn-tailwind.instructions.md"
+      },
+      {
+        "name": "Test Generation with Playwright MCP",
+        "type": "prompt",
+        "relativeUrl": "../prompts/playwright-generate-test.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/playwright-generate-test.prompt.md"
+      },
+      {
+        "name": "VueJS 3 Development Instructions",
+        "type": "instruction",
+        "relativeUrl": "../instructions/vuejs3.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/vuejs3.instructions.md"
+      },
+      {
+        "name": "Website Exploration for Testing",
+        "type": "prompt",
+        "relativeUrl": "../prompts/playwright-explore-website.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/playwright-explore-website.prompt.md"
+      }
+    ]
+  },
+  "testing-automation.md": {
+    "items": [
+      {
+        "name": "AI Prompt Engineering Safety Review & Improvement",
+        "type": "prompt",
+        "relativeUrl": "../prompts/ai-prompt-engineering-safety-review.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/ai-prompt-engineering-safety-review.prompt.md"
+      },
+      {
+        "name": "JUnit 5+ Best Practices",
+        "type": "prompt",
+        "relativeUrl": "../prompts/java-junit.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/java-junit.prompt.md"
+      },
+      {
+        "name": "NUnit Best Practices",
+        "type": "prompt",
+        "relativeUrl": "../prompts/csharp-nunit.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/csharp-nunit.prompt.md"
+      },
+      {
+        "name": "Playwright Python Test Generation Instructions",
+        "type": "instruction",
+        "relativeUrl": "../instructions/playwright-python.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/playwright-python.instructions.md"
+      },
+      {
+        "name": "Playwright Tester Mode",
+        "type": "agent",
+        "relativeUrl": "../agents/playwright-tester.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/playwright-tester.agent.md"
+      },
+      {
+        "name": "Playwright Typescript",
+        "type": "instruction",
+        "relativeUrl": "../instructions/playwright-typescript.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/playwright-typescript.instructions.md"
+      },
+      {
+        "name": "TDD Green Phase - Make Tests Pass Quickly",
+        "type": "agent",
+        "relativeUrl": "../agents/tdd-green.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/tdd-green.agent.md"
+      },
+      {
+        "name": "TDD Red Phase - Write Failing Tests First",
+        "type": "agent",
+        "relativeUrl": "../agents/tdd-red.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/tdd-red.agent.md"
+      },
+      {
+        "name": "TDD Refactor Phase - Improve Quality & Security",
+        "type": "agent",
+        "relativeUrl": "../agents/tdd-refactor.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/tdd-refactor.agent.md"
+      },
+      {
+        "name": "Test Generation with Playwright MCP",
+        "type": "prompt",
+        "relativeUrl": "../prompts/playwright-generate-test.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/playwright-generate-test.prompt.md"
+      },
+      {
+        "name": "Website Exploration for Testing",
+        "type": "prompt",
+        "relativeUrl": "../prompts/playwright-explore-website.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/playwright-explore-website.prompt.md"
+      }
+    ]
+  },
+  "database-data-management.md": {
+    "items": [
+      {
+        "name": "MS SQL Database Administrator",
+        "type": "agent",
+        "relativeUrl": "../agents/ms-sql-dba.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/ms-sql-dba.agent.md"
+      },
+      {
+        "name": "MS-SQL DBA Chat Mode Instructions",
+        "type": "instruction",
+        "relativeUrl": "../instructions/ms-sql-dba.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/ms-sql-dba.instructions.md"
+      },
+      {
+        "name": "PostgreSQL Code Review Assistant",
+        "type": "prompt",
+        "relativeUrl": "../prompts/postgresql-code-review.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/postgresql-code-review.prompt.md"
+      },
+      {
+        "name": "PostgreSQL Database Administrator",
+        "type": "agent",
+        "relativeUrl": "../agents/postgresql-dba.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/postgresql-dba.agent.md"
+      },
+      {
+        "name": "PostgreSQL Development Assistant",
+        "type": "prompt",
+        "relativeUrl": "../prompts/postgresql-optimization.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/postgresql-optimization.prompt.md"
+      },
+      {
+        "name": "SQL Code Review",
+        "type": "prompt",
+        "relativeUrl": "../prompts/sql-code-review.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/sql-code-review.prompt.md"
+      },
+      {
+        "name": "SQL Development",
+        "type": "instruction",
+        "relativeUrl": "../instructions/sql-sp-generation.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/sql-sp-generation.instructions.md"
+      },
+      {
+        "name": "SQL Performance Optimization Assistant",
+        "type": "prompt",
+        "relativeUrl": "../prompts/sql-optimization.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/sql-optimization.prompt.md"
+      }
+    ]
+  },
+  "security-best-practices.md": {
+    "items": [
+      {
+        "name": "AI Prompt Engineering Safety Review & Improvement",
+        "type": "prompt",
+        "relativeUrl": "../prompts/ai-prompt-engineering-safety-review.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/ai-prompt-engineering-safety-review.prompt.md"
+      },
+      {
+        "name": "Instructions for accessibility",
+        "type": "instruction",
+        "relativeUrl": "../instructions/a11y.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/a11y.instructions.md"
+      },
+      {
+        "name": "Object Calisthenics Rules",
+        "type": "instruction",
+        "relativeUrl": "../instructions/object-calisthenics.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/object-calisthenics.instructions.md"
+      },
+      {
+        "name": "Performance Optimization Best Practices",
+        "type": "instruction",
+        "relativeUrl": "../instructions/performance-optimization.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/performance-optimization.instructions.md"
+      },
+      {
+        "name": "Secure Coding and OWASP Guidelines",
+        "type": "instruction",
+        "relativeUrl": "../instructions/security-and-owasp.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/security-and-owasp.instructions.md"
+      },
+      {
+        "name": "Self-explanatory Code Commenting Instructions",
+        "type": "instruction",
+        "relativeUrl": "../instructions/self-explanatory-code-commenting.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/self-explanatory-code-commenting.instructions.md"
+      }
+    ]
+  },
+  "software-engineering-team.md": {
+    "items": [
+      {
+        "name": "SE: UX Designer",
+        "type": "agent",
+        "relativeUrl": "../agents/se-ux-ui-designer.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/se-ux-ui-designer.agent.md"
+      },
+      {
+        "name": "SE: Tech Writer",
+        "type": "agent",
+        "relativeUrl": "../agents/se-technical-writer.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/se-technical-writer.agent.md"
+      },
+      {
+        "name": "SE: DevOps/CI",
+        "type": "agent",
+        "relativeUrl": "../agents/se-gitops-ci-specialist.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/se-gitops-ci-specialist.agent.md"
+      },
+      {
+        "name": "SE: Product Manager",
+        "type": "agent",
+        "relativeUrl": "../agents/se-product-manager-advisor.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/se-product-manager-advisor.agent.md"
+      },
+      {
+        "name": "SE: Responsible AI",
+        "type": "agent",
+        "relativeUrl": "../agents/se-responsible-ai-code.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/se-responsible-ai-code.agent.md"
+      },
+      {
+        "name": "SE: Architect",
+        "type": "agent",
+        "relativeUrl": "../agents/se-system-architecture-reviewer.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/se-system-architecture-reviewer.agent.md"
+      },
+      {
+        "name": "SE: Security",
+        "type": "agent",
+        "relativeUrl": "../agents/se-security-reviewer.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/se-security-reviewer.agent.md"
+      }
+    ]
+  },
+  "devops-oncall.md": {
+    "items": [
+      {
+        "name": "Azure Resource Health & Issue Diagnosis",
+        "type": "prompt",
+        "relativeUrl": "../prompts/azure-resource-health-diagnose.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/azure-resource-health-diagnose.prompt.md"
+      },
+      {
+        "name": "DevOps Core Principles",
+        "type": "instruction",
+        "relativeUrl": "../instructions/devops-core-principles.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/devops-core-principles.instructions.md"
+      },
+      {
+        "name": "Containerization & Docker Best Practices",
+        "type": "instruction",
+        "relativeUrl": "../instructions/containerization-docker-best-practices.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/containerization-docker-best-practices.instructions.md"
+      },
+      {
+        "name": "Azure Principal Architect mode instructions",
+        "type": "agent",
+        "relativeUrl": "../agents/azure-principal-architect.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/azure-principal-architect.agent.md"
+      },
+      {
+        "name": "Multi Stage Dockerfile",
+        "type": "prompt",
+        "relativeUrl": "../prompts/multi-stage-dockerfile.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/multi-stage-dockerfile.prompt.md"
+      }
+    ]
+  },
+  "project-planning.md": {
+    "items": [
+      {
+        "name": "Create GitHub Issue from Implementation Plan",
+        "type": "prompt",
+        "relativeUrl": "../prompts/create-github-issues-feature-from-implementation-plan.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/create-github-issues-feature-from-implementation-plan.prompt.md"
+      },
+      {
+        "name": "Create Implementation Plan",
+        "type": "prompt",
+        "relativeUrl": "../prompts/create-implementation-plan.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/create-implementation-plan.prompt.md"
+      },
+      {
+        "name": "Create PRD Chat Mode",
+        "type": "agent",
+        "relativeUrl": "../agents/prd.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/prd.agent.md"
+      },
+      {
+        "name": "Create Technical Spike Document",
+        "type": "prompt",
+        "relativeUrl": "../prompts/create-technical-spike.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/create-technical-spike.prompt.md"
+      },
+      {
+        "name": "Epic Architecture Specification Prompt",
+        "type": "prompt",
+        "relativeUrl": "../prompts/breakdown-epic-arch.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/breakdown-epic-arch.prompt.md"
+      },
+      {
+        "name": "Epic Product Requirements Document (PRD) Prompt",
+        "type": "prompt",
+        "relativeUrl": "../prompts/breakdown-epic-pm.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/breakdown-epic-pm.prompt.md"
+      },
+      {
+        "name": "Feature Implementation Plan Prompt",
+        "type": "prompt",
+        "relativeUrl": "../prompts/breakdown-feature-implementation.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/breakdown-feature-implementation.prompt.md"
+      },
+      {
+        "name": "Feature PRD Prompt",
+        "type": "prompt",
+        "relativeUrl": "../prompts/breakdown-feature-prd.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/breakdown-feature-prd.prompt.md"
+      },
+      {
+        "name": "Implementation Plan Generation Mode",
+        "type": "agent",
+        "relativeUrl": "../agents/implementation-plan.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/implementation-plan.agent.md"
+      },
+      {
+        "name": "Plan Mode - Strategic Planning & Architecture",
+        "type": "agent",
+        "relativeUrl": "../agents/plan.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/plan.agent.md"
+      },
+      {
+        "name": "Planning mode instructions",
+        "type": "agent",
+        "relativeUrl": "../agents/planner.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/planner.agent.md"
+      },
+      {
+        "name": "Spec Driven Workflow v1",
+        "type": "instruction",
+        "relativeUrl": "../instructions/spec-driven-workflow-v1.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/spec-driven-workflow-v1.instructions.md"
+      },
+      {
+        "name": "Task Plan Implementation Instructions",
+        "type": "instruction",
+        "relativeUrl": "../instructions/task-implementation.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/task-implementation.instructions.md"
+      },
+      {
+        "name": "Task Planner Instructions",
+        "type": "agent",
+        "relativeUrl": "../agents/task-planner.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/task-planner.agent.md"
+      },
+      {
+        "name": "Task Researcher Instructions",
+        "type": "agent",
+        "relativeUrl": "../agents/task-researcher.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/task-researcher.agent.md"
+      },
+      {
+        "name": "Technical spike research mode",
+        "type": "agent",
+        "relativeUrl": "../agents/research-technical-spike.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/research-technical-spike.agent.md"
+      },
+      {
+        "name": "Update Implementation Plan",
+        "type": "prompt",
+        "relativeUrl": "../prompts/update-implementation-plan.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/update-implementation-plan.prompt.md"
+      }
+    ]
+  },
+  "copilot-sdk.md": {
+    "items": [
+      {
+        "name": "GitHub Copilot SDK C# Instructions",
+        "type": "instruction",
+        "relativeUrl": "../instructions/copilot-sdk-csharp.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/copilot-sdk-csharp.instructions.md"
+      },
+      {
+        "name": "GitHub Copilot SDK Go Instructions",
+        "type": "instruction",
+        "relativeUrl": "../instructions/copilot-sdk-go.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/copilot-sdk-go.instructions.md"
+      },
+      {
+        "name": "GitHub Copilot SDK Node.js Instructions",
+        "type": "instruction",
+        "relativeUrl": "../instructions/copilot-sdk-nodejs.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/copilot-sdk-nodejs.instructions.md"
+      },
+      {
+        "name": "GitHub Copilot SDK Python Instructions",
+        "type": "instruction",
+        "relativeUrl": "../instructions/copilot-sdk-python.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/copilot-sdk-python.instructions.md"
+      },
+      {
+        "name": "Copilot Sdk",
+        "type": "skill",
+        "relativeUrl": "../skills/copilot-sdk/SKILL.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/copilot-sdk/SKILL.md"
+      }
+    ]
+  },
+  "typescript-mcp-development.md": {
+    "items": [
+      {
+        "name": "TypeScript MCP Server Development",
+        "type": "instruction",
+        "relativeUrl": "../instructions/typescript-mcp-server.instructions.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/typescript-mcp-server.instructions.md"
+      },
+      {
+        "name": "Generate TypeScript MCP Server",
+        "type": "prompt",
+        "relativeUrl": "../prompts/typescript-mcp-server-generator.prompt.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/typescript-mcp-server-generator.prompt.md"
+      },
+      {
+        "name": "TypeScript MCP Server Expert",
+        "type": "agent",
+        "relativeUrl": "../agents/typescript-mcp-expert.agent.md",
+        "fullUrl": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/typescript-mcp-expert.agent.md"
+      }
+    ]
+  }
+}

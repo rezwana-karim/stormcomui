@@ -269,10 +269,40 @@ export interface BrandsSection {
 }
 
 /**
+ * Color scheme definition for theme presets
+ */
+export interface ColorScheme {
+  id: string;
+  name: string;
+  colors: {
+    background: string;
+    foreground: string;
+    primary: string;
+    secondary: string;
+    accent: string;
+    muted: string;
+  };
+}
+
+/**
+ * Section identifier for ordering
+ */
+export type SectionId = 
+  | 'hero'
+  | 'trustBadges'
+  | 'categories'
+  | 'featuredProducts'
+  | 'testimonials'
+  | 'brands'
+  | 'newsletter'
+  | 'discountBanners';
+
+/**
  * Complete storefront configuration
  */
 export interface StorefrontConfig {
   version: number;  // Schema version for migrations
+  sectionOrder: SectionId[];  // Ordered array of section IDs for reordering
   theme: ThemeSettings;
   hero: HeroSection;
   featuredProducts: FeaturedProductsSection;
