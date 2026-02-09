@@ -251,7 +251,7 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           code: couponCode.toUpperCase(),
           storeId: storeData.id,
-          cartTotal: subtotal + courierTotal,
+          cartTotal: subtotal, // Only apply coupon to products, not shipping
           productIds,
         }),
       });
