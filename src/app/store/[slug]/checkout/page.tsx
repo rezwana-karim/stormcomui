@@ -287,66 +287,72 @@ export default function CheckoutPage() {
     setIsProcessing(true);
 
     try {
+      // Build request payload
+      const requestPayload = {
+        customer: {
+          email: data.email,
+          firstName: data.firstName,
+          lastName: data.lastName,
+          phone: data.phone,
+        },
+        shippingAddress: {
+          address: data.shippingAddress,
+          city: data.shippingCity,
+          state: data.shippingState,
+          postalCode: data.shippingPostalCode,
+          country: data.shippingCountry,
+          // Only include Pathao zone information if all three IDs are selected
+          ...(pathaoAddress.cityId && pathaoAddress.zoneId && pathaoAddress.areaId ? {
+            pathao_city_id: pathaoAddress.cityId,
+            pathao_city_name: pathaoAddress.cityName,
+            pathao_zone_id: pathaoAddress.zoneId,
+            pathao_zone_name: pathaoAddress.zoneName,
+            pathao_area_id: pathaoAddress.areaId,
+            pathao_area_name: pathaoAddress.areaName,
+          } : {}),
+        },
+        billingAddress: data.billingSameAsShipping
+          ? {
+              address: data.shippingAddress,
+              city: data.shippingCity,
+              state: data.shippingState,
+              postalCode: data.shippingPostalCode,
+              country: data.shippingCountry,
+            }
+          : {
+              address: data.billingAddress || data.shippingAddress,
+              city: data.billingCity || data.shippingCity,
+              state: data.billingState || data.shippingState,
+              postalCode: data.billingPostalCode || data.shippingPostalCode,
+              country: data.billingCountry || data.shippingCountry,
+            },
+        items: items.map((item) => ({
+          productId: item.productId,
+          variantId: item.variantId,
+          quantity: item.quantity,
+          price: item.price,
+          courierPrice: data.deliveryLocation === 'inside_dhaka'
+            ? (item.courierPriceInsideDhaka ?? 0)
+            : (item.courierPriceOutsideDhaka ?? 0),
+        })),
+        subtotal,
+        taxAmount: 0,
+        courierAmount: courierTotal,
+        deliveryLocation: data.deliveryLocation,
+        discountAmount: appliedCoupon?.discount || 0,
+        discountCode: appliedCoupon?.code,
+        totalAmount: total,
+        paymentMethod: data.paymentMethod,
+      };
+
+      // Log detailed request for debugging
+      console.log("Submitting checkout order with payload:", requestPayload);
+
       // Create order via API
       const response = await fetch(`/api/store/${storeSlug}/orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customer: {
-            email: data.email,
-            firstName: data.firstName,
-            lastName: data.lastName,
-            phone: data.phone,
-          },
-          shippingAddress: {
-            address: data.shippingAddress,
-            city: data.shippingCity,
-            state: data.shippingState,
-            postalCode: data.shippingPostalCode,
-            country: data.shippingCountry,
-            // Only include Pathao zone information if all three IDs are selected
-            ...(pathaoAddress.cityId && pathaoAddress.zoneId && pathaoAddress.areaId ? {
-              pathao_city_id: pathaoAddress.cityId,
-              pathao_city_name: pathaoAddress.cityName,
-              pathao_zone_id: pathaoAddress.zoneId,
-              pathao_zone_name: pathaoAddress.zoneName,
-              pathao_area_id: pathaoAddress.areaId,
-              pathao_area_name: pathaoAddress.areaName,
-            } : {}),
-          },
-          billingAddress: data.billingSameAsShipping
-            ? {
-                address: data.shippingAddress,
-                city: data.shippingCity,
-                state: data.shippingState,
-                postalCode: data.shippingPostalCode,
-                country: data.shippingCountry,
-              }
-            : {
-                address: data.billingAddress || data.shippingAddress,
-                city: data.billingCity || data.shippingCity,
-                state: data.billingState || data.shippingState,
-                postalCode: data.billingPostalCode || data.shippingPostalCode,
-                country: data.billingCountry || data.shippingCountry,
-              },
-          items: items.map((item) => ({
-            productId: item.productId,
-            variantId: item.variantId,
-            quantity: item.quantity,
-            price: item.price,
-            courierPrice: data.deliveryLocation === 'inside_dhaka'
-              ? (item.courierPriceInsideDhaka ?? 0)
-              : (item.courierPriceOutsideDhaka ?? 0),
-          })),
-          subtotal,
-          taxAmount: 0,
-          courierAmount: courierTotal,
-          deliveryLocation: data.deliveryLocation,
-          discountAmount: appliedCoupon?.discount || 0,
-          discountCode: appliedCoupon?.code,
-          totalAmount: total,
-          paymentMethod: data.paymentMethod,
-        }),
+        body: JSON.stringify(requestPayload),
       });
 
       if (!response.ok) {
