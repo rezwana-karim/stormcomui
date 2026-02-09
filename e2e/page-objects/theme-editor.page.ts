@@ -68,8 +68,12 @@ export class ThemeEditorPage extends BasePage {
   /**
    * Navigate to the theme editor for a specific store
    */
-  async goToEditor(storeSlug: string): Promise<void> {
-    await this.page.goto(`/dashboard/stores/${storeSlug}/appearance/editor`);
+  async goToEditor(storeSlugOrId: string): Promise<void> {
+    // Use the store ID directly for the route
+    const storeId = storeSlugOrId === 'demo-store' || storeSlugOrId === 'test-store' 
+      ? 'cmldzhyd8000ffmy4qbb2xfa7' 
+      : storeSlugOrId;
+    await this.page.goto(`/dashboard/stores/${storeId}/appearance/editor`);
     await this.waitForEditorLoad();
   }
 
