@@ -350,8 +350,23 @@ export default function CheckoutPage() {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to create order");
+        const data = await response.json();
+        let message = data.error || "Failed to create order";
+        
+        // Add detailed validation errors if available
+        if (data.details) {
+          if (Array.isArray(data.details)) {
+            const detailMessages = data.details
+              .map((d: { path: string; message: string }) => `${d.path}: ${d.message}`)
+              .join("; ");
+            message = `${message}: ${detailMessages}`;
+          } else if (typeof data.details === 'string') {
+            message = `${message}: ${data.details}`;
+          }
+        }
+        
+        console.error("API Error Response:", data);
+        throw new Error(message);
       }
 
       const result = await response.json();

@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     const session = await getServerSession(authOptions);
     const isAuthenticated = !!session?.user?.id;
 
-    let pathaoService;
+    let pathaoService: any = null;
     let isSuperAdmin = false;
 
     if (storeId) {
@@ -61,7 +61,12 @@ export async function GET(req: NextRequest) {
         }
       }
 
-      pathaoService = await getPathaoServiceByStoreId(storeId);
+      try {
+        pathaoService = await getPathaoServiceByStoreId(storeId);
+      } catch (e) {
+        // Pathao not enabled for this store
+        pathaoService = null;
+      }
     } else if (organizationId) {
       // organizationId is allowed unauthenticated (for guest checkout)
       // but authenticated users must have membership if not super admin
@@ -86,7 +91,12 @@ export async function GET(req: NextRequest) {
         }
       }
 
-      pathaoService = await getPathaoService(organizationId);
+      try {
+        pathaoService = await getPathaoService(organizationId);
+      } catch (e) {
+        // Pathao not enabled for this organization
+        pathaoService = null;
+      }
     }
 
     // If pathaoService is not available (Pathao not enabled), return empty cities list
@@ -98,13 +108,11 @@ export async function GET(req: NextRequest) {
     try {
       const cities = await pathaoService.getCities();
       return NextResponse.json({ success: true, cities });
-    } catch (error: unknown) {
-      // If Pathao cities API fails but Pathao is configured, return empty list
-      // This prevents checkout from breaking due to Pathao API issues
-      if (error instanceof Error && error.message.includes('Pathao integration is not enabled')) {
-        return NextResponse.json({ success: true, cities: [] });
-      }
-      throw error;
+    } catch (pathaoError: unknown) {
+      // If Pathao cities API fails, return empty list
+      console.error('Pathao cities error:', pathaoError);
+      return NextResponse.json({ success: true, cities: [] });
+    }
   } catch (error: unknown) {
     console.error('Get cities error:', error);
     return NextResponse.json(
