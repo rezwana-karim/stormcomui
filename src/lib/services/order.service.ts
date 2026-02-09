@@ -36,10 +36,10 @@ export type OrderUpdateStatusParams = {
  */
 export type OrderWithDetails = Prisma.OrderGetPayload<{
   include: {
-    customer: true;
-    items: {
+    Customer: true;
+    OrderItem: {
       include: {
-        product: {
+        Product: {
           select: {
             id: true;
             name: true;
@@ -49,7 +49,7 @@ export type OrderWithDetails = Prisma.OrderGetPayload<{
             sku: true;
           };
         };
-        variant: {
+        ProductVariant: {
           select: {
             id: true;
             name: true;
@@ -59,7 +59,7 @@ export type OrderWithDetails = Prisma.OrderGetPayload<{
         };
       };
     };
-    store: {
+    Store: {
       select: {
         id: true;
         name: true;
@@ -361,8 +361,8 @@ export class OrderService {
         },
       },
       include: {
-        items: true,
-        customer: true,
+        OrderItem: true,
+        Customer: true,
       },
     });
 
@@ -430,10 +430,10 @@ export class OrderService {
       where: { id: orderId },
       data: updateData,
       include: {
-        customer: true,
-        items: {
+        Customer: true,
+        OrderItem: {
           include: {
-            product: {
+            Product: {
               select: {
                 id: true,
                 name: true,
@@ -443,7 +443,7 @@ export class OrderService {
                 sku: true,
               },
             },
-            variant: {
+            ProductVariant: {
               select: {
                 id: true,
                 name: true,
@@ -453,7 +453,7 @@ export class OrderService {
             },
           },
         },
-        store: {
+        Store: {
           select: {
             id: true,
             name: true,
@@ -510,7 +510,7 @@ export class OrderService {
         deletedAt: null,
       },
       include: {
-        items: true,
+        OrderItem: true,
       },
     });
 
@@ -539,7 +539,7 @@ export class OrderService {
     const { InventoryService } = await import('./inventory.service');
     const inventoryService = InventoryService.getInstance();
 
-    const items = order.items
+    const items = order.OrderItem
       .filter(item => item.productId !== null)
       .map(item => ({
         productId: item.productId!,
@@ -574,7 +574,7 @@ export class OrderService {
         deletedAt: null,
       },
       include: {
-        items: true,
+        OrderItem: true,
       },
     });
 
@@ -604,7 +604,7 @@ export class OrderService {
     const { InventoryService } = await import('./inventory.service');
     const inventoryService = InventoryService.getInstance();
 
-    const items = order.items
+    const items = order.OrderItem
       .filter(item => item.productId !== null)
       .map(item => ({
         productId: item.productId!,

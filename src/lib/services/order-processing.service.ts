@@ -87,7 +87,7 @@ export class OrderProcessingService {
           // Fetch variant with product info
           const variant = await tx.productVariant.findUnique({
             where: { id: item.variantId },
-            include: { product: { select: { name: true, sku: true, storeId: true, price: true } } },
+            include: { Product: { select: { name: true, sku: true, storeId: true, price: true } } },
           });
 
           if (!variant) {
@@ -317,14 +317,14 @@ export class OrderProcessingService {
     return await prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: orderId, storeId },
-        include: { items: true },
+        include: { OrderItem: true },
       });
 
       if (!order) throw new Error('Order not found');
 
       // If canceling, restore inventory atomically within transaction
       if (status === OrderStatus.CANCELED && order.status !== OrderStatus.CANCELED) {
-        const items = order.items
+        const items = order.OrderItem
           .filter((item) => item.productId !== null)
           .map((item) => ({
             productId: item.productId!,
@@ -422,7 +422,7 @@ export class OrderProcessingService {
     return await prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: orderId, storeId },
-        include: { items: true },
+        include: { OrderItem: true },
       });
 
       if (!order) throw new Error('Order not found');
@@ -513,7 +513,7 @@ export class OrderProcessingService {
       });
 
       // Restore inventory atomically (within same transaction context)
-      const items = order.items
+      const items = order.OrderItem
         .filter((item) => item.productId !== null)
         .map((item) => ({
           productId: item.productId!,

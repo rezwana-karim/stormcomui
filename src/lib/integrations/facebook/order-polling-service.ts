@@ -106,7 +106,7 @@ export class OrderPollingService {
       // Get integration with store
       const integration = await prisma.facebookIntegration.findUnique({
         where: { id: integrationId },
-        include: { store: true },
+        include: { Store: true },
       });
 
       if (!integration) {
