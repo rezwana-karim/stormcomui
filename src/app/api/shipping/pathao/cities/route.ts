@@ -9,11 +9,6 @@ import { getPathaoService, getPathaoServiceByStoreId } from '@/lib/services/path
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const { searchParams } = new URL(req.url);
     const storeId = searchParams.get('storeId');
     const organizationId = searchParams.get('organizationId');
@@ -22,16 +17,27 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Store ID or Organization ID required' }, { status: 400 });
     }
 
-    // Check if user is a Super Admin
-    const currentUser = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { isSuperAdmin: true },
-    });
-    const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
+    // Session required only for storeId-based access (admin/authenticated users)
+    // organizationId-based access is allowed unauthenticated (for guest checkout)
+    const session = await getServerSession(authOptions);
+    const isAuthenticated = !!session?.user?.id;
 
     let pathaoService;
-    
+    let isSuperAdmin = false;
+
     if (storeId) {
+      // storeId access requires authentication
+      if (!isAuthenticated) {
+        return NextResponse.json({ error: 'Authentication required for store access' }, { status: 401 });
+      }
+
+      // Check if user is a Super Admin
+      const currentUser = await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { isSuperAdmin: true },
+      });
+      isSuperAdmin = currentUser?.isSuperAdmin ?? false;
+
       // Verify user has access to this store
       const store = await prisma.store.findUnique({
         where: { id: storeId },
@@ -57,29 +63,48 @@ export async function GET(req: NextRequest) {
 
       pathaoService = await getPathaoServiceByStoreId(storeId);
     } else if (organizationId) {
-      if (!isSuperAdmin) {
-        const membership = await prisma.membership.findFirst({
-          where: {
-            userId: session.user.id,
-            organizationId,
-          },
+      // organizationId is allowed unauthenticated (for guest checkout)
+      // but authenticated users must have membership if not super admin
+      if (isAuthenticated) {
+        const currentUser = await prisma.user.findUnique({
+          where: { id: session.user.id },
+          select: { isSuperAdmin: true },
         });
+        isSuperAdmin = currentUser?.isSuperAdmin ?? false;
 
-        if (!membership) {
-          return NextResponse.json({ error: 'Access denied to this organization' }, { status: 403 });
+        if (!isSuperAdmin) {
+          const membership = await prisma.membership.findFirst({
+            where: {
+              userId: session.user.id,
+              organizationId,
+            },
+          });
+
+          if (!membership) {
+            return NextResponse.json({ error: 'Access denied to this organization' }, { status: 403 });
+          }
         }
       }
 
       pathaoService = await getPathaoService(organizationId);
     }
 
+    // If pathaoService is not available (Pathao not enabled), return empty cities list
+    // This allows stores without Pathao to still complete checkout without selecting Pathao delivery location
     if (!pathaoService) {
-      return NextResponse.json({ error: 'Failed to initialize Pathao service' }, { status: 500 });
+      return NextResponse.json({ success: true, cities: [] });
     }
 
-    const cities = await pathaoService.getCities();
-
-    return NextResponse.json({ success: true, cities });
+    try {
+      const cities = await pathaoService.getCities();
+      return NextResponse.json({ success: true, cities });
+    } catch (error: unknown) {
+      // If Pathao cities API fails but Pathao is configured, return empty list
+      // This prevents checkout from breaking due to Pathao API issues
+      if (error instanceof Error && error.message.includes('Pathao integration is not enabled')) {
+        return NextResponse.json({ success: true, cities: [] });
+      }
+      throw error;
   } catch (error: unknown) {
     console.error('Get cities error:', error);
     return NextResponse.json(

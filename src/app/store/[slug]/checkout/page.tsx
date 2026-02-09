@@ -203,7 +203,7 @@ export default function CheckoutPage() {
     defaultValues: {
       billingSameAsShipping: true,
       paymentMethod: "CASH_ON_DELIVERY",
-      deliveryLocation: deliveryLocation ?? undefined,
+      deliveryLocation: deliveryLocation ?? "inside_dhaka",
     },
   });
 
