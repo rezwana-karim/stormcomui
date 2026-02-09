@@ -23,17 +23,12 @@ const createCouponSchema = z.object({
 
 export const GET = apiHandler(
   { permission: 'coupons:read' },
-  async (request: NextRequest) => {
+  async (request: NextRequest, session) => {
     const { searchParams } = new URL(request.url);
     const active = searchParams.get('active');
     const storeId = searchParams.get('storeId');
 
-    if (!storeId) {
-      return createErrorResponse('Store ID is required', 400);
-    }
-
-    const where = {
-      storeId,
+    let where: any = {
       deletedAt: null,
       ...(active === 'true' ? {
         isActive: true,
@@ -43,6 +38,31 @@ export const GET = apiHandler(
         ]
       } : {}),
     };
+
+    // If storeId is provided, filter by that store
+    if (storeId) {
+      where.storeId = storeId;
+    } else {
+      // Otherwise, get all stores from user's organizations
+      const userStores = await prisma.store.findMany({
+        where: {
+          organization: {
+            memberships: {
+              some: {
+                userId: session.user.id,
+              },
+            },
+          },
+        },
+        select: { id: true },
+      });
+      
+      if (userStores.length === 0) {
+        return createSuccessResponse({ data: [], meta: { total: 0 } });
+      }
+      
+      where.storeId = { in: userStores.map(s => s.id) };
+    }
 
     const coupons = await prisma.discountCode.findMany({
       where,
