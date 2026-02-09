@@ -4,7 +4,7 @@
 
 import { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
+import { apiHandler, createSuccessResponse, createErrorResponse, requireAuthentication } from '@/lib/api-middleware';
 import prisma from '@/lib/prisma';
 import { DiscountType } from '@prisma/client';
 
@@ -23,10 +23,16 @@ const createCouponSchema = z.object({
 
 export const GET = apiHandler(
   { permission: 'coupons:read' },
-  async (request: NextRequest, session) => {
+  async (request: NextRequest) => {
     const { searchParams } = new URL(request.url);
     const active = searchParams.get('active');
     const storeId = searchParams.get('storeId');
+
+    // Get session for user's stores
+    const { session, error: authError } = await requireAuthentication();
+    if (authError) {
+      return authError;
+    }
 
     let where: any = {
       deletedAt: null,

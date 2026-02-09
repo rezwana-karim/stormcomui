@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -25,14 +25,14 @@ interface CreateCouponDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
-  storeId: string;
+  storeId?: string; // Made optional - will fetch first available store if not provided
 }
 
 export function CreateCouponDialog({
   open,
   onOpenChange,
   onSuccess,
-  storeId,
+  storeId: providedStoreId,
 }: CreateCouponDialogProps) {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
@@ -42,9 +42,48 @@ export function CreateCouponDialog({
   const [usageLimit, setUsageLimit] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [storeId, setStoreId] = useState<string | null>(providedStoreId || null);
+  const [isLoadingStore, setIsLoadingStore] = useState(!providedStoreId);
+
+  // Fetch first available store if not provided
+  useEffect(() => {
+    if (open && !providedStoreId && !storeId) {
+      fetchFirstStore();
+    }
+  }, [open, providedStoreId, storeId]);
+
+  const fetchFirstStore = async () => {
+    setIsLoadingStore(true);
+    try {
+      const response = await fetch('/api/stores?perPage=1');
+      if (!response.ok) throw new Error('Failed to fetch stores');
+      
+      const data = await response.json();
+      const stores = data.data || [];
+      
+      if (stores.length > 0) {
+        setStoreId(stores[0].id);
+      } else {
+        toast.error('No stores available. Please create a store first.');
+        onOpenChange(false);
+      }
+    } catch (error) {
+      console.error('Failed to fetch stores:', error);
+      toast.error('Failed to load store information');
+      onOpenChange(false);
+    } finally {
+      setIsLoadingStore(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!storeId) {
+      toast.error('No store selected');
+      return;
+    }
+    
     setIsSaving(true);
 
     try {
@@ -65,7 +104,7 @@ export function CreateCouponDialog({
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to create coupon');
+        throw new Error(error.error || 'Failed to create coupon');
       }
 
       toast.success('Coupon created successfully!');
@@ -202,12 +241,12 @@ export function CreateCouponDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              disabled={isSaving}
+              disabled={isSaving || isLoadingStore}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isSaving || !code || !value}>
-              {isSaving ? 'Creating...' : 'Create Coupon'}
+            <Button type="submit" disabled={isSaving || isLoadingStore || !code || !value || !storeId}>
+              {isLoadingStore ? 'Loading...' : isSaving ? 'Creating...' : 'Create Coupon'}
             </Button>
           </DialogFooter>
         </form>
