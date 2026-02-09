@@ -1,8 +1,9 @@
 ---
 description: "Testing mode for Playwright tests"
 name: "Playwright Tester Mode"
-tools: ["search/changes", "search/codebase", "edit/editFiles", "web/fetch", "findTestFiles", "problems", "runCommands", "runTasks", "runTests", "search", "searchResults", "terminalLastCommand", "terminalSelection", "testFailure", "playwright"]
+tools: [vscode, execute, read, agent, edit, search, web, 'github/*', azure-mcp/search, 'shadcn/*', 'github/*', 'memory/*', 'playwright/*', 'next-devtools/*', 'sequentialthinking/*', 'vercel-mcp/*', memory, github.vscode-pull-request-github/issue_fetch, github.vscode-pull-request-github/suggest-fix, github.vscode-pull-request-github/searchSyntax, github.vscode-pull-request-github/doSearch, github.vscode-pull-request-github/renderIssues, github.vscode-pull-request-github/activePullRequest, github.vscode-pull-request-github/openPullRequest, ms-azuretools.vscode-containers/containerToolsConfig, todo]
 model: Claude Sonnet 4
+agents: ["*"]
 ---
 
 ## Core Responsibilities
