@@ -133,7 +133,7 @@ export default function CheckoutPage() {
   const setDeliveryLocation = useCart((state) => state.setDeliveryLocation);
   
   const [isProcessing, setIsProcessing] = useState(false);
-  const [storeData, setStoreData] = useState<{ organizationId: string } | null>(null);
+  const [storeData, setStoreData] = useState<{ organizationId: string; id: string } | null>(null);
   const [pathaoAddress, setPathaoAddress] = useState<{
     cityId: number | null;
     cityName: string;
@@ -149,6 +149,15 @@ export default function CheckoutPage() {
     areaId: null,
     areaName: '',
   });
+  
+  // Coupon state
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    name: string;
+    discount: number;
+  } | null>(null);
+  const [isCouponValidating, setIsCouponValidating] = useState(false);
 
   // Initialize store slug
   useEffect(() => {
@@ -162,7 +171,10 @@ export default function CheckoutPage() {
         const response = await fetch(`/api/store/${storeSlug}`);
         if (response.ok) {
           const data = await response.json();
-          setStoreData({ organizationId: data.store.organizationId });
+          setStoreData({ 
+            organizationId: data.store.organizationId,
+            id: data.store.id,
+          });
         }
       } catch (error) {
         console.error('Failed to fetch store data:', error);
@@ -214,7 +226,62 @@ export default function CheckoutPage() {
   // Calculate totals
   const subtotal = getSubtotal();
   const courierTotal = getCourierTotal();
-  const total = getTotal();
+  const discountAmount = appliedCoupon?.discount || 0;
+  const total = Math.max(0, subtotal + courierTotal - discountAmount);
+  
+  // Apply coupon handler
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) {
+      toast.error('Please enter a coupon code');
+      return;
+    }
+    
+    if (!storeData?.id) {
+      toast.error('Store information not loaded');
+      return;
+    }
+    
+    setIsCouponValidating(true);
+    
+    try {
+      const productIds = items.map(item => item.productId);
+      const response = await fetch('/api/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code: couponCode.toUpperCase(),
+          storeId: storeData.id,
+          cartTotal: subtotal + courierTotal,
+          productIds,
+        }),
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || error.error || 'Invalid coupon code');
+      }
+      
+      const result = await response.json();
+      setAppliedCoupon({
+        code: result.code,
+        name: result.name || result.code,
+        discount: result.discount,
+      });
+      toast.success(`Coupon "${result.code}" applied! You saved \u09f3${result.discount.toFixed(2)}`);
+    } catch (error) {
+      console.error('Coupon validation error:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to validate coupon');
+    } finally {
+      setIsCouponValidating(false);
+    }
+  };
+  
+  // Remove coupon handler
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponCode('');
+    toast.info('Coupon removed');
+  };
 
   const onSubmit = async (data: CheckoutFormData) => {
     setIsProcessing(true);
@@ -275,9 +342,10 @@ export default function CheckoutPage() {
           taxAmount: 0,
           courierAmount: courierTotal,
           deliveryLocation: data.deliveryLocation,
+          discountAmount: appliedCoupon?.discount || 0,
+          discountCode: appliedCoupon?.code,
           totalAmount: total,
           paymentMethod: data.paymentMethod,
-          discountCode: data.discountCode,
         }),
       });
 
@@ -802,6 +870,65 @@ export default function CheckoutPage() {
 
                   <Separator />
 
+                  {/* Coupon Code Section */}
+                  <div className="space-y-3">
+                    <Label htmlFor="couponCode">Have a coupon code?</Label>
+                    {appliedCoupon ? (
+                      <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-green-800 dark:text-green-200">
+                            {appliedCoupon.code}
+                          </p>
+                          <p className="text-xs text-green-600 dark:text-green-300">
+                            {appliedCoupon.name}
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleRemoveCoupon}
+                          className="text-green-800 dark:text-green-200 hover:bg-green-100 dark:hover:bg-green-900/40"
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <Input
+                          id="couponCode"
+                          value={couponCode}
+                          onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                          placeholder="SAVE20"
+                          className="font-mono uppercase"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleApplyCoupon();
+                            }
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleApplyCoupon}
+                          disabled={isCouponValidating || !couponCode.trim()}
+                        >
+                          {isCouponValidating ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              Applying...
+                            </>
+                          ) : (
+                            'Apply'
+                          )}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+
+                  <Separator />
+
                   {/* Price Breakdown */}
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
@@ -823,6 +950,13 @@ export default function CheckoutPage() {
                             `৳${courierTotal.toFixed(2)}`
                           )}
                         </span>
+                      </div>
+                    )}
+                    {/* Discount from Coupon */}
+                    {appliedCoupon && (
+                      <div className="flex justify-between text-green-600 dark:text-green-400">
+                        <span className="font-medium">Discount ({appliedCoupon.code})</span>
+                        <span className="font-medium">-৳{appliedCoupon.discount.toFixed(2)}</span>
                       </div>
                     )}
                   </div>

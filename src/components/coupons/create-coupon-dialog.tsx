@@ -19,20 +19,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { toast } from 'sonner';
 
 interface CreateCouponDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
+  storeId: string;
 }
 
 export function CreateCouponDialog({
   open,
   onOpenChange,
   onSuccess,
+  storeId,
 }: CreateCouponDialogProps) {
   const [code, setCode] = useState('');
-  const [type, setType] = useState<'percentage' | 'fixed'>('percentage');
+  const [name, setName] = useState('');
+  const [type, setType] = useState<'PERCENTAGE' | 'FIXED_AMOUNT'>('PERCENTAGE');
   const [value, setValue] = useState('');
   const [minPurchase, setMinPurchase] = useState('');
   const [usageLimit, setUsageLimit] = useState('');
@@ -43,19 +47,44 @@ export function CreateCouponDialog({
     e.preventDefault();
     setIsSaving(true);
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 500));
+    try {
+      const response = await fetch('/api/coupons', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          storeId,
+          code: code.toUpperCase(),
+          name: name || code.toUpperCase(),
+          type,
+          value: parseFloat(value),
+          minOrderAmount: minPurchase ? parseFloat(minPurchase) : undefined,
+          maxUses: usageLimit ? parseInt(usageLimit) : undefined,
+          expiresAt: expiresAt || undefined,
+        }),
+      });
 
-    onSuccess();
-    onOpenChange(false);
-    
-    // Reset form
-    setCode('');
-    setValue('');
-    setMinPurchase('');
-    setUsageLimit('');
-    setExpiresAt('');
-    setIsSaving(false);
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to create coupon');
+      }
+
+      toast.success('Coupon created successfully!');
+      onSuccess();
+      onOpenChange(false);
+      
+      // Reset form
+      setCode('');
+      setName('');
+      setValue('');
+      setMinPurchase('');
+      setUsageLimit('');
+      setExpiresAt('');
+    } catch (error) {
+      console.error('Failed to create coupon:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to create coupon');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -85,42 +114,52 @@ export function CreateCouponDialog({
             </div>
 
             <div className="grid gap-2">
+              <Label htmlFor="name">Coupon Name (optional)</Label>
+              <Input
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Save 20% Off"
+              />
+            </div>
+
+            <div className="grid gap-2">
               <Label htmlFor="type">Discount Type *</Label>
               <Select value={type} onValueChange={(v) => setType(v as typeof type)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="percentage">Percentage Off</SelectItem>
-                  <SelectItem value="fixed">Fixed Amount Off</SelectItem>
+                  <SelectItem value="PERCENTAGE">Percentage Off</SelectItem>
+                  <SelectItem value="FIXED_AMOUNT">Fixed Amount Off</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="grid gap-2">
               <Label htmlFor="value">
-                {type === 'percentage' ? 'Percentage (%)' : 'Amount ($)'} *
+                {type === 'PERCENTAGE' ? 'Percentage (%)' : 'Amount (\u09f3)'} *
               </Label>
               <Input
                 id="value"
                 type="number"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                placeholder={type === 'percentage' ? '20' : '10.00'}
+                placeholder={type === 'PERCENTAGE' ? '20' : '100'}
                 min="0"
-                step={type === 'percentage' ? '1' : '0.01'}
+                step={type === 'PERCENTAGE' ? '1' : '0.01'}
                 required
               />
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="minPurchase">Minimum Purchase ($)</Label>
+              <Label htmlFor="minPurchase">Minimum Purchase (\u09f3)</Label>
               <Input
                 id="minPurchase"
                 type="number"
                 value={minPurchase}
                 onChange={(e) => setMinPurchase(e.target.value)}
-                placeholder="50.00"
+                placeholder="500"
                 min="0"
                 step="0.01"
               />
