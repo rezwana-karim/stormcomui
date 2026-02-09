@@ -18,7 +18,10 @@ export default function CheckoutSuccessPage() {
   const router = useRouter();
   const storeSlug = params.slug;
   const orderId = searchParams.get("orderId");
+  const orderNumberFromUrl = searchParams.get("orderNumber");
   const [isDownloadingInvoice, setIsDownloadingInvoice] = useState(false);
+  const [orderNumber, setOrderNumber] = useState<string | null>(orderNumberFromUrl);
+  const [isLoadingOrder, setIsLoadingOrder] = useState(!orderNumberFromUrl);
 
   // Redirect to cart if no orderId
   useEffect(() => {
@@ -26,6 +29,29 @@ export default function CheckoutSuccessPage() {
       router.push(`/store/${storeSlug}/cart`);
     }
   }, [orderId, router, storeSlug]);
+
+  // Fetch order details to get the order number (only if not in URL)
+  useEffect(() => {
+    const fetchOrderDetails = async () => {
+      if (!orderId || orderNumberFromUrl) return;
+      
+      try {
+        setIsLoadingOrder(true);
+        const response = await fetch(`/api/store/${storeSlug}/orders/${orderId}`);
+        
+        if (response.ok) {
+          const data = await response.json();
+          setOrderNumber(data.order?.orderNumber || null);
+        }
+      } catch (error) {
+        console.error('Failed to fetch order details:', error);
+      } finally {
+        setIsLoadingOrder(false);
+      }
+    };
+
+    fetchOrderDetails();
+  }, [orderId, storeSlug, orderNumberFromUrl]);
 
   // Handle invoice download
   const handleDownloadInvoice = async () => {
@@ -38,24 +64,16 @@ export default function CheckoutSuccessPage() {
     try {
       setIsDownloadingInvoice(true);
       
-      console.log('📥 Downloading invoice for order:', orderId);
-      console.log('🏪 Store slug:', storeSlug);
-      console.log('🔗 Invoice URL:', `/api/store/${storeSlug}/orders/${orderId}/invoice`);
-      
       // Fetch the invoice PDF from the public storefront endpoint (no auth required)
       const response = await fetch(`/api/store/${storeSlug}/orders/${orderId}/invoice`);
       
-      console.log('📡 Invoice API response status:', response.status);
-      
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error('❌ Invoice API error:', errorData);
         throw new Error(errorData.error || 'Failed to generate invoice');
       }
 
       // Get the PDF blob
       const blob = await response.blob();
-      console.log('📄 PDF blob size:', blob.size, 'bytes');
       
       // Create a download link and trigger it
       const url = window.URL.createObjectURL(blob);
@@ -67,10 +85,8 @@ export default function CheckoutSuccessPage() {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
       
-      console.log('✅ Invoice downloaded successfully');
       toast.success('Invoice downloaded successfully');
     } catch (error) {
-      console.error('❌ Error downloading invoice:', error);
       toast.error('Failed to download invoice', {
         description: error instanceof Error ? error.message : 'Please try again'
       });
@@ -82,14 +98,6 @@ export default function CheckoutSuccessPage() {
   if (!orderId) {
     return null;
   }
-
-  // Debug logging
-  console.log('═══════════════════════════════════════════════');
-  console.log('🎯 SUCCESS PAGE LOADED');
-  console.log('📦 Order ID from URL:', orderId);
-  console.log('🏪 Store Slug:', storeSlug);
-  console.log('🔗 Full URL:', window.location.href);
-  console.log('═══════════════════════════════════════════════');
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -111,7 +119,11 @@ export default function CheckoutSuccessPage() {
           <div className="bg-muted p-4 rounded-lg">
             <p className="text-sm text-muted-foreground mb-1">Order Number</p>
             <p className="text-lg font-mono font-bold">
-              {orderId.slice(0, 8).toUpperCase()}
+              {isLoadingOrder ? (
+                <span className="animate-pulse">Loading...</span>
+              ) : (
+                orderNumber || orderId?.slice(0, 8).toUpperCase()
+              )}
             </p>
           </div>
 

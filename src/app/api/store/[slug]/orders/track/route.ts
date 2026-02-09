@@ -120,7 +120,7 @@ export async function GET(
           variantName: item.variantName,
           quantity: item.quantity,
           price: item.price,
-          total: item.total,
+          total: item.totalAmount,
           product: item.Product,
           variant: item.ProductVariant,
         })),
