@@ -349,12 +349,10 @@ async function createOrderHandler(
 
     while (!isUnique && attempts < 10) {
       orderNumber = generateOrderNumber();
-      const existing = await prisma.order.findUnique({
+      const existing = await prisma.order.findFirst({
         where: {
-          storeId_orderNumber: {
-            storeId: store.id,
-            orderNumber,
-          },
+          storeId: store.id,
+          orderNumber,
         },
       });
       if (!existing) {
