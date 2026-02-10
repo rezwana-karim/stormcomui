@@ -32,7 +32,7 @@ export async function GET(_request: NextRequest) {
     }
 
     // Get user's store and Facebook integration
-    const membership = await prisma.Membership.findFirst({
+    const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
         role: { in: ['OWNER', 'ADMIN'] },
@@ -52,14 +52,14 @@ export async function GET(_request: NextRequest) {
       },
     });
 
-    if (!membership?.Organization?.Store) {
+    if (!membership?.organization?.store) {
       return NextResponse.json(
         { error: 'Store not found' },
         { status: 404 }
       );
     }
 
-    const store = membership.Organization.Store;
+    const store = membership.organization.store;
     const integration = store.facebookIntegration;
     const countryCode = store.country || 'BD'; // Default to BD for this deployment
 
@@ -164,7 +164,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Get user's store and Facebook integration
-    const membership = await prisma.Membership.findFirst({
+    const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
         role: { in: ['OWNER', 'ADMIN'] },
@@ -182,14 +182,14 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if (!membership?.Organization?.Store?.facebookIntegration) {
+    if (!membership?.organization?.store?.facebookIntegration) {
       return NextResponse.json(
         { error: 'Facebook integration not found' },
         { status: 404 }
       );
     }
 
-    const integration = membership.Organization.Store.facebookIntegration;
+    const integration = membership.organization.store.facebookIntegration;
 
     // Reset errors
     const monitor = new IntegrationHealthMonitor(integration.id);

@@ -266,7 +266,7 @@ describe('/api/auth/me', () => {
       
       const userWithMemberships = {
         ...createMockUser(),
-        Membership: [
+        memberships: [
           { organizationId: 'org_1', role: 'OWNER' },
           { organizationId: 'org_2', role: 'MEMBER' },
         ],
@@ -274,7 +274,7 @@ describe('/api/auth/me', () => {
       
       prismaMock.user.findUnique.mockResolvedValue(userWithMemberships);
       
-      expect(userWithMemberships.Membership).toHaveLength(2);
+      expect(userWithMemberships.memberships).toHaveLength(2);
     });
 
     it('should return 401 for unauthenticated request', async () => {

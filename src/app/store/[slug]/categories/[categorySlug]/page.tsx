@@ -13,14 +13,14 @@ interface CategoryPageProps {
 export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
   const { slug, categorySlug } = await params;
 
-  const store = await prisma.Store.findFirst({
+  const store = await prisma.store.findFirst({
     where: { slug, deletedAt: null },
     select: { id: true, name: true },
   });
 
   if (!store) return { title: "Category Not Found" };
 
-  const category = await prisma.Category.findFirst({
+  const category = await prisma.category.findFirst({
     where: {
       storeId: store.id,
       slug: categorySlug,
@@ -49,14 +49,14 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   const headersList = await headers();
   const storeId = headersList.get("x-store-id");
 
-  const store = await prisma.Store.findFirst({
+  const store = await prisma.store.findFirst({
     where: storeId ? { id: storeId, deletedAt: null } : { slug, deletedAt: null },
     select: { id: true, name: true, slug: true },
   });
 
   if (!store) notFound();
 
-  const category = await prisma.Category.findFirst({
+  const category = await prisma.category.findFirst({
     where: {
       storeId: store.id,
       slug: categorySlug,
@@ -75,7 +75,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   if (!category) notFound();
 
   // Fetch products in this category
-  const products = await prisma.Product.findMany({
+  const products = await prisma.product.findMany({
     where: {
       storeId: store.id,
       categoryId: category.id,
@@ -96,7 +96,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
       discountValue: true,
       discountStartDate: true,
       discountEndDate: true,
-      Category: {
+      category: {
         select: { name: true, slug: true },
       },
     },

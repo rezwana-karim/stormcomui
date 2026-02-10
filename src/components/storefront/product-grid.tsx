@@ -124,7 +124,7 @@ function ProductCard({ product, storeSlug, showCategory }: {
                   <h4 className="font-semibold">{product.name}</h4>
                   {showCategory && product.category && (
                     <p className="text-sm text-muted-foreground">
-                      Category: {product.category.name}
+                      category: {product.category.name}
                     </p>
                   )}
                   <div className="flex items-center gap-2">

@@ -35,7 +35,7 @@ export async function GET(
     });
 
     // Find the store
-    const store = await prisma.Store.findFirst({
+    const store = await prisma.store.findFirst({
       where: { slug },
       select: { id: true, name: true },
     });
@@ -48,17 +48,17 @@ export async function GET(
     }
 
     // Find the order by order number, store, and customer email
-    const order = await prisma.Order.findFirst({
+    const order = await prisma.order.findFirst({
       where: {
         orderNumber,
         storeId: store.id,
-        Customer: {
+        customer: {
           email: email.toLowerCase(),
         },
         deletedAt: null,
       },
       include: {
-        Customer: {
+        customer: {
           select: {
             firstName: true,
             lastName: true,
@@ -66,16 +66,16 @@ export async function GET(
             phone: true,
           },
         },
-        OrderItem: {
+        items: {
           include: {
-            Product: {
+            product: {
               select: {
                 id: true,
                 name: true,
                 thumbnailUrl: true,
               },
             },
-            ProductVariant: {
+            variant: {
               select: {
                 id: true,
                 name: true,
@@ -113,16 +113,16 @@ export async function GET(
         billingAddress: order.billingAddress,
         createdAt: order.createdAt,
         updatedAt: order.updatedAt,
-        customer: order.Customer,
-        items: order.OrderItem.map((item) => ({
+        customer: order.customer,
+        items: order.items.map((item) => ({
           id: item.id,
           productName: item.productName,
           variantName: item.variantName,
           quantity: item.quantity,
           price: item.price,
           total: item.totalAmount,
-          product: item.Product,
-          variant: item.ProductVariant,
+          product: item.product,
+          variant: item.variant,
         })),
       },
     });
@@ -131,7 +131,7 @@ export async function GET(
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: error.errors[0].message },
+        { error: error.issues[0].message },
         { status: 400 }
       );
     }

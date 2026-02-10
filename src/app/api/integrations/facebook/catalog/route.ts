@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Get user's store and Facebook integration
-    const membership = await prisma.Membership.findFirst({
+    const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
         role: { in: ['OWNER', 'ADMIN'] },
@@ -52,14 +52,14 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if (!membership?.Organization?.Store) {
+    if (!membership?.organization?.store) {
       return NextResponse.json(
         { error: 'Store not found' },
         { status: 404 }
       );
     }
 
-    const integration = membership.Organization.Store.facebookIntegration;
+    const integration = membership.organization.store.facebookIntegration;
 
     if (!integration || !integration.isActive) {
       return NextResponse.json(

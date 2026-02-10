@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Fetch order with full details
-    const order = await prisma.Order.findUnique({
+    const order = await prisma.order.findUnique({
       where: { id: orderId },
       include: {
         items: {
@@ -64,14 +64,14 @@ export async function POST(req: NextRequest) {
     }
 
     // Check if user is a Super Admin
-    const currentUser = await prisma.User.findUnique({
+    const currentUser = await prisma.user.findUnique({
       where: { id: session.user.id },
       select: { isSuperAdmin: true },
     });
     const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
 
     // Verify user has access to this store's organization
-    const membership = await prisma.Membership.findUnique({
+    const membership = await prisma.membership.findUnique({
       where: {
         userId_organizationId: {
           userId: session.user.id,
@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
     });
 
     // Also check if user is store staff
-    const isStoreStaff = await prisma.StoreStaff.findUnique({
+    const isStoreStaff = await prisma.storeStaff.findUnique({
       where: {
         userId_storeId: {
           userId: session.user.id,
@@ -250,7 +250,7 @@ export async function POST(req: NextRequest) {
     };
 
     // Update order with tracking information and updated shipping address
-    const updatedOrder = await prisma.Order.update({
+    const updatedOrder = await prisma.order.update({
       where: { id: orderId },
       data: {
         trackingNumber: consignment.consignment_id,

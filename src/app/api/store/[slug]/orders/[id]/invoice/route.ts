@@ -28,7 +28,7 @@ export async function GET(
     const { slug, id: orderId } = params;
 
     // Get store by slug
-    const store = await prisma.Store.findUnique({
+    const store = await prisma.store.findUnique({
       where: { slug },
       select: { id: true, name: true }
     });
@@ -41,7 +41,7 @@ export async function GET(
     }
 
     // Verify order exists and belongs to this store
-    const order = await prisma.Order.findFirst({
+    const order = await prisma.order.findFirst({
       where: {
         id: orderId,
         storeId: store.id

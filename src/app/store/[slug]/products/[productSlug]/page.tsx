@@ -19,7 +19,7 @@ export async function generateMetadata({
 }: StoreProductPageProps): Promise<Metadata> {
   const { slug, productSlug } = await params;
 
-  const store = await prisma.Store.findFirst({
+  const store = await prisma.store.findFirst({
     where: { slug, deletedAt: null },
     select: { id: true, name: true },
   });
@@ -28,7 +28,7 @@ export async function generateMetadata({
     return { title: "Product Not Found" };
   }
 
-  const product = await prisma.Product.findFirst({
+  const product = await prisma.product.findFirst({
     where: {
       storeId: store.id,
       slug: productSlug,
@@ -64,7 +64,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
   const headersList = await headers();
   const storeId = headersList.get("x-store-id");
 
-  const store = await prisma.Store.findFirst({
+  const store = await prisma.store.findFirst({
     where: storeId ? { id: storeId, deletedAt: null } : { slug, deletedAt: null },
     select: {
       id: true,
@@ -77,7 +77,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
     notFound();
   }
 
-  const product = await prisma.Product.findFirst({
+  const product = await prisma.product.findFirst({
     where: {
       storeId: store.id,
       slug: productSlug,
@@ -85,21 +85,21 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
       deletedAt: null,
     },
     include: {
-      Category: {
+      category: {
         select: {
           id: true,
           name: true,
           slug: true,
         },
       },
-      Brand: {
+      brand: {
         select: {
           id: true,
           name: true,
           slug: true,
         },
       },
-      ProductVariant: {
+      variants: {
         orderBy: { isDefault: "desc" },
       },
     },
@@ -124,7 +124,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
   })();
 
   // Fetch related products
-  const relatedProducts = await prisma.Product.findMany({
+  const relatedProducts = await prisma.product.findMany({
     where: {
       storeId: store.id,
       status: "ACTIVE",
@@ -142,7 +142,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
       compareAtPrice: true,
       thumbnailUrl: true,
       images: true,
-      Category: {
+      category: {
         select: { name: true, slug: true },
       },
     },
@@ -154,10 +154,10 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
     { label: "Products", href: `/store/${store.slug}/products` },
   ];
 
-  if (product.Category) {
+  if (product.category) {
     breadcrumbItems.push({
-      label: product.Category.name,
-      href: `/store/${store.slug}/categories/${product.Category.slug}`,
+      label: product.category.name,
+      href: `/store/${store.slug}/categories/${product.category.slug}`,
     });
   }
 
@@ -180,11 +180,11 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
           <div className="space-y-6">
             {/* Category & Brand */}
             <div className="flex flex-wrap items-center gap-2">
-              {product.Category && (
-                <Badge variant="secondary">{product.Category.name}</Badge>
+              {product.category && (
+                <Badge variant="secondary">{product.category.name}</Badge>
               )}
-              {product.Brand && (
-                <Badge variant="outline">{product.Brand.name}</Badge>
+              {product.brand && (
+                <Badge variant="outline">{product.brand.name}</Badge>
               )}
               {product.isFeatured && (
                 <Badge className="bg-blue-500">Featured</Badge>
@@ -222,7 +222,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
                 discountStartDate: product.discountStartDate,
                 discountEndDate: product.discountEndDate,
               }}
-              variants={product.ProductVariant.map((v) => ({
+              variants={product.variants.map((v) => ({
                 id: v.id,
                 name: v.name,
                 sku: v.sku,

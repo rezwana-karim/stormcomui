@@ -41,7 +41,7 @@ export const GET = apiHandler(
     // Transform OrderItem to items for client compatibility
     const transformedOrder = {
       ...order,
-      items: order.OrderItem?.map((item) => ({
+      items: order.items?.map((item) => ({
         id: item.id,
         productName: item.productName,
         variantName: item.variantName,
@@ -52,8 +52,8 @@ export const GET = apiHandler(
         taxAmount: item.taxAmount,
         discountAmount: item.discountAmount,
         totalAmount: item.totalAmount,
-        Product: item.Product,
-        ProductVariant: item.ProductVariant,
+        Product: item.product,
+        ProductVariant: item.variant,
       })) || [],
     };
 
@@ -98,7 +98,7 @@ export const PATCH = apiHandler(
     // Transform OrderItem to items for client compatibility
     const transformedOrder = {
       ...order,
-      items: order.OrderItem?.map((item) => ({
+      items: order.items?.map((item) => ({
         id: item.id,
         productName: item.productName,
         variantName: item.variantName,
@@ -109,8 +109,8 @@ export const PATCH = apiHandler(
         taxAmount: item.taxAmount,
         discountAmount: item.discountAmount,
         totalAmount: item.totalAmount,
-        Product: item.Product,
-        ProductVariant: item.ProductVariant,
+        Product: item.product,
+        ProductVariant: item.variant,
       })) || [],
     };
 

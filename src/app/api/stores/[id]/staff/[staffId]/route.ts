@@ -29,7 +29,7 @@ interface RouteContext {
  * Check store access
  */
 async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasAccess: boolean; isOwner: boolean; isAdmin: boolean }> {
-  const ownerMembership = await prisma.Membership.findFirst({
+  const ownerMembership = await prisma.membership.findFirst({
     where: {
       userId,
       role: 'OWNER',
@@ -39,7 +39,7 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasA
   
   if (ownerMembership) return { hasAccess: true, isOwner: true, isAdmin: true };
   
-  const staffMember = await prisma.StoreStaff.findFirst({
+  const staffMember = await prisma.storeStaff.findFirst({
     where: { userId, storeId, isActive: true },
   });
   
@@ -47,7 +47,7 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasA
     return { hasAccess: true, isOwner: false, isAdmin: staffMember.role === 'STORE_ADMIN' };
   }
   
-  const membership = await prisma.Membership.findFirst({
+  const membership = await prisma.membership.findFirst({
     where: { userId, organization: { store: { id: storeId } } },
   });
   
@@ -79,7 +79,7 @@ export const GET = apiHandler(
       return NextResponse.json({ error: 'Store not found or access denied' }, { status: 404 });
     }
     
-    const staff = await prisma.StoreStaff.findFirst({
+    const staff = await prisma.storeStaff.findFirst({
       where: { id: staffId, storeId },
       include: {
         user: {
@@ -142,7 +142,7 @@ export const PATCH = apiHandler(
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
     }
     
-    const existingStaff = await prisma.StoreStaff.findFirst({
+    const existingStaff = await prisma.storeStaff.findFirst({
       where: { id: staffId, storeId },
       include: { user: { select: { id: true, name: true, email: true } } },
     });
@@ -165,7 +165,7 @@ export const PATCH = apiHandler(
       }
     }
     
-    const updatedStaff = await prisma.StoreStaff.update({
+    const updatedStaff = await prisma.storeStaff.update({
       where: { id: staffId },
       data: {
         ...(role !== undefined && { role, customRoleId: null }),
@@ -247,7 +247,7 @@ export const DELETE = apiHandler(
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
     }
     
-    const existingStaff = await prisma.StoreStaff.findFirst({
+    const existingStaff = await prisma.storeStaff.findFirst({
       where: { id: staffId, storeId },
       include: {
         user: { select: { id: true, name: true, email: true } },
@@ -260,7 +260,7 @@ export const DELETE = apiHandler(
     }
     
     // Delete the staff record
-    await prisma.StoreStaff.delete({
+    await prisma.storeStaff.delete({
       where: { id: staffId },
     });
     

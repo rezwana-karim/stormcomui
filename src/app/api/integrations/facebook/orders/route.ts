@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
     const after = searchParams.get('after') || undefined;
 
     // Get user's store with Facebook integration
-    const membership = await prisma.Membership.findFirst({
+    const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
         OR: [{ role: 'OWNER' }, { role: 'ADMIN' }, { role: 'STORE_ADMIN' }],
@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Get user's store with Facebook integration
-    const membership = await prisma.Membership.findFirst({
+    const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
         OR: [{ role: 'OWNER' }, { role: 'ADMIN' }, { role: 'STORE_ADMIN' }],

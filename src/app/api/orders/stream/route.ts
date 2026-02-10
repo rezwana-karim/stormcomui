@@ -172,7 +172,7 @@ export async function GET(request: NextRequest) {
           }
 
           // Check for new orders since last check
-          const result = await prisma.Order.aggregate({
+          const result = await prisma.order.aggregate({
             where: {
               storeId,
               createdAt: {
@@ -191,7 +191,7 @@ export async function GET(request: NextRequest) {
 
           if (newOrdersCount > 0) {
             // Fetch the new orders for details
-            const newOrders = await prisma.Order.findMany({
+            const newOrders = await prisma.order.findMany({
               where: {
                 storeId,
                 createdAt: {
@@ -204,7 +204,7 @@ export async function GET(request: NextRequest) {
                 status: true,
                 totalAmount: true,
                 createdAt: true,
-                Customer: {
+                customer: {
                   select: {
                     firstName: true,
                     lastName: true,
@@ -227,8 +227,8 @@ export async function GET(request: NextRequest) {
                   orderNumber: order.orderNumber,
                   status: order.status,
                   totalAmount: Number(order.totalAmount),
-                  customerName: order.Customer
-                    ? `${order.Customer.firstName} ${order.Customer.lastName}`.trim()
+                  customerName: order.customer
+                    ? `${order.customer.firstName} ${order.customer.lastName}`.trim()
                     : 'Guest',
                   createdAt: order.createdAt.toISOString(),
                 })),

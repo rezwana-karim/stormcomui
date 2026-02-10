@@ -37,7 +37,7 @@ export const GET = apiHandler({ skipAuth: true }, async (request: NextRequest) =
   }
 
   // Query for store
-  const store = await prisma.Store.findFirst({
+  const store = await prisma.store.findFirst({
     where: {
       OR: conditions,
       deletedAt: null,

@@ -302,7 +302,7 @@ export class DiscountService {
     // are stored as uppercase, we can do direct equality matching.
     // For backward compatibility with old data, we also filter in application code.
     
-    const orders = await prisma.Order.findMany({
+    const orders = await prisma.order.findMany({
       where: {
         storeId,
         deletedAt: null,

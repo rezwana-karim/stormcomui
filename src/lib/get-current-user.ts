@@ -59,14 +59,14 @@ export async function getCurrentStoreId(): Promise<string | null> {
   }
 
   // Find user's first membership
-  const membership = await prisma.Membership.findFirst({
+  const membership = await prisma.membership.findFirst({
     where: {
       userId: session.user.id,
     },
     include: {
-      Organization: {
+      organization: {
         include: {
-          Store: true,
+          store: true,
         },
       },
     },
@@ -76,7 +76,7 @@ export async function getCurrentStoreId(): Promise<string | null> {
   });
 
   // Return store ID if organization has a store
-  return membership?.Organization?.Store?.id || null;
+  return membership?.organization?.store?.id || null;
 }
 
 /**
@@ -89,11 +89,11 @@ export async function getCurrentStoreId(): Promise<string | null> {
 async function verifyStoreAccessInternal(userId: string, storeId: string): Promise<boolean> {
   // Single query with all checks to reduce database round-trips
   const [user, storeStaff, membership] = await Promise.all([
-    prisma.User.findUnique({
+    prisma.user.findUnique({
       where: { id: userId },
       select: { isSuperAdmin: true },
     }),
-    prisma.StoreStaff.findFirst({
+    prisma.storeStaff.findFirst({
       where: {
         userId: userId,
         storeId: storeId,
@@ -101,11 +101,11 @@ async function verifyStoreAccessInternal(userId: string, storeId: string): Promi
       },
       select: { id: true },
     }),
-    prisma.Membership.findFirst({
+    prisma.membership.findFirst({
       where: {
         userId: userId,
-        Organization: {
-          Store: {
+        organization: {
+          store: {
             id: storeId,
           },
         },
@@ -135,14 +135,14 @@ export async function getCurrentStore() {
   }
 
   // Find user's first membership with store details
-  const membership = await prisma.Membership.findFirst({
+  const membership = await prisma.membership.findFirst({
     where: {
       userId: session.user.id,
     },
     include: {
-      Organization: {
+      organization: {
         include: {
-          Store: true,
+          store: true,
         },
       },
     },
@@ -151,7 +151,7 @@ export async function getCurrentStore() {
     },
   });
 
-  return membership?.Organization?.Store || null;
+  return membership?.organization?.store || null;
 }
 
 /**
@@ -234,7 +234,7 @@ export async function getCurrentOrganizationId(): Promise<string | null> {
   }
 
   // Find user's first membership
-  const membership = await prisma.Membership.findFirst({
+  const membership = await prisma.membership.findFirst({
     where: {
       userId: session.user.id,
     },

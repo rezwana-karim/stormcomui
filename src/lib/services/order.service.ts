@@ -36,10 +36,10 @@ export type OrderUpdateStatusParams = {
  */
 export type OrderWithDetails = Prisma.OrderGetPayload<{
   include: {
-    Customer: true;
-    OrderItem: {
+    customer: true;
+    items: {
       include: {
-        Product: {
+        product: {
           select: {
             id: true;
             name: true;
@@ -49,7 +49,7 @@ export type OrderWithDetails = Prisma.OrderGetPayload<{
             sku: true;
           };
         };
-        ProductVariant: {
+        variant: {
           select: {
             id: true;
             name: true;
@@ -59,12 +59,18 @@ export type OrderWithDetails = Prisma.OrderGetPayload<{
         };
       };
     };
-    Store: {
+    store: {
       select: {
         id: true;
         name: true;
         slug: true;
         email: true;
+      };
+    };
+    facebookOrder: {
+      select: {
+        id: true;
+        facebookOrderId: true;
       };
     };
   };
@@ -198,9 +204,9 @@ export class OrderService {
     if (search) {
       where.OR = [
         { orderNumber: { contains: search } },
-        { Customer: { firstName: { contains: search } } },
-        { Customer: { lastName: { contains: search } } },
-        { Customer: { email: { contains: search } } },
+        { customer: { firstName: { contains: search } } },
+        { customer: { lastName: { contains: search } } },
+        { customer: { email: { contains: search } } },
       ];
     }
 
@@ -212,10 +218,10 @@ export class OrderService {
 
     // Execute queries in parallel
     const [orders, total] = await Promise.all([
-      prisma.Order.findMany({
+      prisma.order.findMany({
         where,
         include: {
-          Customer: {
+          customer: {
             select: {
               id: true,
               firstName: true,
@@ -223,9 +229,9 @@ export class OrderService {
               email: true,
             },
           },
-          OrderItem: {
+          items: {
             include: {
-              Product: {
+              product: {
                 select: {
                   id: true,
                   name: true,
@@ -233,7 +239,7 @@ export class OrderService {
                   thumbnailUrl: true,
                 },
               },
-              ProductVariant: {
+              variant: {
                 select: {
                   id: true,
                   name: true,
@@ -247,7 +253,7 @@ export class OrderService {
         skip,
         take: limit,
       }),
-      prisma.Order.count({ where }),
+      prisma.order.count({ where }),
     ]);
 
     return {
@@ -265,17 +271,17 @@ export class OrderService {
    * Get order by ID
    */
   async getOrderById(orderId: string, storeId: string) {
-    return prisma.Order.findFirst({
+    return prisma.order.findFirst({
       where: {
         id: orderId,
         storeId,
         deletedAt: null,
       },
       include: {
-        Customer: true,
-        OrderItem: {
+        customer: true,
+        items: {
           include: {
-            Product: {
+            product: {
               select: {
                 id: true,
                 name: true,
@@ -285,7 +291,7 @@ export class OrderService {
                 sku: true,
               },
             },
-            ProductVariant: {
+            variant: {
               select: {
                 id: true,
                 name: true,
@@ -295,7 +301,7 @@ export class OrderService {
             },
           },
         },
-        Store: {
+        store: {
           select: {
             id: true,
             name: true,
@@ -303,7 +309,7 @@ export class OrderService {
             email: true,
           },
         },
-        facebook_orders: {
+        facebookOrder: {
           select: {
             id: true,
             facebookOrderId: true,
@@ -319,7 +325,7 @@ export class OrderService {
   async createOrder(data: z.infer<typeof createOrderSchema>) {
     const validatedData = createOrderSchema.parse(data);
 
-    const order = await prisma.Order.create({
+    const order = await prisma.order.create({
       data: {
         storeId: validatedData.storeId,
         customerId: validatedData.customerId,
@@ -361,8 +367,8 @@ export class OrderService {
         },
       },
       include: {
-        OrderItem: true,
-        Customer: true,
+        items: true,
+        customer: true,
       },
     });
 
@@ -376,7 +382,7 @@ export class OrderService {
     const { orderId, storeId, newStatus, trackingNumber, trackingUrl, adminNote } = params;
 
     // Get current order
-    const order = await prisma.Order.findFirst({
+    const order = await prisma.order.findFirst({
       where: {
         id: orderId,
         storeId,
@@ -426,14 +432,14 @@ export class OrderService {
     }
 
     // Update order
-    const updatedOrder = await prisma.Order.update({
+    const updatedOrder = await prisma.order.update({
       where: { id: orderId },
       data: updateData,
       include: {
-        Customer: true,
-        OrderItem: {
+        customer: true,
+        items: {
           include: {
-            Product: {
+            product: {
               select: {
                 id: true,
                 name: true,
@@ -443,7 +449,7 @@ export class OrderService {
                 sku: true,
               },
             },
-            ProductVariant: {
+            variant: {
               select: {
                 id: true,
                 name: true,
@@ -453,7 +459,7 @@ export class OrderService {
             },
           },
         },
-        Store: {
+        store: {
           select: {
             id: true,
             name: true,
@@ -471,7 +477,7 @@ export class OrderService {
    * Delete order (soft delete)
    */
   async deleteOrder(orderId: string, storeId: string) {
-    const order = await prisma.Order.findFirst({
+    const order = await prisma.order.findFirst({
       where: {
         id: orderId,
         storeId,
@@ -490,7 +496,7 @@ export class OrderService {
       );
     }
 
-    await prisma.Order.update({
+    await prisma.order.update({
       where: { id: orderId },
       data: {
         deletedAt: new Date(),
@@ -503,14 +509,14 @@ export class OrderService {
    * Cancel order and restore inventory
    */
   async cancelOrder(orderId: string, storeId: string, reason?: string): Promise<OrderWithDetails | null> {
-    const order = await prisma.Order.findFirst({
+    const order = await prisma.order.findFirst({
       where: {
         id: orderId,
         storeId,
         deletedAt: null,
       },
       include: {
-        OrderItem: true,
+        items: true,
       },
     });
 
@@ -525,7 +531,7 @@ export class OrderService {
     }
 
     // Update order status
-    await prisma.Order.update({
+    await prisma.order.update({
       where: { id: orderId },
       data: {
         status: OrderStatus.CANCELED,
@@ -539,7 +545,7 @@ export class OrderService {
     const { InventoryService } = await import('./inventory.service');
     const inventoryService = InventoryService.getInstance();
 
-    const items = order.OrderItem
+    const items = order.items
       .filter(item => item.productId !== null)
       .map(item => ({
         productId: item.productId!,
@@ -567,14 +573,14 @@ export class OrderService {
     refundAmount?: number,
     reason?: string
   ): Promise<OrderWithDetails | null> {
-    const order = await prisma.Order.findFirst({
+    const order = await prisma.order.findFirst({
       where: {
         id: orderId,
         storeId,
         deletedAt: null,
       },
       include: {
-        OrderItem: true,
+        items: true,
       },
     });
 
@@ -591,7 +597,7 @@ export class OrderService {
     const actualRefundAmount = refundAmount || order.totalAmount;
 
     // Update order
-    await prisma.Order.update({
+    await prisma.order.update({
       where: { id: orderId },
       data: {
         status: OrderStatus.REFUNDED,
@@ -604,7 +610,7 @@ export class OrderService {
     const { InventoryService } = await import('./inventory.service');
     const inventoryService = InventoryService.getInstance();
 
-    const items = order.OrderItem
+    const items = order.items
       .filter(item => item.productId !== null)
       .map(item => ({
         productId: item.productId!,
@@ -630,14 +636,14 @@ export class OrderService {
    * Get invoice data for PDF generation
    */
   async getInvoiceData(orderId: string, storeId?: string) {
-    const order = await prisma.Order.findFirst({
+    const order = await prisma.order.findFirst({
       where: {
         id: orderId,
         ...(storeId && { storeId }),
         deletedAt: null,
       },
       include: {
-        Customer: {
+        customer: {
           select: {
             id: true,
             email: true,
@@ -646,16 +652,16 @@ export class OrderService {
             lastName: true,
           },
         },
-        OrderItem: {
+        items: {
           include: {
-            Product: {
+            product: {
               select: {
                 id: true,
                 name: true,
                 sku: true,
               },
             },
-            ProductVariant: {
+            variant: {
               select: {
                 id: true,
                 name: true,
@@ -664,7 +670,7 @@ export class OrderService {
             },
           },
         },
-        Store: {
+        store: {
           select: {
             id: true,
             name: true,
@@ -688,14 +694,14 @@ export class OrderService {
       status: order.status,
       paymentStatus: order.paymentStatus,
       paymentMethod: order.paymentMethod,
-      store: order.Store,
-      customer: order.Customer,
+      store: order.store,
+      customer: order.customer,
       billingAddress: order.billingAddress as unknown as Record<string, unknown>,
       shippingAddress: order.shippingAddress as unknown as Record<string, unknown>,
-      items: order.OrderItem.map(item => ({
-        productName: item.Product?.name || item.productName || 'Unknown Product',
-        variantName: item.ProductVariant?.name || item.variantName || null,
-        sku: item.ProductVariant?.sku || item.Product?.sku || item.sku || 'N/A',
+      items: order.items.map(item => ({
+        productName: item.product?.name || item.productName || 'Unknown Product',
+        variantName: item.variant?.name || item.variantName || null,
+        sku: item.variant?.sku || item.product?.sku || item.sku || 'N/A',
         quantity: item.quantity,
         unitPrice: item.price,
         lineTotal: item.totalAmount,
@@ -730,14 +736,14 @@ export class OrderService {
     const { orderId, storeId, trackingNumber, trackingUrl, carrier, items, notes } = params;
 
     // Verify order exists and belongs to store
-    const order = await prisma.Order.findFirst({
+    const order = await prisma.order.findFirst({
       where: {
         id: orderId,
         storeId,
         deletedAt: null,
       },
       include: {
-        OrderItem: true,
+        items: true,
       },
     });
 
@@ -765,7 +771,7 @@ export class OrderService {
 
     // Auto-update order status to SHIPPED if tracking number is provided
     if (trackingNumber) {
-      await prisma.Order.update({
+      await prisma.order.update({
         where: { id: orderId },
         data: {
           status: OrderStatus.SHIPPED,
@@ -818,7 +824,7 @@ export class OrderService {
 
     // Auto-update order status based on fulfillment status
     if (status === FulfillmentStatus.DELIVERED) {
-      await prisma.Order.update({
+      await prisma.order.update({
         where: { id: fulfillment.orderId },
         data: {
           status: OrderStatus.DELIVERED,
@@ -835,7 +841,7 @@ export class OrderService {
    */
   async listFulfillments(orderId: string, storeId: string) {
     // Verify order belongs to store
-    const order = await prisma.Order.findFirst({
+    const order = await prisma.order.findFirst({
       where: {
         id: orderId,
         storeId,

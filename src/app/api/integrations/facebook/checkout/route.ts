@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
 
     // Find products in database
     const productIds = products.map((p) => p.id);
-    const dbProducts = await prisma.Product.findMany({
+    const dbProducts = await prisma.product.findMany({
       where: {
         id: { in: productIds },
         status: 'ACTIVE', // Use ProductStatus enum value

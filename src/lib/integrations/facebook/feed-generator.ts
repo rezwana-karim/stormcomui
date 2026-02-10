@@ -416,7 +416,7 @@ export async function generateStoreFeed(
   const { storeId, baseUrl, currency = 'USD', includeOutOfStock = true } = options;
 
   // Get store details
-  const store = await prisma.Store.findUnique({
+  const store = await prisma.store.findUnique({
     where: { id: storeId },
     select: { name: true, slug: true },
   });
@@ -438,7 +438,7 @@ export async function generateStoreFeed(
   };
 
   // Fetch products with all necessary relations
-  const dbProducts = await prisma.Product.findMany({
+  const dbProducts = await prisma.product.findMany({
     where: whereClause,
     include: {
       brand: { select: { name: true } },

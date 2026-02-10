@@ -326,7 +326,7 @@ export function calculateDiff(
  *   'Product',
  *   productId,
  *   'UPDATE',
- *   async () => prisma.Product.update({ where: { id: productId }, data }),
+ *   async () => prisma.product.update({ where: { id: productId }, data }),
  *   { before: existingProduct }
  * );
  */

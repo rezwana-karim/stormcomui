@@ -75,10 +75,10 @@ export const GET = apiHandler(
     // Transform orders to include customer name and email
     const transformedOrders = result.orders.map((order) => ({
       ...order,
-      customerName: order.Customer
-        ? `${order.Customer.firstName} ${order.Customer.lastName}`.trim()
+      customerName: order.customer
+        ? `${order.customer.firstName} ${order.customer.lastName}`.trim()
         : order.customerName || 'Guest',
-      customerEmail: order.Customer?.email || order.customerEmail || 'N/A',
+      customerEmail: order.customer?.email || order.customerEmail || 'N/A',
     }));
 
     return createSuccessResponse({

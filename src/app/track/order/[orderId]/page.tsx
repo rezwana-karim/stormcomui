@@ -64,7 +64,7 @@ export default async function OrderTrackingPage({ params }: TrackingPageProps) {
 
   // Try to fetch Pathao tracking if consignment ID exists  
   // Note: Pathao fields not yet in database, will be added in future migration
-  let pathaoTracking;
+  let pathaoTracking: Record<string, unknown> | undefined;
   // Temporarily disabled until pathaoConsignmentId is added to database
   // if (order.pathaoConsignmentId) {
   //   try {

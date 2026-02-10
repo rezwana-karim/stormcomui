@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 
 async function getIntegrationData(userId: string) {
   // Get user's organization with store and Facebook integration
-  const membership = await prisma.Membership.findFirst({
+  const membership = await prisma.membership.findFirst({
     where: {
       userId,
       OR: [
@@ -86,11 +86,11 @@ export default async function FacebookIntegrationPage() {
 
   const membership = await getIntegrationData(session.user.id);
 
-  if (!membership?.Organization?.Store) {
+  if (!membership?.organization?.store) {
     redirect('/onboarding?step=store');
   }
 
-  const integration = membership.Organization.Store.facebookIntegration;
+  const integration = membership.organization.store.facebookIntegration;
   const pendingOrders = integration?.orders || [];
 
   // Calculate sync stats

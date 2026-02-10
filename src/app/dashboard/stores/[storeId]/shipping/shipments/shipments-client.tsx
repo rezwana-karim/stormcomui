@@ -262,7 +262,7 @@ export function ShipmentsClient({
             </Badge>
             {pathaoStoreName && (
               <span className="text-sm text-muted-foreground">
-                Pickup Store: {pathaoStoreName}
+                Pickup store: {pathaoStoreName}
               </span>
             )}
             <Badge variant="outline">

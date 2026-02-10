@@ -35,7 +35,7 @@ export const GET = apiHandler(
       return createErrorResponse('Access denied to this store', 403);
     }
 
-    const staff = await prisma.StoreStaff.findMany({
+    const staff = await prisma.storeStaff.findMany({
       where: { storeId },
       include: {
         user: {
@@ -74,7 +74,7 @@ export const POST = apiHandler(
     }
 
     // Check if assignment already exists
-    const existing = await prisma.StoreStaff.findUnique({
+    const existing = await prisma.storeStaff.findUnique({
       where: {
         userId_storeId: {
           userId: validatedData.userId,
@@ -88,7 +88,7 @@ export const POST = apiHandler(
     }
 
     // Create staff assignment
-    const storeStaff = await prisma.StoreStaff.create({
+    const storeStaff = await prisma.storeStaff.create({
       data: {
         userId: validatedData.userId,
         storeId: validatedData.storeId,

@@ -20,7 +20,7 @@ export async function GET(
       );
     }
 
-    const store = await prisma.Store.findFirst({
+    const store = await prisma.store.findFirst({
       where: {
         slug,
         deletedAt: null,

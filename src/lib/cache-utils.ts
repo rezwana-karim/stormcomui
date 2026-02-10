@@ -24,7 +24,7 @@ import {
  * 
  * @example
  * export const getProduct = memoize(async (productId: string) => {
- *   return prisma.Product.findUnique({ where: { id: productId } });
+ *   return prisma.product.findUnique({ where: { id: productId } });
  * });
  */
 export function memoize<TArgs extends unknown[], TResult>(
@@ -301,7 +301,7 @@ export const SIMPLE_CACHE_DURATIONS = {
  * @example
  * const getDashboardStats = createCachedQuery(
  *   async (storeId: string) => {
- *     return prisma.Order.aggregate({ ... });
+ *     return prisma.order.aggregate({ ... });
  *   },
  *   ['dashboard-stats'],
  *   { revalidate: SIMPLE_CACHE_DURATIONS.dynamic }
@@ -330,7 +330,7 @@ export function createCachedQuery<TArgs extends unknown[], TResult>(
  * const getStoreProducts = createStoreCachedQuery(
  *   'productList',
  *   async (storeId: string, filters?: ProductFilters) => {
- *     return prisma.Product.findMany({ where: { storeId, ...filters } });
+ *     return prisma.product.findMany({ where: { storeId, ...filters } });
  *   }
  * );
  */
@@ -394,7 +394,7 @@ export async function cachedDashboardStats<T>(
  * 
  * @example
  * const products = await cachedProductList(storeId, categoryId, async () => {
- *   return prisma.Product.findMany({ ... });
+ *   return prisma.product.findMany({ ... });
  * });
  */
 export async function cachedProductList<T>(
@@ -422,7 +422,7 @@ export async function cachedProductList<T>(
  * 
  * @example
  * const categories = await cachedCategoryTree(storeId, async () => {
- *   return prisma.Category.findMany({ ... });
+ *   return prisma.category.findMany({ ... });
  * });
  */
 export async function cachedCategoryTree<T>(

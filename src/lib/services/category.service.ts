@@ -97,7 +97,7 @@ export class CategoryService {
     const orderBy = this.buildOrderByClause(filters.sortBy, filters.sortOrder);
 
     const [categories, total] = await Promise.all([
-      prisma.Category.findMany({
+      prisma.category.findMany({
         where,
         include: {
           parent: {
@@ -123,7 +123,7 @@ export class CategoryService {
         take: perPage,
         skip: (page - 1) * perPage,
       }),
-      prisma.Category.count({ where }),
+      prisma.category.count({ where }),
     ]);
 
     return {
@@ -141,7 +141,7 @@ export class CategoryService {
    * Get single category by ID
    */
   async getCategoryById(categoryId: string, storeId: string): Promise<CategoryWithRelations | null> {
-    const category = await prisma.Category.findFirst({
+    const category = await prisma.category.findFirst({
       where: {
         id: categoryId,
         storeId,
@@ -174,7 +174,7 @@ export class CategoryService {
    * Get category by slug
    */
   async getCategoryBySlug(slug: string, storeId: string): Promise<CategoryWithRelations | null> {
-    const category = await prisma.Category.findFirst({
+    const category = await prisma.category.findFirst({
       where: {
         slug,
         storeId,
@@ -207,7 +207,7 @@ export class CategoryService {
    * Get category tree (hierarchical structure)
    */
   async getCategoryTree(storeId: string, includeCounts: boolean = true): Promise<CategoryTree[]> {
-    const categories = await prisma.Category.findMany({
+    const categories = await prisma.category.findMany({
       where: {
         storeId,
         deletedAt: null,
@@ -243,7 +243,7 @@ export class CategoryService {
    * Get root categories (categories without parent)
    */
   async getRootCategories(storeId: string): Promise<CategoryWithRelations[]> {
-    const categories = await prisma.Category.findMany({
+    const categories = await prisma.category.findMany({
       where: {
         storeId,
         parentId: null,
@@ -278,7 +278,7 @@ export class CategoryService {
     let currentCategoryId: string | null = categoryId;
 
     while (currentCategoryId) {
-      const category = await prisma.Category.findFirst({
+      const category = await prisma.category.findFirst({
         where: {
           id: currentCategoryId,
           storeId,
@@ -317,7 +317,7 @@ export class CategoryService {
     // Validate business rules
     await this.validateBusinessRules(storeId, { ...validatedData, slug });
 
-    const category = await prisma.Category.create({
+    const category = await prisma.category.create({
       data: {
         ...validatedData,
         slug,
@@ -372,7 +372,7 @@ export class CategoryService {
     // Remove id from update data
     const { id: _id, ...updateData } = validatedData;
 
-    const category = await prisma.Category.update({
+    const category = await prisma.category.update({
       where: { id: categoryId },
       data: updateData,
       include: {
@@ -418,7 +418,7 @@ export class CategoryService {
       throw new Error('Cannot delete category with products. Please move products to another category first.');
     }
 
-    await prisma.Category.update({
+    await prisma.category.update({
       where: { id: categoryId },
       data: { deletedAt: new Date() },
     });
@@ -465,7 +465,7 @@ export class CategoryService {
    */
   async reorderCategories(storeId: string, parentId: string | null, categoryIds: string[]): Promise<void> {
     // Validate all categories belong to the same parent
-    const categories = await prisma.Category.findMany({
+    const categories = await prisma.category.findMany({
       where: {
         id: { in: categoryIds },
         storeId,
@@ -481,7 +481,7 @@ export class CategoryService {
     // Update sort order for each category
     await prisma.$transaction(
       categoryIds.map((categoryId, index) =>
-        prisma.Category.update({
+        prisma.category.update({
           where: { id: categoryId },
           data: { sortOrder: index },
         })
@@ -553,7 +553,7 @@ export class CategoryService {
     let counter = 1;
 
     while (true) {
-      const existing = await prisma.Category.findFirst({
+      const existing = await prisma.category.findFirst({
         where: {
           storeId,
           slug,
@@ -581,7 +581,7 @@ export class CategoryService {
   ): Promise<void> {
     // Check if slug is unique within store
     if (data.slug) {
-      const existingCategory = await prisma.Category.findFirst({
+      const existingCategory = await prisma.category.findFirst({
         where: {
           storeId,
           slug: data.slug,
@@ -597,7 +597,7 @@ export class CategoryService {
 
     // Validate parent exists
     if (data.parentId) {
-      const parent = await prisma.Category.findFirst({
+      const parent = await prisma.category.findFirst({
         where: {
           id: data.parentId,
           storeId,
@@ -635,7 +635,7 @@ export class CategoryService {
 
     while (queue.length > 0) {
       const currentId = queue.shift()!;
-      const children = await prisma.Category.findMany({
+      const children = await prisma.category.findMany({
         where: {
           parentId: currentId,
           storeId,
@@ -697,13 +697,13 @@ export class CategoryService {
 
     // Delete all descendants in reverse order (children first)
     for (const descendant of descendants.reverse()) {
-      await prisma.Category.delete({
+      await prisma.category.delete({
         where: { id: descendant.id },
       });
     }
 
     // Delete the category itself
-    await prisma.Category.delete({
+    await prisma.category.delete({
       where: { id: categoryId },
     });
   }
