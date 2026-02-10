@@ -62,7 +62,7 @@ export default async function CategoriesPage() {
                 </div>
 
                 {storeId ? (
-                  <CategoriesPageClient storeId={storeId} />
+                  <CategoriesPageClient />
                 ) : (
                   <div className="flex flex-col items-center justify-center py-12">
                     <p className="text-muted-foreground">Select a store to view categories</p>

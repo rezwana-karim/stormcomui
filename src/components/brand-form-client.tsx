@@ -26,7 +26,6 @@ interface BrandFormClientProps {
 
 export function BrandFormClient({ brand }: BrandFormClientProps) {
   const router = useRouter();
-  void _storeId;
   const [loading, setLoading] = useState(false);
   
   const [formData, setFormData] = useState({
