@@ -23,10 +23,6 @@
           "value": "on"
         },
         {
-          "key": "Strict-Transport-Security",
-          "value": "max-age=63072000; includeSubDomains; preload"
-        },
-        {
           "key": "X-Content-Type-Options",
           "value": "nosniff"
         },
@@ -52,11 +48,6 @@
   "functions": {
     "src/app/api/**": {
       "maxDuration": 60
-    }
-  },
-  "build": {
-    "env": {
-      "NEXT_TELEMETRY_DISABLED": "1"
     }
   }
 }
