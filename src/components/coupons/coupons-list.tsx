@@ -27,6 +27,7 @@ import {
 import { Plus, MoreHorizontal, Copy, Edit, Trash2, Percent, DollarSign } from 'lucide-react';
 import { toast } from 'sonner';
 import { CreateCouponDialog } from './create-coupon-dialog';
+import { EditCouponDialog } from './edit-coupon-dialog';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useAsyncOperation } from '@/hooks/useAsyncOperation';
 
@@ -87,6 +88,8 @@ const mockCoupons: Coupon[] = [
 
 export function CouponsList() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [selectedCoupon, setSelectedCoupon] = useState<Coupon | null>(null);
   const [localCoupons, setLocalCoupons] = useState<Coupon[] | null>(null);
 
   // Use useApiQuery for data fetching with mock fallback
