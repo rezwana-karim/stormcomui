@@ -242,10 +242,7 @@ function applySecurityHeaders(response: NextResponse, pathname?: string): NextRe
 }
 
 /**
- * Proxy handler for subdomain routing and auth protection
- * 
- * Next.js 16: middleware.ts is deprecated, renamed to proxy.ts
- * Function name changed from middleware() to proxy()
+ * Next.js 16 Middleware for subdomain routing and auth protection
  * 
  * Subdomain Routing:
  * - For production: Works automatically with proper DNS (demo.stormcom.app -> store)
@@ -254,7 +251,7 @@ function applySecurityHeaders(response: NextResponse, pathname?: string): NextRe
  * 
  * @see https://nextjs.org/docs/app/building-your-application/routing/middleware
  */
-export async function proxy(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const url = request.nextUrl;
   const hostname = request.headers.get("host") || "";
   const pathname = url.pathname;
