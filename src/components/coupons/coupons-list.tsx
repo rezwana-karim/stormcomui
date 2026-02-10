@@ -102,8 +102,8 @@ export function CouponsList() {
     url: '/api/coupons',
   });
 
-  // Use API data or fall back to mock data on error
-  const coupons = localCoupons ?? (error ? mockCoupons : data?.data ?? data?.coupons ?? []);
+  // Use API data or fall back to mock data on error or empty results
+  const coupons = localCoupons ?? (error || !data?.data?.length ? mockCoupons : data?.data ?? data?.coupons ?? []);
 
   // Delete operation with useAsyncOperation
   const deleteOperation = useAsyncOperation<void>();
