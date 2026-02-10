@@ -76,7 +76,7 @@ const sectionIdSchema = z.enum([
 ]);
 
 // Color scheme for theme presets
-const colorSchemeSchema = z.object({
+const _colorSchemeSchema = z.object({
   id: z.string().max(50),
   name: z.string().max(50),
   colors: z.object({
