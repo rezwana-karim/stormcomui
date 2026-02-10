@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -179,14 +179,8 @@ export function PathaoShipmentPanel({
 
   const hasShipment = !!order.pathaoConsignmentId;
 
-  // Fetch tracking info if shipment exists
-  useEffect(() => {
-    if (hasShipment && order.pathaoConsignmentId) {
-      fetchTrackingInfo();
-    }
-  }, [order.pathaoConsignmentId]);
-
-  const fetchTrackingInfo = async () => {
+  // Memoize fetchTrackingInfo to prevent infinite re-renders
+  const fetchTrackingInfo = useCallback(async () => {
     if (!order.pathaoConsignmentId) return;
 
     setTrackingLoading(true);
@@ -206,7 +200,14 @@ export function PathaoShipmentPanel({
     } finally {
       setTrackingLoading(false);
     }
-  };
+  }, [order.pathaoConsignmentId, storeId, onStatusUpdated]);
+
+  // Fetch tracking info if shipment exists
+  useEffect(() => {
+    if (hasShipment && order.pathaoConsignmentId) {
+      fetchTrackingInfo();
+    }
+  }, [hasShipment, order.pathaoConsignmentId, fetchTrackingInfo]);
 
   const calculatePrice = async () => {
     if (!selectedCityId || !selectedZoneId) {

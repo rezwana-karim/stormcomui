@@ -244,7 +244,7 @@ export function EditorSidebar() {
   if (selectedSection) {
     const meta = SECTION_META[selectedSection];
     return (
-      <div className="flex h-full flex-col border-r bg-background">
+      <div className="flex h-full flex-col overflow-hidden border-r bg-background">
         <div className="flex items-center gap-2 border-b px-4 py-3">
           <Button
             variant="ghost"
@@ -261,7 +261,7 @@ export function EditorSidebar() {
             {meta?.label}
           </div>
         </div>
-        <ScrollArea className="flex-1 p-4">
+        <ScrollArea className="min-h-0 flex-1 p-4">
           <SectionSettingsPanel sectionId={selectedSection} />
         </ScrollArea>
       </div>
@@ -270,48 +270,40 @@ export function EditorSidebar() {
 
   // ─── Section list view ──────────────────────────────────────────────
   return (
-    <>
-      {/* ARIA live region for drag-and-drop announcements */}
-      <div
-        role="status"
-        aria-live="assertive"
-        aria-atomic="true"
-        className="sr-only"
-      >
-        {dragAnnouncement}
+    <div className="flex h-full flex-col overflow-hidden border-r bg-background">
+      {/* View switcher header */}
+      <div className="flex items-center gap-1 border-b px-3 py-2">
+        <Button
+          variant={view === 'sections' ? 'secondary' : 'ghost'}
+          size="sm"
+          onClick={() => setView('sections')}
+          className="gap-1.5 text-xs"
+        >
+          <Settings2 className="h-3.5 w-3.5" />
+          Sections
+        </Button>
+        <Button
+          variant={view === 'theme' ? 'secondary' : 'ghost'}
+          size="sm"
+          onClick={() => setView('theme')}
+          className="gap-1.5 text-xs"
+        >
+          <Palette className="h-3.5 w-3.5" />
+          Theme
+        </Button>
       </div>
 
-      <div className="flex h-full flex-col border-r bg-background">
-        {/* View switcher header */}
-        <div className="flex items-center gap-1 border-b px-3 py-2">
-          <Button
-            variant={view === 'sections' ? 'secondary' : 'ghost'}
-            size="sm"
-            onClick={() => setView('sections')}
-            className="gap-1.5 text-xs"
-          >
-            <Settings2 className="h-3.5 w-3.5" />
-            Sections
-          </Button>
-          <Button
-            variant={view === 'theme' ? 'secondary' : 'ghost'}
-            size="sm"
-            onClick={() => setView('theme')}
-            className="gap-1.5 text-xs"
-          >
-            <Palette className="h-3.5 w-3.5" />
-            Theme
-          </Button>
-        </div>
-
-        <ScrollArea className="flex-1">
-          {view === 'sections' && (
-            <div className="space-y-1.5 p-3">
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragStart={handleDragStart}
-                onDragEnd={handleDragEnd}
+      <ScrollArea className="min-h-0 flex-1">
+        {view === 'sections' && (
+          <div className="space-y-1.5 p-3">
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+            >
+              <SortableContext
+                items={sectionOrder}
+                strategy={verticalListSortingStrategy}
               >
                 <SortableContext
                   items={sectionOrder}

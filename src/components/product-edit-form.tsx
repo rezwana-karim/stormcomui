@@ -133,7 +133,7 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
     }
     
     fetchProductStore();
-  }, [productId]); // Only run once when component mounts
+  }, [productId, storeId]); // Fetch product store when productId or storeId changes
 
   // Fetch product data when store changes
   useEffect(() => {

@@ -15,6 +15,7 @@ import { create } from 'zustand';
 import { temporal } from 'zundo';
 import type { StorefrontConfig, SectionId } from '@/lib/storefront/types';
 import { DEFAULT_SECTION_ORDER } from '@/lib/storefront/defaults';
+import { getThemeTemplate } from '@/lib/storefront/theme-templates';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -55,8 +56,11 @@ export const useEditorStore = create<EditorState>()(
   temporal(
     (set, get) => ({
       // Initial state (hydrated by EditorProvider via resetConfig)
-      // Must include sectionOrder to prevent crash on first render
-      config: { sectionOrder: DEFAULT_SECTION_ORDER } as StorefrontConfig,
+      // Must include sectionOrder and theme to prevent crash on first render
+      config: {
+        sectionOrder: DEFAULT_SECTION_ORDER,
+        theme: getThemeTemplate('modern').theme,
+      } as StorefrontConfig,
       selectedSection: null,
       viewportMode: 'desktop' as ViewportMode,
       inspectorMode: false,
@@ -66,11 +70,12 @@ export const useEditorStore = create<EditorState>()(
 
       // ─── Actions ──────────────────────────────────────────────────────
 
-      updateConfig: (updates) =>
+      updateConfig: (updates) => {
         set((state) => ({
           config: { ...state.config, ...updates },
           isDirty: true,
-        })),
+        }));
+      },
 
       updateSection: (sectionId, updates) =>
         set((state) => {
@@ -138,6 +143,12 @@ export const useEditorStore = create<EditorState>()(
       partialize: (state) => ({
         config: state.config,
       }),
+      // Reference equality on config prevents recording duplicate past states
+      // when non-config state changes (selectedSection, viewportMode, etc.)
+      // updateConfig/updateSection/reorderSections all create new config objects
+      // via spread, so reference inequality correctly signals a real change.
+      equality: (pastState, currentState) =>
+        pastState.config === currentState.config,
     },
   ),
 );

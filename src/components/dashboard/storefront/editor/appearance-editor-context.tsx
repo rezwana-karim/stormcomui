@@ -149,8 +149,14 @@ export function AppearanceEditorProvider({
     };
   }, [initialConfig]);
 
-  const undo = useCallback(() => editorTemporalActions().undo(), []);
-  const redo = useCallback(() => editorTemporalActions().redo(), []);
+  const undo = useCallback(() => {
+    editorTemporalActions().undo();
+    useEditorStore.setState({ isDirty: true });
+  }, []);
+  const redo = useCallback(() => {
+    editorTemporalActions().redo();
+    useEditorStore.setState({ isDirty: true });
+  }, []);
   const save = useCallback(() => saveConfig(storeId), [saveConfig, storeId]);
 
   const value: EditorContextValue = {
