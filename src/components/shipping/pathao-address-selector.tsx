@@ -68,12 +68,8 @@ export function PathaoAddressSelector({
     return params.toString();
   }, [storeId, organizationId]);
 
-  // Fetch cities on mount
-  useEffect(() => {
-    fetchCities();
-  }, [storeId, organizationId, fetchCities]);
-
-  const fetchCities = async () => {
+  // Memoize fetchCities to prevent infinite re-renders
+  const fetchCities = useCallback(async () => {
     setLoadingCities(true);
     setError(null);
     try {
@@ -90,7 +86,12 @@ export function PathaoAddressSelector({
     } finally {
       setLoadingCities(false);
     }
-  };
+  }, [getQueryParams]);
+
+  // Fetch cities on mount
+  useEffect(() => {
+    fetchCities();
+  }, [fetchCities]);
 
   const fetchZones = useCallback(async (cityId: number) => {
     setLoadingZones(true);

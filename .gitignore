@@ -20,6 +20,12 @@
 # Playwright Images
 /.playwright-mcp/*
 
+# Playwright test artifacts (DO NOT COMMIT)
+/playwright-report/
+/test-results/
+/.playwright-artifacts*/
+/.auth/
+
 # production
 /build
 
