@@ -126,7 +126,7 @@ test.describe('Theme Editor - Inspector Hover Effects', () => {
   });
 
   test('should apply hover effect to multiple sections', async () => {
-    const sections = ['hero', 'trust-badges', 'categories'];
+    const sections = ['hero', 'trustBadges', 'categories'];
     
     for (const sectionId of sections) {
       const section = editorPage.getPreviewIframe().locator(`[data-section-id="${sectionId}"]`);
@@ -250,11 +250,11 @@ test.describe('Theme Editor - Inspector Click Selection', () => {
     await editorPage.goBackToSectionList();
     
     // Click different section (if exists)
-    const trustBadgesSection = editorPage.getPreviewIframe().locator('[data-section-id="trust-badges"]');
+    const trustBadgesSection = editorPage.getPreviewIframe().locator('[data-section-id="trustBadges"]');
     const count = await trustBadgesSection.count();
     
     if (count > 0) {
-      await editorPage.clickSectionInPreview('trust-badges');
+      await editorPage.clickSectionInPreview('trustBadges');
       await expect(editorPage.page.getByText(/trust badges/i)).toBeVisible();
     }
   });
@@ -361,7 +361,7 @@ test.describe('Theme Editor - Inspector Edge Cases', () => {
     await editorPage.toggleInspector();
     
     // Try to click the disabled section (if it's hidden, it won't be clickable)
-    const trustBadgesSection = editorPage.getPreviewIframe().locator('[data-section-id="trust-badges"]');
+    const trustBadgesSection = editorPage.getPreviewIframe().locator('[data-section-id="trustBadges"]');
     const isVisible = await trustBadgesSection.isVisible();
     
     if (!isVisible) {
