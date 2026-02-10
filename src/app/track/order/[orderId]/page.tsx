@@ -3,12 +3,12 @@
 
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { getPathaoService } from '@/lib/services/pathao.service';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Package, MapPin, Clock, Truck, CheckCircle2, XCircle, Phone, Mail, Home, ArrowLeft } from 'lucide-react';
+import { Package, Clock, Truck, CheckCircle2, XCircle, Phone, Mail, Home, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 
 interface TrackingPageProps {
   params: Promise<{ orderId: string }>;
@@ -87,7 +87,7 @@ export default async function OrderTrackingPage({ params }: TrackingPageProps) {
   }
 
   // Display status from Pathao if available, otherwise use order status
-  const currentStatus = pathaoTracking?.order_status || order.status;
+  const currentStatus = (pathaoTracking?.order_status as string | undefined) || order.status;
 
   return (
     <div className="container max-w-3xl py-8 px-4">
@@ -169,10 +169,13 @@ export default async function OrderTrackingPage({ params }: TrackingPageProps) {
                 <div key={item.id} className="flex gap-3 pb-3 border-b last:border-0 last:pb-0">
                   {item.image && (
                     <div className="flex-shrink-0">
-                      <img
+                      <Image
                         src={item.image}
                         alt={item.productName}
+                        width={64}
+                        height={64}
                         className="h-16 w-16 rounded object-cover"
+                        unoptimized
                       />
                     </div>
                   )}
@@ -202,7 +205,7 @@ export default async function OrderTrackingPage({ params }: TrackingPageProps) {
           <CardContent>
             <div className="space-y-4">
               {/* Delivered */}
-              {(pathaoTracking?.delivered_at || order.deliveredAt) && (
+              {((pathaoTracking?.delivered_at as string | undefined) || order.deliveredAt) && (
                 <div className="flex items-start gap-3">
                   <div className="flex-shrink-0 mt-1">
                     <CheckCircle2 className="h-5 w-5 text-green-600" />
@@ -211,7 +214,7 @@ export default async function OrderTrackingPage({ params }: TrackingPageProps) {
                     <p className="font-medium">Delivered</p>
                     <p className="text-sm text-muted-foreground">
                       {new Date(
-                        pathaoTracking?.delivered_at || order.deliveredAt!
+                        (pathaoTracking?.delivered_at as string) || order.deliveredAt!
                       ).toLocaleString('en-US', {
                         dateStyle: 'medium',
                         timeStyle: 'short',
@@ -222,7 +225,7 @@ export default async function OrderTrackingPage({ params }: TrackingPageProps) {
               )}
 
               {/* In Transit / Shipped */}
-              {(pathaoTracking?.picked_at || order.shippedAt) && (
+              {((pathaoTracking?.picked_at as string | undefined) || order.shippedAt) && (
                 <div className="flex items-start gap-3">
                   <div className="flex-shrink-0 mt-1">
                     <Truck className="h-5 w-5 text-blue-600" />
@@ -231,7 +234,7 @@ export default async function OrderTrackingPage({ params }: TrackingPageProps) {
                     <p className="font-medium">In Transit</p>
                     <p className="text-sm text-muted-foreground">
                       {new Date(
-                        pathaoTracking?.picked_at || order.shippedAt!
+                        (pathaoTracking?.picked_at as string) || order.shippedAt!
                       ).toLocaleString('en-US', {
                         dateStyle: 'medium',
                         timeStyle: 'short',

@@ -69,7 +69,7 @@ export async function GET(
 
     // Generate PDF
     const invoiceElement = React.createElement(InvoiceTemplate, { data: invoiceData });
-    const pdfBuffer = await renderToBuffer(invoiceElement as React.ReactElement);
+    const pdfBuffer = await renderToBuffer(invoiceElement as unknown as React.ReactElement<Record<string, unknown>>);
     
     // Convert Buffer to Uint8Array
     const pdfUint8Array = new Uint8Array(pdfBuffer);

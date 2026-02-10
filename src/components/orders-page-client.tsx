@@ -30,7 +30,7 @@ export function OrdersPageClient() {
             Select a store to view orders
           </p>
           <p className="text-xs text-muted-foreground mt-2">
-            Once a store is selected, you'll see an "Invoice" button for each order
+            Once a store is selected, you&apos;ll see an &ldquo;Invoice&rdquo; button for each order
           </p>
         </div>
       )}

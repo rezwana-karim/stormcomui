@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
 
       try {
         pathaoService = await getPathaoServiceByStoreId(storeId);
-      } catch (e) {
+      } catch (_e) {
         // Pathao not enabled for this store
         pathaoService = null;
       }
@@ -95,7 +95,7 @@ export async function GET(req: NextRequest) {
 
       try {
         pathaoService = await getPathaoService(organizationId);
-      } catch (e) {
+      } catch (_e) {
         // Pathao not enabled for this organization
         pathaoService = null;
       }

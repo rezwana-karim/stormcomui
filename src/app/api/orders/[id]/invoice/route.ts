@@ -13,7 +13,6 @@ import { renderToBuffer } from '@react-pdf/renderer';
 import { apiHandler } from '@/lib/api-middleware';
 import { OrderService } from '@/lib/services/order.service';
 import { InvoiceTemplate } from '@/components/invoices/invoice-template';
-import { z } from 'zod';
 import React from 'react';
 
 type RouteContext = {
@@ -52,7 +51,7 @@ export const GET = apiHandler(
 
     // Generate PDF using InvoiceTemplate
     const invoiceElement = React.createElement(InvoiceTemplate, { data: invoiceData });
-    const pdfBuffer = await renderToBuffer(invoiceElement as React.ReactElement);
+    const pdfBuffer = await renderToBuffer(invoiceElement as unknown as React.ReactElement<Record<string, unknown>>);
 
     // Return PDF with proper headers
     const filename = `invoice-${invoiceData.orderNumber}-${new Date().toISOString().split('T')[0]}.pdf`;

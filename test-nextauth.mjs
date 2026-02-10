@@ -75,7 +75,7 @@ async function runTests() {
   const passed = results.filter(r => r.passed).length;
   const total = results.length;
   
-  results.forEach(({ path, description, passed }) => {
+  results.forEach(({ path: _path, description, passed }) => {
     console.log(`${passed ? '✅' : '❌'} ${description}`);
   });
   

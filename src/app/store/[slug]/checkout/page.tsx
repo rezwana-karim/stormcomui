@@ -128,7 +128,6 @@ export default function CheckoutPage() {
   const clearCart = useCart((state) => state.clearCart);
   const getSubtotal = useCart((state) => state.getSubtotal);
   const getCourierTotal = useCart((state) => state.getCourierTotal);
-  const getTotal = useCart((state) => state.getTotal);
   const deliveryLocation = useCart((state) => state.deliveryLocation);
   const setDeliveryLocation = useCart((state) => state.setDeliveryLocation);
   

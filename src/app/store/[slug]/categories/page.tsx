@@ -46,7 +46,6 @@ export default async function CategoriesPage({ params }: CategoriesPageProps) {
       _count: {
         select: {
           products: { where: { status: "ACTIVE", deletedAt: null } },
-          other_Category: true,
         },
       },
     },

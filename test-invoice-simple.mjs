@@ -92,7 +92,7 @@ async function testInvoiceDownloadSimple() {
       ];
       
       let invoiceButton = null;
-      let usedSelector = null;
+      let _usedSelector = null;
       
       for (const selector of selectors) {
         try {
@@ -100,11 +100,11 @@ async function testInvoiceDownloadSimple() {
           const count = await button.count();
           if (count > 0) {
             invoiceButton = button;
-            usedSelector = selector;
+            _usedSelector = selector;
             console.log(`✅ Found button with selector: "${selector}"`);
             break;
           }
-        } catch (e) {
+        } catch (_e) {
           // Try next selector
         }
       }

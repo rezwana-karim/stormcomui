@@ -1,7 +1,7 @@
 // e2e/auth.setup.ts
 // Authentication setup for Playwright tests
 
-import { test as setup, expect } from '@playwright/test';
+import { test as setup } from '@playwright/test';
 import path from 'path';
 
 const authFile = path.join(__dirname, '../.auth/user.json');
