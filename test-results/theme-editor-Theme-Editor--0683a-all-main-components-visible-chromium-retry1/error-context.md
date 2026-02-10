@@ -1,0 +1,585 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e4]:
+        - button "Hide sidebar" [ref=e5]:
+          - img
+        - link "Exit" [ref=e6] [cursor=pointer]:
+          - /url: /dashboard/stores/cmldzhyd8000ffmy4qbb2xfa7/appearance
+          - img
+          - generic [ref=e7]: Exit
+        - generic [ref=e8]: Demo Store
+        - generic [ref=e9]:
+          - img
+          - text: Saved
+      - generic [ref=e10]:
+        - button "Undo (Ctrl+Z)" [disabled]:
+          - img
+        - button "Redo (Ctrl+Shift+Z)" [disabled]:
+          - img
+        - button "Inspector" [ref=e11]:
+          - img
+          - generic [ref=e12]: Inspector
+        - button "Save" [disabled]:
+          - img
+          - generic: Save
+    - generic [ref=e13]:
+      - generic [ref=e16]:
+        - generic [ref=e17]:
+          - button "Sections" [ref=e18]:
+            - img
+            - text: Sections
+          - button "Theme" [ref=e19]:
+            - img
+            - text: Theme
+        - generic [ref=e23]:
+          - button "Drag to reorder Hero Section Hero Section Toggle Hero Section visibility" [ref=e24] [cursor=pointer]:
+            - button "Drag to reorder Hero Section" [ref=e25]:
+              - img [ref=e26]
+            - img [ref=e34]
+            - generic [ref=e37]: Hero Section
+            - switch "Toggle Hero Section visibility" [checked] [ref=e38]
+            - img [ref=e39]
+          - button "Drag to reorder Trust Badges Trust Badges Toggle Trust Badges visibility" [ref=e41] [cursor=pointer]:
+            - button "Drag to reorder Trust Badges" [ref=e42]:
+              - img [ref=e43]
+            - img [ref=e51]
+            - generic [ref=e53]: Trust Badges
+            - switch "Toggle Trust Badges visibility" [checked] [ref=e54]
+            - img [ref=e55]
+          - button "Drag to reorder Testimonials Testimonials Toggle Testimonials visibility" [ref=e57] [cursor=pointer]:
+            - button "Drag to reorder Testimonials" [ref=e58]:
+              - img [ref=e59]
+            - img [ref=e67]
+            - generic [ref=e70]: Testimonials
+            - switch "Toggle Testimonials visibility" [checked] [ref=e71]
+            - img [ref=e72]
+          - button "Drag to reorder Product Categories Product Categories Toggle Product Categories visibility" [ref=e74] [cursor=pointer]:
+            - button "Drag to reorder Product Categories" [ref=e75]:
+              - img [ref=e76]
+            - img [ref=e84]
+            - generic [ref=e89]: Product Categories
+            - switch "Toggle Product Categories visibility" [checked] [ref=e90]
+            - img [ref=e91]
+          - button "Drag to reorder Featured Products Featured Products Toggle Featured Products visibility" [ref=e93] [cursor=pointer]:
+            - button "Drag to reorder Featured Products" [ref=e94]:
+              - img [ref=e95]
+            - img [ref=e103]
+            - generic [ref=e105]: Featured Products
+            - switch "Toggle Featured Products visibility" [checked] [ref=e106]
+            - img [ref=e107]
+          - button "Drag to reorder Brands & Partners Brands & Partners Toggle Brands & Partners visibility" [ref=e109] [cursor=pointer]:
+            - button "Drag to reorder Brands & Partners" [ref=e110]:
+              - img [ref=e111]
+            - img [ref=e119]
+            - generic [ref=e123]: Brands & Partners
+            - switch "Toggle Brands & Partners visibility" [checked] [ref=e124]
+            - img [ref=e125]
+          - button "Drag to reorder Newsletter Signup Newsletter Signup Toggle Newsletter Signup visibility" [ref=e127] [cursor=pointer]:
+            - button "Drag to reorder Newsletter Signup" [ref=e128]:
+              - img [ref=e129]
+            - img [ref=e137]
+            - generic [ref=e140]: Newsletter Signup
+            - switch "Toggle Newsletter Signup visibility" [checked] [ref=e141]
+            - img [ref=e142]
+          - button "Drag to reorder Discount Banners Discount Banners Toggle Discount Banners visibility" [ref=e144] [cursor=pointer]:
+            - button "Drag to reorder Discount Banners" [ref=e145]:
+              - img [ref=e146]
+            - img [ref=e154]
+            - generic [ref=e157]: Discount Banners
+            - switch "Toggle Discount Banners visibility" [checked] [ref=e158]
+            - img [ref=e159]
+          - status [ref=e161]
+          - button "Footer" [ref=e162]:
+            - img [ref=e163]
+            - text: Footer
+      - separator [ref=e167]:
+        - img [ref=e169]
+      - generic [ref=e178]:
+        - generic [ref=e179]:
+          - group [ref=e180]:
+            - radio "Desktop view" [checked] [ref=e181]:
+              - img
+            - radio "Tablet view" [ref=e182]:
+              - img
+            - radio "Mobile view" [ref=e183]:
+              - img
+          - link "Open store in new tab" [ref=e184] [cursor=pointer]:
+            - /url: /store/demo-store
+            - img
+        - iframe [ref=e186]:
+          - generic [active] [ref=f3e1]:
+            - generic [ref=f3e2]:
+              - banner [ref=f3e3]:
+                - generic [ref=f3e5]:
+                  - link "D Demo Store" [ref=f3e6] [cursor=pointer]:
+                    - /url: /store/demo-store
+                    - generic [ref=f3e8]: D
+                    - generic [ref=f3e9]: Demo Store
+                  - generic [ref=f3e10]:
+                    - button "Search" [ref=f3e11]:
+                      - img
+                      - generic [ref=f3e12]: Search
+                    - link "Shopping cart, 0 items" [ref=f3e13] [cursor=pointer]:
+                      - /url: /store/demo-store/cart
+                      - img
+                      - generic [ref=f3e14]: Cart (0 items)
+                    - button "Menu" [ref=f3e15]:
+                      - img
+                      - generic [ref=f3e16]: Menu
+              - main [ref=f3e17]:
+                - generic [ref=f3e18]:
+                  - generic [ref=f3e23]:
+                    - generic [ref=f3e25]:
+                      - img
+                      - text: Welcome to Demo Store
+                    - heading "Test Title for Live Preview" [level=1] [ref=f3e26]
+                    - paragraph [ref=f3e27]: Discover amazing products curated just for you
+                    - generic [ref=f3e28]:
+                      - link "Shop All Products" [ref=f3e29] [cursor=pointer]:
+                        - /url: /products
+                      - link "Browse Categories" [ref=f3e30] [cursor=pointer]:
+                        - /url: /categories
+                    - generic [ref=f3e32]:
+                      - generic [ref=f3e33]:
+                        - generic [ref=f3e34]: A
+                        - generic [ref=f3e35]: B
+                        - generic [ref=f3e36]: C
+                      - generic [ref=f3e37]: 1,000+ Happy Customers
+                  - generic [ref=f3e40]:
+                    - generic [ref=f3e41]:
+                      - img [ref=f3e45]
+                      - generic [ref=f3e50]:
+                        - heading "Free Shipping" [level=3] [ref=f3e51]
+                        - paragraph [ref=f3e52]: On orders over ৳5,000
+                    - generic [ref=f3e53]:
+                      - img [ref=f3e57]
+                      - generic [ref=f3e59]:
+                        - heading "Secure Payment" [level=3] [ref=f3e60]
+                        - paragraph [ref=f3e61]: 100% secure transactions
+                    - generic [ref=f3e62]:
+                      - img [ref=f3e66]
+                      - generic [ref=f3e68]:
+                        - heading "Quality Guarantee" [level=3] [ref=f3e69]
+                        - paragraph [ref=f3e70]: Verified products only
+                  - generic [ref=f3e71]:
+                    - generic [ref=f3e72]:
+                      - generic [ref=f3e73]:
+                        - heading "Shop by Category" [level=2] [ref=f3e74]
+                        - paragraph [ref=f3e75]: Explore our curated collections
+                      - link "View All Categories" [ref=f3e76] [cursor=pointer]:
+                        - /url: /store/demo-store/categories
+                        - text: View All Categories
+                        - img
+                    - generic [ref=f3e77]:
+                      - link "📦 Electronics 5 Items 5" [ref=f3e78] [cursor=pointer]:
+                        - /url: /store/demo-store/categories/electronics
+                        - generic [ref=f3e81]: 📦
+                        - generic [ref=f3e84]:
+                          - heading "Electronics" [level=3] [ref=f3e85]
+                          - paragraph [ref=f3e86]: 5 Items
+                        - generic [ref=f3e87]: "5"
+                      - link "📦 Clothing 4 Items 4" [ref=f3e88] [cursor=pointer]:
+                        - /url: /store/demo-store/categories/clothing
+                        - generic [ref=f3e91]: 📦
+                        - generic [ref=f3e94]:
+                          - heading "Clothing" [level=3] [ref=f3e95]
+                          - paragraph [ref=f3e96]: 4 Items
+                        - generic [ref=f3e97]: "4"
+                      - link "📦 Accessories 4 Items 4" [ref=f3e98] [cursor=pointer]:
+                        - /url: /store/demo-store/categories/accessories
+                        - generic [ref=f3e101]: 📦
+                        - generic [ref=f3e104]:
+                          - heading "Accessories" [level=3] [ref=f3e105]
+                          - paragraph [ref=f3e106]: 4 Items
+                        - generic [ref=f3e107]: "4"
+                      - link "📦 Home & Garden 1 Item 1" [ref=f3e108] [cursor=pointer]:
+                        - /url: /store/demo-store/categories/home-garden
+                        - generic [ref=f3e111]: 📦
+                        - generic [ref=f3e114]:
+                          - heading "Home & Garden" [level=3] [ref=f3e115]
+                          - paragraph [ref=f3e116]: 1 Item
+                        - generic [ref=f3e117]: "1"
+                      - link "📦 Sports 1 Item 1" [ref=f3e118] [cursor=pointer]:
+                        - /url: /store/demo-store/categories/sports
+                        - generic [ref=f3e121]: 📦
+                        - generic [ref=f3e124]:
+                          - heading "Sports" [level=3] [ref=f3e125]
+                          - paragraph [ref=f3e126]: 1 Item
+                        - generic [ref=f3e127]: "1"
+                  - generic [ref=f3e128]:
+                    - generic [ref=f3e129]:
+                      - generic [ref=f3e130]:
+                        - heading "Featured Products" [level=2] [ref=f3e131]
+                        - paragraph [ref=f3e132]: Hand-picked favorites just for you
+                      - link "View All" [ref=f3e133] [cursor=pointer]:
+                        - /url: /store/demo-store/products
+                        - text: View All
+                        - img
+                    - generic [ref=f3e134]:
+                      - link "Yoga Mat Pro Featured Sports Yoga Mat Pro ৳59.99" [ref=f3e135] [cursor=pointer]:
+                        - /url: /store/demo-store/products/yoga-mat-pro
+                        - generic [ref=f3e137]:
+                          - generic [ref=f3e138]:
+                            - img [ref=f3e140]
+                            - img "Yoga Mat Pro" [ref=f3e142]
+                            - generic [ref=f3e144]: Featured
+                          - generic [ref=f3e145]:
+                            - paragraph [ref=f3e146]: Sports
+                            - heading "Yoga Mat Pro" [level=3] [ref=f3e147]
+                            - generic [ref=f3e149]: ৳59.99
+                      - link "Smart LED Lamp Featured Home & Garden Smart LED Lamp ৳49.99" [ref=f3e150] [cursor=pointer]:
+                        - /url: /store/demo-store/products/smart-led-lamp
+                        - generic [ref=f3e152]:
+                          - generic [ref=f3e153]:
+                            - img [ref=f3e155]
+                            - img "Smart LED Lamp" [ref=f3e157]
+                            - generic [ref=f3e159]: Featured
+                          - generic [ref=f3e160]:
+                            - paragraph [ref=f3e161]: Home & Garden
+                            - heading "Smart LED Lamp" [level=3] [ref=f3e162]
+                            - generic [ref=f3e164]: ৳49.99
+                      - link "USB Charging Hub Featured Accessories USB Charging Hub ৳34.99" [ref=f3e165] [cursor=pointer]:
+                        - /url: /store/demo-store/products/usb-charging-hub
+                        - generic [ref=f3e167]:
+                          - generic [ref=f3e168]:
+                            - img [ref=f3e170]
+                            - img "USB Charging Hub" [ref=f3e172]
+                            - generic [ref=f3e174]: Featured
+                          - generic [ref=f3e175]:
+                            - paragraph [ref=f3e176]: Accessories
+                            - heading "USB Charging Hub" [level=3] [ref=f3e177]
+                            - generic [ref=f3e179]: ৳34.99
+                      - link "Wireless Earbuds Pro Featured Accessories Wireless Earbuds Pro ৳199.99" [ref=f3e180] [cursor=pointer]:
+                        - /url: /store/demo-store/products/wireless-earbuds-pro
+                        - generic [ref=f3e182]:
+                          - generic [ref=f3e183]:
+                            - img [ref=f3e185]
+                            - img "Wireless Earbuds Pro" [ref=f3e187]
+                            - generic [ref=f3e189]: Featured
+                          - generic [ref=f3e190]:
+                            - paragraph [ref=f3e191]: Accessories
+                            - heading "Wireless Earbuds Pro" [level=3] [ref=f3e192]
+                            - generic [ref=f3e194]: ৳199.99
+                  - generic [ref=f3e195]:
+                    - generic [ref=f3e196]:
+                      - generic [ref=f3e197]:
+                        - generic [ref=f3e198]:
+                          - img [ref=f3e199]
+                          - heading "New Arrivals" [level=2] [ref=f3e202]
+                        - paragraph [ref=f3e203]: Fresh additions to our collection
+                      - link "View All New" [ref=f3e204] [cursor=pointer]:
+                        - /url: /store/demo-store/products?sort=newest
+                        - text: View All New
+                        - img
+                    - generic [ref=f3e205]:
+                      - link "iPad Air Electronics iPad Air ৳599.99" [ref=f3e206] [cursor=pointer]:
+                        - /url: /store/demo-store/products/ipad-air
+                        - generic [ref=f3e208]:
+                          - generic [ref=f3e209]:
+                            - img [ref=f3e211]
+                            - img "iPad Air" [ref=f3e213]
+                          - generic [ref=f3e214]:
+                            - paragraph [ref=f3e215]: Electronics
+                            - heading "iPad Air" [level=3] [ref=f3e216]
+                            - generic [ref=f3e218]: ৳599.99
+                      - link "Yoga Mat Pro Featured Sports Yoga Mat Pro ৳59.99" [ref=f3e219] [cursor=pointer]:
+                        - /url: /store/demo-store/products/yoga-mat-pro
+                        - generic [ref=f3e221]:
+                          - generic [ref=f3e222]:
+                            - img [ref=f3e224]
+                            - img "Yoga Mat Pro" [ref=f3e226]
+                            - generic [ref=f3e228]: Featured
+                          - generic [ref=f3e229]:
+                            - paragraph [ref=f3e230]: Sports
+                            - heading "Yoga Mat Pro" [level=3] [ref=f3e231]
+                            - generic [ref=f3e233]: ৳59.99
+                      - link "Training Shorts Clothing Training Shorts ৳45.00" [ref=f3e234] [cursor=pointer]:
+                        - /url: /store/demo-store/products/training-shorts
+                        - generic [ref=f3e236]:
+                          - generic [ref=f3e237]:
+                            - img [ref=f3e239]
+                            - img "Training Shorts" [ref=f3e241]
+                          - generic [ref=f3e242]:
+                            - paragraph [ref=f3e243]: Clothing
+                            - heading "Training Shorts" [level=3] [ref=f3e244]
+                            - generic [ref=f3e246]: ৳45.00
+                      - link "Nike Dri-FIT T-Shirt Clothing Nike Dri-FIT T-Shirt ৳35.00" [ref=f3e247] [cursor=pointer]:
+                        - /url: /store/demo-store/products/nike-dri-fit-tshirt
+                        - generic [ref=f3e249]:
+                          - generic [ref=f3e250]:
+                            - img [ref=f3e252]
+                            - img "Nike Dri-FIT T-Shirt" [ref=f3e254]
+                          - generic [ref=f3e255]:
+                            - paragraph [ref=f3e256]: Clothing
+                            - heading "Nike Dri-FIT T-Shirt" [level=3] [ref=f3e257]
+                            - generic [ref=f3e259]: ৳35.00
+                      - link "Smart LED Lamp Featured Home & Garden Smart LED Lamp ৳49.99" [ref=f3e260] [cursor=pointer]:
+                        - /url: /store/demo-store/products/smart-led-lamp
+                        - generic [ref=f3e262]:
+                          - generic [ref=f3e263]:
+                            - img [ref=f3e265]
+                            - img "Smart LED Lamp" [ref=f3e267]
+                            - generic [ref=f3e269]: Featured
+                          - generic [ref=f3e270]:
+                            - paragraph [ref=f3e271]: Home & Garden
+                            - heading "Smart LED Lamp" [level=3] [ref=f3e272]
+                            - generic [ref=f3e274]: ৳49.99
+                      - link "Travel Backpack Accessories Travel Backpack ৳89.99" [ref=f3e275] [cursor=pointer]:
+                        - /url: /store/demo-store/products/travel-backpack
+                        - generic [ref=f3e277]:
+                          - generic [ref=f3e278]:
+                            - img [ref=f3e280]
+                            - img "Travel Backpack" [ref=f3e282]
+                          - generic [ref=f3e283]:
+                            - paragraph [ref=f3e284]: Accessories
+                            - heading "Travel Backpack" [level=3] [ref=f3e285]
+                            - generic [ref=f3e287]: ৳89.99
+                      - link "USB Charging Hub Featured Accessories USB Charging Hub ৳34.99" [ref=f3e288] [cursor=pointer]:
+                        - /url: /store/demo-store/products/usb-charging-hub
+                        - generic [ref=f3e290]:
+                          - generic [ref=f3e291]:
+                            - img [ref=f3e293]
+                            - img "USB Charging Hub" [ref=f3e295]
+                            - generic [ref=f3e297]: Featured
+                          - generic [ref=f3e298]:
+                            - paragraph [ref=f3e299]: Accessories
+                            - heading "USB Charging Hub" [level=3] [ref=f3e300]
+                            - generic [ref=f3e302]: ৳34.99
+                      - link "iPhone 15 Pro Electronics iPhone 15 Pro ৳999.99" [ref=f3e303] [cursor=pointer]:
+                        - /url: /store/demo-store/products/iphone-15-pro
+                        - generic [ref=f3e305]:
+                          - generic [ref=f3e306]:
+                            - img [ref=f3e308]
+                            - img "iPhone 15 Pro" [ref=f3e310]
+                          - generic [ref=f3e311]:
+                            - paragraph [ref=f3e312]: Electronics
+                            - heading "iPhone 15 Pro" [level=3] [ref=f3e313]
+                            - generic [ref=f3e315]: ৳999.99
+                  - generic [ref=f3e316]:
+                    - generic [ref=f3e317]:
+                      - generic [ref=f3e318]:
+                        - generic [ref=f3e319]:
+                          - img [ref=f3e320]
+                          - heading "Best Sellers" [level=2] [ref=f3e323]
+                        - paragraph [ref=f3e324]: Our most popular products
+                      - link "View All Popular" [ref=f3e325] [cursor=pointer]:
+                        - /url: /store/demo-store/products?sort=popular
+                        - text: View All Popular
+                        - img
+                    - generic [ref=f3e326]:
+                      - link "Yoga Mat Pro Featured Sports Yoga Mat Pro ৳59.99" [ref=f3e327] [cursor=pointer]:
+                        - /url: /store/demo-store/products/yoga-mat-pro
+                        - generic [ref=f3e329]:
+                          - generic [ref=f3e330]:
+                            - img [ref=f3e332]
+                            - img "Yoga Mat Pro" [ref=f3e334]
+                            - generic [ref=f3e336]: Featured
+                          - generic [ref=f3e337]:
+                            - paragraph [ref=f3e338]: Sports
+                            - heading "Yoga Mat Pro" [level=3] [ref=f3e339]
+                            - generic [ref=f3e341]: ৳59.99
+                      - link "Smart LED Lamp Featured Home & Garden Smart LED Lamp ৳49.99" [ref=f3e342] [cursor=pointer]:
+                        - /url: /store/demo-store/products/smart-led-lamp
+                        - generic [ref=f3e344]:
+                          - generic [ref=f3e345]:
+                            - img [ref=f3e347]
+                            - img "Smart LED Lamp" [ref=f3e349]
+                            - generic [ref=f3e351]: Featured
+                          - generic [ref=f3e352]:
+                            - paragraph [ref=f3e353]: Home & Garden
+                            - heading "Smart LED Lamp" [level=3] [ref=f3e354]
+                            - generic [ref=f3e356]: ৳49.99
+                      - link "USB Charging Hub Featured Accessories USB Charging Hub ৳34.99" [ref=f3e357] [cursor=pointer]:
+                        - /url: /store/demo-store/products/usb-charging-hub
+                        - generic [ref=f3e359]:
+                          - generic [ref=f3e360]:
+                            - img [ref=f3e362]
+                            - img "USB Charging Hub" [ref=f3e364]
+                            - generic [ref=f3e366]: Featured
+                          - generic [ref=f3e367]:
+                            - paragraph [ref=f3e368]: Accessories
+                            - heading "USB Charging Hub" [level=3] [ref=f3e369]
+                            - generic [ref=f3e371]: ৳34.99
+                      - link "Wireless Earbuds Pro Featured Accessories Wireless Earbuds Pro ৳199.99" [ref=f3e372] [cursor=pointer]:
+                        - /url: /store/demo-store/products/wireless-earbuds-pro
+                        - generic [ref=f3e374]:
+                          - generic [ref=f3e375]:
+                            - img [ref=f3e377]
+                            - img "Wireless Earbuds Pro" [ref=f3e379]
+                            - generic [ref=f3e381]: Featured
+                          - generic [ref=f3e382]:
+                            - paragraph [ref=f3e383]: Accessories
+                            - heading "Wireless Earbuds Pro" [level=3] [ref=f3e384]
+                            - generic [ref=f3e386]: ৳199.99
+                      - link "Training Shorts Clothing Training Shorts ৳45.00" [ref=f3e387] [cursor=pointer]:
+                        - /url: /store/demo-store/products/training-shorts
+                        - generic [ref=f3e389]:
+                          - generic [ref=f3e390]:
+                            - img [ref=f3e392]
+                            - img "Training Shorts" [ref=f3e394]
+                          - generic [ref=f3e395]:
+                            - paragraph [ref=f3e396]: Clothing
+                            - heading "Training Shorts" [level=3] [ref=f3e397]
+                            - generic [ref=f3e399]: ৳45.00
+                      - link "iPad Air Electronics iPad Air ৳599.99" [ref=f3e400] [cursor=pointer]:
+                        - /url: /store/demo-store/products/ipad-air
+                        - generic [ref=f3e402]:
+                          - generic [ref=f3e403]:
+                            - img [ref=f3e405]
+                            - img "iPad Air" [ref=f3e407]
+                          - generic [ref=f3e408]:
+                            - paragraph [ref=f3e409]: Electronics
+                            - heading "iPad Air" [level=3] [ref=f3e410]
+                            - generic [ref=f3e412]: ৳599.99
+                      - link "Nike Dri-FIT T-Shirt Clothing Nike Dri-FIT T-Shirt ৳35.00" [ref=f3e413] [cursor=pointer]:
+                        - /url: /store/demo-store/products/nike-dri-fit-tshirt
+                        - generic [ref=f3e415]:
+                          - generic [ref=f3e416]:
+                            - img [ref=f3e418]
+                            - img "Nike Dri-FIT T-Shirt" [ref=f3e420]
+                          - generic [ref=f3e421]:
+                            - paragraph [ref=f3e422]: Clothing
+                            - heading "Nike Dri-FIT T-Shirt" [level=3] [ref=f3e423]
+                            - generic [ref=f3e425]: ৳35.00
+                      - link "Travel Backpack Accessories Travel Backpack ৳89.99" [ref=f3e426] [cursor=pointer]:
+                        - /url: /store/demo-store/products/travel-backpack
+                        - generic [ref=f3e428]:
+                          - generic [ref=f3e429]:
+                            - img [ref=f3e431]
+                            - img "Travel Backpack" [ref=f3e433]
+                          - generic [ref=f3e434]:
+                            - paragraph [ref=f3e435]: Accessories
+                            - heading "Travel Backpack" [level=3] [ref=f3e436]
+                            - generic [ref=f3e438]: ৳89.99
+                  - generic [ref=f3e440]:
+                    - generic [ref=f3e441]:
+                      - heading "Provident sed tenet" [level=2] [ref=f3e442]
+                      - paragraph [ref=f3e443]: Ab asperiores commod
+                    - generic [ref=f3e444]:
+                      - button "Previous testimonial" [ref=f3e445]:
+                        - img
+                      - button "Next testimonial" [ref=f3e446]:
+                        - img
+                      - generic [ref=f3e448]:
+                        - generic [ref=f3e451]:
+                          - img [ref=f3e453]
+                          - paragraph [ref=f3e456]: “Quo et architecto au”
+                          - generic "5 out of 5 stars" [ref=f3e458]:
+                            - img [ref=f3e459]
+                            - img [ref=f3e461]
+                            - img [ref=f3e463]
+                            - img [ref=f3e465]
+                            - img [ref=f3e467]
+                          - generic [ref=f3e469]:
+                            - img "Kasimir Pacheco" [ref=f3e471]
+                            - generic [ref=f3e472]:
+                              - paragraph [ref=f3e473]: Kasimir Pacheco
+                              - paragraph [ref=f3e474]: Consequatur Ut quo at Anthony and Mccall Co
+                        - generic [ref=f3e477]:
+                          - img [ref=f3e479]
+                          - paragraph [ref=f3e482]: “Vero velit fugiat et”
+                          - generic "5 out of 5 stars" [ref=f3e484]:
+                            - img [ref=f3e485]
+                            - img [ref=f3e487]
+                            - img [ref=f3e489]
+                            - img [ref=f3e491]
+                            - img [ref=f3e493]
+                          - generic [ref=f3e495]:
+                            - img "Denton Singleton" [ref=f3e497]
+                            - generic [ref=f3e498]:
+                              - paragraph [ref=f3e499]: Denton Singleton
+                              - paragraph [ref=f3e500]: Anim voluptate repud at Hodges and Moreno Traders
+                      - generic [ref=f3e501]:
+                        - button "Go to testimonial 1" [ref=f3e502]
+                        - button "Go to testimonial 2" [ref=f3e503]
+                  - generic [ref=f3e505]:
+                    - generic [ref=f3e506]:
+                      - heading "Culpa dolor providen" [level=2] [ref=f3e507]
+                      - paragraph [ref=f3e508]: Voluptate exercitati
+                    - generic [ref=f3e509]:
+                      - link "Visit Colt Barton website" [ref=f3e510] [cursor=pointer]:
+                        - /url: https://www.pozese.net
+                        - generic [ref=f3e511]:
+                          - img "Colt Barton"
+                      - link "Visit Abdul Barton website" [ref=f3e512] [cursor=pointer]:
+                        - /url: https://www.kakomozo.net
+                        - generic [ref=f3e513]:
+                          - img "Abdul Barton"
+                  - generic [ref=f3e516]:
+                    - img [ref=f3e521]
+                    - generic [ref=f3e524]:
+                      - heading "Stay Updated" [level=2] [ref=f3e525]
+                      - paragraph [ref=f3e526]: Subscribe to our newsletter for exclusive deals and updates
+                    - generic [ref=f3e527]:
+                      - generic [ref=f3e528]:
+                        - textbox "Email address" [ref=f3e530]:
+                          - /placeholder: Enter your email
+                        - button "Subscribe" [ref=f3e531]:
+                          - img
+                          - text: Subscribe
+                      - paragraph [ref=f3e532]: We respect your privacy. Unsubscribe at any time.
+              - contentinfo [ref=f3e533]:
+                - generic [ref=f3e534]:
+                  - generic [ref=f3e535]:
+                    - generic [ref=f3e536]:
+                      - heading "Demo Store" [level=3] [ref=f3e537]
+                      - paragraph [ref=f3e538]: A demo e-commerce store for testing
+                    - generic [ref=f3e539]:
+                      - heading "Quick Links" [level=3] [ref=f3e540]
+                      - list [ref=f3e541]:
+                        - listitem [ref=f3e542]:
+                          - link "Home" [ref=f3e543] [cursor=pointer]:
+                            - /url: /store/demo-store
+                        - listitem [ref=f3e544]:
+                          - link "All Products" [ref=f3e545] [cursor=pointer]:
+                            - /url: /store/demo-store/products
+                        - listitem [ref=f3e546]:
+                          - link "Categories" [ref=f3e547] [cursor=pointer]:
+                            - /url: /store/demo-store/categories
+                    - generic [ref=f3e548]:
+                      - heading "Contact" [level=3] [ref=f3e549]
+                      - list [ref=f3e550]:
+                        - listitem [ref=f3e551]:
+                          - link "store@example.com" [ref=f3e552] [cursor=pointer]:
+                            - /url: mailto:store@example.com
+                        - listitem [ref=f3e553]:
+                          - link "+880-1712-345678" [ref=f3e554] [cursor=pointer]:
+                            - /url: tel:+880-1712-345678
+                        - listitem [ref=f3e555]: 123 Gulshan Avenue, Dhaka, Dhaka 1212
+                        - listitem [ref=f3e556]:
+                          - link "Visit Website" [ref=f3e557] [cursor=pointer]:
+                            - /url: https://demo-store.example.com
+                    - generic [ref=f3e558]:
+                      - heading "Powered By" [level=3] [ref=f3e559]
+                      - paragraph [ref=f3e560]:
+                        - link "StormCom" [ref=f3e561] [cursor=pointer]:
+                          - /url: /
+                        - text: Multi-tenant E-commerce Platform
+                  - generic [ref=f3e563]:
+                    - paragraph [ref=f3e564]: © 2026 Demo Store. All rights reserved.
+                    - paragraph [ref=f3e565]:
+                      - text: Powered by
+                      - link "StormCom" [ref=f3e566] [cursor=pointer]:
+                        - /url: /
+            - region "Notifications alt+T"
+            - button "Open Next.js Dev Tools" [ref=f3e572] [cursor=pointer]:
+              - img [ref=f3e573]
+            - alert [ref=f3e576]
+  - region "Notifications alt+T"
+  - generic [ref=e191] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e192]:
+      - img [ref=e193]
+    - generic [ref=e196]:
+      - button "Open issues overlay" [ref=e197]:
+        - generic [ref=e198]:
+          - generic [ref=e199]: "0"
+          - generic [ref=e200]: "1"
+        - generic [ref=e201]: Issue
+      - button "Collapse issues badge" [ref=e202]:
+        - img [ref=e203]
+  - alert [ref=e205]
+```

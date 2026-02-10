@@ -1,0 +1,181 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e4]:
+        - button "Hide sidebar" [ref=e5]:
+          - img
+        - link "Exit" [ref=e6] [cursor=pointer]:
+          - /url: /dashboard/stores/cmldzhyd8000ffmy4qbb2xfa7/appearance
+          - img
+          - generic [ref=e7]: Exit
+        - generic [ref=e8]: Demo Store
+        - generic [ref=e9]:
+          - img
+          - text: Saved
+      - generic [ref=e10]:
+        - button "Undo (Ctrl+Z)" [disabled]:
+          - img
+        - button "Redo (Ctrl+Shift+Z)" [disabled]:
+          - img
+        - button "Inspector" [ref=e11]:
+          - img
+          - generic [ref=e12]: Inspector
+        - button "Save" [disabled]:
+          - img
+          - generic: Save
+    - generic [ref=e13]:
+      - generic [ref=e16]:
+        - generic [ref=e17]:
+          - button "Sections" [ref=e18]:
+            - img
+            - text: Sections
+          - button "Theme" [ref=e19]:
+            - img
+            - text: Theme
+        - generic [ref=e23]:
+          - button "Drag to reorder Hero Section Hero Section Toggle Hero Section visibility" [ref=e24] [cursor=pointer]:
+            - button "Drag to reorder Hero Section" [ref=e25]:
+              - img [ref=e26]
+            - img [ref=e34]
+            - generic [ref=e37]: Hero Section
+            - switch "Toggle Hero Section visibility" [checked] [ref=e38]
+            - img [ref=e39]
+          - button "Drag to reorder Trust Badges Trust Badges Toggle Trust Badges visibility" [ref=e41] [cursor=pointer]:
+            - button "Drag to reorder Trust Badges" [ref=e42]:
+              - img [ref=e43]
+            - img [ref=e51]
+            - generic [ref=e53]: Trust Badges
+            - switch "Toggle Trust Badges visibility" [checked] [ref=e54]
+            - img [ref=e55]
+          - button "Drag to reorder Testimonials Testimonials Toggle Testimonials visibility" [ref=e57] [cursor=pointer]:
+            - button "Drag to reorder Testimonials" [ref=e58]:
+              - img [ref=e59]
+            - img [ref=e67]
+            - generic [ref=e70]: Testimonials
+            - switch "Toggle Testimonials visibility" [checked] [ref=e71]
+            - img [ref=e72]
+          - button "Drag to reorder Product Categories Product Categories Toggle Product Categories visibility" [ref=e74] [cursor=pointer]:
+            - button "Drag to reorder Product Categories" [ref=e75]:
+              - img [ref=e76]
+            - img [ref=e84]
+            - generic [ref=e89]: Product Categories
+            - switch "Toggle Product Categories visibility" [checked] [ref=e90]
+            - img [ref=e91]
+          - button "Drag to reorder Featured Products Featured Products Toggle Featured Products visibility" [ref=e93] [cursor=pointer]:
+            - button "Drag to reorder Featured Products" [ref=e94]:
+              - img [ref=e95]
+            - img [ref=e103]
+            - generic [ref=e105]: Featured Products
+            - switch "Toggle Featured Products visibility" [checked] [ref=e106]
+            - img [ref=e107]
+          - button "Drag to reorder Brands & Partners Brands & Partners Toggle Brands & Partners visibility" [ref=e109] [cursor=pointer]:
+            - button "Drag to reorder Brands & Partners" [ref=e110]:
+              - img [ref=e111]
+            - img [ref=e119]
+            - generic [ref=e123]: Brands & Partners
+            - switch "Toggle Brands & Partners visibility" [checked] [ref=e124]
+            - img [ref=e125]
+          - button "Drag to reorder Newsletter Signup Newsletter Signup Toggle Newsletter Signup visibility" [ref=e127] [cursor=pointer]:
+            - button "Drag to reorder Newsletter Signup" [ref=e128]:
+              - img [ref=e129]
+            - img [ref=e137]
+            - generic [ref=e140]: Newsletter Signup
+            - switch "Toggle Newsletter Signup visibility" [checked] [ref=e141]
+            - img [ref=e142]
+          - button "Drag to reorder Discount Banners Discount Banners Toggle Discount Banners visibility" [ref=e144] [cursor=pointer]:
+            - button "Drag to reorder Discount Banners" [ref=e145]:
+              - img [ref=e146]
+            - img [ref=e154]
+            - generic [ref=e157]: Discount Banners
+            - switch "Toggle Discount Banners visibility" [checked] [ref=e158]
+            - img [ref=e159]
+          - status [ref=e161]
+          - button "Footer" [ref=e162]:
+            - img [ref=e163]
+            - text: Footer
+      - separator [ref=e167]:
+        - img [ref=e169]
+      - generic [ref=e178]:
+        - generic [ref=e179]:
+          - group [ref=e180]:
+            - radio "Desktop view" [checked] [ref=e181]:
+              - img
+            - radio "Tablet view" [ref=e182]:
+              - img
+            - radio "Mobile view" [ref=e183]:
+              - img
+          - link "Open store in new tab" [ref=e184] [cursor=pointer]:
+            - /url: /store/demo-store
+            - img
+        - iframe [active] [ref=e186]:
+          - generic [ref=f3e1]:
+            - generic [active]:
+              - generic [ref=f3e4]:
+                - generic [ref=f3e5]:
+                  - generic [ref=f3e6]:
+                    - navigation [ref=f3e7]:
+                      - button "previous" [disabled] [ref=f3e8]:
+                        - img "previous" [ref=f3e9]
+                      - generic [ref=f3e11]:
+                        - generic [ref=f3e12]: 1/
+                        - text: "1"
+                      - button "next" [disabled] [ref=f3e13]:
+                        - img "next" [ref=f3e14]
+                    - img
+                  - generic [ref=f3e16]:
+                    - generic [ref=f3e17]:
+                      - img [ref=f3e18]
+                      - generic "Latest available version is detected (16.1.6)." [ref=f3e20]: Next.js 16.1.6
+                      - generic [ref=f3e21]: Turbopack
+                    - img
+                - dialog "Runtime NotFoundError" [ref=f3e23]:
+                  - generic [ref=f3e26]:
+                    - generic [ref=f3e27]:
+                      - generic [ref=f3e28]:
+                        - generic [ref=f3e30]: Runtime NotFoundError
+                        - generic [ref=f3e31]:
+                          - button "Copy Error Info" [ref=f3e32] [cursor=pointer]:
+                            - img [ref=f3e33]
+                          - button "No related documentation found" [disabled] [ref=f3e35]:
+                            - img [ref=f3e36]
+                          - button "Attach Node.js inspector" [ref=f3e38] [cursor=pointer]:
+                            - img [ref=f3e39]
+                      - generic [ref=f3e48]: "Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node."
+                    - generic [ref=f3e51]:
+                      - paragraph [ref=f3e52]:
+                        - text: Call Stack
+                        - generic [ref=f3e53]: "100"
+                      - button "Show 100 ignore-listed frame(s)" [ref=f3e54] [cursor=pointer]:
+                        - text: Show 100 ignore-listed frame(s)
+                        - img [ref=f3e55]
+                  - generic [ref=f3e57]: "1"
+                  - generic [ref=f3e58]: "2"
+              - generic [ref=f3e63] [cursor=pointer]:
+                - button "Open Next.js Dev Tools" [ref=f3e64]:
+                  - img [ref=f3e65]
+                - generic [ref=f3e68]:
+                  - button "Open issues overlay" [ref=f3e69]:
+                    - generic [ref=f3e70]:
+                      - generic [ref=f3e71]: "0"
+                      - generic [ref=f3e72]: "1"
+                    - generic [ref=f3e73]: Issue
+                  - button "Collapse issues badge" [ref=f3e74]:
+                    - img [ref=f3e75]
+            - 'heading "Application error: a client-side exception has occurred while loading localhost (see the browser console for more information)." [level=2] [ref=f3e79]'
+  - region "Notifications alt+T"
+  - generic [ref=e191] [cursor=pointer]:
+    - button "Open Next.js Dev Tools" [ref=e192]:
+      - img [ref=e193]
+    - generic [ref=e196]:
+      - button "Open issues overlay" [ref=e197]:
+        - generic [ref=e198]:
+          - generic [ref=e199]: "0"
+          - generic [ref=e200]: "1"
+        - generic [ref=e201]: Issue
+      - button "Collapse issues badge" [ref=e202]:
+        - img [ref=e203]
+  - alert [ref=e205]
+```
