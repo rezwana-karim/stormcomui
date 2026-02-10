@@ -37,7 +37,7 @@ export const POST = apiHandler(
     }
 
     // Check if user is Super Admin
-    const currentUser = await prisma.user.findUnique({
+    const currentUser = await prisma.User.findUnique({
       where: { id: session.user.id },
       select: { isSuperAdmin: true },
     });
@@ -47,7 +47,7 @@ export const POST = apiHandler(
     }
 
     // Find the user to approve
-    const targetUser = await prisma.user.findUnique({
+    const targetUser = await prisma.User.findUnique({
       where: { id: userId },
       select: {
         id: true,
@@ -69,7 +69,7 @@ export const POST = apiHandler(
     }
 
     // Update user status to APPROVED
-    const approvedUser = await prisma.user.update({
+    const approvedUser = await prisma.User.update({
       where: { id: userId },
       data: {
         accountStatus: 'APPROVED',

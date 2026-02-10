@@ -31,7 +31,7 @@ export async function GET(_request: NextRequest) {
     }
 
     // Find user's membership and associated store
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: { userId: session.user.id },
       include: {
         organization: {
@@ -42,11 +42,11 @@ export async function GET(_request: NextRequest) {
       },
     });
 
-    if (!membership?.organization?.store) {
+    if (!membership?.Organization?.Store) {
       return NextResponse.json({ error: 'No store found for user' }, { status: 404 });
     }
 
-    const store = membership.organization.store;
+    const store = membership.Organization.Store;
 
     return NextResponse.json({
       pathaoClientId: store.pathaoClientId || '',
@@ -81,7 +81,7 @@ export async function PATCH(request: NextRequest) {
     const validatedData = pathaoConfigSchema.parse(body);
 
     // Find user's membership and associated store
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: { userId: session.user.id },
       include: {
         organization: {
@@ -92,7 +92,7 @@ export async function PATCH(request: NextRequest) {
       },
     });
 
-    if (!membership?.organization?.store) {
+    if (!membership?.Organization?.Store) {
       return NextResponse.json({ error: 'No store found for user' }, { status: 404 });
     }
 
@@ -104,7 +104,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const store = membership.organization.store;
+    const store = membership.Organization.Store;
 
     // Build update data - only include fields that are not masked
     const updateData: Record<string, string | number | null | undefined> = {};
@@ -131,7 +131,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     // Update store
-    await prisma.store.update({
+    await prisma.Store.update({
       where: { id: store.id },
       data: updateData,
     });
@@ -173,3 +173,4 @@ export async function PATCH(request: NextRequest) {
     );
   }
 }
+

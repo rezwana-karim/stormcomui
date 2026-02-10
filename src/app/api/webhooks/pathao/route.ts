@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Find order by tracking number
-    const order = await prisma.order.findFirst({
+    const order = await prisma.Order.findFirst({
       where: { trackingNumber: consignment_id },
       include: {
         customer: true,
@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Update order
-    const updatedOrder = await prisma.order.update({
+    const updatedOrder = await prisma.Order.update({
       where: { id: order.id },
       data: {
         shippingStatus: newShippingStatus,
@@ -149,3 +149,4 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+

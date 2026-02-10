@@ -31,13 +31,13 @@ export const POST = apiHandler(
     const baseSlug = providedSlug || createSlug(name);
     const slug = await ensureUniqueSlug(baseSlug);
 
-    const organization = await prisma.organization.create({
+    const organization = await prisma.Organization.create({
       data: {
         name,
         slug,
-        memberships: { create: { userId: session!.user!.id, role: "OWNER" } },
+        Membership: { create: { userId: session!.user!.id, role: "OWNER" } },
       },
-      include: { memberships: { where: { userId: session!.user!.id } } },
+      include: { Membership: { where: { userId: session!.user!.id } } },
     });
 
     return createSuccessResponse(organization, 201);
@@ -51,14 +51,15 @@ export const GET = apiHandler(
     const { authOptions } = await import('@/lib/auth');
     const session = await getServerSession(authOptions);
 
-    const organizations = await prisma.organization.findMany({
-      where: { memberships: { some: { userId: session!.user!.id } } },
+    const organizations = await prisma.Organization.findMany({
+      where: { Membership: { some: { userId: session!.user!.id } } },
       include: {
-        memberships: { where: { userId: session!.user!.id }, select: { role: true } },
-        _count: { select: { memberships: true } },
+        Membership: { where: { userId: session!.user!.id }, select: { role: true } },
+        _count: { select: { Membership: true } },
       },
     });
 
     return createSuccessResponse({ organizations });
   }
 );
+

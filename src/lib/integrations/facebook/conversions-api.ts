@@ -622,3 +622,4 @@ export function hashEmail(email: string): string {
 export function hashPhone(phone: string): string {
   return hashSHA256(phone.replace(/\D/g, ''));
 }
+

@@ -25,7 +25,7 @@ export async function GET(_request: NextRequest) {
     }
 
     // Get user's store (assuming they have at least one with OWNER or ADMIN role)
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: {
         userId: session.user.id,
         role: { in: ['OWNER', 'ADMIN'] },
@@ -39,14 +39,14 @@ export async function GET(_request: NextRequest) {
       },
     });
 
-    if (!membership?.organization?.store) {
+    if (!membership?.Organization?.Store) {
       return NextResponse.json(
         { error: 'Store not found. Please create a store first.' },
         { status: 404 }
       );
     }
 
-    const storeId = membership.organization.store.id;
+    const storeId = membership.Organization.Store.id;
     // Sanitize the base URL to remove any trailing whitespace, CRLF characters, or slashes
     // This fixes production issues where environment variables may contain Windows line endings
     const rawBaseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
@@ -66,3 +66,4 @@ export async function GET(_request: NextRequest) {
     );
   }
 }
+

@@ -38,7 +38,26 @@ export const GET = apiHandler(
       return createErrorResponse('Order not found', 404);
     }
 
-    return createSuccessResponse(order);
+    // Transform OrderItem to items for client compatibility
+    const transformedOrder = {
+      ...order,
+      items: order.OrderItem?.map((item) => ({
+        id: item.id,
+        productName: item.productName,
+        variantName: item.variantName,
+        sku: item.sku,
+        price: item.price,
+        quantity: item.quantity,
+        subtotal: item.subtotal,
+        taxAmount: item.taxAmount,
+        discountAmount: item.discountAmount,
+        totalAmount: item.totalAmount,
+        Product: item.Product,
+        ProductVariant: item.ProductVariant,
+      })) || [],
+    };
+
+    return createSuccessResponse(transformedOrder);
   }
 );
 
@@ -76,7 +95,26 @@ export const PATCH = apiHandler(
       adminNote: validated.adminNote,
     });
 
-    return createSuccessResponse(order);
+    // Transform OrderItem to items for client compatibility
+    const transformedOrder = {
+      ...order,
+      items: order.OrderItem?.map((item) => ({
+        id: item.id,
+        productName: item.productName,
+        variantName: item.variantName,
+        sku: item.sku,
+        price: item.price,
+        quantity: item.quantity,
+        subtotal: item.subtotal,
+        taxAmount: item.taxAmount,
+        discountAmount: item.discountAmount,
+        totalAmount: item.totalAmount,
+        Product: item.Product,
+        ProductVariant: item.ProductVariant,
+      })) || [],
+    };
+
+    return createSuccessResponse(transformedOrder);
   }
 );
 

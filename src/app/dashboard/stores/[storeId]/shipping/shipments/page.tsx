@@ -29,14 +29,14 @@ export default async function ShipmentsPage({ params }: ShipmentsPageProps) {
   const { storeId } = await params;
 
   // Check if user is a Super Admin
-  const currentUser = await prisma.user.findUnique({
+  const currentUser = await prisma.User.findUnique({
     where: { id: session.user.id },
     select: { isSuperAdmin: true },
   });
   const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
 
   // Verify store exists and get user's access level
-  const store = await prisma.store.findUnique({
+  const store = await prisma.Store.findUnique({
     where: { id: storeId },
     select: {
       id: true,
@@ -46,10 +46,10 @@ export default async function ShipmentsPage({ params }: ShipmentsPageProps) {
       pathaoStoreId: true,
       pathaoStoreName: true,
       pathaoMode: true,
-      organization: {
+      Organization: {
         select: {
           id: true,
-          memberships: {
+          Membership: {
             where: { userId: session.user.id },
             select: { role: true },
           },
@@ -59,11 +59,11 @@ export default async function ShipmentsPage({ params }: ShipmentsPageProps) {
   });
 
   // Super admins can access any store; regular users need membership
-  if (!store || (!isSuperAdmin && store.organization.memberships.length === 0)) {
+  if (!store || (!isSuperAdmin && store.Organization.Membership.length === 0)) {
     redirect('/dashboard');
   }
 
-  const userRole = store.organization.memberships[0]?.role;
+  const userRole = store.Organization.Membership[0]?.role;
   const canViewShipments = isSuperAdmin || ['OWNER', 'ADMIN', 'MEMBER'].includes(userRole);
 
   if (!canViewShipments) {
@@ -141,7 +141,7 @@ export default async function ShipmentsPage({ params }: ShipmentsPageProps) {
 
       <ShipmentsClient
         storeId={store.id}
-        organizationId={store.organization.id}
+        organizationId={store.Organization.id}
         pathaoEnabled={store.pathaoEnabled}
         pathaoStoreName={store.pathaoStoreName}
         pathaoMode={store.pathaoMode}

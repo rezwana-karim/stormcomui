@@ -133,6 +133,7 @@ export default function CheckoutPage() {
   const setDeliveryLocation = useCart((state) => state.setDeliveryLocation);
   
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isOrderCompleted, setIsOrderCompleted] = useState(false);
   const [storeData, setStoreData] = useState<{ organizationId: string; id: string } | null>(null);
   const [pathaoAddress, setPathaoAddress] = useState<{
     cityId: number | null;
@@ -183,12 +184,12 @@ export default function CheckoutPage() {
     fetchStoreData();
   }, [storeSlug]);
 
-  // Redirect if cart is empty
+  // Redirect if cart is empty (but not after order completion)
   useEffect(() => {
-    if (items.length === 0) {
+    if (items.length === 0 && !isOrderCompleted) {
       router.push(`/store/${storeSlug}/cart`);
     }
-  }, [items.length, router, storeSlug]);
+  }, [items.length, router, storeSlug, isOrderCompleted]);
 
   const {
     register,
@@ -377,6 +378,9 @@ export default function CheckoutPage() {
 
       const result = await response.json();
 
+      // Mark order as completed BEFORE clearing cart to prevent empty-cart redirect
+      setIsOrderCompleted(true);
+
       // Clear cart on success
       clearCart();
 
@@ -385,8 +389,13 @@ export default function CheckoutPage() {
         description: "You will receive a confirmation email shortly.",
       });
 
-      // Redirect to success page
-      router.push(`/store/${storeSlug}/checkout/success?orderId=${result.order.id}`);
+      // Redirect to success page with order ID and order number
+      const orderId = result.order?.id || result.id;
+      const orderNumber = result.order?.orderNumber;
+      const successUrl = orderNumber 
+        ? `/store/${storeSlug}/checkout/success?orderId=${orderId}&orderNumber=${encodeURIComponent(orderNumber)}`
+        : `/store/${storeSlug}/checkout/success?orderId=${orderId}`;
+      router.push(successUrl);
     } catch (error) {
       console.error("Checkout error:", error);
       toast.error("Checkout failed", {
@@ -397,8 +406,8 @@ export default function CheckoutPage() {
     }
   };
 
-  // Don't render if cart is empty (will redirect)
-  if (items.length === 0) {
+  // Don't render if cart is empty (will redirect) - unless order was just completed
+  if (items.length === 0 && !isOrderCompleted) {
     return null;
   }
 

@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Verify store exists and has Facebook integration
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: {
         id: true,
@@ -115,3 +115,4 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+

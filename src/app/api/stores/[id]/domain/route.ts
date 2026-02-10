@@ -66,7 +66,7 @@ export const GET = apiHandler(
     const params = await (context as RouteContext).params;
     const { storeId } = storeIdSchema.parse({ storeId: params.id });
 
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: {
         id: true,
@@ -162,7 +162,7 @@ export const POST = apiHandler(
     const { customDomain } = addDomainSchema.parse(body);
 
     // Check if store exists
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: { id: true, customDomain: true },
     });
@@ -172,7 +172,7 @@ export const POST = apiHandler(
     }
 
     // Check if domain is already used by another store
-    const existingStore = await prisma.store.findFirst({
+    const existingStore = await prisma.Store.findFirst({
       where: {
         customDomain: customDomain,
         id: { not: storeId },
@@ -216,7 +216,7 @@ export const POST = apiHandler(
     }
 
     // Update store with custom domain
-    await prisma.store.update({
+    await prisma.Store.update({
       where: { id: storeId },
       data: { customDomain },
     });
@@ -258,7 +258,7 @@ export const DELETE = apiHandler(
     const params = await (context as RouteContext).params;
     const { storeId } = storeIdSchema.parse({ storeId: params.id });
 
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: { id: true, customDomain: true },
     });
@@ -289,7 +289,7 @@ export const DELETE = apiHandler(
     }
 
     // Update store to remove custom domain
-    await prisma.store.update({
+    await prisma.Store.update({
       where: { id: storeId },
       data: { customDomain: null },
     });

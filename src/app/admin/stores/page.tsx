@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { ClipboardList, Store, Users, Package, ShoppingCart } from "lucide-react";
 
 async function getStores() {
-  return prisma.store.findMany({
+  return prisma.Store.findMany({
     include: {
       organization: {
         include: {

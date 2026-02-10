@@ -35,7 +35,7 @@ export const POST = apiHandler(
     const params = await (context as RouteContext).params;
     const { storeId } = storeIdSchema.parse({ storeId: params.id });
 
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: { id: true, customDomain: true },
     });

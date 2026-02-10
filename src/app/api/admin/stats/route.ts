@@ -13,7 +13,7 @@ export const GET = apiHandler(
     const { authOptions } = await import('@/lib/auth');
     const session = await getServerSession(authOptions);
 
-    const user = await prisma.user.findUnique({
+    const user = await prisma.User.findUnique({
       where: { id: session!.user!.id },
       select: { isSuperAdmin: true },
     });
@@ -27,14 +27,14 @@ export const GET = apiHandler(
     const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
 
     const [totalUsers, activeUsers, newUsers, previousNewUsers, pendingUsers, approvedUsers, suspendedUsers, totalStores] = await Promise.all([
-      prisma.user.count(),
-      prisma.user.count({ where: { updatedAt: { gte: thirtyDaysAgo } } }),
-      prisma.user.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
-      prisma.user.count({ where: { createdAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo } } }),
-      prisma.user.count({ where: { accountStatus: 'PENDING' } }),
-      prisma.user.count({ where: { accountStatus: 'APPROVED' } }),
-      prisma.user.count({ where: { accountStatus: 'SUSPENDED' } }),
-      prisma.store.count(),
+      prisma.User.count(),
+      prisma.User.count({ where: { updatedAt: { gte: thirtyDaysAgo } } }),
+      prisma.User.count({ where: { createdAt: { gte: thirtyDaysAgo } } }),
+      prisma.User.count({ where: { createdAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo } } }),
+      prisma.User.count({ where: { accountStatus: 'PENDING' } }),
+      prisma.User.count({ where: { accountStatus: 'APPROVED' } }),
+      prisma.User.count({ where: { accountStatus: 'SUSPENDED' } }),
+      prisma.Store.count(),
     ]);
 
     const stats = {
@@ -48,3 +48,4 @@ export const GET = apiHandler(
     return createSuccessResponse({ data: stats });
   }
 );
+

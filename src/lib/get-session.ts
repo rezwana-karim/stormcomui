@@ -106,3 +106,4 @@ export const getSessionOrganizationId = cache(async () => {
   const user = await getSessionUser();
   return user?.organizationId;
 });
+

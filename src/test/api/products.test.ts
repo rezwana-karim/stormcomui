@@ -358,3 +358,4 @@ describe('/api/products/search', () => {
     expect(searchResults.every((p) => p.name.includes('Bluetooth'))).toBe(true);
   });
 });
+

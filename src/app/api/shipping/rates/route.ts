@@ -70,3 +70,4 @@ export const POST = apiHandler({}, async (request: NextRequest) => {
     calculatedAt: new Date().toISOString(),
   }, { status: 200 });
 });
+

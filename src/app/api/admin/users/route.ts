@@ -14,7 +14,7 @@ export const GET = apiHandler(
     const { authOptions } = await import('@/lib/auth');
     const session = await getServerSession(authOptions);
 
-    const currentUser = await prisma.user.findUnique({
+    const currentUser = await prisma.User.findUnique({
       where: { id: session!.user!.id },
       select: { isSuperAdmin: true },
     });
@@ -44,7 +44,7 @@ export const GET = apiHandler(
     }
 
     const [users, total] = await Promise.all([
-      prisma.user.findMany({
+      prisma.User.findMany({
         where: whereClause,
         select: {
           id: true,
@@ -60,14 +60,14 @@ export const GET = apiHandler(
           createdAt: true,
           updatedAt: true,
           approvedAt: true,
-          memberships: { select: { role: true, organizationId: true } },
-          storeStaff: { select: { role: true, storeId: true, isActive: true } },
+          Membership: { select: { role: true, organizationId: true } },
+          StoreStaff: { select: { role: true, storeId: true, isActive: true } },
         },
         skip: (page - 1) * perPage,
         take: perPage,
         orderBy: { createdAt: 'desc' },
       }),
-      prisma.user.count({ where: whereClause }),
+      prisma.User.count({ where: whereClause }),
     ]);
 
     return createSuccessResponse({
@@ -76,3 +76,4 @@ export const GET = apiHandler(
     });
   }
 );
+

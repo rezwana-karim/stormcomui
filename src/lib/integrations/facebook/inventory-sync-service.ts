@@ -67,7 +67,7 @@ export class InventorySyncService {
       }
 
       // Get product details for retailer_id
-      const product = await prisma.product.findUnique({
+      const product = await prisma.Product.findUnique({
         where: { id: update.productId },
         select: { sku: true, id: true },
       });
@@ -168,7 +168,7 @@ export class InventorySyncService {
    * Sync all product inventory
    */
   async syncAllInventory(storeId: string): Promise<InventorySyncResult[]> {
-    const products = await prisma.product.findMany({
+    const products = await prisma.Product.findMany({
       where: { storeId },
       select: {
         id: true,
@@ -255,3 +255,4 @@ export async function queueInventoryUpdate(
     },
   });
 }
+

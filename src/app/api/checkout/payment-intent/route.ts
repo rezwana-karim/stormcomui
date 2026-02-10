@@ -27,7 +27,7 @@ export const POST = apiHandler(
     const validatedData = PaymentIntentSchema.parse(body);
 
     // Verify order exists and belongs to the same store
-    const order = await prisma.order.findFirst({
+    const order = await prisma.Order.findFirst({
       where: {
         id: validatedData.orderId,
         storeId: validatedData.storeId,
@@ -80,3 +80,4 @@ export const POST = apiHandler(
     });
   }
 );
+

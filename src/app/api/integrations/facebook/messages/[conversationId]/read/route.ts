@@ -32,7 +32,7 @@ export async function PATCH(
     const { conversationId } = await params;
 
     // Get user's store
-    const membership = await prisma.membership.findFirst({
+    const membership = await prisma.Membership.findFirst({
       where: {
         userId: session.user.id,
       },
@@ -45,14 +45,14 @@ export async function PATCH(
       },
     });
 
-    if (!membership?.organization.store) {
+    if (!membership?.Organization.Store) {
       return NextResponse.json(
         { error: 'Store not found' },
         { status: 404 }
       );
     }
 
-    const storeId = membership.organization.store.id;
+    const storeId = membership.Organization.Store.id;
 
     // Get conversation to verify ownership
     const conversation = await prisma.facebookConversation.findFirst({

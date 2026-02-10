@@ -17,8 +17,10 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Store ID or Organization ID required' }, { status: 400 });
     }
 
-    // Session required only for storeId-based access (admin/authenticated users)
-    // organizationId-based access is allowed unauthenticated (for guest checkout)
+    // SECURITY: Session required only for storeId-based access (admin/authenticated users)
+    // organizationId-based access is allowed unauthenticated for guest checkout UX
+    // This is safe because: (1) rate-limited, (2) returns empty array if Pathao not enabled,
+    // (3) city data is public information, (4) read-only endpoint
     const session = await getServerSession(authOptions);
     const isAuthenticated = !!session?.user?.id;
 
@@ -39,7 +41,7 @@ export async function GET(req: NextRequest) {
       isSuperAdmin = currentUser?.isSuperAdmin ?? false;
 
       // Verify user has access to this store
-      const store = await prisma.store.findUnique({
+      const store = await prisma.Store.findUnique({
         where: { id: storeId },
         select: { organizationId: true },
       });
@@ -49,7 +51,7 @@ export async function GET(req: NextRequest) {
       }
 
       if (!isSuperAdmin) {
-        const membership = await prisma.membership.findFirst({
+        const membership = await prisma.Membership.findFirst({
           where: {
             userId: session.user.id,
             organizationId: store.organizationId,
@@ -68,7 +70,7 @@ export async function GET(req: NextRequest) {
         pathaoService = null;
       }
     } else if (organizationId) {
-      // organizationId is allowed unauthenticated (for guest checkout)
+      // organizationId access: allowed unauthenticated for guest checkout
       // but authenticated users must have membership if not super admin
       if (isAuthenticated) {
         const currentUser = await prisma.user.findUnique({
@@ -121,3 +123,4 @@ export async function GET(req: NextRequest) {
     );
   }
 }
+

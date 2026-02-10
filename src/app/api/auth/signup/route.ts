@@ -19,14 +19,14 @@ export const POST = apiHandler({}, async (request: Request) => {
 
   const { name, email, password, businessName, businessDescription, businessCategory, phoneNumber } = SignupSchema.parse(body)
 
-  const existingUser = await prisma.user.findUnique({ where: { email } })
+  const existingUser = await prisma.User.findUnique({ where: { email } })
   if (existingUser) {
     return NextResponse.json({ errors: { email: ['Email already registered'] } }, { status: 409 })
   }
 
   const passwordHash = await bcrypt.hash(password, 10)
 
-  const user = await prisma.user.create({
+  const user = await prisma.User.create({
     data: {
       name,
       email,
@@ -57,7 +57,7 @@ export const POST = apiHandler({}, async (request: Request) => {
   let storeRequest = null
   if (businessName) {
     const storeSlug = businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-    const existingStore = await prisma.store.findUnique({ where: { slug: storeSlug } })
+    const existingStore = await prisma.Store.findUnique({ where: { slug: storeSlug } })
     const existingRequest = await prisma.storeRequest.findFirst({ where: { storeSlug, status: 'PENDING' } })
     if (!existingStore && !existingRequest) {
       storeRequest = await prisma.storeRequest.create({
@@ -87,7 +87,7 @@ export const POST = apiHandler({}, async (request: Request) => {
     },
   })
 
-  const superAdmins = await prisma.user.findMany({ where: { isSuperAdmin: true }, select: { id: true } })
+  const superAdmins = await prisma.User.findMany({ where: { isSuperAdmin: true }, select: { id: true } })
   if (superAdmins.length > 0) {
     const notificationData = storeRequest ? {
       type: 'STORE_REQUEST_PENDING' as const,
@@ -114,3 +114,4 @@ export const POST = apiHandler({}, async (request: Request) => {
 
   return NextResponse.json({ success: true, message: 'Account created successfully! Your account is pending approval. You will be notified once approved.' })
 });
+

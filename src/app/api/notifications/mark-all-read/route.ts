@@ -36,3 +36,4 @@ export const POST = apiHandler({}, async (_request: NextRequest) => {
     count: result.count,
   });
 });
+

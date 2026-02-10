@@ -45,3 +45,4 @@ export const STORE_ROLE_PRIORITY: Record<string, number> = {
  * Default notification fetch limit
  */
 export const DEFAULT_NOTIFICATION_LIMIT = 10;
+

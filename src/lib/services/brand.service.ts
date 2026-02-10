@@ -83,7 +83,7 @@ export class BrandService {
     const orderBy = this.buildOrderByClause(filters.sortBy, filters.sortOrder);
 
     const [brands, total] = await Promise.all([
-      prisma.brand.findMany({
+      prisma.Brand.findMany({
         where,
         include: {
           _count: {
@@ -98,7 +98,7 @@ export class BrandService {
         take: perPage,
         skip: (page - 1) * perPage,
       }),
-      prisma.brand.count({ where }),
+      prisma.Brand.count({ where }),
     ]);
 
     return {
@@ -116,7 +116,7 @@ export class BrandService {
    * Get single brand by ID
    */
   async getBrandById(brandId: string, storeId: string): Promise<BrandWithRelations | null> {
-    return prisma.brand.findFirst({
+    return prisma.Brand.findFirst({
       where: {
         id: brandId,
         storeId,
@@ -138,7 +138,7 @@ export class BrandService {
    * Get brand by slug
    */
   async getBrandBySlug(slug: string, storeId: string): Promise<BrandWithRelations | null> {
-    return prisma.brand.findFirst({
+    return prisma.Brand.findFirst({
       where: {
         slug,
         storeId,
@@ -160,7 +160,7 @@ export class BrandService {
    * Get all published brands for a store (for dropdown/selection)
    */
   async getPublishedBrands(storeId: string): Promise<Pick<Brand, 'id' | 'name' | 'slug'>[]> {
-    return prisma.brand.findMany({
+    return prisma.Brand.findMany({
       where: {
         storeId,
         isPublished: true,
@@ -179,7 +179,7 @@ export class BrandService {
    * Get total brand count for a store
    */
   async getTotalBrandCount(storeId: string): Promise<number> {
-    return prisma.brand.count({
+    return prisma.Brand.count({
       where: {
         storeId,
         deletedAt: null,
@@ -204,7 +204,7 @@ export class BrandService {
     // Validate business rules
     await this.validateBusinessRules(storeId, { ...validatedData, slug });
 
-    const brand = await prisma.brand.create({
+    const brand = await prisma.Brand.create({
       data: {
         ...validatedData,
         slug,
@@ -248,7 +248,7 @@ export class BrandService {
     // Remove id from update data
     const { id: _id, ...updateData } = validatedData;
 
-    const brand = await prisma.brand.update({
+    const brand = await prisma.Brand.update({
       where: { id: brandId },
       data: updateData,
       include: {
@@ -279,7 +279,7 @@ export class BrandService {
       throw new Error('Cannot delete brand with products. Please remove or reassign products first.');
     }
 
-    await prisma.brand.update({
+    await prisma.Brand.update({
       where: { id: brandId },
       data: { deletedAt: new Date() },
     });
@@ -295,7 +295,7 @@ export class BrandService {
     }
 
     // Remove brand from all products first
-    await prisma.product.updateMany({
+    await prisma.Product.updateMany({
       where: {
         brandId,
         storeId,
@@ -306,7 +306,7 @@ export class BrandService {
     });
 
     // Then delete the brand
-    await prisma.brand.delete({
+    await prisma.Brand.delete({
       where: { id: brandId },
     });
   }
@@ -331,7 +331,7 @@ export class BrandService {
     // Process each product
     for (const productId of productIds) {
       try {
-        const result = await prisma.product.updateMany({
+        const result = await prisma.Product.updateMany({
           where: {
             id: productId,
             storeId,
@@ -369,7 +369,7 @@ export class BrandService {
     // Process each product
     for (const productId of productIds) {
       try {
-        const result = await prisma.product.updateMany({
+        const result = await prisma.Product.updateMany({
           where: {
             id: productId,
             brandId,
@@ -450,7 +450,7 @@ export class BrandService {
     let counter = 1;
 
     while (true) {
-      const existing = await prisma.brand.findFirst({
+      const existing = await prisma.Brand.findFirst({
         where: {
           storeId,
           slug,
@@ -478,7 +478,7 @@ export class BrandService {
   ): Promise<void> {
     // Check if slug is unique within store
     if (data.slug) {
-      const existingBrand = await prisma.brand.findFirst({
+      const existingBrand = await prisma.Brand.findFirst({
         where: {
           storeId,
           slug: data.slug,
@@ -539,3 +539,4 @@ export class BrandService {
 
 // Export singleton instance
 export const brandService = BrandService.getInstance();
+

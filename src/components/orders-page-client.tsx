@@ -15,6 +15,11 @@ export function OrdersPageClient() {
       <div className="flex items-center gap-4">
         <label className="text-sm font-medium">Store:</label>
         <StoreSelector onStoreChange={setStoreId} />
+        {storeId && (
+          <p className="text-xs text-muted-foreground">
+            💡 Invoice buttons are in each order row
+          </p>
+        )}
       </div>
 
       {storeId ? (
@@ -23,6 +28,9 @@ export function OrdersPageClient() {
         <div className="rounded-lg border bg-card p-12 text-center">
           <p className="text-sm text-muted-foreground">
             Select a store to view orders
+          </p>
+          <p className="text-xs text-muted-foreground mt-2">
+            Once a store is selected, you'll see an "Invoice" button for each order
           </p>
         </div>
       )}

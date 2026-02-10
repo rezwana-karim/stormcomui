@@ -475,3 +475,4 @@ describe('/api/customers/stats', () => {
     expect(stats.activeCustomers).toBe(450);
   });
 });
+
