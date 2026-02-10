@@ -1,7 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { 
-  DiscountType, 
   isDiscountActive, 
   calculateDiscountedPrice,
   type DiscountInfo 
