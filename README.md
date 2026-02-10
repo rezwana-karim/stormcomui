@@ -64,7 +64,7 @@ npm install
 DATABASE_URL="postgresql://user:password@localhost:5432/stormcom_dev"
 NEXTAUTH_URL="http://localhost:3000"
 NEXTAUTH_SECRET="your-secret-min-32-chars"
-RESEND_API_KEY="re_your_key"  # Required even for build (can use dummy value)
+RESEND_API_KEY="re_your_key"
 EMAIL_FROM="noreply@yourdomain.com"
 ```
 
