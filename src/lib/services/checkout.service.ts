@@ -153,7 +153,7 @@ export class CheckoutService {
     const variantIds = items.filter(item => item.variantId).map(item => item.variantId!);
 
     // Batch-fetch ALL products with variants in single query
-    const products = await prisma.product.findMany({where: {
+    const products = await prisma.Product.findMany({where: {
         id: { in: productIds },
         storeId,
         status: ProductStatus.ACTIVE,
@@ -366,7 +366,7 @@ export class CheckoutService {
    * Generate unique order number for store
    */
   async generateOrderNumber(storeId: string): Promise<string> {
-    const orderCount = await prisma.order.count({
+    const orderCount = await prisma.Order.count({
       where: { storeId },
     });
 
@@ -579,3 +579,4 @@ export class CheckoutService {
     };
   }
 }
+

@@ -58,3 +58,4 @@ export const POST = apiHandler({}, async (request: NextRequest) => {
     notification: updatedNotification,
   });
 });
+

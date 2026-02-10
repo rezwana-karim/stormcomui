@@ -72,3 +72,4 @@ export const POST = apiHandler(
     return createSuccessResponse({ report }, 201);
   }
 );
+

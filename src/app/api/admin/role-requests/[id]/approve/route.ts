@@ -41,7 +41,7 @@ export async function POST(
     }
     
     // Check if user is Super Admin
-    const currentUser = await prisma.user.findUnique({
+    const currentUser = await prisma.User.findUnique({
       where: { id: session.user.id },
       select: { isSuperAdmin: true, name: true, email: true },
     });

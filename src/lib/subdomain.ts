@@ -7,7 +7,7 @@
  * @see https://nextjs.org/docs/app/getting-started/proxy
  */
 
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 
 /**
  * Simple in-memory cache with TTL support
@@ -157,7 +157,7 @@ export async function getStoreBySubdomainOrDomain(
 
   try {
     // Query database for store
-    const store = await prisma.store.findFirst({
+    const store = await prisma.Store.findFirst({
       where: {
         OR: [
           { subdomain: subdomain },
@@ -203,3 +203,4 @@ export function invalidateStoreCache(hostname: string): void {
 export function clearStoreCache(): void {
   storeCache.clear();
 }
+

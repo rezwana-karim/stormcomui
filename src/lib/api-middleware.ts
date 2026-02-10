@@ -364,3 +364,4 @@ export function apiHandler(options: ApiHandlerOptions, handler: ApiHandler): Api
     'Failed to process request'
   );
 }
+

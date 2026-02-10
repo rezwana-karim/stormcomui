@@ -159,3 +159,4 @@ export async function GET(_request: NextRequest): Promise<Response> {
  *   "uptime": 123456.789
  * }
  */
+

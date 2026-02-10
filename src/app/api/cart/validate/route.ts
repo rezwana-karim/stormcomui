@@ -21,3 +21,4 @@ export const GET = apiHandler({}, async () => {
 
   return NextResponse.json({ validation }, { status: 200 });
 });
+

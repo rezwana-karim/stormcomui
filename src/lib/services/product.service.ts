@@ -204,7 +204,7 @@ export class ProductService {
     const orderBy = this.buildOrderByClause(filters.sortBy, filters.sortOrder);
 
     const [products, total] = await Promise.all([
-      prisma.product.findMany({
+      prisma.Product.findMany({
         where,
         include: {
           category: {
@@ -236,7 +236,7 @@ export class ProductService {
         take: perPage,
         skip: (page - 1) * perPage,
       }),
-      prisma.product.count({ where }),
+      prisma.Product.count({ where }),
     ]);
 
     const normalized = products.map((p) => this.normalizeProductFields(p));
@@ -261,7 +261,7 @@ export class ProductService {
     productId: string,
     storeId: string
   ): Promise<ProductWithRelations | null> {
-    const product = await prisma.product.findFirst({
+    const product = await prisma.Product.findFirst({
       where: {
         id: productId,
         storeId,
@@ -331,7 +331,7 @@ export class ProductService {
     slug: string,
     storeId: string
   ): Promise<ProductWithRelations | null> {
-    const product = await prisma.product.findFirst({
+    const product = await prisma.Product.findFirst({
       where: {
         slug,
         storeId,
@@ -375,7 +375,7 @@ export class ProductService {
    * @param storeId - Store ID
    */
   async getTotalProductCount(storeId: string): Promise<number> {
-    return prisma.product.count({
+    return prisma.Product.count({
       where: {
         storeId,
         deletedAt: null,
@@ -392,7 +392,7 @@ export class ProductService {
     storeId: string,
     limit: number = 10
   ): Promise<ProductWithRelations[]> {
-    const products = await prisma.product.findMany({
+    const products = await prisma.Product.findMany({
       where: {
         storeId,
         deletedAt: null,
@@ -554,7 +554,7 @@ export class ProductService {
       };
     }
 
-    const product = await prisma.product.create({
+    const product = await prisma.Product.create({
       data: productData,
       include: {
         category: {
@@ -678,7 +678,7 @@ export class ProductService {
     // Handle variants update
     if (variantsArr !== undefined) {
       // Get existing variant IDs for the product
-      const existingVariants = await prisma.productVariant.findMany({
+      const existingVariants = await prisma.ProductVariant.findMany({
         where: { productId },
         select: { id: true, sku: true },
       });
@@ -857,7 +857,7 @@ export class ProductService {
     // Remove id from update data
     delete updateData.id;
 
-    const product = await prisma.product.update({
+    const product = await prisma.Product.update({
       where: { id: productId },
       data: updateData,
       include: {
@@ -917,7 +917,7 @@ export class ProductService {
       throw new Error("Product not found");
     }
 
-    await prisma.product.update({
+    await prisma.Product.update({
       where: { id: productId },
       data: { 
         deletedAt: new Date(),
@@ -937,7 +937,7 @@ export class ProductService {
       throw new Error("Product not found");
     }
 
-    await prisma.product.delete({
+    await prisma.Product.delete({
       where: { id: productId },
     });
   }
@@ -948,7 +948,7 @@ export class ProductService {
    * @param storeId - Store ID for multi-tenant isolation
    */
   async restoreProduct(productId: string, storeId: string): Promise<ProductWithRelations> {
-    const product = await prisma.product.findFirst({
+    const product = await prisma.Product.findFirst({
       where: {
         id: productId,
         storeId,
@@ -960,7 +960,7 @@ export class ProductService {
       throw new Error("Product not found or not deleted");
     }
 
-    const restored = await prisma.product.update({
+    const restored = await prisma.Product.update({
       where: { id: productId },
       data: { 
         deletedAt: null,
@@ -1018,7 +1018,7 @@ export class ProductService {
       product.lowStockThreshold
     );
 
-    const updatedProduct = await prisma.product.update({
+    const updatedProduct = await prisma.Product.update({
       where: { id: productId },
       data: {
         inventoryQty: newQuantity,
@@ -1288,7 +1288,7 @@ export class ProductService {
     let counter = 1;
 
     while (true) {
-      const existing = await prisma.product.findFirst({
+      const existing = await prisma.Product.findFirst({
         where: {
           storeId,
           slug,
@@ -1335,7 +1335,7 @@ export class ProductService {
     const [skuExists, slugExists, categoryExists, brandExists] = await Promise.all([
       // Check SKU uniqueness
       data.sku
-        ? prisma.product.findFirst({
+        ? prisma.Product.findFirst({
             where: {
               storeId,
               sku: data.sku,
@@ -1348,7 +1348,7 @@ export class ProductService {
 
       // Check slug uniqueness
       data.slug
-        ? prisma.product.findFirst({
+        ? prisma.Product.findFirst({
             where: {
               storeId,
               slug: data.slug,
@@ -1361,7 +1361,7 @@ export class ProductService {
 
       // Validate category exists
       data.categoryId
-        ? prisma.category.findFirst({
+        ? prisma.Category.findFirst({
             where: {
               id: data.categoryId,
               storeId,
@@ -1373,7 +1373,7 @@ export class ProductService {
 
       // Validate brand exists
       data.brandId
-        ? prisma.brand.findFirst({
+        ? prisma.Brand.findFirst({
             where: {
               id: data.brandId,
               storeId,
@@ -1430,7 +1430,7 @@ export class ProductService {
     }
 
     // Check if any SKU already exists in the database for this store
-    const existingVariants = await prisma.productVariant.findMany({
+    const existingVariants = await prisma.ProductVariant.findMany({
       where: {
         sku: { in: skus },
         product: { storeId }, // Filter by store for multi-tenant isolation
@@ -1463,7 +1463,7 @@ export class ProductService {
 
     // Check if any of the new SKUs conflict with existing variants within this store
     // (excluding the variants that are being updated themselves)
-    const conflictingVariants = await prisma.productVariant.findMany({
+    const conflictingVariants = await prisma.ProductVariant.findMany({
       where: {
         sku: { in: skus },
         id: { notIn: excludeVariantIds },
@@ -1659,3 +1659,4 @@ export class ProductService {
 // ============================================================================
 
 export const productService = ProductService.getInstance();
+

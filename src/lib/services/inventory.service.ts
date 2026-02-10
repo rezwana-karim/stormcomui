@@ -248,10 +248,10 @@ export class InventoryService {
     }
 
     // Get total count
-    const total = await prisma.product.count({ where });
+    const total = await prisma.Product.count({ where });
 
     // Get paginated products
-    const products = await prisma.product.findMany({
+    const products = await prisma.Product.findMany({
       where,
       select: {
         id: true,
@@ -313,7 +313,7 @@ export class InventoryService {
    * Get products with low stock alerts
    */
   async getLowStockItems(storeId: string, threshold?: number): Promise<LowStockAlert[]> {
-    const products = await prisma.product.findMany({
+    const products = await prisma.Product.findMany({
       where: {
         storeId,
         deletedAt: null,
@@ -393,7 +393,7 @@ export class InventoryService {
    */
   async getLowStockCount(storeId: string): Promise<{ lowStock: number; outOfStock: number }> {
     const [lowStock, outOfStock] = await Promise.all([
-      prisma.product.count({
+      prisma.Product.count({
         where: {
           storeId,
           deletedAt: null,
@@ -401,7 +401,7 @@ export class InventoryService {
           inventoryStatus: InventoryStatus.LOW_STOCK,
         },
       }),
-      prisma.product.count({
+      prisma.Product.count({
         where: {
           storeId,
           deletedAt: null,
@@ -433,7 +433,7 @@ export class InventoryService {
     };
 
     const [logs, total] = await Promise.all([
-      prisma.inventoryLog.findMany({
+      prisma.InventoryLog.findMany({
         where,
         select: {
           id: true,
@@ -471,7 +471,7 @@ export class InventoryService {
         skip,
         take,
       }),
-      prisma.inventoryLog.count({ where }),
+      prisma.InventoryLog.count({ where }),
     ]);
 
     return {
@@ -772,7 +772,7 @@ export class InventoryService {
     const skuToProductMap = new Map<string, string>();
 
     if (skusToResolve.length > 0) {
-      const products = await prisma.product.findMany({
+      const products = await prisma.Product.findMany({
         where: {
           storeId,
           sku: { in: skusToResolve },
@@ -1344,3 +1344,4 @@ export class InventoryService {
     return InventoryAdjustmentReasonLabels[enumReason] ?? reason;
   }
 }
+

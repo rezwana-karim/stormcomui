@@ -41,7 +41,7 @@ export const POST = apiHandler(
     }
 
     // Check if user is Super Admin
-    const currentUser = await prisma.user.findUnique({
+    const currentUser = await prisma.User.findUnique({
       where: { id: session.user.id },
       select: { isSuperAdmin: true },
     });
@@ -60,7 +60,7 @@ export const POST = apiHandler(
     const { reason } = suspendSchema.parse(body);
 
     // Find the user to suspend
-    const targetUser = await prisma.user.findUnique({
+    const targetUser = await prisma.User.findUnique({
       where: { id: userId },
       select: {
         id: true,
@@ -84,7 +84,7 @@ export const POST = apiHandler(
     }
 
     // Update user status to SUSPENDED
-    const suspendedUser = await prisma.user.update({
+    const suspendedUser = await prisma.User.update({
       where: { id: userId },
       data: {
         accountStatus: 'SUSPENDED',
@@ -156,7 +156,7 @@ export const DELETE = apiHandler(
     }
 
     // Check if user is Super Admin
-    const currentUser = await prisma.user.findUnique({
+    const currentUser = await prisma.User.findUnique({
       where: { id: session.user.id },
       select: { isSuperAdmin: true },
     });
@@ -166,7 +166,7 @@ export const DELETE = apiHandler(
     }
 
     // Find the user
-    const targetUser = await prisma.user.findUnique({
+    const targetUser = await prisma.User.findUnique({
       where: { id: userId },
       select: {
         id: true,
@@ -185,7 +185,7 @@ export const DELETE = apiHandler(
     }
 
     // Reactivate user
-    const reactivatedUser = await prisma.user.update({
+    const reactivatedUser = await prisma.User.update({
       where: { id: userId },
       data: {
         accountStatus: 'APPROVED',

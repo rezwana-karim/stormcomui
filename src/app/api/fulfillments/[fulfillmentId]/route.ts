@@ -48,7 +48,7 @@ export const PATCH = apiHandler({}, async (
   const { storeId, status } = UpdateFulfillmentSchema.parse(body);
 
   // Verify user has access to this store
-  const store = await prisma.store.findFirst({
+  const store = await prisma.Store.findFirst({
     where: {
       id: storeId,
       OR: [

@@ -34,7 +34,7 @@ export async function GET(
     const storeId = params.id;
 
     // Verify user has access to this store
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: {
         id: true,
@@ -46,7 +46,7 @@ export async function GET(
         pathaoMode: true,
         organization: {
           select: {
-            memberships: {
+            Membership: {
               where: { userId: session.user.id },
               select: { role: true },
             },
@@ -55,12 +55,12 @@ export async function GET(
       },
     });
 
-    if (!store || store.organization.memberships.length === 0) {
+    if (!store || store.organization.Membership.length === 0) {
       return NextResponse.json({ error: 'Store not found or access denied' }, { status: 404 });
     }
 
     // Check if user is store staff
-    const isStoreStaff = await prisma.storeStaff.findUnique({
+    const isStoreStaff = await prisma.StoreStaff.findUnique({
       where: {
         userId_storeId: {
           userId: session.user.id,
@@ -71,7 +71,7 @@ export async function GET(
     });
 
     // Only OWNER, ADMIN, or STORE_ADMIN can view settings
-    const userRole = store.organization.memberships[0]?.role;
+    const userRole = store.organization.Membership[0]?.role;
     const canManageShipping =
       userRole === 'OWNER' ||
       userRole === 'ADMIN' ||
@@ -119,14 +119,14 @@ export async function PATCH(
     const validatedData = pathaoSettingsSchema.parse(body);
 
     // Verify user has access to this store
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: {
         id: true,
         organizationId: true,
         organization: {
           select: {
-            memberships: {
+            Membership: {
               where: { userId: session.user.id },
               select: { role: true },
             },
@@ -135,12 +135,12 @@ export async function PATCH(
       },
     });
 
-    if (!store || store.organization.memberships.length === 0) {
+    if (!store || store.organization.Membership.length === 0) {
       return NextResponse.json({ error: 'Store not found or access denied' }, { status: 404 });
     }
 
     // Check if user is store staff
-    const isStoreStaff = await prisma.storeStaff.findUnique({
+    const isStoreStaff = await prisma.StoreStaff.findUnique({
       where: {
         userId_storeId: {
           userId: session.user.id,
@@ -151,7 +151,7 @@ export async function PATCH(
     });
 
     // Only OWNER, ADMIN, or STORE_ADMIN can update settings
-    const userRole = store.organization.memberships[0]?.role;
+    const userRole = store.organization.Membership[0]?.role;
     const canManageShipping =
       userRole === 'OWNER' ||
       userRole === 'ADMIN' ||
@@ -162,7 +162,7 @@ export async function PATCH(
     }
 
     // Update store with Pathao settings
-    const updatedStore = await prisma.store.update({
+    const updatedStore = await prisma.Store.update({
       where: { id: storeId },
       data: {
         pathaoClientId: validatedData.pathaoClientId,

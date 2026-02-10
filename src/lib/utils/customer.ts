@@ -26,3 +26,4 @@ export function getCustomerDisplayName(
     
   return fullName || defaultName;
 }
+

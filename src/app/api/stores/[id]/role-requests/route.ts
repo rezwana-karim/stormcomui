@@ -250,7 +250,7 @@ export const POST = apiHandler(
     });
     
     // Notify all Super Admins
-    const superAdmins = await prisma.user.findMany({
+    const superAdmins = await prisma.User.findMany({
       where: { isSuperAdmin: true },
       select: { id: true },
     });

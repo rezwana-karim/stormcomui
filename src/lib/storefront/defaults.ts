@@ -360,3 +360,4 @@ export function parseStorefrontConfig(
 export function stringifyStorefrontConfig(config: StorefrontConfig): string {
   return JSON.stringify(config);
 }
+

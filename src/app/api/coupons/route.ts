@@ -77,3 +77,4 @@ export const POST = apiHandler(
     return createSuccessResponse({ data: newCoupon }, 201);
   }
 );
+

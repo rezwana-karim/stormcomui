@@ -64,3 +64,4 @@ export const POST = apiHandler({}, async (request: NextRequest) => {
 
   return NextResponse.json(result, { status: 200 });
 });
+

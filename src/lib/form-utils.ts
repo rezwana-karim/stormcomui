@@ -140,3 +140,4 @@ export function formatValidationErrors(missingFields: string[]): string {
   
   return `Required fields missing: ${fields}`;
 }
+

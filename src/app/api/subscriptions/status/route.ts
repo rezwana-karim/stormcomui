@@ -57,3 +57,4 @@ export const GET = apiHandler({}, async (request: NextRequest) => {
 
   return NextResponse.json({ subscription }, { status: 200 });
 });
+

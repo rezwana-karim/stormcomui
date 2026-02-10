@@ -109,7 +109,7 @@ export async function checkRateLimit(
 
   try {
     // Clean up old rate limit records (older than window)
-    await prisma.rateLimit.deleteMany({
+    await prisma.RateLimit.deleteMany({
       where: {
         windowStart: {
           lt: windowStart,
@@ -118,7 +118,7 @@ export async function checkRateLimit(
     });
 
     // Get or create rate limit record
-    const existingRecord = await prisma.rateLimit.findFirst({
+    const existingRecord = await prisma.RateLimit.findFirst({
       where: {
         identifier,
         endpoint,
@@ -139,7 +139,7 @@ export async function checkRateLimit(
       requestCount = existingRecord.requestCount + 1;
       recordWindowStart = existingRecord.windowStart;
 
-      await prisma.rateLimit.update({
+      await prisma.RateLimit.update({
         where: { id: existingRecord.id },
         data: {
           requestCount,
@@ -151,7 +151,7 @@ export async function checkRateLimit(
       requestCount = 1;
       recordWindowStart = now;
 
-      await prisma.rateLimit.create({
+      await prisma.RateLimit.create({
         data: {
           identifier,
           endpoint,
@@ -232,7 +232,7 @@ export async function getRateLimitStatus(
   const now = new Date();
   const windowStart = new Date(now.getTime() - limits.windowMs);
 
-  const record = await prisma.rateLimit.findFirst({
+  const record = await prisma.RateLimit.findFirst({
     where: {
       identifier,
       endpoint,
@@ -269,7 +269,7 @@ export async function resetRateLimit(
   const where: Prisma.RateLimitWhereInput = { identifier };
   if (endpoint) where.endpoint = endpoint;
 
-  const result = await prisma.rateLimit.deleteMany({ where });
+  const result = await prisma.RateLimit.deleteMany({ where });
   return result.count;
 }
 
@@ -294,20 +294,20 @@ export async function getRateLimitStats(filters?: {
     endpointCounts,
     roleCounts,
   ] = await Promise.all([
-    prisma.rateLimit.count({ where }),
-    prisma.rateLimit.groupBy({
+    prisma.RateLimit.count({ where }),
+    prisma.RateLimit.groupBy({
       by: ['identifier'],
       where,
       _count: true,
     }),
-    prisma.rateLimit.groupBy({
+    prisma.RateLimit.groupBy({
       by: ['endpoint'],
       where,
       _sum: {
         requestCount: true,
       },
     }),
-    prisma.rateLimit.groupBy({
+    prisma.RateLimit.groupBy({
       by: ['role'],
       where,
       _count: true,
@@ -342,7 +342,7 @@ export async function cleanupRateLimits(olderThanMinutes: number = 60): Promise<
   const cutoffDate = new Date();
   cutoffDate.setMinutes(cutoffDate.getMinutes() - olderThanMinutes);
 
-  const result = await prisma.rateLimit.deleteMany({
+  const result = await prisma.RateLimit.deleteMany({
     where: {
       windowStart: {
         lt: cutoffDate,
@@ -352,3 +352,4 @@ export async function cleanupRateLimits(olderThanMinutes: number = 60): Promise<
 
   return result.count;
 }
+

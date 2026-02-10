@@ -1,24 +1,44 @@
-import { test as setup } from '@playwright/test';
+// e2e/auth.setup.ts
+// Authentication setup for Playwright tests
+
+import { test as setup, expect } from '@playwright/test';
 import path from 'path';
 
 const authFile = path.join(__dirname, '../.auth/user.json');
 
 setup('authenticate', async ({ page }) => {
+  console.log('🔐 Setting up authentication...');
+  
   // Navigate to login page
   await page.goto('/login');
+  await page.waitForLoadState('networkidle');
+  
+  // Check if already logged in
+  if (page.url().includes('/dashboard')) {
+    console.log('✅ Already authenticated');
+    await page.context().storageState({ path: authFile });
+    return;
+  }
+  
+  // Click password tab
+  const passwordTab = page.locator('[role="tab"]').filter({ hasText: 'Password' });
+  if (await passwordTab.isVisible()) {
+    await passwordTab.click();
+    await page.waitForTimeout(500);
+  }
   
   // Fill in credentials
-  await page.fill('input[type="email"], input[name="email"]', 'owner@example.com');
-  await page.fill('input[type="password"], input[name="password"]', 'Test123!@#');
+  await page.locator('#email').fill('owner@example.com');
+  await page.locator('#password').fill('Test123!@#');
   
-  // Click sign in button
-  await page.click('button[type="submit"]:has-text("Sign In")');
+  // Submit form
+  await page.locator('button[type="submit"]').filter({ hasText: /Sign In/i }).click();
   
-  // Wait for navigation to dashboard or successful login
-  await page.waitForURL(/dashboard|stores/, { timeout: 10000 }).catch(() => {
-    console.log('Not redirected to dashboard, checking for other success indicators');
-  });
+  // Wait for redirect to dashboard
+  await page.waitForURL(/dashboard/, { timeout: 30000 });
+  console.log('✅ Authentication successful');
   
-  // Save authentication state
+  // Save authenticated state
   await page.context().storageState({ path: authFile });
+  console.log('✅ Auth state saved to', authFile);
 });

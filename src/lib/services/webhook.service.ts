@@ -212,7 +212,7 @@ export class WebhookService {
   ): Promise<void> {
     try {
       // Find all active webhooks for this store that are subscribed to this event
-      const webhooks = await prisma.webhook.findMany({
+      const webhooks = await prisma.Webhook.findMany({
         where: {
           storeId,
           isActive: true,
@@ -450,7 +450,7 @@ export class WebhookService {
       const now = new Date();
 
       if (success) {
-        await prisma.webhook.update({
+        await prisma.Webhook.update({
           where: { id: webhookId },
           data: {
             lastTriggeredAt: now,
@@ -459,14 +459,14 @@ export class WebhookService {
           },
         });
       } else {
-        const webhook = await prisma.webhook.findUnique({
+        const webhook = await prisma.Webhook.findUnique({
           where: { id: webhookId },
           select: { failureCount: true },
         });
 
         const newFailureCount = (webhook?.failureCount ?? 0) + 1;
 
-        await prisma.webhook.update({
+        await prisma.Webhook.update({
           where: { id: webhookId },
           data: {
             lastTriggeredAt: now,
@@ -513,7 +513,7 @@ export class WebhookService {
       ? filterCustomHeaders(JSON.stringify(data.customHeaders))
       : null;
 
-    return prisma.webhook.create({
+    return prisma.Webhook.create({
       data: {
         storeId: data.storeId,
         name: data.name,
@@ -529,7 +529,7 @@ export class WebhookService {
    * List webhooks for a store
    */
   async listWebhooks(storeId: string) {
-    return prisma.webhook.findMany({
+    return prisma.Webhook.findMany({
       where: {
         storeId,
         deletedAt: null,
@@ -554,7 +554,7 @@ export class WebhookService {
    * Validates URL before sending to prevent SSRF attacks
    */
   async testWebhook(webhookId: string): Promise<DeliveryResult> {
-    const webhook = await prisma.webhook.findUnique({
+    const webhook = await prisma.Webhook.findUnique({
       where: { id: webhookId },
     });
 
@@ -595,3 +595,4 @@ export class WebhookService {
 
 // Export singleton instance
 export const webhookService = WebhookService.getInstance();
+

@@ -224,3 +224,4 @@ export class ConflictError extends ServiceError {
     super(message, 'CONFLICT', 409);
   }
 }
+

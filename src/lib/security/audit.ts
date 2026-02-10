@@ -326,7 +326,7 @@ export function calculateDiff(
  *   'Product',
  *   productId,
  *   'UPDATE',
- *   async () => prisma.product.update({ where: { id: productId }, data }),
+ *   async () => prisma.Product.update({ where: { id: productId }, data }),
  *   { before: existingProduct }
  * );
  */
@@ -398,3 +398,4 @@ export async function getCorrelationId(): Promise<string> {
   const headersList = await headers();
   return headersList.get('x-correlation-id') ?? randomUUID();
 }
+
