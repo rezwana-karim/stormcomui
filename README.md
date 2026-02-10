@@ -84,7 +84,13 @@ npm run prisma:generate
 # Load environment variables first
 Get-Content .env.local | ForEach-Object {
   if ($_ -match '^\s*([^#][^=]+)=(.*)$') {
-    [System.Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process')
+    $name = $matches[1].Trim()
+    $rawValue = $matches[2]
+    $value = $rawValue.Split('#', 2)[0].Trim()
+    if ($value.StartsWith('"') -and $value.EndsWith('"') -and $value.Length -ge 2) {
+      $value = $value.Substring(1, $value.Length - 2)
+    }
+    [System.Environment]::SetEnvironmentVariable($name, $value, 'Process')
   }
 }
 npm run prisma:migrate:dev
