@@ -105,7 +105,7 @@ export function EditCouponDialog({
         body: JSON.stringify({
           name,
           description: description || undefined,
-          type,
+          type: type.toUpperCase(),
           value: parseFloat(value),
           minOrderAmount: minPurchase ? parseFloat(minPurchase) : undefined,
           maxDiscountAmount: maxDiscount ? parseFloat(maxDiscount) : undefined,
@@ -139,15 +139,15 @@ export function EditCouponDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <form onSubmit={handleSubmit}>
+      <DialogContent className="max-w-md max-h-[90vh] flex flex-col">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
           <DialogHeader>
             <DialogTitle>Edit Discount Coupon</DialogTitle>
             <DialogDescription>
               Update the details of your discount code
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
+          <div className="grid gap-4 py-4 overflow-y-auto flex-1">
             <div className="grid gap-2">
               <Label htmlFor="code">Coupon Code</Label>
               <Input
