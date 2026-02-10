@@ -75,6 +75,7 @@ export function EditorToolbar({
             className="h-8 w-8 shrink-0"
             onClick={onToggleSidebar}
             title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+            aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
           >
             <PanelLeft className="h-4 w-4" />
           </Button>
@@ -93,22 +94,24 @@ export function EditorToolbar({
           {storeName}
         </span>
 
-        <Badge
-          variant={isDirty ? 'secondary' : 'outline'}
-          className="gap-1.5 text-xs shrink-0"
-        >
-          {isDirty ? (
-            <>
-              <div className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-              Unsaved
-            </>
-          ) : (
-            <>
-              <Check className="h-3 w-3" />
-              Saved
-            </>
-          )}
-        </Badge>
+        <div role="status" aria-live="polite" data-testid="editor-save-status">
+          <Badge
+            variant={isDirty ? 'secondary' : 'outline'}
+            className="gap-1.5 text-xs shrink-0"
+          >
+            {isDirty ? (
+              <>
+                <div className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                Unsaved
+              </>
+            ) : (
+              <>
+                <Check className="h-3 w-3" />
+                Saved
+              </>
+            )}
+          </Badge>
+        </div>
 
         {lastSaved && !isDirty && (
           <span className="text-xs text-muted-foreground hidden md:inline">
@@ -126,6 +129,8 @@ export function EditorToolbar({
           onClick={undo}
           disabled={!canUndo}
           title="Undo (Ctrl+Z)"
+          aria-label="Undo"
+          data-testid="editor-undo-button"
         >
           <Undo2 className="h-4 w-4" />
         </Button>
@@ -136,6 +141,8 @@ export function EditorToolbar({
           onClick={redo}
           disabled={!canRedo}
           title="Redo (Ctrl+Shift+Z)"
+          aria-label="Redo"
+          data-testid="editor-redo-button"
         >
           <Redo2 className="h-4 w-4" />
         </Button>
@@ -147,6 +154,9 @@ export function EditorToolbar({
           size="sm"
           onClick={toggleInspector}
           title="Inspector Mode – Click elements in preview to edit"
+          aria-label="Inspector Mode"
+          aria-pressed={inspectorMode}
+          data-testid="editor-inspector-toggle"
         >
           {inspectorMode ? (
             <EyeOff className="h-4 w-4 mr-1" />
@@ -162,6 +172,7 @@ export function EditorToolbar({
           onClick={handleSave}
           disabled={!isDirty || isSaving}
           className="ml-1 min-w-0 sm:min-w-[90px]"
+          data-testid="editor-save-button"
         >
           {isSaving ? (
             <Loader2 className="h-4 w-4 animate-spin sm:mr-1" />
