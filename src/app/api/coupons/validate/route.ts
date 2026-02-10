@@ -105,7 +105,7 @@ export const POST = apiHandler({}, async (request: NextRequest) => {
     if (coupon.maxDiscountAmount && discount > coupon.maxDiscountAmount) {
       discount = coupon.maxDiscountAmount;
     }
-  } else if (coupon.type === 'FIXED_AMOUNT') {
+  } else if (coupon.type === 'FIXED') {
     discount = Math.min(coupon.value, cartTotal); // Don't exceed cart total
   }
 

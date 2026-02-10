@@ -12,7 +12,7 @@ const createCouponSchema = z.object({
   code: z.string().min(3).max(20).toUpperCase(),
   name: z.string().min(3).max(100),
   description: z.string().optional(),
-  type: z.enum(['PERCENTAGE', 'FIXED_AMOUNT']),
+  type: z.enum(['PERCENTAGE', 'FIXED']),
   value: z.number().positive(),
   minOrderAmount: z.number().min(0).optional(),
   maxDiscountAmount: z.number().positive().optional(),
@@ -109,6 +109,15 @@ export const POST = apiHandler(
     }
     
     const data = createCouponSchema.parse(body);
+
+    // Validate store exists before creating coupon (prevents foreign key constraint violation)
+    const store = await prisma.store.findUnique({
+      where: { id: body.storeId },
+    });
+
+    if (!store) {
+      return createErrorResponse('Store not found', 404);
+    }
 
     // Check if coupon code already exists for this store
     const existing = await prisma.discountCode.findFirst({

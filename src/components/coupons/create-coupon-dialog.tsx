@@ -36,7 +36,7 @@ export function CreateCouponDialog({
 }: CreateCouponDialogProps) {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
-  const [type, setType] = useState<'PERCENTAGE' | 'FIXED_AMOUNT'>('PERCENTAGE');
+  const [type, setType] = useState<'PERCENTAGE' | 'FIXED'>('PERCENTAGE');
   const [value, setValue] = useState('');
   const [minPurchase, setMinPurchase] = useState('');
   const [usageLimit, setUsageLimit] = useState('');
@@ -80,7 +80,17 @@ export function CreateCouponDialog({
     e.preventDefault();
     
     if (!storeId) {
-      toast.error('No store selected');
+      toast.error('No store selected. Please try again.');
+      return;
+    }
+
+    if (!code.trim()) {
+      toast.error('Coupon code is required');
+      return;
+    }
+
+    if (!value) {
+      toast.error('Discount value is required');
       return;
     }
     
@@ -103,8 +113,14 @@ export function CreateCouponDialog({
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to create coupon');
+        let errorMessage = 'Failed to create coupon';
+        try {
+          const error = await response.json();
+          errorMessage = error.error || error.message || errorMessage;
+        } catch {
+          errorMessage = `Server error: ${response.status} ${response.statusText}`;
+        }
+        throw new Error(errorMessage);
       }
 
       toast.success('Coupon created successfully!');
@@ -170,7 +186,7 @@ export function CreateCouponDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="PERCENTAGE">Percentage Off</SelectItem>
-                  <SelectItem value="FIXED_AMOUNT">Fixed Amount Off</SelectItem>
+                  <SelectItem value="FIXED">Fixed Amount Off</SelectItem>
                 </SelectContent>
               </Select>
             </div>
