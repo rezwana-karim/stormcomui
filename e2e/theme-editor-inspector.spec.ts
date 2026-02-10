@@ -55,26 +55,27 @@ test.describe('Theme Editor - Inspector Mode', () => {
   });
 
   test('should send STORMCOM_SET_INSPECTOR postMessage to iframe', async ({ page }) => {
-    // Listen for postMessage in parent window
-    let inspectorMessageReceived = false;
-    
-    await page.evaluate(() => {
-      window.addEventListener('message', (event) => {
-        if (event.data?.type === 'STORMCOM_SET_INSPECTOR') {
-          (window as any).__inspectorEnabled = event.data.enabled;
-        }
-      });
-    });
+    // Verify postMessage is sent to iframe by checking the inspector class in iframe body
     
     // Toggle inspector mode
     await editorPage.toggleInspector();
     
-    // Wait for message processing
-    await page.waitForTimeout(400);
+    // Verify inspector mode was activated in the iframe by checking body class
+    const hasInspectorClass = await editorPage.getPreviewIframe().locator('body').evaluate((body) => {
+      return body.classList.contains('stormcom-inspector-active');
+    });
     
-    // Verify message was processed
-    // Note: In actual implementation, the message goes to iframe, not parent
-    // This is a simplified test
+    expect(hasInspectorClass).toBe(true);
+    
+    // Toggle off
+    await editorPage.toggleInspector();
+    
+    // Verify inspector mode was deactivated
+    const hasInspectorClassAfter = await editorPage.getPreviewIframe().locator('body').evaluate((body) => {
+      return body.classList.contains('stormcom-inspector-active');
+    });
+    
+    expect(hasInspectorClassAfter).toBe(false);
   });
 });
 
@@ -220,25 +221,38 @@ test.describe('Theme Editor - Inspector Click Selection', () => {
 
   test('should send STORMCOM_SELECT_SECTION postMessage from iframe', async ({ page }) => {
     // This test verifies postMessage communication from iframe to parent
+    // by checking that clicking a section in the preview opens its settings
     
-    // Set up message listener
-    const messages: any[] = [];
-    await page.evaluate(() => {
-      window.addEventListener('message', (event) => {
-        if (event.data?.type === 'STORMCOM_SELECT_SECTION') {
-          (window as any).__selectedSection = event.data.sectionId;
-        }
+    // Set up message listener with origin verification (security requirement)
+    const messagePromise = page.evaluate(() => {
+      return new Promise<string>((resolve) => {
+        window.addEventListener('message', (event) => {
+          // Verify origin matches window.location.origin (security check)
+          if (event.origin !== window.location.origin) return;
+          
+          if (event.data?.type === 'STORMCOM_SELECT_SECTION') {
+            resolve(event.data.sectionId);
+          }
+        });
       });
     });
     
     // Click section in preview
     await editorPage.clickSectionInPreview('hero');
     
-    // Wait for message processing
-    await page.waitForTimeout(500);
-    
-    // Verify section was selected in editor state
+    // Verify section was selected - settings panel should be visible
     await expect(editorPage.backButton).toBeVisible();
+    
+    // Optionally verify the message was received with correct section ID
+    const receivedSectionId = await Promise.race([
+      messagePromise,
+      page.waitForTimeout(1000).then(() => 'timeout')
+    ]);
+    
+    // If we got the message, verify it's correct
+    if (receivedSectionId !== 'timeout') {
+      expect(receivedSectionId).toBe('hero');
+    }
   });
 
   test('should select different sections sequentially', async () => {
