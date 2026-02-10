@@ -1,0 +1,14 @@
+
+> stormcom@0.1.0 build
+> node scripts/build.js
+
+🔧 Starting build process...
+🐘 Detected PostgreSQL database
+📋 Using unified schema: prisma/schema.prisma
+📦 Generating Prisma Client...
+
+> stormcom@0.1.0 prisma:generate
+> prisma generate --schema=prisma/schema.prisma
+
+sh: 1: prisma: not found
+❌ Build failed: Command failed: npm run prisma:generate

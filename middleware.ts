@@ -212,7 +212,10 @@ async function getStoreBySubdomainOrDomain(
     return null;
   } catch (err) {
     // Don't block on cache/fetch errors - allow request to continue
-    console.error("[proxy] Store lookup failed:", err);
+    // Only log in development to avoid Edge Runtime issues
+    if (process.env.NODE_ENV === 'development') {
+      console.error("[proxy] Store lookup failed:", err);
+    }
     return null;
   }
 }
@@ -256,12 +259,10 @@ export async function middleware(request: NextRequest) {
   const hostname = request.headers.get("host") || "";
   const pathname = url.pathname;
   
-  // Log every request to verify proxy is running
-  console.log("============================================");
-  console.log("[proxy] Request received");
-  console.log("[proxy] Hostname:", hostname);
-  console.log("[proxy] Pathname:", pathname);
-  console.log("============================================");
+  // Log requests in development only to avoid Edge Runtime issues
+  if (process.env.NODE_ENV === 'development') {
+    console.log("[proxy]", hostname, pathname);
+  }
   
   // Construct the proper base URL using the Host header
   // This is necessary because url.origin may not reflect the actual host in some scenarios
@@ -293,16 +294,20 @@ export async function middleware(request: NextRequest) {
       const pathSlug = storePathMatch[1];
       const remainingPath = storePathMatch[2] || "/";
       
-      console.log("[proxy] Subdomain with /store/ prefix detected");
-      console.log("[proxy] Path slug:", pathSlug);
-      console.log("[proxy] Remaining path:", remainingPath);
+      if (process.env.NODE_ENV === 'development') {
+        console.log("[proxy] Subdomain with /store/ prefix detected");
+        console.log("[proxy] Path slug:", pathSlug);
+        console.log("[proxy] Remaining path:", remainingPath);
+      }
       
       // Redirect to the clean path without /store/slug prefix
       // The proxy will then rewrite it correctly
       const cleanUrl = new URL(remainingPath, request.url);
       cleanUrl.search = url.search;
       
-      console.log("[proxy] Redirecting to clean URL:", cleanUrl.pathname);
+      if (process.env.NODE_ENV === 'development') {
+        console.log("[proxy] Redirecting to clean URL:", cleanUrl.pathname);
+      }
       return NextResponse.redirect(cleanUrl, 308); // Permanent redirect
     }
   }
@@ -310,7 +315,9 @@ export async function middleware(request: NextRequest) {
   // Check if we should process subdomain/custom domain routing
   if (!shouldSkipSubdomainRouting(subdomain, pathname, hostname)) {
     // Subdomain or custom domain detected - handle store routing
-    console.log("[proxy] Looking up store with apiBaseUrl:", apiBaseUrl);
+    if (process.env.NODE_ENV === 'development') {
+      console.log("[proxy] Looking up store with apiBaseUrl:", apiBaseUrl);
+    }
     const store = await getStoreBySubdomainOrDomain(subdomain, hostname, apiBaseUrl);
 
     if (!store) {
@@ -325,7 +332,9 @@ export async function middleware(request: NextRequest) {
     
     // Preserve query parameters
     storeUrl.search = url.search;
-    console.log("[proxy] Rewriting to:", storeUrl.pathname);
+    if (process.env.NODE_ENV === 'development') {
+      console.log("[proxy] Rewriting to:", storeUrl.pathname);
+    }
 
     const response = NextResponse.rewrite(storeUrl);
     
