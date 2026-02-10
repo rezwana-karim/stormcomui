@@ -64,15 +64,42 @@ npm install
 DATABASE_URL="postgresql://user:password@localhost:5432/stormcom_dev"
 NEXTAUTH_URL="http://localhost:3000"
 NEXTAUTH_SECRET="your-secret-min-32-chars"
-RESEND_API_KEY="re_your_key"
+RESEND_API_KEY="re_your_key"  # Required even for build (can use dummy value)
 EMAIL_FROM="noreply@yourdomain.com"
 ```
 
+> **⚠️ Important**: `RESEND_API_KEY` is required for build to succeed, even if you're not using email features. You can use a dummy value like `re_dummy_key_for_build` for development.
+
 3. Generate Prisma Client and run migrations:
+
+**Unix/Linux/macOS:**
 ```bash
 npm run prisma:generate
 export $(cat .env.local | xargs) && npm run prisma:migrate:dev
 ```
+
+**Windows (PowerShell):**
+```powershell
+npm run prisma:generate
+# Load environment variables first
+Get-Content .env.local | ForEach-Object {
+  if ($_ -match '^\s*([^#][^=]+)=(.*)$') {
+    [System.Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process')
+  }
+}
+npm run prisma:migrate:dev
+```
+
+**Windows (Command Prompt):**
+```cmd
+npm run prisma:generate
+REM Set each variable manually from .env.local, then:
+npm run prisma:migrate:dev
+```
+
+> **📝 Note for Windows users**: Prisma CLI doesn't automatically load `.env.local` on Windows. You must:
+> - Manually set environment variables before running Prisma commands, OR
+> - Use [dotenv-cli](https://www.npmjs.com/package/dotenv-cli): `npm i -g dotenv-cli` then `dotenv -e .env.local -- npm run prisma:migrate:dev`
 
 4. Start development:
 ```bash
