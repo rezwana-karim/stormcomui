@@ -6,6 +6,7 @@ import { AddToCartButton } from "./add-to-cart-button";
 import { PriceDisplay } from "./price-display";
 import { StockBadge } from "./stock-badge";
 import { Truck } from "lucide-react";
+import { DiscountType, type DiscountInfo } from "@/lib/discount-utils";
 
 interface ProductDetailsProps {
   product: {
@@ -19,6 +20,11 @@ interface ProductDetailsProps {
     thumbnailUrl: string | null;
     courierPriceInsideDhaka: number | null;
     courierPriceOutsideDhaka: number | null;
+    // Discount fields
+    discountType?: DiscountType | null;
+    discountValue?: number | null;
+    discountStartDate?: Date | string | null;
+    discountEndDate?: Date | string | null;
   };
   variants: Variant[];
   storeSlug: string;
@@ -47,6 +53,14 @@ export function ProductDetails({
   const currentCompareAtPrice = selectedVariant?.compareAtPrice ?? product.compareAtPrice;
   const currentInventory = selectedVariant?.inventoryQty ?? product.inventoryQty;
 
+  // Build discount info for price display
+  const productDiscount: DiscountInfo = {
+    discountType: product.discountType ?? null,
+    discountValue: product.discountValue ?? null,
+    discountStartDate: product.discountStartDate ? new Date(product.discountStartDate) : null,
+    discountEndDate: product.discountEndDate ? new Date(product.discountEndDate) : null,
+  };
+
   // Check if product has courier pricing
   const hasCourierPricing = (product.courierPriceInsideDhaka ?? 0) > 0 || (product.courierPriceOutsideDhaka ?? 0) > 0;
 
@@ -65,6 +79,7 @@ export function ProductDetails({
         <PriceDisplay
           price={currentPrice}
           compareAtPrice={currentCompareAtPrice}
+          discount={productDiscount}
           size="lg"
         />
       </div>
@@ -124,6 +139,11 @@ export function ProductDetails({
           thumbnailUrl: product.thumbnailUrl,
           courierPriceInsideDhaka: product.courierPriceInsideDhaka,
           courierPriceOutsideDhaka: product.courierPriceOutsideDhaka,
+          // Product-level discount fields
+          discountType: product.discountType,
+          discountValue: product.discountValue,
+          discountStartDate: product.discountStartDate,
+          discountEndDate: product.discountEndDate,
         }}
         variant={
           selectedVariant
@@ -132,6 +152,11 @@ export function ProductDetails({
                 sku: selectedVariant.sku,
                 price: selectedVariant.price,
                 inventoryQty: selectedVariant.inventoryQty,
+                // Variant-level discount fields (takes priority if set)
+                discountType: selectedVariant.discountType,
+                discountValue: selectedVariant.discountValue,
+                discountStartDate: selectedVariant.discountStartDate,
+                discountEndDate: selectedVariant.discountEndDate,
               }
             : null
         }
