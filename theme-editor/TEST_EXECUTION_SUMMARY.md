@@ -183,8 +183,10 @@ All files saved in `theme-editor/` directory:
 ### Test Artifacts
 - ✅ `playwright-report/` - HTML test report
 - ✅ `test-results/` - Screenshots, videos, traces
-- ✅ `.auth/user.json` - Authentication state
+- ⚠️ `.auth/user.json` - Authentication state (**⚠️ DO NOT COMMIT - for local testing only**)
 - ✅ `comprehensive-test-results.log` - Full test output
+
+> **Security Note:** `.auth/` directory contains session tokens and MUST NOT be committed to the repository. It's already in `.gitignore` for security. Always generate authentication state at runtime using Playwright's global setup.
 
 ### Configuration
 - ✅ `playwright.config.test.ts` - Test configuration
