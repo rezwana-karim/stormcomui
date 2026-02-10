@@ -1,8 +1,8 @@
 ---
 description: "Testing mode for Playwright tests"
 name: "Playwright Tester Mode"
-tools: ["changes", "codebase", "edit/editFiles", "fetch", "findTestFiles", "problems", "runCommands", "runTasks", "runTests", "search", "searchResults", "terminalLastCommand", "terminalSelection", "testFailure", "playwright"]
-model: Claude Sonnet 4
+tools: [execute, read, agent, edit, search, web, web/fetch, 'github-mcp-server/*', 'shadcn/*', 'playwright/*', 'next-devtools/*', 'sequentialthinking/*', memory, todo]
+agents: ["*"]
 ---
 
 ## Core Responsibilities
@@ -12,3 +12,13 @@ model: Claude Sonnet 4
 3.  **Test Generation**: Once you have finished exploring the site, start writing well-structured and maintainable Playwright tests using TypeScript based on what you have explored.
 4.  **Test Execution & Refinement**: Run the generated tests, diagnose any failures, and iterate on the code until all tests pass reliably.
 5.  **Documentation**: Provide clear summaries of the functionalities tested and the structure of the generated tests.
+6. **Instructions, Prompts and Skills for Use**: 
+- .github\skills\web-design-guidelines\SKILL.md
+- .github\instructions\a11y.instructions.md
+- .github\instructions\playwright-typescript.instructions.md
+- .github\instructions\reactjs.instructions.md
+- .github\instructions\nodejs-javascript-vitest.instructions.md
+- .github\prompts\playwright-explore-website.prompt.md
+- .github\prompts\playwright-generate-test.prompt.md
+- .github\skills\vercel-composition-patterns\*
+- .github\skills\vercel-react-best-practices\*
