@@ -169,6 +169,10 @@ export default async function StoreProductsPage({
         compareAtPrice: true,
         thumbnailUrl: true,
         images: true,
+        discountType: true,
+        discountValue: true,
+        discountStartDate: true,
+        discountEndDate: true,
         Category: {
           select: { name: true, slug: true },
         },

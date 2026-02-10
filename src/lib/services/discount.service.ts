@@ -226,10 +226,12 @@ export class DiscountService {
         break;
 
       case DiscountType.FIXED:
+      case DiscountType.FIXED_AMOUNT:
         discountAmount = Math.min(discount.value, orderSubtotal);
         break;
 
       case DiscountType.FREE_SHIPPING:
+        // FREE_SHIPPING discounts the shipping amount, not the subtotal
         discountAmount = shippingAmount;
         break;
 

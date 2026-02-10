@@ -92,6 +92,10 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
       thumbnailUrl: true,
       images: true,
       isFeatured: true,
+      discountType: true,
+      discountValue: true,
+      discountStartDate: true,
+      discountEndDate: true,
       Category: {
         select: { name: true, slug: true },
       },

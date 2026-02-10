@@ -138,6 +138,7 @@ export function RefundDialog({
                 setRefundAmount(e.target.value);
                 setError('');
               }}
+              onWheel={(e) => (e.target as HTMLInputElement).blur()}
             />
             <Button
               variant="outline"

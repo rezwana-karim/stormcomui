@@ -66,7 +66,9 @@ export default function LoginPage() {
     <div className="flex min-h-dvh items-center justify-center bg-background p-6">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Welcome back</CardTitle>
+          <CardTitle>
+            <h1 className="text-2xl">Welcome back</h1>
+          </CardTitle>
           <CardDescription>Choose your preferred sign in method</CardDescription>
         </CardHeader>
         <CardContent>

@@ -16,6 +16,7 @@ import {
   IconPalette, 
   IconArrowLeft,
   IconExternalLink,
+  IconBrush,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -127,12 +128,20 @@ export default async function StoreAppearancePage({ params }: PageProps) {
                       </p>
                     </div>
                     
-                    <Button asChild variant="outline">
-                      <Link href={`/store/${store.slug}`} target="_blank">
-                        <IconExternalLink className="h-4 w-4 mr-2" />
-                        Preview Store
-                      </Link>
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button asChild>
+                        <Link href={`/dashboard/stores/${store.id}/appearance/editor`}>
+                          <IconBrush className="h-4 w-4 mr-2" />
+                          Visual Editor
+                        </Link>
+                      </Button>
+                      <Button asChild variant="outline">
+                        <Link href={`/store/${store.slug}`} target="_blank">
+                          <IconExternalLink className="h-4 w-4 mr-2" />
+                          Preview Store
+                        </Link>
+                      </Button>
+                    </div>
                   </div>
                   
                   {/* Appearance Editor */}

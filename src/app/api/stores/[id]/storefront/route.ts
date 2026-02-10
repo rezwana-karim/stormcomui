@@ -69,8 +69,29 @@ const discountBannerSchema = z.object({
   expiresAt: z.string().optional(),
 });
 
+// Valid section IDs for ordering
+const sectionIdSchema = z.enum([
+  'hero', 'trustBadges', 'categories', 'featuredProducts',
+  'testimonials', 'brands', 'newsletter', 'discountBanners',
+]);
+
+// Color scheme for theme presets
+const _colorSchemeSchema = z.object({
+  id: z.string().max(50),
+  name: z.string().max(50),
+  colors: z.object({
+    background: hexColorSchema,
+    foreground: hexColorSchema,
+    primary: hexColorSchema,
+    secondary: hexColorSchema,
+    accent: hexColorSchema,
+    muted: hexColorSchema,
+  }),
+});
+
 const storefrontConfigSchema = z.object({
   version: z.number().optional(),
+  sectionOrder: z.array(sectionIdSchema).max(20).optional(),
   theme: z.object({
     templateId: z.enum(['modern', 'classic', 'bold', 'elegant', 'minimal', 'boutique']),
     colors: z.object({

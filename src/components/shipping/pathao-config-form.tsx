@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -94,12 +94,8 @@ export function PathaoConfigForm({ storeId, onSuccess }: PathaoConfigFormProps) 
     },
   });
 
-  // Fetch existing configuration
-  useEffect(() => {
-    fetchConfig();
-  }, [storeId]);
-
-  const fetchConfig = async () => {
+  // Memoize fetchConfig to prevent infinite re-renders
+  const fetchConfig = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch(`/api/admin/stores/${storeId}/pathao/configure`);
@@ -120,7 +116,12 @@ export function PathaoConfigForm({ storeId, onSuccess }: PathaoConfigFormProps) 
     } finally {
       setLoading(false);
     }
-  };
+  }, [storeId, form]);
+
+  // Fetch existing configuration
+  useEffect(() => {
+    fetchConfig();
+  }, [fetchConfig]);
 
   const testCredentials = async () => {
     const values = form.getValues();

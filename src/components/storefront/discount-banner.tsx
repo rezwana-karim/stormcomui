@@ -147,7 +147,7 @@ export function DiscountBanners({ banners, storeSlug, position }: DiscountBanner
   }
 
   return (
-    <div className="flex flex-col">
+    <div data-section-id="discountBanners" className="flex flex-col">
       {filteredBanners.map((banner) => (
         <DiscountBanner key={banner.id} banner={banner} storeSlug={storeSlug} />
       ))}

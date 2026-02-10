@@ -216,6 +216,11 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
                 thumbnailUrl: product.thumbnailUrl,
                 courierPriceInsideDhaka: product.courierPriceInsideDhaka,
                 courierPriceOutsideDhaka: product.courierPriceOutsideDhaka,
+                // Discount fields
+                discountType: product.discountType,
+                discountValue: product.discountValue,
+                discountStartDate: product.discountStartDate,
+                discountEndDate: product.discountEndDate,
               }}
               variants={product.ProductVariant.map((v) => ({
                 id: v.id,
@@ -227,6 +232,11 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
                 options: v.options,
                 isDefault: v.isDefault,
                 image: v.image,
+                // Discount fields for variant-level discounts
+                discountType: v.discountType,
+                discountValue: v.discountValue,
+                discountStartDate: v.discountStartDate,
+                discountEndDate: v.discountEndDate,
               }))}
               storeSlug={store.slug}
             />

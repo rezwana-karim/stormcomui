@@ -1,0 +1,56 @@
+[
+  {
+    "filename": "frontend-web-dev.md",
+    "title": "Frontend Web Development",
+    "description": "Essential prompts, instructions, and chat modes for modern frontend web development including React, TypeScript, and CSS frameworks.",
+    "path": ".github/collections/frontend-web-dev.md"
+  },
+  {
+    "filename": "testing-automation.md",
+    "title": "Testing & Test Automation",
+    "description": "Comprehensive collection for writing tests, test automation, and test-driven development including unit, integration, and end-to-end testing strategies.",
+    "path": ".github/collections/testing-automation.md"
+  },
+  {
+    "filename": "database-data-management.md",
+    "title": "Database & Data Management",
+    "description": "Database administration, SQL optimization, and data management tools for PostgreSQL and general database best practices.",
+    "path": ".github/collections/database-data-management.md"
+  },
+  {
+    "filename": "security-best-practices.md",
+    "title": "Security & Code Quality",
+    "description": "Security frameworks, accessibility guidelines, performance optimization, and code quality best practices for secure applications.",
+    "path": ".github/collections/security-best-practices.md"
+  },
+  {
+    "filename": "software-engineering-team.md",
+    "title": "Software Engineering Team",
+    "description": "A suite of specialized agents covering the full software development lifecycle from UX design and architecture to security and DevOps.",
+    "path": ".github/collections/software-engineering-team.md"
+  },
+  {
+    "filename": "devops-oncall.md",
+    "title": "DevOps On-Call",
+    "description": "Prompts and runbooks to help triage incidents and respond quickly using DevOps tools and operational guidance.",
+    "path": ".github/collections/devops-oncall.md"
+  },
+  {
+    "filename": "project-planning.md",
+    "title": "Project Planning & Management",
+    "description": "Tools and guidance for software project planning, feature breakdown, epic management, and implementation planning.",
+    "path": ".github/collections/project-planning.md"
+  },
+  {
+    "filename": "copilot-sdk.md",
+    "title": "Copilot SDK",
+    "description": "Guidance and instructions for building applications with the GitHub Copilot SDK, including Node.js/TypeScript support.",
+    "path": ".github/collections/copilot-sdk.md"
+  },
+  {
+    "filename": "typescript-mcp-development.md",
+    "title": "TypeScript MCP Server Development",
+    "description": "Toolkit for building Model Context Protocol (MCP) servers in TypeScript/Node.js.",
+    "path": ".github/collections/typescript-mcp-development.md"
+  }
+]

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Minus, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { DiscountType } from "@/lib/discount-utils";
 
 interface CartItem {
   key: string;
@@ -14,6 +16,10 @@ interface CartItem {
   variantId?: string;
   variantSku?: string;
   price: number;
+  originalPrice?: number;
+  discountType?: DiscountType | null;
+  discountValue?: number | null;
+  discountAmount?: number;
   quantity: number;
   thumbnailUrl?: string | null;
 }
@@ -43,6 +49,10 @@ export function CartItemComponent({
   };
 
   const itemTotal = item.price * item.quantity;
+  const hasDiscount = item.originalPrice && item.originalPrice > item.price;
+  const discountPercent = hasDiscount
+    ? Math.round((1 - item.price / item.originalPrice!) * 100)
+    : 0;
 
   return (
     <div
@@ -89,9 +99,21 @@ export function CartItemComponent({
           </p>
         )}
 
-        <p className="text-sm font-semibold mt-2">
-          ৳{item.price.toFixed(2)} each
-        </p>
+        <div className="flex items-center gap-2 mt-2">
+          {hasDiscount && (
+            <>
+              <span className="text-sm text-muted-foreground line-through">
+                ৳{item.originalPrice!.toFixed(2)}
+              </span>
+              <Badge variant="destructive" className="text-xs">
+                {discountPercent}% OFF
+              </Badge>
+            </>
+          )}
+          <p className={cn("text-sm font-semibold", hasDiscount && "text-green-600")}>
+            ৳{item.price.toFixed(2)} each
+          </p>
+        </div>
 
         {/* Quantity Controls - Mobile */}
         <div className="flex items-center gap-2 mt-3 sm:hidden">
