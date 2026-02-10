@@ -281,9 +281,9 @@ export class StoreService {
       include: {
         _count: {
           select: {
-            Product: true,
-            Order: true,
-            Customer: true,
+            products: true,
+            orders: true,
+            customers: true,
           },
         },
       },
