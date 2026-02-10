@@ -22,6 +22,7 @@ import {
   Edit,
   Check,
   DollarSign,
+  Download,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -48,6 +49,8 @@ import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import { OrderStatusTimeline } from '@/components/orders/order-status-timeline';
 import { RefundDialog } from '@/components/orders/refund-dialog';
+import { PathaoShipmentPanel } from '@/components/shipping/pathao-shipment-panel';
+import { OrderSyncControls } from '@/components/integrations/facebook/order-sync-controls';
 import { OrderStatus } from '@prisma/client';
 
 // Types
@@ -82,6 +85,11 @@ interface Customer {
   phone?: string | null;
 }
 
+interface FacebookOrder {
+  id: string;
+  facebookOrderId: string;
+}
+
 interface Order {
   id: string;
   orderNumber: string;
@@ -109,6 +117,14 @@ interface Order {
   refundReason?: string | null;
   items: OrderItem[];
   customer?: Customer | null;
+  // Pathao courier fields
+  pathaoConsignmentId?: string | null;
+  pathaoTrackingCode?: string | null;
+  pathaoStatus?: string | null;
+  pathaoCityId?: number | null;
+  pathaoZoneId?: number | null;
+  pathaoAreaId?: number | null;
+  facebookOrder?: FacebookOrder | null;
 }
 
 interface OrderDetailClientProps {
@@ -141,11 +157,13 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
+  const [organizationId, setOrganizationId] = useState<string>('');
   const [newStatus, setNewStatus] = useState('');
   const [trackingNumber, setTrackingNumber] = useState('');
   const [trackingUrl, setTrackingUrl] = useState('');
   const [isEditingTracking, setIsEditingTracking] = useState(false);
   const [isRefundDialogOpen, setIsRefundDialogOpen] = useState(false);
+  const [isDownloadingInvoice, setIsDownloadingInvoice] = useState(false);
 
   // Fetch order details
   const fetchOrder = async () => {
@@ -185,6 +203,15 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
       setNewStatus(data.status);
       setTrackingNumber(data.trackingNumber || '');
       setTrackingUrl(data.trackingUrl || '');
+      
+      // Fetch session for organizationId
+      const sessionRes = await fetch('/api/auth/session');
+      if (sessionRes.ok) {
+        const session = await sessionRes.json();
+        if (session?.user?.organizationId) {
+          setOrganizationId(session.user.organizationId);
+        }
+      }
     } catch (error) {
       console.error('Error fetching order:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to load order';
@@ -335,11 +362,50 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
     }
   };
 
+  // Handle invoice download
+  const handleDownloadInvoice = async () => {
+    if (!order) return;
+
+    try {
+      setIsDownloadingInvoice(true);
+
+      const queryParams = new URLSearchParams({
+        storeId,
+      });
+
+      const response = await fetch(`/api/orders/${order.id}/invoice?${queryParams.toString()}`);
+
+      if (!response.ok) {
+        throw new Error('Failed to generate invoice');
+      }
+
+      // Get the PDF blob
+      const blob = await response.blob();
+
+      // Create a download link and trigger it
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `invoice-${order.orderNumber}-${new Date().toISOString().split('T')[0]}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success('Invoice downloaded successfully');
+    } catch (error) {
+      console.error('Error downloading invoice:', error);
+      toast.error('Failed to download invoice');
+    } finally {
+      setIsDownloadingInvoice(false);
+    }
+  };
+
   // Format currency
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
-      currency: 'USD',
+      currency: 'BDT',
     }).format(amount);
   };
 
@@ -409,12 +475,31 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleDownloadInvoice}
+            disabled={isDownloadingInvoice}
+          >
+            {isDownloadingInvoice ? (
+              <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4 mr-2" />
+            )}
+            Download Invoice
+          </Button>
           <Badge variant="secondary" className={statusColors[order.status]}>
             {order.status}
           </Badge>
           <Badge variant="secondary" className={paymentStatusColors[order.paymentStatus]}>
             {order.paymentStatus}
           </Badge>
+          <OrderSyncControls
+            orderId={order.id}
+            orderStatus={order.status}
+            facebookOrder={order.facebookOrder || null}
+            onSyncComplete={fetchOrder}
+          />
         </div>
       </div>
 
@@ -487,10 +572,6 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Shipping</span>
                   <span>{formatCurrency(order.shippingAmount)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Tax</span>
-                  <span>{formatCurrency(order.taxAmount)}</span>
                 </div>
                 {order.discountAmount > 0 && (
                   <div className="flex justify-between text-sm">
@@ -689,6 +770,16 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
               )}
             </CardContent>
           </Card>
+
+          {/* Pathao Courier Integration */}
+          {storeId && (
+            <PathaoShipmentPanel
+              order={order}
+              storeId={storeId}
+              organizationId={organizationId}
+              onShipmentCreated={() => fetchOrder()}
+            />
+          )}
 
           {/* Refund Management */}
           {(order.status === 'DELIVERED' || order.status === 'PAID') && (

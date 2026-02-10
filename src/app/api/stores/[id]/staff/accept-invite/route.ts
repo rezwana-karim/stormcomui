@@ -6,10 +6,12 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { apiHandler } from '@/lib/api-middleware';
 import prisma from '@/lib/prisma';
 import { sendStaffAcceptedEmail } from '@/lib/email-service';
+import { cuidSchema } from '@/lib/validation-utils';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -19,21 +21,20 @@ interface RouteContext {
  * POST /api/stores/[id]/staff/accept-invite
  * Accept a staff invitation
  */
-export async function POST(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
+export const POST = apiHandler(
+  { skipAuth: false },
+  async (request: NextRequest, context: unknown) => {
     const session = await getServerSession(authOptions);
-    
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
-    const { id: storeId } = await context.params;
+    const { id: storeId } = await (context as RouteContext).params;
+    
+    cuidSchema.parse(storeId);
     
     // Find pending invitation for this user
-    const invitation = await prisma.storeStaff.findFirst({
+    const invitation = await prisma.StoreStaff.findFirst({
       where: {
         userId: session.user.id,
         storeId,
@@ -51,7 +52,7 @@ export async function POST(
     }
     
     // Accept the invitation
-    const acceptedStaff = await prisma.storeStaff.update({
+    const acceptedStaff = await prisma.StoreStaff.update({
       where: { id: invitation.id },
       data: { acceptedAt: new Date() },
       include: {
@@ -63,7 +64,7 @@ export async function POST(
     const roleName = invitation.customRole?.name || invitation.role || 'staff';
     
     // Notify the store owner
-    const ownerMembership = await prisma.membership.findFirst({
+    const ownerMembership = await prisma.Membership.findFirst({
       where: {
         role: 'OWNER',
         organization: { store: { id: storeId } },
@@ -119,32 +120,27 @@ export async function POST(
         acceptedAt: acceptedStaff.acceptedAt,
       },
     });
-    
-  } catch (error) {
-    console.error('Accept invitation error:', error);
-    return NextResponse.json({ error: 'Failed to accept invitation' }, { status: 500 });
   }
-}
+);
 
 /**
  * DELETE /api/stores/[id]/staff/accept-invite
  * Decline a staff invitation
  */
-export async function DELETE(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
+export const DELETE = apiHandler(
+  { skipAuth: false },
+  async (request: NextRequest, context: unknown) => {
     const session = await getServerSession(authOptions);
-    
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
-    const { id: storeId } = await context.params;
+    const { id: storeId } = await (context as RouteContext).params;
+    
+    cuidSchema.parse(storeId);
     
     // Find pending invitation
-    const invitation = await prisma.storeStaff.findFirst({
+    const invitation = await prisma.StoreStaff.findFirst({
       where: {
         userId: session.user.id,
         storeId,
@@ -161,12 +157,12 @@ export async function DELETE(
     }
     
     // Delete the invitation
-    await prisma.storeStaff.delete({
+    await prisma.StoreStaff.delete({
       where: { id: invitation.id },
     });
     
     // Notify the store owner
-    const ownerMembership = await prisma.membership.findFirst({
+    const ownerMembership = await prisma.Membership.findFirst({
       where: {
         role: 'OWNER',
         organization: { store: { id: storeId } },
@@ -189,9 +185,5 @@ export async function DELETE(
       success: true,
       message: 'Invitation declined',
     });
-    
-  } catch (error) {
-    console.error('Decline invitation error:', error);
-    return NextResponse.json({ error: 'Failed to decline invitation' }, { status: 500 });
   }
-}
+);

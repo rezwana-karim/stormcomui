@@ -5,9 +5,65 @@
  * Used when creating a new store or resetting settings.
  */
 
-import type { StorefrontConfig, TrustBadge, DiscountBanner, NewsletterSection, TestimonialsSection, BrandsSection, Testimonial } from './types';
+import type { StorefrontConfig, TrustBadge, DiscountBanner, NewsletterSection, TestimonialsSection, BrandsSection, Testimonial, ColorScheme, SectionId } from './types';
 import { getThemeTemplate } from './theme-templates';
 import { createId } from '@paralleldrive/cuid2';
+
+/**
+ * Default section ordering for storefront
+ */
+export const DEFAULT_SECTION_ORDER: SectionId[] = [
+  'hero',
+  'trustBadges',
+  'categories',
+  'featuredProducts',
+  'testimonials',
+  'brands',
+  'newsletter',
+  'discountBanners',
+];
+
+/**
+ * Default color schemes (presets)
+ */
+export const DEFAULT_COLOR_SCHEMES: ColorScheme[] = [
+  {
+    id: 'light',
+    name: 'Light',
+    colors: {
+      background: '#ffffff',
+      foreground: '#0a0a0a',
+      primary: '#3b82f6',
+      secondary: '#64748b',
+      accent: '#f97316',
+      muted: '#f1f5f9',
+    },
+  },
+  {
+    id: 'dark',
+    name: 'Dark',
+    colors: {
+      background: '#0a0a0a',
+      foreground: '#fafafa',
+      primary: '#60a5fa',
+      secondary: '#94a3b8',
+      accent: '#fb923c',
+      muted: '#1e293b',
+    },
+  },
+  {
+    id: 'ocean',
+    name: 'Ocean',
+    colors: {
+      background: '#f0f9ff',
+      foreground: '#0c4a6e',
+      primary: '#0284c7',
+      secondary: '#0ea5e9',
+      accent: '#06b6d4',
+      muted: '#e0f2fe',
+    },
+  },
+];
 
 /**
  * Hex color validation regex pattern
@@ -38,7 +94,7 @@ export function getDefaultTrustBadges(): TrustBadge[] {
       enabled: true,
       icon: 'truck',
       title: 'Free Shipping',
-      description: 'On orders over $50',
+      description: 'On orders over ৳5,000',
     },
     {
       id: createId(),
@@ -136,6 +192,7 @@ export function getDefaultStorefrontConfig(storeName: string = 'Store'): Storefr
   
   return {
     version: 1,
+    sectionOrder: DEFAULT_SECTION_ORDER,
     theme: template.theme,
     hero: {
       enabled: true,
@@ -213,6 +270,7 @@ export function mergeWithDefaults(
   
   return {
     version: partial.version ?? defaults.version,
+    sectionOrder: partial.sectionOrder ?? defaults.sectionOrder,
     theme: {
       ...defaults.theme,
       ...partial.theme,
@@ -302,3 +360,4 @@ export function parseStorefrontConfig(
 export function stringifyStorefrontConfig(config: StorefrontConfig): string {
   return JSON.stringify(config);
 }
+

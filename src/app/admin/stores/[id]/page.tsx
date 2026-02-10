@@ -34,7 +34,7 @@ interface PageProps {
 }
 
 async function getStoreDetails(id: string) {
-  return prisma.store.findUnique({
+  return prisma.Store.findUnique({
     where: { id },
     include: {
       organization: {
@@ -155,7 +155,7 @@ export default async function StoreDetailPage({ params }: PageProps) {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${stats.totalRevenue.toFixed(2)}</div>
+            <div className="text-2xl font-bold">৳{stats.totalRevenue.toFixed(2)}</div>
           </CardContent>
         </Card>
         <Card>
@@ -294,7 +294,7 @@ export default async function StoreDetailPage({ params }: PageProps) {
                         </p>
                       </div>
                       <div className="text-right">
-                        <p className="font-medium">${order.totalAmount.toFixed(2)}</p>
+                        <p className="font-medium">৳{order.totalAmount.toFixed(2)}</p>
                         <Badge variant="outline" className="text-xs">
                           {order.status}
                         </Badge>

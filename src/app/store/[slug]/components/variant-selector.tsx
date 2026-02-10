@@ -4,8 +4,9 @@ import { useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { DiscountType } from "@prisma/client";
 
-interface Variant {
+export interface Variant {
   id: string;
   name: string;
   sku: string;
@@ -15,6 +16,11 @@ interface Variant {
   options: string; // JSON string
   isDefault: boolean;
   image?: string | null;
+  // Discount fields for variant-level discounts
+  discountType?: DiscountType | null;
+  discountValue?: number | null;
+  discountStartDate?: Date | null;
+  discountEndDate?: Date | null;
 }
 
 interface VariantSelectorProps {
@@ -26,6 +32,7 @@ interface VariantSelectorProps {
 /**
  * Variant selector component with visual feedback
  * Handles size, color, and other product options
+ * Falls back to variant names if options are empty
  */
 export function VariantSelector({
   variants,
@@ -42,16 +49,20 @@ export function VariantSelector({
 
   // Parse variant options from all variants to get available option types
   const optionTypes = new Map<string, Set<string>>();
+  let hasValidOptions = false;
 
   variants.forEach((variant) => {
     try {
       const options = JSON.parse(variant.options);
-      Object.entries(options).forEach(([key, value]) => {
-        if (!optionTypes.has(key)) {
-          optionTypes.set(key, new Set());
-        }
-        optionTypes.get(key)!.add(String(value));
-      });
+      if (options && typeof options === 'object' && Object.keys(options).length > 0) {
+        hasValidOptions = true;
+        Object.entries(options).forEach(([key, value]) => {
+          if (!optionTypes.has(key)) {
+            optionTypes.set(key, new Set());
+          }
+          optionTypes.get(key)!.add(String(value));
+        });
+      }
     } catch {
       // Skip invalid JSON
     }
@@ -62,8 +73,56 @@ export function VariantSelector({
     onVariantChange?.(variant);
   };
 
-  if (variants.length <= 1) {
-    return null; // No variants to select
+  // Fallback: If no valid options, show variant names as buttons
+  if (!hasValidOptions) {
+    return (
+      <div className={cn("space-y-4", className)}>
+        <div className="space-y-2">
+          <Label>
+            Variant:{" "}
+            <span className="font-semibold">{selectedVariant.name}</span>
+          </Label>
+
+          <div className="flex flex-wrap gap-2">
+            {variants.map((variant) => {
+              const isSelected = selectedVariant.id === variant.id;
+              const isOutOfStock = variant.inventoryQty === 0;
+
+              return (
+                <Button
+                  key={variant.id}
+                  variant={isSelected ? "default" : "outline"}
+                  size="sm"
+                  disabled={isOutOfStock}
+                  onClick={() => handleVariantSelect(variant)}
+                  className={cn(
+                    "min-w-12",
+                    isOutOfStock && "opacity-50 cursor-not-allowed line-through"
+                  )}
+                >
+                  {variant.name}
+                  {isOutOfStock && (
+                    <span className="ml-1 text-xs">(Out)</span>
+                  )}
+                </Button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Variant Info */}
+        {selectedVariant && (
+          <div className="text-sm text-muted-foreground">
+            <p>SKU: {selectedVariant.sku}</p>
+            {selectedVariant.inventoryQty > 0 && selectedVariant.inventoryQty <= 5 && (
+              <p className="text-yellow-600 font-medium">
+                Only {selectedVariant.inventoryQty} left in stock
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    );
   }
 
   return (

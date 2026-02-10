@@ -208,26 +208,20 @@ export default function CheckoutPage() {
               <div className="space-y-3">
                 <div className="flex justify-between text-sm">
                   <span>2 items</span>
-                  <span className="font-medium">$99.98</span>
+                  <span className="font-medium">৳9,998</span>
                 </div>
                 <Separator />
                 <div className="flex justify-between text-sm">
                   <span>Shipping</span>
                   <span className="font-medium">
-                    {currentStep >= 1 && shippingAddress ? '$10.00' : 'Calculated at next step'}
-                  </span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span>Tax</span>
-                  <span className="font-medium">
-                    {currentStep >= 1 && shippingAddress ? '$8.80' : 'Calculated at next step'}
+                    {currentStep >= 1 && shippingAddress ? '৳1,000' : 'Calculated at next step'}
                   </span>
                 </div>
                 <Separator />
                 <div className="flex justify-between text-base font-semibold">
                   <span>Total</span>
                   <span>
-                    {currentStep >= 1 && shippingAddress ? '$118.78' : '$99.98'}
+                    {currentStep >= 1 && shippingAddress ? '৳10,998' : '৳9,998'}
                   </span>
                 </div>
               </div>

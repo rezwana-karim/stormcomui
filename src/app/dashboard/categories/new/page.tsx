@@ -57,7 +57,6 @@ export default async function NewCategoryPage() {
               <div className="px-4 lg:px-6">
                 <CategoryFormClient
                   allCategories={allCategories}
-                  _storeId={storeId}
                 />
               </div>
             </div>

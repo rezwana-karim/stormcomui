@@ -7,10 +7,9 @@
  * @module api/emails/templates
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 
 const createTemplateSchema = z.object({
   name: z.string().min(1),
@@ -39,13 +38,9 @@ const mockTemplates = [
   },
 ];
 
-export async function GET(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+export const GET = apiHandler(
+  { permission: 'emails:read' },
+  async (request: NextRequest) => {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type');
 
@@ -54,54 +49,35 @@ export async function GET(request: NextRequest) {
       templates = templates.filter((t) => t.type === type);
     }
 
-    return NextResponse.json({
+    return createSuccessResponse({
       data: templates,
       meta: {
         total: templates.length,
       },
     });
-  } catch (error) {
-    console.error('Get templates error:', error);
-    return NextResponse.json(
-      { error: 'Failed to get email templates' },
-      { status: 500 }
-    );
   }
-}
+);
 
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+export const POST = apiHandler(
+  { permission: 'emails:create' },
+  async (request: NextRequest) => {
     const body = await request.json();
-    const validation = createTemplateSchema.safeParse(body);
-
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid template data', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
+    const data = createTemplateSchema.parse(body);
 
     const template = {
       id: `tpl_${Date.now()}`,
-      ...validation.data,
+      ...data,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
 
-    return NextResponse.json({
-      message: 'Email template created',
-      data: template,
-    }, { status: 201 });
-  } catch (error) {
-    console.error('Create template error:', error);
-    return NextResponse.json(
-      { error: 'Failed to create email template' },
-      { status: 500 }
+    return createSuccessResponse(
+      {
+        message: 'Email template created',
+        data: template,
+      },
+      201
     );
   }
-}
+);
+

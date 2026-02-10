@@ -14,7 +14,7 @@ A production-ready Next.js 16 SaaS boilerplate with authentication, multi-tenanc
 
 ### Authentication & Security
 - ✅ **NextAuth.js v4** with email magic links
-- ✅ **Prisma** ORM with SQLite (dev) / PostgreSQL (prod)
+- ✅ **Prisma** ORM with PostgreSQL
 - ✅ **Session Management** with JWT strategy
 - ✅ **Security Headers** via proxy.ts
 - ✅ **Rate Limiting** for API protection
@@ -25,6 +25,11 @@ A production-ready Next.js 16 SaaS boilerplate with authentication, multi-tenanc
 - ✅ **Role-Based Access Control** (OWNER, ADMIN, MEMBER, VIEWER)
 - ✅ **Team Invitations** via email
 - ✅ **Multi-Tenant Database** with proper isolation
+
+### Integrations
+- ✅ **Facebook Login for Business** - OAuth integration for commerce
+- ✅ **Facebook Commerce Platform** - Webhook support for orders and catalogs
+- ✅ **Encrypted Token Storage** - Secure credential management
 
 ### UI/UX
 - ✅ **30+ shadcn/ui Components** pre-configured
@@ -56,22 +61,124 @@ npm install
 
 2. Set up environment variables in `.env.local`:
 ```env
-DATABASE_URL=\"file:./dev.db\"
-NEXTAUTH_URL=\"http://localhost:3000\"
-NEXTAUTH_SECRET=\"your-secret-min-32-chars\"
-RESEND_API_KEY=\"re_your_key\"
-EMAIL_FROM=\"noreply@yourdomain.com\"
+DATABASE_URL="postgresql://user:password@localhost:5432/stormcom_dev"
+NEXTAUTH_URL="http://localhost:3000"
+NEXTAUTH_SECRET="your-secret-min-32-chars"
+RESEND_API_KEY="re_your_key"
+EMAIL_FROM="noreply@yourdomain.com"
 ```
 
+> **⚠️ Important**: `RESEND_API_KEY` is required for build to succeed, even if you're not using email features. You can use a dummy value like `re_dummy_key_for_build` for development.
+
 3. Generate Prisma Client and run migrations:
+
+**Unix/Linux/macOS:**
 ```bash
 npm run prisma:generate
 export $(cat .env.local | xargs) && npm run prisma:migrate:dev
 ```
 
+**Windows (PowerShell):**
+```powershell
+npm run prisma:generate
+# Load environment variables first
+Get-Content .env.local | ForEach-Object {
+  if ($_ -match '^\s*([^#][^=]+)=(.*)$') {
+    $name = $matches[1].Trim()
+    $rawValue = $matches[2]
+    $value = $rawValue.Split('#', 2)[0].Trim()
+    if ($value.StartsWith('"') -and $value.EndsWith('"') -and $value.Length -ge 2) {
+      $value = $value.Substring(1, $value.Length - 2)
+    }
+    [System.Environment]::SetEnvironmentVariable($name, $value, 'Process')
+  }
+}
+npm run prisma:migrate:dev
+```
+
+**Windows (Command Prompt):**
+```cmd
+npm run prisma:generate
+REM Set each variable manually from .env.local, then:
+npm run prisma:migrate:dev
+```
+
+> **📝 Note**: Prisma CLI loads `.env` by default, not `.env.local`, on all platforms. If you keep your settings in `.env.local`, you must either:
+> - Ensure the environment variables are set in your shell or terminal before running Prisma commands, OR
+> - Use [dotenv-cli](https://www.npmjs.com/package/dotenv-cli): `npm i -g dotenv-cli` then `dotenv -e .env.local -- npm run prisma:migrate:dev`
+
 4. Start development:
 ```bash
 npm run dev
+```
+
+## 🔌 Facebook Integration Setup
+
+### Prerequisites
+
+1. **Facebook App**: Create a Facebook App at [developers.facebook.com](https://developers.facebook.com/apps/)
+2. **App Review**: Submit for App Review to access production features
+3. **Permissions Required**:
+   - `public_profile` (default)
+   - `email` (default)
+   - `pages_read_engagement` (for page access)
+   - `pages_manage_metadata` (for page management)
+   - `catalog_management` (for product catalogs)
+   - `business_management` (for business assets)
+
+### Environment Variables
+
+Add these to your `.env.local`:
+
+```env
+# Facebook Integration
+FACEBOOK_APP_ID="your-app-id"
+FACEBOOK_APP_SECRET="your-app-secret"
+FACEBOOK_WEBHOOK_VERIFY_TOKEN="random-string-for-verification"
+ENCRYPTION_KEY="generate-with-openssl-rand-hex-32"
+```
+
+**Generate Encryption Key:**
+```bash
+openssl rand -hex 32
+```
+
+### OAuth Flow
+
+1. **Start OAuth**: Redirect users to `/api/auth/facebook/start?tenant=STORE_ID`
+2. **User Authorization**: Facebook prompts user to grant permissions
+3. **Callback**: System exchanges code for long-lived token (60 days)
+4. **Asset Discovery**: Automatically discovers connected pages, catalogs, and business
+5. **Storage**: Encrypts and stores token with tenant isolation
+
+### Webhook Configuration
+
+1. **Configure in Facebook App Dashboard**:
+   - Webhook URL: `https://your-domain.com/api/facebook/webhook`
+   - Verify Token: Use value from `FACEBOOK_WEBHOOK_VERIFY_TOKEN`
+   
+2. **Subscribe to Events**:
+   - `commerce_orders` - Order status updates
+   - `page` - Page and catalog updates
+   - `feed` - Product feed changes
+
+3. **Verify Signature**: All webhooks verify `X-Hub-Signature-256` header
+
+### Multi-Tenant Isolation
+
+- Each Facebook connection is scoped to a specific Store (tenant)
+- State parameter includes signed tenant ID for CSRF protection
+- Tokens encrypted at rest using AES-256-GCM
+- Query filters always include `storeId` to prevent data leakage
+
+### Testing
+
+```bash
+# Start OAuth flow (replace with actual store ID)
+curl "http://localhost:3000/api/auth/facebook/start?tenant=YOUR_STORE_ID"
+
+# Test webhook verification
+curl "http://localhost:3000/api/facebook/webhook?hub.mode=subscribe&hub.verify_token=YOUR_TOKEN&hub.challenge=test123"
 ```
 
 ## 🚀 Deployment
@@ -139,7 +246,7 @@ See [VERCEL_DEPLOYMENT.md](./docs/VERCEL_DEPLOYMENT.md) for detailed instruction
 
 - [Deployment Guide](./docs/VERCEL_DEPLOYMENT.md) - Deploy to Vercel with PostgreSQL
 - [Production Seeding](./docs/PRODUCTION_SEEDING.md) - Seed production database with demo data
-- [PostgreSQL Migration Guide](./docs/POSTGRESQL_MIGRATION.md) - Migrate from SQLite to PostgreSQL
+- [PostgreSQL Setup Guide](./docs/POSTGRESQL_MIGRATION.md) - PostgreSQL setup and configuration
 - [Development Guide](./TASK.md) - Implementation guidance
 - [Copilot Instructions](./.github/copilot-instructions.md) - Detailed project structure
 
@@ -162,7 +269,7 @@ npm run db:seed          # Alias for prisma:seed
    Password: SuperAdmin123!@#
 
 🔑 Test User Credentials (Password: Test123!@#):     
-   Owner: owner@example.com
+   Owner: owner@example.com (Password: Test123!@#)
    Admin: admin@example.com
    Member: member@example.com
    Primary Store ID: cmiz4k6ad000dfmrcpwawd3by       

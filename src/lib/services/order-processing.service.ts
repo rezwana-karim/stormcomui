@@ -49,6 +49,9 @@ export class OrderProcessingService {
   /**
    * Create order atomically with inventory decrement
    * Uses Prisma transaction to ensure data consistency
+   * 
+   * Note: Extended timeout (30s) to handle slow database connections,
+   * especially in development with network latency to remote PostgreSQL.
    */
   async createOrder(
     input: CreateOrderInput,
@@ -84,7 +87,7 @@ export class OrderProcessingService {
           // Fetch variant with product info
           const variant = await tx.productVariant.findUnique({
             where: { id: item.variantId },
-            include: { product: { select: { name: true, sku: true, storeId: true, price: true } } },
+            include: { Product: { select: { name: true, sku: true, storeId: true, price: true } } },
           });
 
           if (!variant) {
@@ -92,25 +95,25 @@ export class OrderProcessingService {
           }
 
           // Verify store ownership
-          if (variant.product.storeId !== storeId) {
+          if (variant.Product.storeId !== storeId) {
             throw new Error(`Product ${item.productId} does not belong to store ${storeId}`);
           }
 
           // Check stock
           if (variant.inventoryQty < item.quantity) {
             throw new Error(
-              `Insufficient stock for ${variant.product.name} - ${variant.name}: ${variant.inventoryQty} available, ${item.quantity} requested`
+              `Insufficient stock for ${variant.Product.name} - ${variant.name}: ${variant.inventoryQty} available, ${item.quantity} requested`
             );
           }
 
           // Use variant price if available, otherwise fall back to product price
-          const actualPrice = variant.price ?? variant.product.price;
+          const actualPrice = variant.price ?? variant.Product.price;
 
           // Enrich item with variant details using database price
           enrichedItems.push({
             productId: item.productId,
             variantId: item.variantId,
-            productName: variant.product.name,
+            productName: variant.Product.name,
             variantName: variant.name,
             sku: variant.sku,
             quantity: item.quantity,
@@ -259,6 +262,10 @@ export class OrderProcessingService {
       );
 
       return order;
+    }, {
+      // Extended timeout for slow database connections (remote PostgreSQL in dev)
+      maxWait: 10000,  // Max wait to acquire connection (10s)
+      timeout: 30000,  // Transaction timeout (30s) - handles slow queries
     });
   }
 
@@ -310,14 +317,14 @@ export class OrderProcessingService {
     return await prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: orderId, storeId },
-        include: { items: true },
+        include: { OrderItem: true },
       });
 
       if (!order) throw new Error('Order not found');
 
       // If canceling, restore inventory atomically within transaction
       if (status === OrderStatus.CANCELED && order.status !== OrderStatus.CANCELED) {
-        const items = order.items
+        const items = order.OrderItem
           .filter((item) => item.productId !== null)
           .map((item) => ({
             productId: item.productId!,
@@ -395,6 +402,9 @@ export class OrderProcessingService {
         where: { id: orderId },
         data: updateData,
       });
+    }, {
+      maxWait: 10000,
+      timeout: 30000,
     });
   }
 
@@ -412,7 +422,7 @@ export class OrderProcessingService {
     return await prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: orderId, storeId },
-        include: { items: true },
+        include: { OrderItem: true },
       });
 
       if (!order) throw new Error('Order not found');
@@ -503,7 +513,7 @@ export class OrderProcessingService {
       });
 
       // Restore inventory atomically (within same transaction context)
-      const items = order.items
+      const items = order.OrderItem
         .filter((item) => item.productId !== null)
         .map((item) => ({
           productId: item.productId!,
@@ -606,7 +616,7 @@ export class OrderProcessingService {
         html: `
           <h1>Thank you for your order!</h1>
           <p>Order Number: <strong>${order.orderNumber}</strong></p>
-          <p>Total: $${order.totalAmount.toFixed(2)}</p>
+          <p>Total: ৳${order.totalAmount.toFixed(2)}</p>
           <p>We'll send you a shipping confirmation when your order ships.</p>
         `,
       });
@@ -640,3 +650,4 @@ export class OrderProcessingService {
     return mapping[method] || PaymentGateway.MANUAL;
   }
 }
+

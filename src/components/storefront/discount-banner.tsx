@@ -5,9 +5,12 @@
  * 
  * Customizable promotional banner for storefronts.
  * Can be positioned at top or bottom, and optionally dismissible.
+ * 
+ * Note: This component uses client-side state for localStorage and Date checks
+ * to avoid hydration mismatches.
  */
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,7 +23,7 @@ interface DiscountBannerProps {
 }
 
 /**
- * Check if banner is expired
+ * Check if banner is expired (client-side only to avoid hydration mismatch)
  */
 function isBannerExpired(expiresAt?: string): boolean {
   if (!expiresAt) return false;
@@ -31,7 +34,6 @@ function isBannerExpired(expiresAt?: string): boolean {
  * Check if banner was previously dismissed (client-side only)
  */
 function wasBannerDismissed(bannerId: string, storeSlug: string): boolean {
-  if (typeof window === 'undefined') return false;
   try {
     const dismissedBanners = localStorage.getItem(`dismissed_banners_${storeSlug}`);
     if (dismissedBanners) {
@@ -48,12 +50,26 @@ function wasBannerDismissed(bannerId: string, storeSlug: string): boolean {
  * Single discount banner component
  */
 export function DiscountBanner({ banner, storeSlug }: DiscountBannerProps) {
-  const [isDismissed, setIsDismissed] = useState(() => 
-    wasBannerDismissed(banner.id, storeSlug)
+  // Track mounted state for client-side checks
+  const [isMounted, setIsMounted] = useState(false);
+  const [isDismissed, setIsDismissed] = useState(false);
+
+  // Set mounted state on client after hydration
+  // This pattern is intentional to avoid hydration mismatch with localStorage/Date checks
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsMounted(true);
+  }, []);
+
+  // Check dismissal status only when mounted (client-side only)
+  const shouldHide = isMounted && (
+    isDismissed || 
+    wasBannerDismissed(banner.id, storeSlug) || 
+    isBannerExpired(banner.expiresAt)
   );
 
-  // Don't render if disabled, dismissed, or expired
-  if (!banner.enabled || isDismissed || isBannerExpired(banner.expiresAt)) {
+  // Don't render if disabled or hidden (dismissed/expired checked client-side)
+  if (!banner.enabled || shouldHide) {
     return null;
   }
 
@@ -131,7 +147,7 @@ export function DiscountBanners({ banners, storeSlug, position }: DiscountBanner
   }
 
   return (
-    <div className="flex flex-col">
+    <div data-section-id="discountBanners" className="flex flex-col">
       {filteredBanners.map((banner) => (
         <DiscountBanner key={banner.id} banner={banner} storeSlug={storeSlug} />
       ))}

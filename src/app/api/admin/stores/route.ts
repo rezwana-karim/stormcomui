@@ -1,165 +1,54 @@
-/**
- * Admin Stores API
- * 
- * Manage all stores in the system (Super Admin only).
- * 
- * NOTE: Direct store creation is DISABLED.
- * Stores can only be created by approving store requests at:
- * POST /api/admin/store-requests/[id]/approve
- */
-
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+// src/app/api/admin/stores/route.ts
+import { NextRequest } from 'next/server';
 import prisma from '@/lib/prisma';
+import { apiHandler, parsePaginationParams, createSuccessResponse } from '@/lib/api-middleware';
 
-/**
- * GET /api/admin/stores
- * List all stores with filters
- */
-export async function GET(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Check if user is Super Admin
-    const currentUser = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { isSuperAdmin: true },
-    });
-
-    if (!currentUser?.isSuperAdmin) {
-      return NextResponse.json(
-        { error: 'Forbidden - Super Admin access required' },
-        { status: 403 }
-      );
-    }
-
+export const GET = apiHandler(
+  { permission: 'admin:stores:read' },
+  async (request: NextRequest) => {
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '20');
-    const search = searchParams.get('search');
-    const status = searchParams.get('status');
-    const skip = (page - 1) * limit;
+    const { page, perPage } = parsePaginationParams(searchParams, 20, 100);
+    const search = searchParams.get('search') || undefined;
 
-    // Build where clause
-    const whereClause: Record<string, unknown> = {};
+    const where = search
+      ? {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' as const } },
+            { slug: { contains: search, mode: 'insensitive' as const } },
+            { description: { contains: search, mode: 'insensitive' as const } },
+          ],
+        }
+      : {};
 
-    if (search) {
-      whereClause.OR = [
-        { name: { contains: search } },
-        { slug: { contains: search } },
-        { email: { contains: search } },
-      ];
-    }
-
-    if (status) {
-      whereClause.subscriptionStatus = status;
-    }
-
-    // Get total count
-    const total = await prisma.store.count({ where: whereClause });
-
-    // Get stores with related data
-    const stores = await prisma.store.findMany({
-      where: whereClause,
-      include: {
-        organization: {
-          include: {
-            memberships: {
-              where: { role: 'OWNER' },
-              include: {
-                user: {
-                  select: { id: true, name: true, email: true },
-                },
-              },
-              take: 1,
-            },
-          },
+    const [stores, total] = await Promise.all([
+      prisma.Store.findMany({
+        where,
+        skip: (page - 1) * perPage,
+        take: perPage,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          description: true,
+          logo: true,
+          subscriptionStatus: true,
+          createdAt: true,
+          organizationId: true,
         },
-        staff: {
-          include: {
-            user: {
-              select: { id: true, name: true, email: true },
-            },
-          },
-        },
-        _count: {
-          select: {
-            products: true,
-            orders: true,
-            customers: true,
-          },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-      skip,
-      take: limit,
-    });
+      }),
+      prisma.Store.count({ where }),
+    ]);
 
-    // Format response
-    const formattedStores = stores.map(store => {
-      const owner = store.organization.memberships[0]?.user || null;
-      return {
-        id: store.id,
-        name: store.name,
-        slug: store.slug,
-        description: store.description,
-        logo: store.logo,
-        email: store.email,
-        phone: store.phone,
-        owner: owner
-          ? { id: owner.id, name: owner.name, email: owner.email }
-          : null,
-        subscriptionPlan: store.subscriptionPlan,
-        subscriptionStatus: store.subscriptionStatus,
-        productsCount: store._count.products,
-        ordersCount: store._count.orders,
-        customersCount: store._count.customers,
-        staffCount: store.staff.length,
-        createdAt: store.createdAt.toISOString(),
-      };
-    });
-
-    return NextResponse.json({
-      data: formattedStores,
+    return createSuccessResponse({
+      data: stores,
       meta: {
-        total,
         page,
-        limit,
-        totalPages: Math.ceil(total / limit),
+        perPage,
+        total,
+        totalPages: Math.ceil(total / perPage),
       },
     });
-  } catch (error) {
-    console.error('List stores error:', error);
-    return NextResponse.json(
-      { error: 'Failed to list stores' },
-      { status: 500 }
-    );
   }
-}
+);
 
-/**
- * POST /api/admin/stores
- * Create a new store for a user (Super Admin only)
- * 
- * NOTE: This endpoint is for INTERNAL USE ONLY.
- * Stores should be created by approving store requests at:
- * POST /api/admin/store-requests/[id]/approve
- * 
- * Direct store creation is disabled. Use the store request approval workflow.
- */
-export async function POST(_request: NextRequest) {
-  // Direct store creation is disabled.
-  // Stores can only be created by approving store requests.
-  return NextResponse.json(
-    { 
-      error: 'Direct store creation is disabled',
-      message: 'Stores can only be created by approving store requests. Please use the Store Requests page to approve pending requests.',
-      redirectUrl: '/admin/stores/requests'
-    },
-    { status: 403 }
-  );
-}

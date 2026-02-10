@@ -10,6 +10,7 @@
 import { prisma } from '@/lib/prisma';
 import { caseInsensitiveStringFilter } from '@/lib/prisma-utils';
 import type { Customer, Prisma } from '@prisma/client';
+import { createId } from '@paralleldrive/cuid2';
 
 /**
  * Filters for retrieving customers
@@ -86,7 +87,7 @@ export class CustomerService {
    */
   async create(data: CreateCustomerData): Promise<Customer> {
     // Check if customer already exists with this email in the store
-    const existing = await prisma.customer.findUnique({
+    const existing = await prisma.Customer.findUnique({
       where: {
         storeId_email: {
           storeId: data.storeId,
@@ -99,8 +100,9 @@ export class CustomerService {
       throw new Error('Customer with this email already exists in this store');
     }
 
-    const customer = await prisma.customer.create({
+    const customer = await prisma.Customer.create({
       data: {
+        id: createId(),
         storeId: data.storeId,
         userId: data.userId || null,
         email: data.email,
@@ -119,7 +121,7 @@ export class CustomerService {
    * Get customer by ID
    */
   async getById(id: string, storeId: string): Promise<Customer | null> {
-    const customer = await prisma.customer.findFirst({
+    const customer = await prisma.Customer.findFirst({
       where: {
         id,
         storeId,
@@ -144,7 +146,7 @@ export class CustomerService {
    * Get customer by email
    */
   async getByEmail(email: string, storeId: string): Promise<Customer | null> {
-    const customer = await prisma.customer.findUnique({
+    const customer = await prisma.Customer.findUnique({
       where: {
         storeId_email: {
           storeId,
@@ -229,13 +231,13 @@ export class CustomerService {
 
     // Execute queries in parallel
     const [customers, total] = await Promise.all([
-      prisma.customer.findMany({
+      prisma.Customer.findMany({
         where,
         skip: (page - 1) * perPage,
         take: perPage,
         orderBy: { [sortBy]: sortOrder },
       }),
-      prisma.customer.count({ where }),
+      prisma.Customer.count({ where }),
     ]);
 
     return {
@@ -252,7 +254,7 @@ export class CustomerService {
    */
   async update(id: string, storeId: string, data: UpdateCustomerData): Promise<Customer> {
     // Check customer exists
-    const existing = await prisma.customer.findFirst({
+    const existing = await prisma.Customer.findFirst({
       where: { id, storeId, deletedAt: null },
     });
 
@@ -262,7 +264,7 @@ export class CustomerService {
 
     // If email is being updated, check it's not taken
     if (data.email && data.email !== existing.email) {
-      const emailTaken = await prisma.customer.findUnique({
+      const emailTaken = await prisma.Customer.findUnique({
         where: {
           storeId_email: {
             storeId,
@@ -276,7 +278,7 @@ export class CustomerService {
       }
     }
 
-    const customer = await prisma.customer.update({
+    const customer = await prisma.Customer.update({
       where: { id },
       data: {
         email: data.email,
@@ -300,7 +302,7 @@ export class CustomerService {
    * Delete customer (soft delete)
    */
   async delete(id: string, storeId: string): Promise<void> {
-    const customer = await prisma.customer.findFirst({
+    const customer = await prisma.Customer.findFirst({
       where: { id, storeId, deletedAt: null },
     });
 
@@ -308,7 +310,7 @@ export class CustomerService {
       throw new Error('Customer not found');
     }
 
-    await prisma.customer.update({
+    await prisma.Customer.update({
       where: { id },
       data: { deletedAt: new Date() },
     });
@@ -318,7 +320,7 @@ export class CustomerService {
    * Update customer statistics (called after order completion)
    */
   async updateStatistics(customerId: string): Promise<void> {
-    const customer = await prisma.customer.findUnique({
+    const customer = await prisma.Customer.findUnique({
       where: { id: customerId },
       include: {
         orders: {
@@ -341,7 +343,7 @@ export class CustomerService {
         ? customer.orders.sort((a: { createdAt: Date }, b: { createdAt: Date }) => b.createdAt.getTime() - a.createdAt.getTime())[0].createdAt
         : null;
 
-    await prisma.customer.update({
+    await prisma.Customer.update({
       where: { id: customerId },
       data: {
         totalOrders,
@@ -352,3 +354,4 @@ export class CustomerService {
     });
   }
 }
+

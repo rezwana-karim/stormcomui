@@ -1,53 +1,33 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
+import { z } from 'zod';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 import { prisma } from '@/lib/prisma';
 
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
+const getStatsQuerySchema = z.object({
+  storeId: cuidSchema,
+});
+
 /**
  * GET /api/stores/[id]/stats
  * Get store statistics
  */
-export async function GET(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const params = await context.params;
-    const storeId = params.id;
-
-    // Verify user has access to this store
-    const store = await prisma.store.findUnique({
-      where: { id: storeId },
-      include: {
-        organization: {
-          include: {
-            memberships: {
-              where: { userId: session.user.id },
-            },
-          },
-        },
-      },
-    });
-
-    if (!store || store.organization.memberships.length === 0) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
+export const GET = apiHandler(
+  { permission: 'stores:read' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { storeId } = getStatsQuerySchema.parse({ storeId: params.id });
 
     // Get product stats  
     const [totalProducts, activeProducts, lowStockProducts, outOfStockProducts] = await Promise.all([
-      prisma.product.count({ where: { storeId } }),
-      prisma.product.count({ where: { storeId } }),
-      prisma.product.count({ where: { storeId } }),  // TODO: Add stock tracking
-      prisma.product.count({ where: { storeId } }),  // TODO: Add stock tracking
+      prisma.Product.count({ where: { storeId } }),
+      prisma.Product.count({ where: { storeId } }),
+      prisma.Product.count({ where: { storeId } }),  // TODO: Add stock tracking
+      prisma.Product.count({ where: { storeId } }),  // TODO: Add stock tracking
     ]);
 
     // Get order stats
@@ -110,9 +90,6 @@ export async function GET(
       },
     };
 
-    return NextResponse.json(stats);
-  } catch (error) {
-    console.error('Error fetching store stats:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return createSuccessResponse(stats);
   }
-}
+);

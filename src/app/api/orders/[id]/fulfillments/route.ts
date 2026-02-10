@@ -7,11 +7,11 @@
  * @module app/api/orders/[id]/fulfillments/route
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextResponse } from "next/server";
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
+import { verifyStoreAccess } from '@/lib/get-current-user';
 import { OrderService } from '@/lib/services/order.service';
-import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
@@ -55,51 +55,25 @@ const CreateFulfillmentSchema = z.object({
  * @returns 404 - Order not found
  * @returns 500 - Internal Server Error
  */
-export async function POST(request: NextRequest, context: RouteContext) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
-    }
+export const POST = apiHandler(
+  { permission: 'orders:update' },
+  async (request, context) => {
+    const params = await (context as RouteContext).params;
+    const { id: orderId } = z.object({ id: cuidSchema }).parse(params);
 
-    const params = await context.params;
     const body = await request.json();
-
-    const validationResult = CreateFulfillmentSchema.safeParse(body);
-    if (!validationResult.success) {
-      return NextResponse.json(
-        {
-          error: 'Invalid request data',
-          details: validationResult.error.flatten().fieldErrors,
-        },
-        { status: 400 }
-      );
-    }
-
-    const { storeId, trackingNumber, trackingUrl, carrier, items, notes } = validationResult.data;
+    const { storeId, trackingNumber, trackingUrl, carrier, items, notes } = CreateFulfillmentSchema.parse(body);
 
     // Verify user has access to this store
-    const store = await prisma.store.findFirst({
-      where: {
-        id: storeId,
-        OR: [
-          { organization: { memberships: { some: { userId: session.user.id } } } },
-          { staff: { some: { userId: session.user.id, isActive: true } } },
-        ],
-      },
-    });
-
-    if (!store) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have access to this store.' },
-        { status: 403 }
-      );
+    const hasStoreAccess = await verifyStoreAccess(storeId);
+    if (!hasStoreAccess) {
+      throw new Error('Access denied. You do not have permission to access this store.');
     }
 
     // Create fulfillment
     const orderService = OrderService.getInstance();
     const fulfillment = await orderService.createFulfillment({
-      orderId: params.id,
+      orderId,
       storeId,
       trackingNumber,
       trackingUrl,
@@ -115,21 +89,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
       },
       { status: 201 }
     );
-  } catch (error) {
-    console.error('Error creating fulfillment:', error);
-
-    if (error instanceof Error) {
-      if (error.message.includes('not found')) {
-        return NextResponse.json({ error: error.message }, { status: 404 });
-      }
-      if (error.message.includes('Cannot fulfill')) {
-        return NextResponse.json({ error: error.message }, { status: 400 });
-      }
-    }
-
-    return NextResponse.json({ error: 'Failed to create fulfillment' }, { status: 500 });
   }
-}
+);
 
 /**
  * GET /api/orders/[id]/fulfillments
@@ -141,53 +102,29 @@ export async function POST(request: NextRequest, context: RouteContext) {
  * @returns 404 - Order not found
  * @returns 500 - Internal Server Error
  */
-export async function GET(request: NextRequest, context: RouteContext) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
-    }
+export const GET = apiHandler(
+  { permission: 'orders:read' },
+  async (request, context) => {
+    const params = await (context as RouteContext).params;
+    const { id: orderId } = z.object({ id: cuidSchema }).parse(params);
 
-    const params = await context.params;
     const { searchParams } = new URL(request.url);
     const storeId = searchParams.get('storeId');
 
     if (!storeId) {
-      return NextResponse.json({ error: 'storeId query parameter is required' }, { status: 400 });
+      throw new Error('storeId query parameter is required');
     }
 
     // Verify user has access to this store
-    const store = await prisma.store.findFirst({
-      where: {
-        id: storeId,
-        OR: [
-          { organization: { memberships: { some: { userId: session.user.id } } } },
-          { staff: { some: { userId: session.user.id, isActive: true } } },
-        ],
-      },
-    });
-
-    if (!store) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have access to this store.' },
-        { status: 403 }
-      );
+    const hasStoreAccess = await verifyStoreAccess(storeId);
+    if (!hasStoreAccess) {
+      throw new Error('Access denied. You do not have permission to access this store.');
     }
 
     // List fulfillments
     const orderService = OrderService.getInstance();
-    const fulfillments = await orderService.listFulfillments(params.id, storeId);
+    const fulfillments = await orderService.listFulfillments(orderId, storeId);
 
-    return NextResponse.json({
-      data: fulfillments,
-    });
-  } catch (error) {
-    console.error('Error listing fulfillments:', error);
-
-    if (error instanceof Error && error.message.includes('not found')) {
-      return NextResponse.json({ error: error.message }, { status: 404 });
-    }
-
-    return NextResponse.json({ error: 'Failed to list fulfillments' }, { status: 500 });
+    return createSuccessResponse({ data: fulfillments });
   }
-}
+);

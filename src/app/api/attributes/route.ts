@@ -1,15 +1,19 @@
 // src/app/api/attributes/route.ts
 // Attributes API - List and create product attributes
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { AttributeService } from '@/lib/services/attribute.service';
 import { z } from 'zod';
+import {
+  apiHandler,
+  createErrorResponse,
+  createSuccessResponse,
+} from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 
 // Validation schemas
 const listAttributesSchema = z.object({
-  storeId: z.string().min(1, 'Store ID is required'),
+  storeId: cuidSchema,
   search: z.string().optional(),
   sortBy: z.enum(['name', 'createdAt', 'updatedAt']).optional(),
   sortOrder: z.enum(['asc', 'desc']).optional(),
@@ -19,21 +23,14 @@ const listAttributesSchema = z.object({
 
 const createAttributeSchema = z.object({
   name: z.string().min(1).max(100),
-  storeId: z.string().min(1),
+  storeId: cuidSchema,
   values: z.array(z.string().min(1).max(50)).optional(),
 });
 
 // GET /api/attributes - List attributes
-export async function GET(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const GET = apiHandler(
+  { permission: 'attributes:read' },
+  async (request: NextRequest) => {
     const { searchParams } = new URL(request.url);
     const params = {
       storeId: searchParams.get('storeId') || undefined,
@@ -50,70 +47,34 @@ export async function GET(request: NextRequest) {
     const attributeService = AttributeService.getInstance();
     const result = await attributeService.listAttributes(validatedParams);
 
-    return NextResponse.json(result);
-  } catch (error) {
-    console.error('GET /api/attributes error:', error);
-    
-    if (error instanceof z.ZodError) {
-      // ZodError exposes `issues` with validation details
-      return NextResponse.json(
-        { error: 'Invalid parameters', details: error.issues },
-        { status: 400 }
-      );
-    }
-
-    return NextResponse.json(
-      { error: 'Failed to fetch attributes' },
-      { status: 500 }
-    );
+    return createSuccessResponse(result);
   }
-}
+);
 
 // POST /api/attributes - Create attribute
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const POST = apiHandler(
+  { permission: 'attributes:create' },
+  async (request: NextRequest) => {
     const body = await request.json();
     const validatedData = createAttributeSchema.parse(body);
 
-    const attributeService = AttributeService.getInstance();
-    const attribute = await attributeService.createAttribute(validatedData);
+    try {
+      const attributeService = AttributeService.getInstance();
+      const attribute = await attributeService.createAttribute(validatedData);
 
-    return NextResponse.json(
-      {
-        data: attribute,
-        message: 'Attribute created successfully',
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error('POST /api/attributes error:', error);
-
-    if (error instanceof z.ZodError) {
-      // ZodError exposes `issues` with validation details
-      return NextResponse.json(
-        { error: 'Invalid request data', details: error.issues },
-        { status: 400 }
+      return createSuccessResponse(
+        {
+          data: attribute,
+          message: 'Attribute created successfully',
+        },
+        201
       );
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('already exists')) {
+        return createErrorResponse(error.message, 409);
+      }
+      throw error; // Let apiHandler handle other errors
     }
-
-    if (error instanceof Error && error.message.includes('already exists')) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 409 }
-      );
-    }
-
-    return NextResponse.json(
-      { error: 'Failed to create attribute' },
-      { status: 500 }
-    );
   }
-}
+);
+

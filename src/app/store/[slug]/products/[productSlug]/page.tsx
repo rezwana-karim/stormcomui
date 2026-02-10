@@ -1,13 +1,10 @@
 import { headers } from "next/headers";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Breadcrumb } from "../../components/breadcrumb";
 import { ImageGallery } from "../../components/image-gallery";
-import { PriceDisplay } from "../../components/price-display";
-import { StockBadge } from "../../components/stock-badge";
-import { VariantSelector } from "../../components/variant-selector";
-import { AddToCartButton } from "../../components/add-to-cart-button";
+import { ProductDetails } from "../../components/product-details";
 import { ProductGrid } from "../../components/product-grid";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -22,7 +19,7 @@ export async function generateMetadata({
 }: StoreProductPageProps): Promise<Metadata> {
   const { slug, productSlug } = await params;
 
-  const store = await prisma.store.findFirst({
+  const store = await prisma.Store.findFirst({
     where: { slug, deletedAt: null },
     select: { id: true, name: true },
   });
@@ -31,7 +28,7 @@ export async function generateMetadata({
     return { title: "Product Not Found" };
   }
 
-  const product = await prisma.product.findFirst({
+  const product = await prisma.Product.findFirst({
     where: {
       storeId: store.id,
       slug: productSlug,
@@ -67,7 +64,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
   const headersList = await headers();
   const storeId = headersList.get("x-store-id");
 
-  const store = await prisma.store.findFirst({
+  const store = await prisma.Store.findFirst({
     where: storeId ? { id: storeId, deletedAt: null } : { slug, deletedAt: null },
     select: {
       id: true,
@@ -80,7 +77,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
     notFound();
   }
 
-  const product = await prisma.product.findFirst({
+  const product = await prisma.Product.findFirst({
     where: {
       storeId: store.id,
       slug: productSlug,
@@ -88,21 +85,21 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
       deletedAt: null,
     },
     include: {
-      category: {
+      Category: {
         select: {
           id: true,
           name: true,
           slug: true,
         },
       },
-      brand: {
+      Brand: {
         select: {
           id: true,
           name: true,
           slug: true,
         },
       },
-      variants: {
+      ProductVariant: {
         orderBy: { isDefault: "desc" },
       },
     },
@@ -127,7 +124,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
   })();
 
   // Fetch related products
-  const relatedProducts = await prisma.product.findMany({
+  const relatedProducts = await prisma.Product.findMany({
     where: {
       storeId: store.id,
       status: "ACTIVE",
@@ -145,7 +142,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
       compareAtPrice: true,
       thumbnailUrl: true,
       images: true,
-      category: {
+      Category: {
         select: { name: true, slug: true },
       },
     },
@@ -157,10 +154,10 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
     { label: "Products", href: `/store/${store.slug}/products` },
   ];
 
-  if (product.category) {
+  if (product.Category) {
     breadcrumbItems.push({
-      label: product.category.name,
-      href: `/store/${store.slug}/categories/${product.category.slug}`,
+      label: product.Category.name,
+      href: `/store/${store.slug}/categories/${product.Category.slug}`,
     });
   }
 
@@ -183,11 +180,11 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
           <div className="space-y-6">
             {/* Category & Brand */}
             <div className="flex flex-wrap items-center gap-2">
-              {product.category && (
-                <Badge variant="secondary">{product.category.name}</Badge>
+              {product.Category && (
+                <Badge variant="secondary">{product.Category.name}</Badge>
               )}
-              {product.brand && (
-                <Badge variant="outline">{product.brand.name}</Badge>
+              {product.Brand && (
+                <Badge variant="outline">{product.Brand.name}</Badge>
               )}
               {product.isFeatured && (
                 <Badge className="bg-blue-500">Featured</Badge>
@@ -206,50 +203,41 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
               )}
             </div>
 
-            {/* Price */}
-            <div className="pb-4 border-b">
-              <PriceDisplay
-                price={product.price}
-                compareAtPrice={product.compareAtPrice}
-                size="lg"
-              />
-            </div>
-
-            {/* Stock */}
-            <div>
-              <StockBadge
-                inventoryQty={product.inventoryQty}
-                lowStockThreshold={product.lowStockThreshold}
-              />
-            </div>
-
-            {/* Variants */}
-            {product.variants.length > 0 && (
-              <VariantSelector
-                variants={product.variants.map((v) => ({
-                  id: v.id,
-                  name: v.name,
-                  sku: v.sku,
-                  price: v.price,
-                  compareAtPrice: v.compareAtPrice,
-                  inventoryQty: v.inventoryQty,
-                  options: v.options,
-                  isDefault: v.isDefault,
-                  image: v.image,
-                }))}
-              />
-            )}
-
-            {/* Add to Cart */}
-            <AddToCartButton
+            {/* Product Details - Price, Stock, Variants, Add to Cart */}
+            <ProductDetails
               product={{
                 id: product.id,
                 name: product.name,
                 slug: product.slug,
                 price: product.price,
+                compareAtPrice: product.compareAtPrice,
                 inventoryQty: product.inventoryQty,
+                lowStockThreshold: product.lowStockThreshold,
                 thumbnailUrl: product.thumbnailUrl,
+                courierPriceInsideDhaka: product.courierPriceInsideDhaka,
+                courierPriceOutsideDhaka: product.courierPriceOutsideDhaka,
+                // Discount fields
+                discountType: product.discountType,
+                discountValue: product.discountValue,
+                discountStartDate: product.discountStartDate,
+                discountEndDate: product.discountEndDate,
               }}
+              variants={product.ProductVariant.map((v) => ({
+                id: v.id,
+                name: v.name,
+                sku: v.sku,
+                price: v.price,
+                compareAtPrice: v.compareAtPrice,
+                inventoryQty: v.inventoryQty,
+                options: v.options,
+                isDefault: v.isDefault,
+                image: v.image,
+                // Discount fields for variant-level discounts
+                discountType: v.discountType,
+                discountValue: v.discountValue,
+                discountStartDate: v.discountStartDate,
+                discountEndDate: v.discountEndDate,
+              }))}
               storeSlug={store.slug}
             />
 
@@ -260,7 +248,7 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
                 <div>
                   <p className="font-medium text-sm">Free Shipping</p>
                   <p className="text-xs text-muted-foreground">
-                    On orders over $50
+                    On orders over ৳5,000
                   </p>
                 </div>
               </div>

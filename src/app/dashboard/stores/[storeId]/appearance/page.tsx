@@ -16,6 +16,7 @@ import {
   IconPalette, 
   IconArrowLeft,
   IconExternalLink,
+  IconBrush,
 } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -46,7 +47,7 @@ export default async function StoreAppearancePage({ params }: PageProps) {
   const { storeId } = await params;
   
   // Check if user is owner via organization membership
-  const ownerMembership = await prisma.membership.findFirst({
+  const ownerMembership = await prisma.Membership.findFirst({
     where: {
       userId: session.user.id,
       role: 'OWNER',
@@ -61,7 +62,7 @@ export default async function StoreAppearancePage({ params }: PageProps) {
   // Check store staff access if not owner
   let hasAccess = isOwner;
   if (!isOwner) {
-    const staffAccess = await prisma.storeStaff.findFirst({
+    const staffAccess = await prisma.StoreStaff.findFirst({
       where: {
         userId: session.user.id,
         storeId,
@@ -77,7 +78,7 @@ export default async function StoreAppearancePage({ params }: PageProps) {
   }
   
   // Get store details with storefront config
-  const store = await prisma.store.findUnique({
+  const store = await prisma.Store.findUnique({
     where: { id: storeId },
     select: { 
       id: true, 
@@ -127,12 +128,20 @@ export default async function StoreAppearancePage({ params }: PageProps) {
                       </p>
                     </div>
                     
-                    <Button asChild variant="outline">
-                      <Link href={`/store/${store.slug}`} target="_blank">
-                        <IconExternalLink className="h-4 w-4 mr-2" />
-                        Preview Store
-                      </Link>
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button asChild>
+                        <Link href={`/dashboard/stores/${store.id}/appearance/editor`}>
+                          <IconBrush className="h-4 w-4 mr-2" />
+                          Visual Editor
+                        </Link>
+                      </Button>
+                      <Button asChild variant="outline">
+                        <Link href={`/store/${store.slug}`} target="_blank">
+                          <IconExternalLink className="h-4 w-4 mr-2" />
+                          Preview Store
+                        </Link>
+                      </Button>
+                    </div>
                   </div>
                   
                   {/* Appearance Editor */}

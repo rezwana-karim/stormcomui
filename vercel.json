@@ -7,7 +7,16 @@
   "trailingSlash": false,
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/store/:path*",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        }
+      ]
+    },
+    {
+      "source": "/((?!store/).*)",
       "headers": [
         {
           "key": "X-DNS-Prefetch-Control",
@@ -39,6 +48,11 @@
   "functions": {
     "src/app/api/**": {
       "maxDuration": 60
+    }
+  },
+  "build": {
+    "env": {
+      "NEXT_TELEMETRY_DISABLED": "1"
     }
   }
 }

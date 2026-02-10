@@ -1,58 +1,26 @@
 // src/app/api/products/route.ts
 // Products API Routes - List and Create
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
-import { verifyStoreAccess } from '@/lib/get-current-user';
-import { checkPermission } from '@/lib/auth-helpers';
+import { NextRequest } from 'next/server';
 import { ProductService } from '@/lib/services/product.service';
 import { z } from 'zod';
+import { 
+  apiHandler, 
+  parsePaginationParams,
+  createErrorResponse,
+  createSuccessResponse,
+} from '@/lib/api-middleware';
 
 // GET /api/products - List products with pagination and filtering
-export async function GET(request: NextRequest) {
-  try {
-    // Check permission for reading products
-    const hasPermission = await checkPermission('products:read');
-    if (!hasPermission) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have permission to view products.' },
-        { status: 403 }
-      );
-    }
-
-    // Get user session for authentication
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
-    // Get storeId from query params (required for multi-tenant)
+export const GET = apiHandler(
+  { permission: 'products:read', requireStore: true },
+  async (request: NextRequest) => {
+    // Get storeId from query params (already validated by middleware)
     const { searchParams } = new URL(request.url);
-    const storeId = searchParams.get('storeId');
-    
-    if (!storeId) {
-      return NextResponse.json(
-        { error: 'storeId is required' },
-        { status: 400 }
-      );
-    }
+    const storeId = searchParams.get('storeId')!;
 
-    // Verify user has access to this store
-    const hasStoreAccess = await verifyStoreAccess(storeId);
-    if (!hasStoreAccess) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have permission to access this store.' },
-        { status: 403 }
-      );
-    }
-
-    // Parse pagination parameters
-    const page = parseInt(searchParams.get('page') || '1');
-    const perPage = Math.min(parseInt(searchParams.get('perPage') || '10'), 100);
+    // Parse pagination parameters using utility
+    const { page, perPage } = parsePaginationParams(searchParams, 10, 100);
     
     // Parse filter parameters
     const filters = {
@@ -78,84 +46,55 @@ export async function GET(request: NextRequest) {
       perPage
     );
 
-    return NextResponse.json(result);
-  } catch (error) {
-    console.error('GET /api/products error:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch products' },
-      { status: 500 }
-    );
+    return createSuccessResponse(result);
   }
-}
+);
 
 // POST /api/products - Create new product
-export async function POST(request: NextRequest) {
-  try {
-    // Check permission for creating products
-    const hasPermission = await checkPermission('products:create');
-    if (!hasPermission) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have permission to create products.' },
-        { status: 403 }
-      );
-    }
-
-    // Get user session for authentication
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const POST = apiHandler(
+  { permission: 'products:create' },
+  async (request: NextRequest) => {
     const body = await request.json();
     
     // Get storeId from request body
     // Security: storeId is accepted from client but VERIFIED against user's organization membership
-    // via verifyStoreAccess() to prevent tenant spoofing
     const storeId = body.storeId as string | undefined;
     
     if (!storeId) {
-      return NextResponse.json(
-        { error: 'storeId is required' },
-        { status: 400 }
-      );
+      return createErrorResponse('storeId is required', 400);
     }
 
-    // Verify user has access to this store (prevents tenant spoofing)
+    // Verify store access manually since storeId is in body, not query params
+    const { verifyStoreAccess } = await import('@/lib/get-current-user');
     const hasStoreAccess = await verifyStoreAccess(storeId);
     if (!hasStoreAccess) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have permission to create products in this store.' },
-        { status: 403 }
+      return createErrorResponse(
+        'Access denied. You do not have permission to create products in this store.',
+        403
       );
     }
 
-    const productService = ProductService.getInstance();
-    const product = await productService.createProduct(storeId, body);
+    try {
+      const productService = ProductService.getInstance();
+      const product = await productService.createProduct(storeId, body);
 
-    return NextResponse.json(product, { status: 201 });
-  } catch (error) {
-    console.error('POST /api/products error:', error);
-    
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Validation error', details: error.issues },
-        { status: 400 }
-      );
-    }
-    
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      );
-    }
+      return createSuccessResponse(product, 201);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        // Return detailed validation errors
+        const fieldErrors = error.flatten().fieldErrors;
+        const formattedErrors = Object.entries(fieldErrors)
+          .map(([field, messages]) => `${field}: ${(messages as string[]).join(', ')}`)
+          .join('; ');
+        return createErrorResponse(`Validation error: ${formattedErrors}`, 400);
+      }
+      
+      if (error instanceof Error) {
+        return createErrorResponse(error.message, 400);
+      }
 
-    return NextResponse.json(
-      { error: 'Failed to create product' },
-      { status: 500 }
-    );
+      throw error; // Let apiHandler catch and log
+    }
   }
-}
+);
+

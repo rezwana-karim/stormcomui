@@ -7,10 +7,9 @@
  * @module api/integrations
  */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { z } from 'zod';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 
 const connectIntegrationSchema = z.object({
   type: z.enum(['stripe', 'paypal', 'mailchimp', 'google_analytics', 'facebook_pixel', 'shippo']),
@@ -48,13 +47,13 @@ const mockIntegrations = [
   },
 ];
 
-export async function GET(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+/**
+ * GET /api/integrations
+ * List available integrations
+ */
+export const GET = apiHandler(
+  { permission: 'integrations:read' },
+  async (request: NextRequest) => {
     const { searchParams } = new URL(request.url);
     const connected = searchParams.get('connected');
 
@@ -65,58 +64,40 @@ export async function GET(request: NextRequest) {
       integrations = integrations.filter((i) => !i.connected);
     }
 
-    return NextResponse.json({
+    return createSuccessResponse({
       data: integrations,
       meta: {
         total: integrations.length,
         connected: mockIntegrations.filter((i) => i.connected).length,
       },
     });
-  } catch (error) {
-    console.error('Get integrations error:', error);
-    return NextResponse.json(
-      { error: 'Failed to get integrations' },
-      { status: 500 }
-    );
   }
-}
+);
 
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+/**
+ * POST /api/integrations
+ * Connect new integration
+ */
+export const POST = apiHandler(
+  { permission: 'integrations:create' },
+  async (request: NextRequest) => {
     const body = await request.json();
-    const validation = connectIntegrationSchema.safeParse(body);
-
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid integration data', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
+    const { type, settings } = connectIntegrationSchema.parse(body);
 
     const integration = {
       id: `int_${Date.now()}`,
-      type: validation.data.type,
-      name: validation.data.type.charAt(0).toUpperCase() + validation.data.type.slice(1),
+      type,
+      name: type.charAt(0).toUpperCase() + type.slice(1),
       connected: true,
       connectedAt: new Date().toISOString(),
       status: 'active',
-      settings: validation.data.settings || {},
+      settings: settings || {},
     };
 
-    return NextResponse.json({
+    return createSuccessResponse({
       message: 'Integration connected',
       data: integration,
-    }, { status: 201 });
-  } catch (error) {
-    console.error('Connect integration error:', error);
-    return NextResponse.json(
-      { error: 'Failed to connect integration' },
-      { status: 500 }
-    );
+    }, 201);
   }
-}
+);
+

@@ -1,9 +1,7 @@
 // src/app/api/products/import/route.ts
 // Product CSV Bulk Import API
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 import { verifyStoreAccess } from '@/lib/get-current-user';
 import { ProductService } from '@/lib/services/product.service';
 import { z, ZodIssue } from 'zod';
@@ -31,52 +29,32 @@ const csvRecordSchema = z.object({
 }).passthrough(); // Allow additional columns
 
 // POST /api/products/import - Bulk import products from CSV
-export async function POST(request: NextRequest) {
-  try {
-    // Authentication
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const POST = apiHandler(
+  { permission: 'products:create' },
+  async (request) => {
     // Get form data
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
     const storeId = formData.get('storeId') as string | null;
 
     if (!file) {
-      return NextResponse.json(
-        { error: 'No file provided' },
-        { status: 400 }
-      );
+      throw new Error('No file provided');
     }
 
     if (!storeId) {
-      return NextResponse.json(
-        { error: 'storeId is required' },
-        { status: 400 }
-      );
+      throw new Error('storeId is required');
     }
 
     // Verify user has access to this store (multi-tenant security)
     const hasStoreAccess = await verifyStoreAccess(storeId);
     if (!hasStoreAccess) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have permission to import products to this store.' },
-        { status: 403 }
-      );
+      throw new Error('Access denied. You do not have permission to import products to this store.');
     }
 
     // Validate file type
     const fileName = file.name.toLowerCase();
     if (!fileName.endsWith('.csv')) {
-      return NextResponse.json(
-        { error: 'Invalid file type. Only CSV files are supported.' },
-        { status: 400 }
-      );
+      throw new Error('Invalid file type. Only CSV files are supported.');
     }
 
     // Read and parse CSV using papaparse (handles edge cases like multiline quoted fields, different line endings, escaped characters)
@@ -92,20 +70,14 @@ export async function POST(request: NextRequest) {
     if (parseResult.errors && parseResult.errors.length > 0) {
       const criticalErrors = parseResult.errors.filter(e => e.type === 'Quotes' || e.type === 'FieldMismatch');
       if (criticalErrors.length > 0) {
-        return NextResponse.json({
-          error: 'CSV parsing failed',
-          details: criticalErrors.map(e => ({ row: e.row, message: e.message })),
-        }, { status: 400 });
+        throw new Error(`CSV parsing failed: ${criticalErrors.map(e => e.message).join(', ')}`);
       }
     }
 
     const records = parseResult.data;
 
     if (records.length === 0) {
-      return NextResponse.json(
-        { error: 'CSV file is empty or has no data rows' },
-        { status: 400 }
-      );
+      throw new Error('CSV file is empty or has no data rows');
     }
 
     // Validate required columns
@@ -114,10 +86,7 @@ export async function POST(request: NextRequest) {
     const missingColumns = requiredColumns.filter(col => !(col in firstRecord));
     
     if (missingColumns.length > 0) {
-      return NextResponse.json(
-        { error: `Missing required columns: ${missingColumns.join(', ')}` },
-        { status: 400 }
-      );
+      throw new Error(`Missing required columns: ${missingColumns.join(', ')}`);
     }
 
     // Validate and transform records using Zod schema
@@ -150,7 +119,7 @@ export async function POST(request: NextRequest) {
 
     // If all records failed validation, return early
     if (validatedRecords.length === 0) {
-      return NextResponse.json({
+      return createSuccessResponse({
         success: false,
         imported: 0,
         total: records.length,
@@ -165,17 +134,12 @@ export async function POST(request: NextRequest) {
     // Combine validation errors with import errors
     const allErrors = [...validationErrors, ...result.errors];
 
-    return NextResponse.json({
+    return createSuccessResponse({
       success: result.imported > 0,
       imported: result.imported,
       total: records.length,
       errors: allErrors,
     });
-  } catch (error) {
-    console.error('POST /api/products/import error:', error);
-    return NextResponse.json(
-      { error: 'Failed to import products' },
-      { status: 500 }
-    );
   }
-}
+);
+

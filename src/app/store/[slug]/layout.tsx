@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 import type { Metadata } from "next";
 import { StoreHeader } from "@/components/storefront/store-header";
 import { StoreFooter } from "@/components/storefront/store-footer";
+import { PreviewBridgeLoader } from "@/components/storefront/preview-bridge-loader";
 
 interface StoreLayoutProps {
   children: React.ReactNode;
@@ -33,7 +35,7 @@ export async function generateMetadata(
   }
 
   // Fallback: fetch from database
-  const store = await prisma.store.findUnique({
+  const store = await prisma.Store.findUnique({
     where: { slug },
     select: { name: true, description: true },
   });
@@ -68,15 +70,15 @@ export default async function StoreLayout({
   const storeId = headersList.get("x-store-id");
 
   // Fetch full store data with categories for navigation
-  const store = await prisma.store.findFirst({
+  const store = await prisma.Store.findFirst({
     where: storeId 
       ? { id: storeId, deletedAt: null }
       : { slug, deletedAt: null },
     include: {
-      organization: {
+      Organization: {
         select: { name: true, image: true },
       },
-      categories: {
+      Category: {
         where: { isPublished: true, deletedAt: null, parentId: null },
         orderBy: { sortOrder: "asc" },
         take: 10,
@@ -105,7 +107,7 @@ export default async function StoreLayout({
           logo: store.logo,
           description: store.description,
         }}
-        categories={store.categories}
+        categories={store.Category}
       />
 
       {/* Store Content */}
@@ -126,6 +128,11 @@ export default async function StoreLayout({
           website: store.website,
         }}
       />
+
+      {/* Preview bridge for theme editor iframe communication */}
+      <Suspense>
+        <PreviewBridgeLoader />
+      </Suspense>
     </div>
   );
 }

@@ -5,12 +5,22 @@
  * Super Admin only.
  */
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
+import { z } from 'zod';
+import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-import { z } from 'zod';
 import { sendRejectionEmail } from '@/lib/email-service';
+
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+const rejectUserQuerySchema = z.object({
+  userId: cuidSchema,
+});
 
 const rejectSchema = z.object({
   reason: z.string().min(1, 'Rejection reason is required').max(500),
@@ -20,46 +30,33 @@ const rejectSchema = z.object({
  * POST /api/admin/users/[id]/reject
  * Reject a pending user
  */
-export async function POST(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> }
-) {
-  try {
-    const params = await props.params;
+export const POST = apiHandler(
+  { permission: 'admin:manage' },
+  async (request: NextRequest, context) => {
+    const params = await (context as RouteContext).params;
+    const { userId } = rejectUserQuerySchema.parse({ userId: params.id });
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return createErrorResponse('Unauthorized', 401);
     }
 
     // Check if user is Super Admin
-    const currentUser = await prisma.user.findUnique({
+    const currentUser = await prisma.User.findUnique({
       where: { id: session.user.id },
       select: { isSuperAdmin: true },
     });
 
     if (!currentUser?.isSuperAdmin) {
-      return NextResponse.json(
-        { error: 'Forbidden - Super Admin access required' },
-        { status: 403 }
-      );
+      return createErrorResponse('Forbidden - Super Admin access required', 403);
     }
 
     // Validate request body
     const body = await request.json();
-    const validation = rejectSchema.safeParse(body);
-
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation error', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
-
-    const { reason } = validation.data;
+    const { reason } = rejectSchema.parse(body);
 
     // Find the user to reject
-    const targetUser = await prisma.user.findUnique({
-      where: { id: params.id },
+    const targetUser = await prisma.User.findUnique({
+      where: { id: userId },
       select: {
         id: true,
         name: true,
@@ -69,19 +66,19 @@ export async function POST(
     });
 
     if (!targetUser) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      return createErrorResponse('User not found', 404);
     }
 
     if (targetUser.accountStatus !== 'PENDING') {
-      return NextResponse.json(
-        { error: `User is not pending approval (current status: ${targetUser.accountStatus})` },
-        { status: 400 }
+      return createErrorResponse(
+        `User is not pending approval (current status: ${targetUser.accountStatus})`,
+        400
       );
     }
 
     // Update user status to REJECTED
-    const rejectedUser = await prisma.user.update({
-      where: { id: params.id },
+    const rejectedUser = await prisma.User.update({
+      where: { id: userId },
       data: {
         accountStatus: 'REJECTED',
         statusChangedAt: new Date(),
@@ -100,7 +97,7 @@ export async function POST(
     // Create notification for user
     await prisma.notification.create({
       data: {
-        userId: params.id,
+        userId,
         type: 'ACCOUNT_REJECTED',
         title: 'Account Application Not Approved',
         message: `Your account application was not approved. Reason: ${reason}`,
@@ -113,10 +110,10 @@ export async function POST(
     await prisma.platformActivity.create({
       data: {
         actorId: session.user.id,
-        targetUserId: params.id,
+        targetUserId: userId,
         action: 'USER_REJECTED',
         entityType: 'User',
-        entityId: params.id,
+        entityId: userId,
         description: `Rejected user account for ${targetUser.name || targetUser.email}`,
         metadata: JSON.stringify({ reason }),
       },
@@ -131,15 +128,9 @@ export async function POST(
       ).catch((err) => console.error('Failed to send rejection email:', err));
     }
 
-    return NextResponse.json({
+    return createSuccessResponse({
       user: rejectedUser,
       message: 'User rejected successfully',
     });
-  } catch (error) {
-    console.error('Reject user error:', error);
-    return NextResponse.json(
-      { error: 'Failed to reject user' },
-      { status: 500 }
-    );
   }
-}
+);

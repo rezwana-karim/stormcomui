@@ -1,20 +1,21 @@
 /**
  * Multi-Tenancy Utilities
  * Helper functions for organization and membership management
+ * 
+ * Uses cached session to avoid redundant lookups within the same request.
  */
 
 import { Role } from "@prisma/client";
 import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import prisma from "@/lib/prisma";
+import { getCachedSession } from "@/lib/cached-session";
+import { prisma } from "@/lib/prisma";
 
 export interface OrganizationWithMemberships {
   id: string;
   name: string;
   slug: string;
   image: string | null;
-  memberships: {
+  Membership: {
     role: Role;
     userId: string;
   }[];
@@ -22,9 +23,11 @@ export interface OrganizationWithMemberships {
 
 /**
  * Get current user's session or redirect to login
+ * @deprecated Use requireAuth from @/lib/get-current-user instead for consistency
+ * This function is kept for backwards compatibility but will be removed in future
  */
 export async function requireAuth() {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
   if (!session?.user) {
     redirect("/login");
   }
@@ -35,10 +38,10 @@ export async function requireAuth() {
  * Get organization by slug with user membership validation
  */
 export async function getOrganizationBySlug(slug: string, userId: string) {
-  const organization = await prisma.organization.findUnique({
+  const organization = await prisma.Organization.findUnique({
     where: { slug },
     include: {
-      memberships: {
+      Membership: {
         where: { userId },
         select: { role: true, userId: true },
       },
@@ -50,7 +53,7 @@ export async function getOrganizationBySlug(slug: string, userId: string) {
   }
 
   // Check if user is a member
-  if (organization.memberships.length === 0) {
+  if (organization.Membership.length === 0) {
     return null;
   }
 
@@ -65,7 +68,7 @@ export function hasRole(
   userId: string,
   requiredRole: Role | Role[]
 ): boolean {
-  const membership = organization.memberships.find((m) => m.userId === userId);
+  const membership = organization.Membership.find((m) => m.userId === userId);
   if (!membership) return false;
 
   const roles = Array.isArray(requiredRole) ? requiredRole : [requiredRole];
@@ -79,7 +82,7 @@ export function getUserRole(
   organization: OrganizationWithMemberships,
   userId: string
 ): Role | null {
-  const membership = organization.memberships.find((m) => m.userId === userId);
+  const membership = organization.Membership.find((m) => m.userId === userId);
   return membership?.role ?? null;
 }
 
@@ -107,14 +110,14 @@ export function isAdminOrOwner(
  * Get all organizations for a user
  */
 export async function getUserOrganizations(userId: string) {
-  return prisma.organization.findMany({
+  return prisma.Organization.findMany({
     where: {
-      memberships: {
+      Membership: {
         some: { userId },
       },
     },
     include: {
-      memberships: {
+      Membership: {
         where: { userId },
         select: { role: true },
       },
@@ -142,10 +145,11 @@ export async function ensureUniqueSlug(baseSlug: string): Promise<string> {
   let slug = baseSlug;
   let counter = 1;
 
-  while (await prisma.organization.findUnique({ where: { slug } })) {
+  while (await prisma.Organization.findUnique({ where: { slug } })) {
     slug = `${baseSlug}-${counter}`;
     counter++;
   }
 
   return slug;
 }
+

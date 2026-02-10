@@ -5,9 +5,8 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
 import { z } from 'zod';
+import { apiHandler } from '@/lib/api-middleware';
 
 const subscribeSchema = z.object({
   customerId: z.string().min(1),
@@ -21,59 +20,29 @@ const subscribeSchema = z.object({
  * POST /api/subscriptions/subscribe
  * Create a new subscription
  */
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+export const POST = apiHandler({}, async (request: NextRequest) => {
+  const body = await request.json();
+  const { customerId, plan, interval, paymentMethodId: _paymentMethodId, trialDays } = subscribeSchema.parse(body);
 
-    const body = await request.json();
-    const validation = subscribeSchema.safeParse(body);
+  // Mock subscription creation - In production, integrate with Stripe/payment processor
+  const subscription = {
+    id: `sub_${Date.now()}`,
+    customerId,
+    plan,
+    interval,
+    status: trialDays ? 'trialing' : 'active',
+    currentPeriodStart: new Date().toISOString(),
+    currentPeriodEnd: new Date(Date.now() + (interval === 'monthly' ? 30 : 365) * 24 * 60 * 60 * 1000).toISOString(),
+    trialEnd: trialDays ? new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000).toISOString() : null,
+    amount: plan === 'basic' ? (interval === 'monthly' ? 999 : 9999) :
+            plan === 'pro' ? (interval === 'monthly' ? 2999 : 29999) :
+            (interval === 'monthly' ? 9999 : 99999),
+    currency: 'BDT',
+    createdAt: new Date().toISOString(),
+  };
 
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid request data', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
+  console.log('Subscription created (mock):', subscription);
 
-    const data = validation.data;
+  return NextResponse.json({ subscription, message: 'Subscription created successfully' }, { status: 201 });
+});
 
-    // Mock subscription creation - In production, integrate with Stripe/payment processor
-    const subscription = {
-      id: `sub_${Date.now()}`,
-      customerId: data.customerId,
-      plan: data.plan,
-      interval: data.interval,
-      status: data.trialDays ? 'trialing' : 'active',
-      currentPeriodStart: new Date().toISOString(),
-      currentPeriodEnd: new Date(Date.now() + (data.interval === 'monthly' ? 30 : 365) * 24 * 60 * 60 * 1000).toISOString(),
-      trialEnd: data.trialDays ? new Date(Date.now() + data.trialDays * 24 * 60 * 60 * 1000).toISOString() : null,
-      amount: data.plan === 'basic' ? (data.interval === 'monthly' ? 9.99 : 99.99) :
-              data.plan === 'pro' ? (data.interval === 'monthly' ? 29.99 : 299.99) :
-              (data.interval === 'monthly' ? 99.99 : 999.99),
-      currency: 'USD',
-      createdAt: new Date().toISOString(),
-    };
-
-    console.log('Subscription created (mock):', subscription);
-
-    return NextResponse.json({ subscription, message: 'Subscription created successfully' }, { status: 201 });
-  } catch (error) {
-    console.error('Subscribe error:', error);
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      );
-    }
-    return NextResponse.json(
-      { error: 'Failed to create subscription' },
-      { status: 500 }
-    );
-  }
-}

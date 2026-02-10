@@ -5,7 +5,8 @@
  * Complete interface for managing store staff with role assignments
  */
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useApiQuery } from '@/hooks/useApiQuery';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -88,29 +89,20 @@ const STAFF_ROLES = [
 ];
 
 export function StaffManagement({ storeId }: StaffManagementProps) {
-  const [staff, setStaff] = useState<StaffMember[]>([]);
-  const [loading, setLoading] = useState(true);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [editMember, setEditMember] = useState<StaffMember | null>(null);
   const { can: _can } = usePermissions();
 
-  const loadStaff = async () => {
-    try {
-      const response = await fetch(`/api/store-staff?storeId=${storeId}`);
-      if (!response.ok) throw new Error('Failed to fetch staff');
-      const data = await response.json();
-      setStaff(data);
-    } catch (error) {
+  const { data: staff, loading, refetch } = useApiQuery<StaffMember[]>({
+    url: '/api/store-staff',
+    params: { storeId },
+    dependencies: [storeId],
+    onError: (error) => {
       console.error('Error loading staff:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+  });
 
-  useEffect(() => {
-    loadStaff();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeId]);
+  const staffList = staff || [];
 
   const handleAddStaff = async (email: string, role: string) => {
     try {
@@ -126,7 +118,7 @@ export function StaffManagement({ storeId }: StaffManagementProps) {
         return;
       }
 
-      await loadStaff();
+      await refetch();
       setAddDialogOpen(false);
     } catch (error) {
       console.error('Error adding staff:', error);
@@ -143,7 +135,7 @@ export function StaffManagement({ storeId }: StaffManagementProps) {
       });
 
       if (!response.ok) throw new Error('Failed to remove staff');
-      await loadStaff();
+      await refetch();
     } catch (error) {
       console.error('Error removing staff:', error);
       alert('Failed to remove staff member');
@@ -159,7 +151,7 @@ export function StaffManagement({ storeId }: StaffManagementProps) {
       });
 
       if (!response.ok) throw new Error('Failed to update role');
-      await loadStaff();
+      await refetch();
       setEditMember(null);
     } catch (error) {
       console.error('Error updating role:', error);
@@ -195,7 +187,7 @@ export function StaffManagement({ storeId }: StaffManagementProps) {
           <div className="flex items-center justify-center py-8">
             <Loader2 className="size-6 animate-spin text-muted-foreground" />
           </div>
-        ) : staff.length === 0 ? (
+        ) : staffList.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             No staff members yet. Add your first staff member to get started.
           </div>
@@ -210,7 +202,7 @@ export function StaffManagement({ storeId }: StaffManagementProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {staff.map((member) => (
+              {staffList.map((member) => (
                 <TableRow key={member.id}>
                   <TableCell>
                     <div className="flex items-center gap-3">

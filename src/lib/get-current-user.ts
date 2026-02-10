@@ -1,12 +1,13 @@
 /**
  * Current User Utilities
  * Helper functions to get authenticated user and their store context
+ * 
+ * Uses cached session to avoid redundant lookups within the same request.
  */
 
-import { getServerSession } from "next-auth";
+import { getCachedSession } from "@/lib/cached-session";
 import { cookies } from 'next/headers';
-import { authOptions } from "@/lib/auth";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 
 // Cookie name for storing selected store ID
 export const SELECTED_STORE_COOKIE = 'selected_store_id';
@@ -16,7 +17,7 @@ export const SELECTED_STORE_COOKIE = 'selected_store_id';
  * @returns User with id and email, or null if not authenticated
  */
 export async function getCurrentUser() {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
   
   if (!session?.user?.id) {
     return null;
@@ -38,7 +39,7 @@ export async function getCurrentUser() {
  * @returns Store ID or null if user has no store
  */
 export async function getCurrentStoreId(): Promise<string | null> {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
   
   if (!session?.user?.id) {
     return null;
@@ -58,14 +59,14 @@ export async function getCurrentStoreId(): Promise<string | null> {
   }
 
   // Find user's first membership
-  const membership = await prisma.membership.findFirst({
+  const membership = await prisma.Membership.findFirst({
     where: {
       userId: session.user.id,
     },
     include: {
-      organization: {
+      Organization: {
         include: {
-          store: true,
+          Store: true,
         },
       },
     },
@@ -75,52 +76,51 @@ export async function getCurrentStoreId(): Promise<string | null> {
   });
 
   // Return store ID if organization has a store
-  return membership?.organization?.store?.id || null;
+  return membership?.Organization?.Store?.id || null;
 }
 
 /**
  * Internal helper to verify store access without checking session again
+ * Consolidated logic to prevent code duplication
  * @param userId - User ID
  * @param storeId - Store ID to check
  * @returns True if user has access
  */
 async function verifyStoreAccessInternal(userId: string, storeId: string): Promise<boolean> {
-  // Check if user is super admin
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { isSuperAdmin: true },
-  });
+  // Single query with all checks to reduce database round-trips
+  const [user, storeStaff, membership] = await Promise.all([
+    prisma.User.findUnique({
+      where: { id: userId },
+      select: { isSuperAdmin: true },
+    }),
+    prisma.StoreStaff.findFirst({
+      where: {
+        userId: userId,
+        storeId: storeId,
+        isActive: true,
+      },
+      select: { id: true },
+    }),
+    prisma.Membership.findFirst({
+      where: {
+        userId: userId,
+        Organization: {
+          Store: {
+            id: storeId,
+          },
+        },
+      },
+      select: { id: true },
+    }),
+  ]);
 
+  // Check if user is super admin
   if (user?.isSuperAdmin) {
     return true;
   }
 
-  // Check if user is store staff (direct assignment)
-  const storeStaff = await prisma.storeStaff.findFirst({
-    where: {
-      userId: userId,
-      storeId: storeId,
-      isActive: true,
-    },
-  });
-
-  if (storeStaff) {
-    return true;
-  }
-
-  // Check if user is member of organization that owns this store
-  const membership = await prisma.membership.findFirst({
-    where: {
-      userId: userId,
-      organization: {
-        store: {
-          id: storeId,
-        },
-      },
-    },
-  });
-
-  return membership !== null;
+  // Check if user is store staff or organization member
+  return storeStaff !== null || membership !== null;
 }
 
 /**
@@ -128,21 +128,21 @@ async function verifyStoreAccessInternal(userId: string, storeId: string): Promi
  * @returns Store object or null if user has no store
  */
 export async function getCurrentStore() {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
   
   if (!session?.user?.id) {
     return null;
   }
 
   // Find user's first membership with store details
-  const membership = await prisma.membership.findFirst({
+  const membership = await prisma.Membership.findFirst({
     where: {
       userId: session.user.id,
     },
     include: {
-      organization: {
+      Organization: {
         include: {
-          store: true,
+          Store: true,
         },
       },
     },
@@ -151,7 +151,7 @@ export async function getCurrentStore() {
     },
   });
 
-  return membership?.organization?.store || null;
+  return membership?.Organization?.Store || null;
 }
 
 /**
@@ -194,48 +194,14 @@ export async function requireStoreId(): Promise<string> {
  * @returns True if user has access, false otherwise
  */
 export async function verifyStoreAccess(storeId: string): Promise<boolean> {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
   
   if (!session?.user?.id) {
     return false;
   }
 
-  // Check if user is super admin
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { isSuperAdmin: true },
-  });
-
-  if (user?.isSuperAdmin) {
-    return true;
-  }
-
-  // Check if user is store staff (direct assignment)
-  const storeStaff = await prisma.storeStaff.findFirst({
-    where: {
-      userId: session.user.id,
-      storeId: storeId,
-      isActive: true,
-    },
-  });
-
-  if (storeStaff) {
-    return true;
-  }
-
-  // Check if user is member of organization that owns this store
-  const membership = await prisma.membership.findFirst({
-    where: {
-      userId: session.user.id,
-      organization: {
-        store: {
-          id: storeId,
-        },
-      },
-    },
-  });
-
-  return membership !== null;
+  // Reuse internal helper to avoid code duplication
+  return verifyStoreAccessInternal(session.user.id, storeId);
 }
 
 /**
@@ -261,14 +227,14 @@ export async function requireVerifiedStoreAccess(storeId: string): Promise<strin
  * @returns Organization ID or null if user has no memberships
  */
 export async function getCurrentOrganizationId(): Promise<string | null> {
-  const session = await getServerSession(authOptions);
+  const session = await getCachedSession();
   
   if (!session?.user?.id) {
     return null;
   }
 
   // Find user's first membership
-  const membership = await prisma.membership.findFirst({
+  const membership = await prisma.Membership.findFirst({
     where: {
       userId: session.user.id,
     },
@@ -294,3 +260,4 @@ export async function requireOrganizationId(): Promise<string> {
   
   return organizationId;
 }
+

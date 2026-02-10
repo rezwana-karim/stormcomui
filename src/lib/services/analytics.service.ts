@@ -1,8 +1,11 @@
 // src/lib/services/analytics.service.ts
 // Analytics Service - Dashboard stats, revenue, sales, top products
+// Optimized with $transaction batch queries and unstable_cache
 
 import { prisma } from '@/lib/prisma';
 import { OrderStatus } from '@prisma/client';
+import { unstable_cache } from 'next/cache';
+import { CACHE_DURATIONS, getCacheTags } from '@/lib/cache-config';
 
 interface DashboardStats {
   revenue: {
@@ -67,6 +70,12 @@ export class AnalyticsService {
 
   /**
    * Get dashboard statistics with period-over-period comparison
+   * OPTIMIZED: Uses $transaction to batch all queries into a single round-trip
+   * 
+   * Transaction Error Handling:
+   * If any single query in the transaction fails, all queries are rolled back.
+   * The error is logged with contextual information and re-thrown for upstream handling.
+   * Callers should implement appropriate error handling (e.g., show fallback UI).
    */
   async getDashboardStats(
     storeId: string,
@@ -77,20 +86,100 @@ export class AnalyticsService {
     const previousFrom = new Date(from.getTime() - periodLength);
     const previousTo = from;
 
-    // Current period stats
-    const [currentRevenue, currentOrders, currentCustomers, currentProducts] = await Promise.all([
-      this.getRevenueTotal(storeId, from, to),
-      this.getOrdersCount(storeId, from, to),
-      this.getCustomersCount(storeId, from, to),
-      this.getProductsCount(storeId),
-    ]);
+    let currentRevenueResult;
+    let currentOrdersCount;
+    let currentCustomersCount;
+    let productsCount;
+    let previousRevenueResult;
+    let previousOrdersCount;
+    let previousCustomersCount;
 
-    // Previous period stats for comparison
-    const [previousRevenue, previousOrders, previousCustomers] = await Promise.all([
-      this.getRevenueTotal(storeId, previousFrom, previousTo),
-      this.getOrdersCount(storeId, previousFrom, previousTo),
-      this.getCustomersCount(storeId, previousFrom, previousTo),
-    ]);
+    try {
+      // Use $transaction to batch all queries - reduces DB round-trips from 7 to 1
+      [
+        currentRevenueResult,
+        currentOrdersCount,
+        currentCustomersCount,
+        productsCount,
+        previousRevenueResult,
+        previousOrdersCount,
+        previousCustomersCount,
+      ] = await prisma.$transaction([
+        // Current period revenue
+        prisma.Order.aggregate({
+          where: {
+            storeId,
+            createdAt: { gte: from, lte: to },
+            status: { in: [OrderStatus.PAID, OrderStatus.PROCESSING, OrderStatus.SHIPPED, OrderStatus.DELIVERED] },
+            deletedAt: null,
+          },
+          _sum: { totalAmount: true },
+        }),
+        // Current period orders
+        prisma.Order.count({
+          where: {
+            storeId,
+            createdAt: { gte: from, lte: to },
+            deletedAt: null,
+          },
+        }),
+        // Current period new customers
+        prisma.Customer.count({
+          where: {
+            storeId,
+            createdAt: { gte: from, lte: to },
+            deletedAt: null,
+          },
+        }),
+        // Total active products (not period-specific)
+        prisma.Product.count({
+          where: {
+            storeId,
+            deletedAt: null,
+            status: 'ACTIVE',
+          },
+        }),
+        // Previous period revenue
+        prisma.Order.aggregate({
+          where: {
+            storeId,
+            createdAt: { gte: previousFrom, lte: previousTo },
+            status: { in: [OrderStatus.PAID, OrderStatus.PROCESSING, OrderStatus.SHIPPED, OrderStatus.DELIVERED] },
+            deletedAt: null,
+          },
+          _sum: { totalAmount: true },
+        }),
+        // Previous period orders
+        prisma.Order.count({
+          where: {
+            storeId,
+            createdAt: { gte: previousFrom, lte: previousTo },
+            deletedAt: null,
+          },
+        }),
+        // Previous period new customers
+        prisma.Customer.count({
+          where: {
+            storeId,
+            createdAt: { gte: previousFrom, lte: previousTo },
+            deletedAt: null,
+          },
+        }),
+      ]);
+    } catch (error) {
+      // Provide contextual information for transaction failures
+      // while allowing upstream handlers to decide how to respond.
+      console.error('Failed to fetch dashboard stats via Prisma transaction', {
+        storeId,
+        from: from.toISOString(),
+        to: to.toISOString(),
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
+
+    const currentRevenue = Number(currentRevenueResult._sum.totalAmount ?? 0);
+    const previousRevenue = Number(previousRevenueResult._sum.totalAmount ?? 0);
 
     return {
       revenue: {
@@ -99,21 +188,44 @@ export class AnalyticsService {
         trend: currentRevenue >= previousRevenue ? 'up' : 'down',
       },
       orders: {
-        total: currentOrders,
-        change: this.calculateChange(currentOrders, previousOrders),
-        trend: currentOrders >= previousOrders ? 'up' : 'down',
+        total: currentOrdersCount,
+        change: this.calculateChange(currentOrdersCount, previousOrdersCount),
+        trend: currentOrdersCount >= previousOrdersCount ? 'up' : 'down',
       },
       customers: {
-        total: currentCustomers,
-        change: this.calculateChange(currentCustomers, previousCustomers),
-        trend: currentCustomers >= previousCustomers ? 'up' : 'down',
+        total: currentCustomersCount,
+        change: this.calculateChange(currentCustomersCount, previousCustomersCount),
+        trend: currentCustomersCount >= previousCustomersCount ? 'up' : 'down',
       },
       products: {
-        total: currentProducts,
+        total: productsCount,
         change: 0, // Products don't have period comparison
         trend: 'up',
       },
     };
+  }
+
+  /**
+   * Get dashboard statistics with caching
+   * Uses unstable_cache for 5-minute persistent caching across requests
+   */
+  async getDashboardStatsCached(
+    storeId: string,
+    dateRange: DateRange
+  ): Promise<DashboardStats> {
+    const cacheKey = `dashboard-stats-${storeId}-${dateRange.from.getTime()}-${dateRange.to.getTime()}`;
+    const tags = getCacheTags('analytics', storeId);
+    
+    const cachedFn = unstable_cache(
+      () => this.getDashboardStats(storeId, dateRange),
+      [cacheKey],
+      {
+        tags,
+        revalidate: CACHE_DURATIONS.dynamic.revalidate, // 5 minutes
+      }
+    );
+    
+    return cachedFn();
   }
 
   /**
@@ -125,7 +237,7 @@ export class AnalyticsService {
   ): Promise<SalesDataPoint[]> {
     const { from, to } = dateRange;
 
-    const orders = await prisma.order.findMany({
+    const orders = await prisma.Order.findMany({
       where: {
         storeId,
         createdAt: {
@@ -175,7 +287,7 @@ export class AnalyticsService {
   ): Promise<RevenueDataPoint[]> {
     const { from, to } = dateRange;
 
-    const orders = await prisma.order.findMany({
+    const orders = await prisma.Order.findMany({
       where: {
         storeId,
         createdAt: {
@@ -223,7 +335,7 @@ export class AnalyticsService {
     storeId: string,
     limit: number = 10
   ): Promise<TopProduct[]> {
-    const orderItems = await prisma.orderItem.groupBy({
+    const orderItems = await prisma.OrderItem.groupBy({
       by: ['productId'],
       where: {
         order: {
@@ -251,7 +363,7 @@ export class AnalyticsService {
 
     // Get product details
     const productIds = orderItems.map((item) => item.productId).filter((id): id is string => id !== null);
-    const products = await prisma.product.findMany({
+    const products = await prisma.Product.findMany({
       where: {
         id: {
           in: productIds,
@@ -295,7 +407,7 @@ export class AnalyticsService {
     const { startDate, endDate } = dateRange;
 
     // Get all customers for the store
-    const totalCustomers = await prisma.customer.count({
+    const totalCustomers = await prisma.Customer.count({
       where: {
         storeId,
         deletedAt: null,
@@ -303,7 +415,7 @@ export class AnalyticsService {
     });
 
     // Get new customers in the period
-    const newCustomers = await prisma.customer.count({
+    const newCustomers = await prisma.Customer.count({
       where: {
         storeId,
         createdAt: {
@@ -315,7 +427,7 @@ export class AnalyticsService {
     });
 
     // Get customers who made orders in this period
-    const customersWithOrders = await prisma.order.findMany({
+    const customersWithOrdersInPeriod = await prisma.Order.findMany({
       where: {
         storeId,
         createdAt: {
@@ -330,14 +442,14 @@ export class AnalyticsService {
       distinct: ['customerId'],
     });
 
-    const customerIdsInPeriod = customersWithOrders
+    const customerIdsInPeriod = customersWithOrdersInPeriod
       .map(o => o.customerId)
       .filter((id): id is string => id !== null);
 
-    // Get returning customers (those who had orders before this period)
+    // Get returning customers (those who had orders before this period AND ordered in this period)
     let returningCustomers = 0;
     if (customerIdsInPeriod.length > 0) {
-      const customersWithPreviousOrders = await prisma.order.findMany({
+      const customersWithPreviousOrders = await prisma.Order.findMany({
         where: {
           storeId,
           customerId: {
@@ -356,11 +468,15 @@ export class AnalyticsService {
       returningCustomers = customersWithPreviousOrders.length;
     }
 
-    // Calculate retention rate (returning customers / customers from previous period)
-    const previousPeriodCustomers = await prisma.order.findMany({
+    // Get customers who ordered in previous period (for retention calculation)
+    const periodLength = endDate.getTime() - startDate.getTime();
+    const previousPeriodStart = new Date(startDate.getTime() - periodLength);
+    
+    const customersInPreviousPeriod = await prisma.Order.findMany({
       where: {
         storeId,
         createdAt: {
+          gte: previousPeriodStart,
           lt: startDate,
         },
         deletedAt: null,
@@ -371,15 +487,66 @@ export class AnalyticsService {
       distinct: ['customerId'],
     });
 
-    const customerRetentionRate = previousPeriodCustomers.length > 0
-      ? (returningCustomers / previousPeriodCustomers.length) * 100
+    const previousPeriodCustomerIds = customersInPreviousPeriod
+      .map(o => o.customerId)
+      .filter((id): id is string => id !== null);
+
+    // Retention: customers from previous period who also ordered in current period
+    let retainedCustomers = 0;
+    if (previousPeriodCustomerIds.length > 0) {
+      const retained = customerIdsInPeriod.filter(id => previousPeriodCustomerIds.includes(id));
+      retainedCustomers = retained.length;
+    }
+
+    // Calculate retention rate
+    const customerRetentionRate = previousPeriodCustomerIds.length > 0
+      ? (retainedCustomers / previousPeriodCustomerIds.length) * 100
+      : (totalCustomers > 0 ? 100 : 0); // If no previous period, assume 100% retention if we have customers
+
+    // Calculate Average Lifetime Value (total revenue / customers with orders)
+    const revenueData = await prisma.Order.aggregate({
+      where: {
+        storeId,
+        status: {
+          in: [OrderStatus.PAID, OrderStatus.PROCESSING, OrderStatus.SHIPPED, OrderStatus.DELIVERED],
+        },
+        deletedAt: null,
+      },
+      _sum: {
+        totalAmount: true,
+      },
+    });
+
+    const totalRevenue = Number(revenueData._sum.totalAmount ?? 0);
+
+    // Get unique customers who have made orders
+    const customersWithOrders = await prisma.Order.findMany({
+      where: {
+        storeId,
+        deletedAt: null,
+        customerId: { not: null },
+      },
+      select: {
+        customerId: true,
+      },
+      distinct: ['customerId'],
+    });
+
+    const uniqueCustomersWithOrders = customersWithOrders.length;
+    const avgLifetimeValue = uniqueCustomersWithOrders > 0 
+      ? totalRevenue / uniqueCustomersWithOrders 
       : 0;
+
+    // Churn rate: percentage of customers who didn't return
+    const churnRate = 100 - customerRetentionRate;
 
     return {
       totalCustomers,
       newCustomers,
       returningCustomers,
       customerRetentionRate: Math.round(customerRetentionRate * 100) / 100,
+      avgLifetimeValue: Math.round(avgLifetimeValue * 100) / 100,
+      churnRate: Math.max(0, Math.round(churnRate * 100) / 100),
     };
   }
 
@@ -391,7 +558,7 @@ export class AnalyticsService {
     from: Date,
     to: Date
   ): Promise<number> {
-    const result = await prisma.order.aggregate({
+    const result = await prisma.Order.aggregate({
       where: {
         storeId,
         createdAt: {
@@ -419,7 +586,7 @@ export class AnalyticsService {
     from: Date,
     to: Date
   ): Promise<number> {
-    return prisma.order.count({
+    return prisma.Order.count({
       where: {
         storeId,
         createdAt: {
@@ -442,7 +609,7 @@ export class AnalyticsService {
     from: Date,
     to: Date
   ): Promise<number> {
-    const customers = await prisma.order.findMany({
+    const customers = await prisma.Order.findMany({
       where: {
         storeId,
         createdAt: {
@@ -464,7 +631,7 @@ export class AnalyticsService {
    * Get total products count
    */
   private async getProductsCount(storeId: string): Promise<number> {
-    return prisma.product.count({
+    return prisma.Product.count({
       where: {
         storeId,
         deletedAt: null,
@@ -480,3 +647,4 @@ export class AnalyticsService {
     return Math.round(((current - previous) / previous) * 100);
   }
 }
+

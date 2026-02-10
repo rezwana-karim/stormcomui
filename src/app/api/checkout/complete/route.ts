@@ -1,17 +1,17 @@
 // src/app/api/checkout/complete/route.ts
 // Checkout Complete API - Finalize order creation
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { CheckoutService } from '@/lib/services/checkout.service';
 import { z } from 'zod';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
+import { cuidSchema, emailSchema } from '@/lib/validation-utils';
 
 // Validation schema for order creation
 const shippingAddressSchema = z.object({
   firstName: z.string().min(1),
   lastName: z.string().min(1),
-  email: z.string().email(),
+  email: emailSchema,
   phone: z.string(),
   address: z.string().min(1),
   city: z.string().min(1),
@@ -21,12 +21,12 @@ const shippingAddressSchema = z.object({
 });
 
 const completeCheckoutSchema = z.object({
-  storeId: z.string().cuid(),
-  customerId: z.string().cuid().optional(),
+  storeId: cuidSchema,
+  customerId: cuidSchema.optional(),
   items: z.array(
     z.object({
-      productId: z.string().cuid(),
-      variantId: z.string().cuid().optional(),
+      productId: cuidSchema,
+      variantId: cuidSchema.optional(),
       quantity: z.number().int().positive(),
       price: z.number().min(0),
     })
@@ -42,16 +42,9 @@ const completeCheckoutSchema = z.object({
 });
 
 // POST /api/checkout/complete - Create order
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const POST = apiHandler(
+  { permission: 'checkout:complete' },
+  async (request: NextRequest) => {
     const body = await request.json();
     const validatedInput = completeCheckoutSchema.parse(body);
 
@@ -66,27 +59,7 @@ export async function POST(request: NextRequest) {
       ipAddress,
     });
 
-    return NextResponse.json(order, { status: 201 });
-  } catch (error) {
-    console.error('POST /api/checkout/complete error:', error);
-    
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Validation error', details: error.issues },
-        { status: 400 }
-      );
-    }
-
-    if (error instanceof Error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      );
-    }
-
-    return NextResponse.json(
-      { error: 'Failed to create order' },
-      { status: 500 }
-    );
+    return createSuccessResponse(order, 201);
   }
-}
+);
+

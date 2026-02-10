@@ -27,9 +27,6 @@ export default function CartPage() {
   const removeItem = useCart((state) => state.removeItem);
   const clearCart = useCart((state) => state.clearCart);
   const getSubtotal = useCart((state) => state.getSubtotal);
-  const getEstimatedTax = useCart((state) => state.getEstimatedTax);
-  const getEstimatedShipping = useCart((state) => state.getEstimatedShipping);
-  const getTotal = useCart((state) => state.getTotal);
 
   // Initialize store slug - loads cart from localStorage for this store
   useEffect(() => {
@@ -53,11 +50,8 @@ export default function CartPage() {
     }
   };
 
-  // Calculate totals
+  // Calculate totals - Cart shows subtotal only, courier is added at checkout
   const subtotal = getSubtotal();
-  const estimatedTax = getEstimatedTax();
-  const estimatedShipping = getEstimatedShipping();
-  const total = getTotal();
 
   if (items.length === 0) {
     return (
@@ -129,41 +123,22 @@ export default function CartPage() {
                 {/* Subtotal */}
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Subtotal</span>
-                  <span className="font-medium">${subtotal.toFixed(2)}</span>
+                  <span className="font-medium">৳{subtotal.toFixed(2)}</span>
                 </div>
 
-                {/* Estimated Tax */}
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Estimated Tax</span>
-                  <span className="font-medium">${estimatedTax.toFixed(2)}</span>
+                {/* Shipping/Courier Notice */}
+                <div className="text-xs text-muted-foreground bg-muted p-3 rounded-md">
+                  Delivery charges will be calculated at checkout based on your location.
                 </div>
-
-                {/* Shipping */}
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Shipping</span>
-                  <span className="font-medium">
-                    {estimatedShipping === 0 ? (
-                      <span className="text-green-600">FREE</span>
-                    ) : (
-                      `$${estimatedShipping.toFixed(2)}`
-                    )}
-                  </span>
-                </div>
-
-                {/* Free Shipping Notice */}
-                {subtotal < 50 && subtotal > 0 && (
-                  <div className="text-xs text-muted-foreground bg-muted p-3 rounded-md">
-                    Add ${(50 - subtotal).toFixed(2)} more to qualify for free shipping!
-                  </div>
-                )}
 
                 <Separator />
 
-                {/* Total */}
+                {/* Estimated Total */}
                 <div className="flex justify-between text-lg font-bold">
-                  <span>Total</span>
-                  <span>${total.toFixed(2)}</span>
+                  <span>Estimated Total</span>
+                  <span>৳{subtotal.toFixed(2)}</span>
                 </div>
+                <p className="text-xs text-muted-foreground">+ delivery charges at checkout</p>
 
                 {/* Checkout Button */}
                 <Button size="lg" className="w-full" asChild>

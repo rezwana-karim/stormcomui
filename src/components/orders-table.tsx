@@ -2,11 +2,15 @@
 
 // src/components/orders-table.tsx
 // Comprehensive production-ready orders table with TanStack Table, filtering, sorting, and pagination
+// Now with Server-Sent Events (SSE) for real-time updates with polling fallback
 
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { format } from 'date-fns';
+import { usePagination } from '@/hooks/usePagination';
+import { useAsyncOperation } from '@/hooks/useAsyncOperation';
+import { useOrderStream } from '@/hooks/useOrderStream';
 import {
   Package,
   Eye,
@@ -17,6 +21,12 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Zap,
+  Battery,
+  Radio,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
 import {
   ColumnDef,
@@ -48,8 +58,45 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal } from 'lucide-react';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+
+// Update mode options - SSE (real-time) or polling fallback
+const UPDATE_MODES = {
+  sse: { value: 'sse', label: 'Live (SSE)', icon: Radio, description: 'Real-time Server-Sent Events - instant updates' },
+  realtime: { value: 15000, label: 'Poll (15s)', icon: Zap, description: 'Polling every 15 seconds' },
+  balanced: { value: 60000, label: 'Poll (60s)', icon: Clock, description: 'Polling every 60 seconds' },
+  battery: { value: 300000, label: 'Poll (5m)', icon: Battery, description: 'Polling every 5 minutes' },
+  disabled: { value: 0, label: 'Manual', icon: XCircle, description: 'Manual refresh only' },
+} as const;
+
+type UpdateMode = keyof typeof UPDATE_MODES;
+
+// Get saved update mode preference from localStorage
+function getStoredUpdateMode(): UpdateMode {
+  if (typeof window === 'undefined') return 'sse';
+  const stored = localStorage.getItem('ordersUpdateMode');
+  if (stored && stored in UPDATE_MODES) {
+    return stored as UpdateMode;
+  }
+  return 'sse'; // Default to SSE for best experience
+}
+
+// Save update mode preference to localStorage
+function setStoredUpdateMode(mode: UpdateMode) {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('ordersUpdateMode', mode);
+  }
+}
 
 // Order type based on API response
 interface Order {
@@ -105,7 +152,7 @@ const paymentStatusColors: Record<string, string> = {
 const formatCurrency = (amount: number) => {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'BDT',
   }).format(amount);
 };
 
@@ -115,15 +162,14 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
   
   // State
   const [orders, setOrders] = useState<Order[]>([]);
-  const [pagination, setPagination] = useState({
-    page: 1,
-    perPage: 20,
-    total: 0,
-    totalPages: 0,
-  });
   const [loading, setLoading] = useState(true);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [sorting, setSorting] = useState<SortingState>([]);
+  
+  // Use custom pagination hook
+  const { updatePagination, total, totalPages } = usePagination({ 
+    initialPerPage: 20 
+  });
   
   // Filter state
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
@@ -139,10 +185,85 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
   // Cancel dialog state
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [orderToCancel, setOrderToCancel] = useState<Order | null>(null);
-  const [canceling, setCanceling] = useState(false);
+  
+  // Invoice download state
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null);
+  
+  // Use async operation hook for cancel
+  const { execute: executeCancel, loading: canceling } = useAsyncOperation();
 
   // Smart polling state - tracks when we last checked for updates
   const [lastCheckedAt, setLastCheckedAt] = useState<string>(new Date().toISOString());
+  
+  // Update mode: SSE (real-time) or polling intervals
+  const [updateMode, setUpdateMode] = useState<UpdateMode>('sse');
+  
+  // Check SSE support (must be before useOrderStream)
+  const sseSupported = typeof window !== 'undefined' && 'EventSource' in window;
+  
+  // Load saved update mode preference on mount
+  useEffect(() => {
+    setUpdateMode(getStoredUpdateMode());
+  }, []);
+
+  // Ref to fetchOrders for SSE callback
+  const fetchOrdersRef = useRef<(silent?: boolean) => Promise<void>>(() => Promise.resolve());
+  
+  // Handle update mode change
+  const handleUpdateModeChange = useCallback((mode: UpdateMode) => {
+    setUpdateMode(mode);
+    setStoredUpdateMode(mode);
+    const modeConfig = UPDATE_MODES[mode];
+    toast.success(`Update mode: ${modeConfig.label}`);
+  }, []);
+
+  // SSE hook for real-time updates
+  const {
+    status: sseStatus,
+    reconnect: sseReconnect,
+  } = useOrderStream({
+    storeId,
+    enabled: updateMode === 'sse' && sseSupported,
+    onNewOrders: (event) => {
+      // Show notification for new orders
+      const count = event.data?.newOrdersCount || 0;
+      if (count > 0) {
+        toast.info(`${count} new order${count > 1 ? 's' : ''} received!`, {
+          action: {
+            label: 'View',
+            onClick: () => fetchOrdersRef.current?.(false),
+          },
+        });
+        // Refresh the orders list
+        fetchOrdersRef.current?.(true);
+      }
+    },
+    onStatusChange: (status) => {
+      if (status === 'error') {
+        toast.error('Real-time connection lost. Falling back to polling.');
+        // Auto-fallback to polling if SSE fails
+        setUpdateMode('balanced');
+        setStoredUpdateMode('balanced');
+      }
+    },
+  });
+
+  // Connection status indicator helper
+  const getConnectionIndicator = useCallback((): { icon: typeof Wifi; color: string; label: string } => {
+    if (updateMode !== 'sse') {
+      return { icon: Clock, color: 'text-muted-foreground', label: 'Polling' };
+    }
+    switch (sseStatus) {
+      case 'connected':
+        return { icon: Wifi, color: 'text-green-500', label: 'Live' };
+      case 'connecting':
+        return { icon: Wifi, color: 'text-yellow-500 animate-pulse', label: 'Connecting...' };
+      case 'error':
+        return { icon: WifiOff, color: 'text-red-500', label: 'Disconnected' };
+      default:
+        return { icon: WifiOff, color: 'text-muted-foreground', label: 'Offline' };
+    }
+  }, [updateMode, sseStatus]);
 
   // Fetch orders
   // Extract page from searchParams to avoid dependency on the entire object
@@ -186,7 +307,10 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
 
       const data: OrdersResponse = await response.json();
       setOrders(data.orders);
-      setPagination(data.pagination);
+      updatePagination({
+        total: data.pagination.total,
+        totalPages: data.pagination.totalPages,
+      });
       
       // Update lastCheckedAt timestamp after successful fetch
       setLastCheckedAt(new Date().toISOString());
@@ -199,14 +323,10 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
       if (!silent) setLoading(false);
       setIsInitialLoad(false);
     }
-  // }, [storeId, searchParams, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
-  
-  // const currentPage = searchParams.get('page') || '1';
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeId, currentPageParam, searchQuery, statusFilter, paymentStatusFilter, dateFrom, dateTo]);
 
-  // Use ref to store the latest fetchOrders function without causing re-renders
-  const fetchOrdersRef = useRef(fetchOrders);
-  
+  // Update the ref for SSE callback
   useEffect(() => {
     fetchOrdersRef.current = fetchOrders;
   }, [fetchOrders]);
@@ -218,7 +338,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
     lastCheckedAtRef.current = lastCheckedAt;
   }, [lastCheckedAt]);
 
-  // Check for new orders without fetching full list
+  // Check for new orders without fetching full list (used for polling fallback)
   const checkForUpdates = useCallback(async () => {
     try {
       const params = new URLSearchParams({
@@ -238,13 +358,13 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
       // Only fetch full orders if there are new orders
       if (data.hasNewOrders) {
         console.log(`Found ${data.newOrdersCount} new order(s), refreshing...`);
-        await fetchOrdersRef.current(true); // Silent refresh using ref
+        await fetchOrders(true); // Silent refresh
       }
     } catch (error) {
       console.error('Error checking for order updates:', error);
       // Silently fail - don't disrupt user experience
     }
-  }, [storeId]); // Only depend on storeId, not lastCheckedAt
+  }, [storeId, fetchOrders]);
 
   // Use ref for checkForUpdates to prevent interval restart
   const checkForUpdatesRef = useRef(checkForUpdates);
@@ -253,16 +373,30 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
     checkForUpdatesRef.current = checkForUpdates;
   }, [checkForUpdates]);
 
-  // Smart polling: Check for updates every 30 seconds, only refresh if new orders exist
+  /**
+   * Polling fallback: Only active when updateMode is NOT 'sse'
+   * 
+   * When SSE is enabled, this effect does nothing.
+   * When polling mode is selected, this checks for updates at the configured interval.
+   */
   useEffect(() => {
     if (!storeId) return;
+    
+    // SSE mode uses real-time streaming, no polling needed
+    if (updateMode === 'sse') return;
+    
+    const modeConfig = UPDATE_MODES[updateMode];
+    const intervalMs = typeof modeConfig.value === 'number' ? modeConfig.value : 0;
+    
+    // If polling is disabled, don't set up interval
+    if (intervalMs === 0) return;
 
     const intervalId = setInterval(() => {
       checkForUpdatesRef.current(); // Use ref to prevent interval restart
-    }, 30000); // 30 seconds
+    }, intervalMs);
 
     return () => clearInterval(intervalId);
-  }, [storeId]); // Only depend on storeId to prevent unnecessary interval restarts
+  }, [storeId, updateMode]); // Re-create interval when update mode changes
 
   // Fetch on mount and when dependencies change
   useEffect(() => {
@@ -313,12 +447,64 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
     });
   }, [updateFilters]);
 
+  // Handle invoice download
+  const handleDownloadInvoice = useCallback(async (orderId: string, orderNumber: string) => {
+    try {
+      console.log('═══════════════════════════════════════════════');
+      console.log('📥 DASHBOARD - Starting invoice download');
+      console.log('📦 Order ID:', orderId);
+      console.log('📋 Order Number:', orderNumber);
+      console.log('🏪 Store ID:', storeId);
+      console.log('═══════════════════════════════════════════════');
+      
+      setDownloadingInvoiceId(orderId);
+
+      const queryParams = new URLSearchParams({ storeId });
+      const invoiceUrl = `/api/orders/${orderId}/invoice?${queryParams.toString()}`;
+      console.log('🔗 Fetching:', invoiceUrl);
+      
+      const response = await fetch(invoiceUrl);
+      console.log('📡 Response status:', response.status);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('❌ Response error:', errorText);
+        throw new Error('Failed to generate invoice');
+      }
+
+      // Get the PDF blob
+      const blob = await response.blob();
+      console.log('📄 PDF blob size:', blob.size, 'bytes');
+
+      // Create a download link and trigger it
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `invoice-${orderNumber}-${new Date().toISOString().split('T')[0]}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      console.log('✅ Invoice downloaded successfully!');
+      toast.success('Invoice downloaded successfully!', {
+        description: `Invoice for order ${orderNumber} has been downloaded`
+      });
+    } catch (error) {
+      console.error('❌ Error downloading invoice:', error);
+      toast.error('Failed to download invoice', {
+        description: error instanceof Error ? error.message : 'Please try again'
+      });
+    } finally {
+      setDownloadingInvoiceId(null);
+    }
+  }, [storeId]);
+
   // Handle cancel order
   const handleCancelOrder = async (reason?: string) => {
     if (!orderToCancel) return;
 
-    try {
-      setCanceling(true);
+    const result = await executeCancel(async () => {
       const response = await fetch(`/api/orders/${orderToCancel.id}/cancel`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -335,12 +521,11 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
 
       toast.success('Order canceled successfully');
       await fetchOrders();
-    } catch (error) {
-      console.error('Error canceling order:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to cancel order');
-      throw error;
-    } finally {
-      setCanceling(false);
+      return true;
+    });
+
+    if (!result) {
+      toast.error('Failed to cancel order');
     }
   };
 
@@ -508,48 +693,65 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
           const canCancel = ['PENDING', 'PROCESSING'].includes(order.status);
 
           return (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <MoreHorizontal className="h-4 w-4" />
-                  <span className="sr-only">Open menu</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem asChild>
-                  <Link href={`/dashboard/orders/${order.id}?storeId=${storeId}`} className="flex items-center">
-                    <Eye className="h-4 w-4 mr-2" />
-                    View Details
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href={`/api/orders/${order.id}/invoice?storeId=${storeId}`} target="_blank" className="flex items-center">
+            <div className="flex items-center gap-2">
+              {/* Direct Invoice Download Button */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleDownloadInvoice(order.id, order.orderNumber)}
+                disabled={downloadingInvoiceId === order.id}
+                className="h-8"
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                {downloadingInvoiceId === order.id ? 'Downloading...' : 'Invoice'}
+              </Button>
+              
+              {/* Dropdown Menu for Other Actions */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <MoreHorizontal className="h-4 w-4" />
+                    <span className="sr-only">Open menu</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild>
+                    <Link href={`/dashboard/orders/${order.id}`} className="flex items-center">
+                      <Eye className="h-4 w-4 mr-2" />
+                      View Details
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="flex items-center cursor-pointer"
+                    onClick={() => handleDownloadInvoice(order.id, order.orderNumber)}
+                    disabled={downloadingInvoiceId === order.id}
+                  >
                     <FileText className="h-4 w-4 mr-2" />
-                    View Invoice
-                  </Link>
-                </DropdownMenuItem>
-                {canCancel && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      className="text-destructive focus:text-destructive"
-                      onClick={() => {
-                        setOrderToCancel(order);
-                        setCancelDialogOpen(true);
-                      }}
-                    >
-                      <XCircle className="h-4 w-4 mr-2" />
-                      Cancel Order
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    {downloadingInvoiceId === order.id ? 'Downloading...' : 'Download Invoice'}
+                  </DropdownMenuItem>
+                  {canCancel && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        className="text-destructive focus:text-destructive"
+                        onClick={() => {
+                          setOrderToCancel(order);
+                          setCancelDialogOpen(true);
+                        }}
+                      >
+                        <XCircle className="h-4 w-4 mr-2" />
+                        Cancel Order
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           );
         },
       },
     ],
-    [storeId]
+    [storeId, handleDownloadInvoice, downloadingInvoiceId]
   );
 
   // TanStack Table instance
@@ -563,12 +765,16 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     manualPagination: true,
-    pageCount: pagination.totalPages,
+    pageCount: totalPages,
   });
 
   if (isInitialLoad && loading) {
     return <OrdersTableSkeleton />;
   }
+
+  const connectionIndicator = getConnectionIndicator();
+  const ConnectionIcon = connectionIndicator.icon;
+  const CurrentModeIcon = UPDATE_MODES[updateMode].icon;
 
   return (
     <>
@@ -581,6 +787,72 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
               <span>Updating...</span>
             </div>
           )}
+          
+          {/* Connection Status Indicator */}
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-sm ${connectionIndicator.color}`}>
+                  <ConnectionIcon className="h-4 w-4" />
+                  <span className="hidden sm:inline">{connectionIndicator.label}</span>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{updateMode === 'sse' ? 'Server-Sent Events connection' : 'Polling for updates'}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          
+          {/* Update Mode Selector */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2">
+                <CurrentModeIcon className="h-4 w-4" />
+                <span className="hidden sm:inline">{UPDATE_MODES[updateMode].label}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-72">
+              <DropdownMenuLabel>Update Mode</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup value={updateMode} onValueChange={(v) => handleUpdateModeChange(v as UpdateMode)}>
+                {(Object.entries(UPDATE_MODES) as [UpdateMode, typeof UPDATE_MODES[UpdateMode]][]).map(([key, config]) => {
+                  const Icon = config.icon;
+                  const isSSE = key === 'sse';
+                  const isDisabled = isSSE && !sseSupported;
+                  return (
+                    <DropdownMenuRadioItem 
+                      key={key} 
+                      value={key} 
+                      className="flex items-start gap-2 py-2"
+                      disabled={isDisabled}
+                    >
+                      <Icon className="h-4 w-4 mt-0.5 shrink-0" />
+                      <div className="flex flex-col">
+                        <span className="font-medium">
+                          {config.label}
+                          {isSSE && <Badge variant="secondary" className="ml-2 text-[10px]">Recommended</Badge>}
+                        </span>
+                        <span className="text-xs text-muted-foreground">{config.description}</span>
+                        {isDisabled && (
+                          <span className="text-xs text-red-500">Not supported in this browser</span>
+                        )}
+                      </div>
+                    </DropdownMenuRadioItem>
+                  );
+                })}
+              </DropdownMenuRadioGroup>
+              {updateMode === 'sse' && sseStatus === 'error' && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={sseReconnect} className="text-blue-500">
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Reconnect SSE
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          
           <Button variant="outline" size="sm" onClick={() => fetchOrders()} disabled={loading}>
             <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -610,7 +882,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle>Orders</CardTitle>
-                <CardDescription>{pagination.total} total orders</CardDescription>
+                <CardDescription>{total} total orders</CardDescription>
               </div>
             </div>
           </CardHeader>
@@ -657,30 +929,30 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
                 </div>
 
                 {/* Pagination */}
-                {pagination.totalPages > 1 && (
+                {totalPages > 1 && (
                   <div className="mt-6 flex items-center justify-between">
                     <div className="text-sm text-muted-foreground">
-                      Showing {(pagination.page - 1) * pagination.perPage + 1} to{' '}
-                      {Math.min(pagination.page * pagination.perPage, pagination.total)} of {pagination.total} orders
+                      Showing {(Number(currentPageParam) - 1) * 20 + 1} to{' '}
+                      {Math.min(Number(currentPageParam) * 20, total)} of {total} orders
                     </div>
                     <div className="flex items-center gap-2">
                       <Button
                         variant="outline"
                         size="sm"
-                        disabled={pagination.page === 1}
-                        onClick={() => updateFilters({ page: String(pagination.page - 1) })}
+                        disabled={currentPageParam === '1'}
+                        onClick={() => updateFilters({ page: String(Number(currentPageParam) - 1) })}
                       >
                         <ChevronLeft className="h-4 w-4 mr-2" />
                         Previous
                       </Button>
                       <span className="text-sm text-muted-foreground">
-                        Page {pagination.page} of {pagination.totalPages}
+                        Page {currentPageParam} of {totalPages}
                       </span>
                       <Button
                         variant="outline"
                         size="sm"
-                        disabled={pagination.page === pagination.totalPages}
-                        onClick={() => updateFilters({ page: String(pagination.page + 1) })}
+                        disabled={Number(currentPageParam) === totalPages}
+                        onClick={() => updateFilters({ page: String(Number(currentPageParam) + 1) })}
                       >
                         Next
                         <ChevronRight className="h-4 w-4 ml-2" />

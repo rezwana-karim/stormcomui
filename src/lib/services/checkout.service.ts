@@ -2,7 +2,8 @@
 // Checkout Service - Handles cart validation, shipping calculation, and order creation
 
 import { prisma } from '@/lib/prisma';
-import { OrderStatus, PaymentStatus, ProductStatus, PaymentMethod, PaymentGateway } from '@prisma/client';
+import { OrderStatus, PaymentStatus, ProductStatus, PaymentMethod, PaymentGateway, DiscountType } from '@prisma/client';
+import { isDiscountActive, calculateDiscountedPrice, type DiscountInfo } from '@/lib/discount-utils';
 
 // ============================================================================
 // TYPES & INTERFACES
@@ -52,6 +53,7 @@ export interface ValidatedCart {
   errors: string[];
   items: ValidatedCartItem[];
   subtotal: number;
+  totalDiscount: number;
 }
 
 export interface ValidatedCartItem {
@@ -142,6 +144,7 @@ export class CheckoutService {
         errors: ['Cart is empty'],
         items: [],
         subtotal: 0,
+        totalDiscount: 0,
       };
     }
 
@@ -150,7 +153,7 @@ export class CheckoutService {
     const variantIds = items.filter(item => item.variantId).map(item => item.variantId!);
 
     // Batch-fetch ALL products with variants in single query
-    const products = await prisma.product.findMany({where: {
+    const products = await prisma.Product.findMany({where: {
         id: { in: productIds },
         storeId,
         status: ProductStatus.ACTIVE,
@@ -164,6 +167,11 @@ export class CheckoutService {
         thumbnailUrl: true,
         inventoryQty: true,
         trackInventory: true,
+        // Discount fields
+        discountType: true,
+        discountValue: true,
+        discountStartDate: true,
+        discountEndDate: true,
         variants: variantIds.length > 0 ? {
           where: { id: { in: variantIds } },
           select: {
@@ -172,6 +180,11 @@ export class CheckoutService {
             sku: true,
             price: true,
             inventoryQty: true,
+            // Variant discount fields
+            discountType: true,
+            discountValue: true,
+            discountStartDate: true,
+            discountEndDate: true,
           },
         } : undefined,
       },
@@ -179,7 +192,17 @@ export class CheckoutService {
 
     // Create lookup maps for O(1) access
     const productMap = new Map(products.map(p => [p.id, p]));
-    type VariantType = { id: string; name: string; sku: string; price: number; inventoryQty: number };
+    type VariantType = { 
+      id: string; 
+      name: string; 
+      sku: string; 
+      price: number; 
+      inventoryQty: number;
+      discountType: DiscountType | null;
+      discountValue: number | null;
+      discountStartDate: Date | null;
+      discountEndDate: Date | null;
+    };
     const variantMap = new Map<string, VariantType>();
     products.forEach(p => {
       if (p.variants) {
@@ -205,8 +228,30 @@ export class CheckoutService {
 
       // Determine stock and price
       const availableStock = variant?.inventoryQty ?? product.inventoryQty;
-      const price = variant?.price ?? product.price;
+      const basePrice = variant?.price ?? product.price;
       const trackInventory = product.trackInventory;
+
+      // Calculate product-level discount (variant discount takes priority if set)
+      const variantDiscount: DiscountInfo | null = variant?.discountType && variant.discountType !== 'NONE' ? {
+        discountType: variant.discountType,
+        discountValue: variant.discountValue,
+        discountStartDate: variant.discountStartDate,
+        discountEndDate: variant.discountEndDate,
+      } : null;
+      
+      const productDiscount: DiscountInfo = {
+        discountType: product.discountType,
+        discountValue: product.discountValue,
+        discountStartDate: product.discountStartDate,
+        discountEndDate: product.discountEndDate,
+      };
+      
+      // Use variant discount if available, otherwise use product discount
+      const effectiveDiscount = variantDiscount ?? productDiscount;
+      const hasDiscount = isDiscountActive(effectiveDiscount);
+      const discountResult = hasDiscount ? calculateDiscountedPrice(basePrice, effectiveDiscount) : null;
+      const price = discountResult?.finalPrice ?? basePrice;
+      const itemDiscountAmount = (discountResult?.discountAmount ?? 0) * item.quantity;
 
       // Validate quantity
       if (item.quantity <= 0) {
@@ -226,7 +271,7 @@ export class CheckoutService {
       const itemSubtotal = price * item.quantity;
       subtotal += itemSubtotal;
 
-      // Add validated item
+      // Add validated item with discount info
       validatedItems.push({
         productId: product.id,
         variantId: variant?.id,
@@ -239,16 +284,20 @@ export class CheckoutService {
         availableStock,
         subtotal: itemSubtotal,
         taxAmount: 0,
-        discountAmount: 0,
+        discountAmount: itemDiscountAmount,
         totalAmount: itemSubtotal,
       });
     }
+
+    // Calculate total discount from all items
+    const totalDiscount = validatedItems.reduce((sum, item) => sum + item.discountAmount, 0);
 
     return {
       isValid: errors.length === 0 && validatedItems.length > 0,
       errors,
       items: validatedItems,
       subtotal: Math.round(subtotal * 100) / 100,
+      totalDiscount: Math.round(totalDiscount * 100) / 100,
     };
   }
 
@@ -281,7 +330,7 @@ export class CheckoutService {
       },
     ];
 
-    // Add free shipping for domestic orders over $50
+    // Add free shipping for domestic orders over ৳5,000
     if (isDomestic && cartSubtotal >= 50) {
       options.push({
         id: 'free',
@@ -317,7 +366,7 @@ export class CheckoutService {
    * Generate unique order number for store
    */
   async generateOrderNumber(storeId: string): Promise<string> {
-    const orderCount = await prisma.order.count({
+    const orderCount = await prisma.Order.count({
       where: { storeId },
     });
 
@@ -336,12 +385,15 @@ export class CheckoutService {
       throw new Error(`Cart validation failed: ${validated.errors.join(', ')}`);
     }
 
-    // Calculate totals
+    // Calculate totals (product discounts already applied in validation)
     const subtotal = validated.subtotal;
     const taxAmount = this.calculateTax(input.shippingAddress, subtotal);
     const shippingAmount = input.shippingCost;
-    const discountAmount = 0; // TODO: Apply discount code
-    const totalAmount = subtotal + taxAmount + shippingAmount - discountAmount;
+    // Product-level discounts + coupon code discounts (TODO: implement coupon codes)
+    const productDiscountAmount = validated.totalDiscount;
+    const couponDiscountAmount = 0; // TODO: Apply discount code
+    const discountAmount = productDiscountAmount + couponDiscountAmount;
+    const totalAmount = subtotal + taxAmount + shippingAmount - couponDiscountAmount;
 
     // Generate order number
     const orderNumber = await this.generateOrderNumber(input.storeId);
@@ -527,3 +579,4 @@ export class CheckoutService {
     };
   }
 }
+

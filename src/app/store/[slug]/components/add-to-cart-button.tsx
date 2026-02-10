@@ -6,6 +6,12 @@ import { Minus, Plus, ShoppingCart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useCart } from "@/lib/stores/cart-store";
+import { 
+  DiscountType, 
+  isDiscountActive, 
+  calculateDiscountedPrice,
+  type DiscountInfo 
+} from "@/lib/discount-utils";
 
 interface AddToCartButtonProps {
   product: {
@@ -15,12 +21,24 @@ interface AddToCartButtonProps {
     price: number;
     inventoryQty: number;
     thumbnailUrl?: string | null;
+    courierPriceInsideDhaka?: number | null;
+    courierPriceOutsideDhaka?: number | null;
+    // Discount fields
+    discountType?: DiscountType | null;
+    discountValue?: number | null;
+    discountStartDate?: Date | string | null;
+    discountEndDate?: Date | string | null;
   };
   variant?: {
     id: string;
     sku: string;
     price?: number | null;
     inventoryQty: number;
+    // Variant discount fields
+    discountType?: DiscountType | null;
+    discountValue?: number | null;
+    discountStartDate?: Date | string | null;
+    discountEndDate?: Date | string | null;
   } | null;
   storeSlug: string;
   className?: string;
@@ -50,7 +68,28 @@ export function AddToCartButton({
 
   const maxQuantity = variant?.inventoryQty || product.inventoryQty;
   const isOutOfStock = maxQuantity === 0;
-  const price = variant?.price || product.price;
+  const basePrice = variant?.price || product.price;
+
+  // Calculate discount - variant discount takes priority if set
+  const variantDiscount: DiscountInfo | null = variant?.discountType && variant.discountType !== 'NONE' ? {
+    discountType: variant.discountType ?? null,
+    discountValue: variant.discountValue ?? null,
+    discountStartDate: variant.discountStartDate ? new Date(variant.discountStartDate) : null,
+    discountEndDate: variant.discountEndDate ? new Date(variant.discountEndDate) : null,
+  } : null;
+  
+  const productDiscount: DiscountInfo = {
+    discountType: product.discountType ?? null,
+    discountValue: product.discountValue ?? null,
+    discountStartDate: product.discountStartDate ? new Date(product.discountStartDate) : null,
+    discountEndDate: product.discountEndDate ? new Date(product.discountEndDate) : null,
+  };
+  
+  // Use variant discount if available, otherwise use product discount
+  const effectiveDiscount = variantDiscount ?? productDiscount;
+  const hasActiveDiscount = isDiscountActive(effectiveDiscount);
+  const discountResult = hasActiveDiscount ? calculateDiscountedPrice(basePrice, effectiveDiscount) : null;
+  const finalPrice = discountResult?.finalPrice ?? basePrice;
 
   const handleQuantityChange = (delta: number) => {
     setQuantity((prev) => {
@@ -63,16 +102,23 @@ export function AddToCartButton({
     setIsAdding(true);
 
     try {
-      // Add item to Zustand cart store
+      // Add item to Zustand cart store with discount info
       addItem({
         productId: product.id,
         productName: product.name,
         productSlug: product.slug,
         variantId: variant?.id,
         variantSku: variant?.sku,
-        price,
+        price: finalPrice,
+        originalPrice: basePrice,
         quantity,
         thumbnailUrl: product.thumbnailUrl,
+        courierPriceInsideDhaka: product.courierPriceInsideDhaka,
+        courierPriceOutsideDhaka: product.courierPriceOutsideDhaka,
+        // Discount info for display (use effective discount)
+        discountType: hasActiveDiscount ? effectiveDiscount.discountType : null,
+        discountValue: hasActiveDiscount ? effectiveDiscount.discountValue : null,
+        discountAmount: discountResult?.discountAmount ?? 0,
       });
 
       toast.success("Added to cart", {

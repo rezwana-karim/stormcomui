@@ -7,16 +7,15 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
-import { checkPermission } from '@/lib/auth-helpers';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
+import { apiHandler } from '@/lib/api-middleware';
+import { cuidSchema } from '@/lib/validation-utils';
 
 export const dynamic = 'force-dynamic';
 
 const QuerySchema = z.object({
-  storeId: z.string().cuid(),
+  storeId: cuidSchema,
 });
 
 /**
@@ -24,40 +23,18 @@ const QuerySchema = z.object({
  * 
  * Export customers as CSV
  */
-export async function GET(request: NextRequest) {
-  try {
-    // Check permission
-    const hasPermission = await checkPermission('customers:read');
-    if (!hasPermission) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have permission to export customers.' },
-        { status: 403 }
-      );
-    }
-
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
-
+export const GET = apiHandler(
+  { permission: 'customers:read' },
+  async (request: NextRequest) => {
     const { searchParams } = new URL(request.url);
     const storeId = searchParams.get('storeId');
 
-    const validationResult = QuerySchema.safeParse({ storeId });
-    if (!validationResult.success) {
-      return NextResponse.json(
-        { error: 'storeId is required' },
-        { status: 400 }
-      );
-    }
+    const { storeId: validatedStoreId } = QuerySchema.parse({ storeId });
 
     // Fetch customers for the store
-    const customers = await prisma.customer.findMany({
+    const customers = await prisma.Customer.findMany({
       where: {
-        storeId: validationResult.data.storeId,
+        storeId: validatedStoreId,
       },
       orderBy: {
         createdAt: 'desc',
@@ -118,11 +95,6 @@ export async function GET(request: NextRequest) {
         'Content-Disposition': `attachment; filename="customers-${new Date().toISOString().split('T')[0]}.csv"`,
       },
     });
-  } catch (error) {
-    console.error('Error exporting customers:', error);
-    return NextResponse.json(
-      { error: 'Failed to export customers' },
-      { status: 500 }
-    );
   }
-}
+);
+

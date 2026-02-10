@@ -1,0 +1,163 @@
+{
+  "version": "1.0.0",
+  "generated": "2026-02-08T11:54:25Z",
+  "description": "Repository-wide coding instructions from awesome-copilot",
+  "totalInstructions": 18,
+  "categories": {
+    "frontend": [
+      {
+        "name": "Node.js + JavaScript + Vitest",
+        "file": "nodejs-javascript-vitest.instructions.md",
+        "description": "Code generation guidelines for Node.js with JavaScript and Vitest testing",
+        "relevance": "HIGHLY-RELEVANT",
+        "tags": ["nodejs", "javascript", "vitest", "testing"]
+      },
+      {
+        "name": "Next.js + Tailwind",
+        "file": "nextjs-tailwind.instructions.md",
+        "description": "Next.js 16 + Tailwind CSS v4 development patterns",
+        "relevance": "HIGHLY-RELEVANT",
+        "tags": ["nextjs", "tailwind", "css", "react"]
+      },
+      {
+        "name": "Next.js Best Practices",
+        "file": "nextjs.instructions.md",
+        "description": "Next.js Best Practices for LLMs (2026 updated)",
+        "relevance": "HIGHLY-RELEVANT",
+        "tags": ["nextjs", "react", "best-practices"]
+      },
+      {
+        "name": "React Development",
+        "file": "reactjs.instructions.md",
+        "description": "React 19 development instructions and patterns",
+        "relevance": "HIGHLY-RELEVANT",
+        "tags": ["react", "javascript", "components"]
+      },
+      {
+        "name": "TanStack + shadcn-ui",
+        "file": "tanstack-start-shadcn-tailwind.instructions.md",
+        "description": "TanStack Start with shadcn-ui and Tailwind development guide",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["tanstack", "shadcn", "tailwind", "components"]
+      }
+    ],
+    "testing": [
+      {
+        "name": "Playwright TypeScript",
+        "file": "playwright-typescript.instructions.md",
+        "description": "Playwright + TypeScript E2E testing instructions",
+        "relevance": "HIGHLY-RELEVANT",
+        "tags": ["playwright", "typescript", "e2e", "testing"]
+      }
+    ],
+    "database": [
+      {
+        "name": "SQL Stored Procedures",
+        "file": "sql-sp-generation.instructions.md",
+        "description": "SQL stored procedure generation guidelines",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["sql", "postgresql", "stored-procedures"]
+      }
+    ],
+    "security": [
+      {
+        "name": "Accessibility (a11y)",
+        "file": "a11y.instructions.md",
+        "description": "WCAG accessibility guidelines and best practices",
+        "relevance": "HIGHLY-RELEVANT",
+        "tags": ["accessibility", "a11y", "wcag", "ui"]
+      },
+      {
+        "name": "Object Calisthenics",
+        "file": "object-calisthenics.instructions.md",
+        "description": "Object-oriented code quality rules",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["oop", "code-quality", "patterns"]
+      },
+      {
+        "name": "Performance Optimization",
+        "file": "performance-optimization.instructions.md",
+        "description": "General performance optimization best practices",
+        "relevance": "HIGHLY-RELEVANT",
+        "tags": ["performance", "optimization", "best-practices"]
+      },
+      {
+        "name": "Security & OWASP",
+        "file": "security-and-owasp.instructions.md",
+        "description": "Secure coding guidelines and OWASP Top 10",
+        "relevance": "HIGHLY-RELEVANT",
+        "tags": ["security", "owasp", "vulnerabilities"]
+      },
+      {
+        "name": "Code Commenting",
+        "file": "self-explanatory-code-commenting.instructions.md",
+        "description": "Self-explanatory code commenting standards",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["documentation", "comments", "code-quality"]
+      }
+    ],
+    "devops": [
+      {
+        "name": "DevOps Principles",
+        "file": "devops-core-principles.instructions.md",
+        "description": "DevOps core principles and practices",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["devops", "ci-cd", "automation"]
+      },
+      {
+        "name": "Docker Best Practices",
+        "file": "containerization-docker-best-practices.instructions.md",
+        "description": "Docker containerization best practices",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["docker", "containers", "deployment"]
+      }
+    ],
+    "workflow": [
+      {
+        "name": "Spec-Driven Workflow",
+        "file": "spec-driven-workflow-v1.instructions.md",
+        "description": "Specification-driven development workflow (v1)",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["workflow", "specifications", "planning"]
+      },
+      {
+        "name": "Task Implementation",
+        "file": "task-implementation.instructions.md",
+        "description": "Task-level implementation guidance",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["implementation", "tasks", "workflow"]
+      }
+    ],
+    "sdk": [
+      {
+        "name": "Copilot SDK Node.js",
+        "file": "copilot-sdk-nodejs.instructions.md",
+        "description": "GitHub Copilot SDK for Node.js development",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["copilot", "sdk", "nodejs", "extensions"]
+      },
+      {
+        "name": "TypeScript MCP Server",
+        "file": "typescript-mcp-server.instructions.md",
+        "description": "TypeScript MCP server development instructions",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["typescript", "mcp", "server", "development"]
+      }
+    ]
+  },
+  "usage": {
+    "automatic": "Instructions apply repository-wide automatically when GitHub Copilot generates code",
+    "applyTo": "Instructions can be scoped to specific files using applyTo patterns in frontmatter",
+    "priority": "Instructions are layered: repository > workspace > built-in GitHub Copilot knowledge"
+  },
+  "highPriority": [
+    "nextjs-tailwind.instructions.md",
+    "nextjs.instructions.md",
+    "reactjs.instructions.md",
+    "nodejs-javascript-vitest.instructions.md",
+    "security-and-owasp.instructions.md",
+    "a11y.instructions.md",
+    "performance-optimization.instructions.md",
+    "playwright-typescript.instructions.md"
+  ]
+}

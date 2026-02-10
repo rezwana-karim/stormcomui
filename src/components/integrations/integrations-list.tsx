@@ -8,8 +8,10 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { MoreHorizontal, CheckCircle, Settings } from 'lucide-react';
+import { useApiQuery } from '@/hooks/useApiQuery';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -56,6 +58,14 @@ const mockIntegrations: Integration[] = [
     lastSync: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
   },
   {
+    id: 'facebook',
+    type: 'facebook_shop',
+    name: 'Facebook Shop',
+    description: 'Sync products to Facebook & Instagram Shopping',
+    icon: '📘',
+    connected: false,
+  },
+  {
     id: 'int3',
     type: 'paypal',
     name: 'PayPal',
@@ -90,30 +100,28 @@ const mockIntegrations: Integration[] = [
 ];
 
 export function IntegrationsList() {
-  const [integrations, setIntegrations] = useState<Integration[]>([]);
-  const [loading, setLoading] = useState(true);
+  const router = useRouter();
   const [connectingIntegration, setConnectingIntegration] = useState<Integration | null>(null);
 
-  const fetchIntegrations = async () => {
-    setLoading(true);
-    try {
-      const response = await fetch('/api/integrations');
-      if (!response.ok) throw new Error('Failed to fetch integrations');
-
-      const result = await response.json();
-      setIntegrations(result.data || result.integrations || []);
-    } catch {
-      // Use mock data on error
-      setIntegrations(mockIntegrations);
+  const { data, loading, refetch } = useApiQuery<{ data?: Integration[]; integrations?: Integration[] }>({
+    url: '/api/integrations',
+    onError: () => {
       console.log('Using mock integrations data');
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+  });
 
-  useEffect(() => {
-    fetchIntegrations();
-  }, []);
+  const integrations = data?.data || data?.integrations || mockIntegrations;
+
+  const handleConnect = (integration: Integration) => {
+    // For Facebook Shop, route to dedicated page
+    if (integration.type === 'facebook_shop') {
+      router.push('/dashboard/integrations/facebook');
+      return;
+    }
+    
+    // For other integrations, open connect dialog
+    setConnectingIntegration(integration);
+  };
 
   const handleDisconnect = async (integrationId: string) => {
     if (!confirm('Are you sure you want to disconnect this integration?')) return;
@@ -126,7 +134,7 @@ export function IntegrationsList() {
       if (!response.ok) throw new Error('Failed to disconnect integration');
 
       toast.success('Integration disconnected');
-      fetchIntegrations();
+      refetch();
     } catch (error) {
       toast.error('Failed to disconnect integration');
       console.error('Disconnect integration error:', error);
@@ -235,7 +243,7 @@ export function IntegrationsList() {
               <CardFooter>
                 <Button
                   className="w-full"
-                  onClick={() => setConnectingIntegration(integration)}
+                  onClick={() => handleConnect(integration)}
                 >
                   Connect
                 </Button>
@@ -249,7 +257,7 @@ export function IntegrationsList() {
         <ConnectIntegrationDialog
           integration={connectingIntegration}
           onClose={() => setConnectingIntegration(null)}
-          onSuccess={fetchIntegrations}
+          onSuccess={refetch}
         />
       )}
     </div>

@@ -7,15 +7,17 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { apiHandler } from '@/lib/api-middleware';
 import prisma from '@/lib/prisma';
 import { z } from 'zod';
 import { ROLE_PERMISSIONS } from '@/lib/permissions';
+import { cuidSchema } from '@/lib/validation-utils';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 
 const updateStaffSchema = z.object({
   role: z.enum(['STORE_ADMIN', 'SALES_MANAGER', 'INVENTORY_MANAGER', 'CUSTOMER_SERVICE', 'CONTENT_MANAGER', 'MARKETING_MANAGER', 'DELIVERY_BOY']).optional(),
-  customRoleId: z.string().cuid().optional().nullable(),
+  customRoleId: cuidSchema.optional().nullable(),
   isActive: z.boolean().optional(),
 });
 
@@ -27,7 +29,7 @@ interface RouteContext {
  * Check store access
  */
 async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasAccess: boolean; isOwner: boolean; isAdmin: boolean }> {
-  const ownerMembership = await prisma.membership.findFirst({
+  const ownerMembership = await prisma.Membership.findFirst({
     where: {
       userId,
       role: 'OWNER',
@@ -37,7 +39,7 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasA
   
   if (ownerMembership) return { hasAccess: true, isOwner: true, isAdmin: true };
   
-  const staffMember = await prisma.storeStaff.findFirst({
+  const staffMember = await prisma.StoreStaff.findFirst({
     where: { userId, storeId, isActive: true },
   });
   
@@ -45,7 +47,7 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasA
     return { hasAccess: true, isOwner: false, isAdmin: staffMember.role === 'STORE_ADMIN' };
   }
   
-  const membership = await prisma.membership.findFirst({
+  const membership = await prisma.Membership.findFirst({
     where: { userId, organization: { store: { id: storeId } } },
   });
   
@@ -59,25 +61,25 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasA
 /**
  * GET /api/stores/[id]/staff/[staffId]
  */
-export async function GET(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
+export const GET = apiHandler(
+  { permission: 'staff:read' },
+  async (request: NextRequest, context: unknown) => {
     const session = await getServerSession(authOptions);
-    
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
-    const { id: storeId, staffId } = await context.params;
+    const { id: storeId, staffId } = await (context as RouteContext).params;
+    
+    cuidSchema.parse(storeId);
+    cuidSchema.parse(staffId);
     
     const access = await checkStoreAccess(session.user.id, storeId);
     if (!access.hasAccess) {
       return NextResponse.json({ error: 'Store not found or access denied' }, { status: 404 });
     }
     
-    const staff = await prisma.storeStaff.findFirst({
+    const staff = await prisma.StoreStaff.findFirst({
       where: { id: staffId, storeId },
       include: {
         user: {
@@ -116,35 +118,31 @@ export async function GET(
         isPending: staff.isActive && !staff.acceptedAt,
       },
     });
-    
-  } catch (error) {
-    console.error('Get staff error:', error);
-    return NextResponse.json({ error: 'Failed to get staff member' }, { status: 500 });
   }
-}
+);
 
 /**
  * PATCH /api/stores/[id]/staff/[staffId]
  */
-export async function PATCH(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
+export const PATCH = apiHandler(
+  { permission: 'staff:update' },
+  async (request: NextRequest, context: unknown) => {
     const session = await getServerSession(authOptions);
-    
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
-    const { id: storeId, staffId } = await context.params;
+    const { id: storeId, staffId } = await (context as RouteContext).params;
+    
+    cuidSchema.parse(storeId);
+    cuidSchema.parse(staffId);
     
     const access = await checkStoreAccess(session.user.id, storeId);
     if (!access.hasAccess || (!access.isOwner && !access.isAdmin)) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
     }
     
-    const existingStaff = await prisma.storeStaff.findFirst({
+    const existingStaff = await prisma.StoreStaff.findFirst({
       where: { id: staffId, storeId },
       include: { user: { select: { id: true, name: true, email: true } } },
     });
@@ -154,13 +152,7 @@ export async function PATCH(
     }
     
     const body = await request.json();
-    const validation = updateStaffSchema.safeParse(body);
-    
-    if (!validation.success) {
-      return NextResponse.json({ error: 'Validation error', details: validation.error.issues }, { status: 400 });
-    }
-    
-    const { role, customRoleId, isActive } = validation.data;
+    const { role, customRoleId, isActive } = updateStaffSchema.parse(body);
     
     // If using custom role, verify it exists
     if (customRoleId) {
@@ -173,7 +165,7 @@ export async function PATCH(
       }
     }
     
-    const updatedStaff = await prisma.storeStaff.update({
+    const updatedStaff = await prisma.StoreStaff.update({
       where: { id: staffId },
       data: {
         ...(role !== undefined && { role, customRoleId: null }),
@@ -216,7 +208,7 @@ export async function PATCH(
     // Log activity
     await prisma.platformActivity.create({
       data: {
-        actorId: session.user.id,
+        actorId: session.user!.id,
         targetUserId: existingStaff.user.id,
         storeId,
         action: 'STAFF_UPDATED',
@@ -231,35 +223,31 @@ export async function PATCH(
       message: 'Staff member updated',
       staff: updatedStaff,
     });
-    
-  } catch (error) {
-    console.error('Update staff error:', error);
-    return NextResponse.json({ error: 'Failed to update staff member' }, { status: 500 });
   }
-}
+);
 
 /**
  * DELETE /api/stores/[id]/staff/[staffId]
  */
-export async function DELETE(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
+export const DELETE = apiHandler(
+  { permission: 'staff:delete' },
+  async (request: NextRequest, context: unknown) => {
     const session = await getServerSession(authOptions);
-    
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
-    const { id: storeId, staffId } = await context.params;
+    const { id: storeId, staffId } = await (context as RouteContext).params;
+    
+    cuidSchema.parse(storeId);
+    cuidSchema.parse(staffId);
     
     const access = await checkStoreAccess(session.user.id, storeId);
     if (!access.hasAccess || (!access.isOwner && !access.isAdmin)) {
       return NextResponse.json({ error: 'Insufficient permissions' }, { status: 403 });
     }
     
-    const existingStaff = await prisma.storeStaff.findFirst({
+    const existingStaff = await prisma.StoreStaff.findFirst({
       where: { id: staffId, storeId },
       include: {
         user: { select: { id: true, name: true, email: true } },
@@ -272,7 +260,7 @@ export async function DELETE(
     }
     
     // Delete the staff record
-    await prisma.storeStaff.delete({
+    await prisma.StoreStaff.delete({
       where: { id: staffId },
     });
     
@@ -289,7 +277,7 @@ export async function DELETE(
     // Log activity
     await prisma.platformActivity.create({
       data: {
-        actorId: session.user.id,
+        actorId: session.user!.id,
         targetUserId: existingStaff.user.id,
         storeId,
         action: 'STAFF_REMOVED',
@@ -303,9 +291,5 @@ export async function DELETE(
       success: true,
       message: 'Staff member removed',
     });
-    
-  } catch (error) {
-    console.error('Remove staff error:', error);
-    return NextResponse.json({ error: 'Failed to remove staff member' }, { status: 500 });
   }
-}
+);

@@ -1,56 +1,26 @@
 // src/app/api/inventory/route.ts
 // Inventory Management API Endpoints
 
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { NextRequest } from 'next/server';
 import { InventoryService } from '@/lib/services/inventory.service';
+import {
+  apiHandler,
+  parsePaginationParams,
+  createSuccessResponse,
+} from '@/lib/api-middleware';
 
 // GET /api/inventory - Retrieve inventory levels with filters
-export async function GET(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+export const GET = apiHandler(
+  { permission: 'inventory:read', requireStore: true },
+  async (request: NextRequest) => {
     const { searchParams } = new URL(request.url);
-    const storeId = searchParams.get('storeId');
+    const storeId = searchParams.get('storeId')!; // Already validated by middleware
     const search = searchParams.get('search') || undefined;
     const categoryId = searchParams.get('categoryId') || undefined;
     const brandId = searchParams.get('brandId') || undefined;
     const lowStockOnly = searchParams.get('lowStockOnly') === 'true';
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const perPage = Math.min(
-      parseInt(searchParams.get('perPage') || '20', 10),
-      100
-    );
-
-    if (!storeId) {
-      return NextResponse.json(
-        { error: 'storeId is required' },
-        { status: 400 }
-      );
-    }
-
-    // Validate pagination
-    if (page < 1) {
-      return NextResponse.json(
-        { error: 'Page must be >= 1' },
-        { status: 400 }
-      );
-    }
-
-    if (perPage < 1 || perPage > 100) {
-      return NextResponse.json(
-        { error: 'perPage must be between 1 and 100' },
-        { status: 400 }
-      );
-    }
+    
+    const { page, perPage } = parsePaginationParams(searchParams, 20, 100);
 
     // Fetch inventory levels
     const inventoryService = InventoryService.getInstance();
@@ -65,7 +35,7 @@ export async function GET(request: NextRequest) {
 
     const totalPages = Math.ceil(total / perPage);
 
-    return NextResponse.json({
+    return createSuccessResponse({
       data: items,
       meta: {
         page,
@@ -74,14 +44,6 @@ export async function GET(request: NextRequest) {
         totalPages,
       },
     });
-  } catch (error) {
-    console.error('GET /api/inventory error:', error);
-    return NextResponse.json(
-      {
-        error: 'Failed to fetch inventory levels',
-        details: error instanceof Error ? error.message : 'Unknown error',
-      },
-      { status: 500 }
-    );
   }
-}
+);
+

@@ -69,8 +69,29 @@ const discountBannerSchema = z.object({
   expiresAt: z.string().optional(),
 });
 
+// Valid section IDs for ordering
+const sectionIdSchema = z.enum([
+  'hero', 'trustBadges', 'categories', 'featuredProducts',
+  'testimonials', 'brands', 'newsletter', 'discountBanners',
+]);
+
+// Color scheme for theme presets
+const _colorSchemeSchema = z.object({
+  id: z.string().max(50),
+  name: z.string().max(50),
+  colors: z.object({
+    background: hexColorSchema,
+    foreground: hexColorSchema,
+    primary: hexColorSchema,
+    secondary: hexColorSchema,
+    accent: hexColorSchema,
+    muted: hexColorSchema,
+  }),
+});
+
 const storefrontConfigSchema = z.object({
   version: z.number().optional(),
+  sectionOrder: z.array(sectionIdSchema).max(20).optional(),
   theme: z.object({
     templateId: z.enum(['modern', 'classic', 'bold', 'elegant', 'minimal', 'boutique']),
     colors: z.object({
@@ -188,7 +209,7 @@ const storefrontConfigSchema = z.object({
  */
 async function checkStorePermission(userId: string, storeId: string): Promise<boolean> {
   // Check if user is owner via organization membership
-  const ownerMembership = await prisma.membership.findFirst({
+  const ownerMembership = await prisma.Membership.findFirst({
     where: {
       userId,
       role: 'OWNER',
@@ -201,7 +222,7 @@ async function checkStorePermission(userId: string, storeId: string): Promise<bo
   if (ownerMembership) return true;
   
   // Check if user is store admin
-  const storeStaff = await prisma.storeStaff.findFirst({
+  const storeStaff = await prisma.StoreStaff.findFirst({
     where: {
       userId,
       storeId,
@@ -241,7 +262,7 @@ export async function GET(
     }
 
     // Get store with storefront config
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: params.id },
       select: {
         id: true,
@@ -302,7 +323,7 @@ export async function PATCH(
     }
 
     // Get current store config
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: params.id },
       select: {
         id: true,
@@ -393,7 +414,7 @@ export async function PATCH(
     };
 
     // Save to database
-    await prisma.store.update({
+    await prisma.Store.update({
       where: { id: params.id },
       data: {
         storefrontConfig: stringifyStorefrontConfig(updatedConfig),
@@ -441,7 +462,7 @@ export async function PUT(
     }
 
     // Get store
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: params.id },
       select: { id: true, name: true },
     });
@@ -458,7 +479,7 @@ export async function PUT(
     // Check if this is a reset request
     if (body.reset === true) {
       const defaultConfig = getDefaultStorefrontConfig(store.name);
-      await prisma.store.update({
+      await prisma.Store.update({
         where: { id: params.id },
         data: {
           storefrontConfig: stringifyStorefrontConfig(defaultConfig),
@@ -548,7 +569,7 @@ export async function PUT(
     };
 
     // Save to database
-    await prisma.store.update({
+    await prisma.Store.update({
       where: { id: params.id },
       data: {
         storefrontConfig: stringifyStorefrontConfig(newConfig),

@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PendingUsersList } from "@/components/admin/pending-users-list";
 
 async function getPendingUsers() {
-  return prisma.user.findMany({
+  return prisma.User.findMany({
     where: { accountStatus: 'PENDING' },
     select: {
       id: true,

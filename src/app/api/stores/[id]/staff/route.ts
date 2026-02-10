@@ -6,18 +6,20 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { apiHandler } from '@/lib/api-middleware';
 import prisma from '@/lib/prisma';
 import { z } from 'zod';
 import { ROLE_PERMISSIONS } from '@/lib/permissions';
 import { sendStaffInvitationEmail } from '@/lib/email-service';
 import { PREDEFINED_STORE_ROLES } from '@/lib/constants';
+import { cuidSchema } from '@/lib/validation-utils';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 
 const inviteStaffSchema = z.object({
   email: z.string().email('Invalid email address'),
   role: z.enum(['STORE_ADMIN', 'SALES_MANAGER', 'INVENTORY_MANAGER', 'CUSTOMER_SERVICE', 'CONTENT_MANAGER', 'MARKETING_MANAGER', 'DELIVERY_BOY']).optional(),
-  customRoleId: z.string().cuid().optional(),
+  customRoleId: cuidSchema.optional(),
 }).refine(
   data => data.role || data.customRoleId,
   { message: 'Either role or customRoleId must be provided' }
@@ -35,7 +37,7 @@ interface RouteContext {
  */
 async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasAccess: boolean; isOwner: boolean; isAdmin: boolean }> {
   // Check if user is owner through org membership
-  const ownerMembership = await prisma.membership.findFirst({
+  const ownerMembership = await prisma.Membership.findFirst({
     where: {
       userId,
       role: 'OWNER',
@@ -50,7 +52,7 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasA
   }
   
   // Check if user is staff
-  const staffMember = await prisma.storeStaff.findFirst({
+  const staffMember = await prisma.StoreStaff.findFirst({
     where: {
       userId,
       storeId,
@@ -64,7 +66,7 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasA
   }
   
   // Check org membership
-  const membership = await prisma.membership.findFirst({
+  const membership = await prisma.Membership.findFirst({
     where: {
       userId,
       organization: {
@@ -84,21 +86,17 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<{ hasA
  * GET /api/stores/[id]/staff
  * List store staff members
  */
-export async function GET(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
+export const GET = apiHandler(
+  { permission: 'staff:read' },
+  async (request: NextRequest, context: unknown) => {
     const session = await getServerSession(authOptions);
-    
     if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
-    const { id: storeId } = await context.params;
+    const { id: storeId } = await (context as RouteContext).params;
+    
+    cuidSchema.parse(storeId);
     
     // Verify user has access to this store
     const access = await checkStoreAccess(session.user.id, storeId);
@@ -110,14 +108,14 @@ export async function GET(
     }
     
     // Get store info
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: { 
         id: true, 
         name: true,
         organization: {
           select: {
-            memberships: {
+            Membership: {
               where: { role: 'OWNER' },
               select: {
                 user: {
@@ -163,7 +161,7 @@ export async function GET(
     }
     
     // Get staff members
-    const staff = await prisma.storeStaff.findMany({
+    const staff = await prisma.StoreStaff.findMany({
       where,
       include: {
         user: {
@@ -239,7 +237,7 @@ export async function GET(
     };
     
     // Get owner info
-    const owner = store.organization.memberships[0]?.user || null;
+    const owner = store.organization.Membership[0]?.user || null;
     
     return NextResponse.json({
       staff: formattedStaff,
@@ -248,35 +246,24 @@ export async function GET(
       isOwner: access.isOwner,
       owner,
     });
-    
-  } catch (error) {
-    console.error('Get staff error:', error);
-    return NextResponse.json(
-      { error: 'Failed to get staff' },
-      { status: 500 }
-    );
   }
-}
+);
 
 /**
  * POST /api/stores/[id]/staff
  * Invite a new staff member
  */
-export async function POST(
-  request: NextRequest,
-  context: RouteContext
-) {
-  try {
+export const POST = apiHandler(
+  { permission: 'staff:create' },
+  async (request: NextRequest, context: unknown) => {
     const session = await getServerSession(authOptions);
-    
     if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
-    const { id: storeId } = await context.params;
+    const { id: storeId } = await (context as RouteContext).params;
+    
+    cuidSchema.parse(storeId);
     
     // Verify user is store owner or admin
     const access = await checkStoreAccess(session.user.id, storeId);
@@ -288,7 +275,7 @@ export async function POST(
     }
     
     // Get store
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: { id: true, name: true },
     });
@@ -302,19 +289,10 @@ export async function POST(
     
     // Parse request body
     const body = await request.json();
-    const validation = inviteStaffSchema.safeParse(body);
-    
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Validation error', details: validation.error.issues },
-        { status: 400 }
-      );
-    }
-    
-    const { email, role, customRoleId } = validation.data;
+    const { email, role, customRoleId } = inviteStaffSchema.parse(body);
     
     // Find the user by email
-    const invitedUser = await prisma.user.findUnique({
+    const invitedUser = await prisma.User.findUnique({
       where: { email },
       select: { id: true, name: true, email: true, accountStatus: true },
     });
@@ -335,7 +313,7 @@ export async function POST(
     }
     
     // Check if already a staff member
-    const existingStaff = await prisma.storeStaff.findUnique({
+    const existingStaff = await prisma.StoreStaff.findUnique({
       where: {
         userId_storeId: {
           userId: invitedUser.id,
@@ -352,7 +330,7 @@ export async function POST(
         );
       } else {
         // Reactivate existing staff
-        const updatedStaff = await prisma.storeStaff.update({
+        const updatedStaff = await prisma.StoreStaff.update({
           where: { id: existingStaff.id },
           data: {
             isActive: true,
@@ -408,7 +386,7 @@ export async function POST(
     }
     
     // Create staff invitation
-    const newStaff = await prisma.storeStaff.create({
+    const newStaff = await prisma.StoreStaff.create({
       data: {
         userId: invitedUser.id,
         storeId,
@@ -458,8 +436,8 @@ export async function POST(
     });
     
     // Get inviter name for email
-    const inviter = await prisma.user.findUnique({
-      where: { id: session.user.id },
+    const inviter = await prisma.User.findUnique({
+      where: { id: session.user!.id },
       select: { name: true, email: true },
     });
     
@@ -484,12 +462,5 @@ export async function POST(
         invitedAt: newStaff.invitedAt,
       },
     }, { status: 201 });
-    
-  } catch (error) {
-    console.error('Invite staff error:', error);
-    return NextResponse.json(
-      { error: 'Failed to invite staff' },
-      { status: 500 }
-    );
   }
-}
+);
