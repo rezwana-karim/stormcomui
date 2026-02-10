@@ -160,7 +160,7 @@ export function EditorSidebar() {
   if (selectedSection) {
     const meta = SECTION_META[selectedSection];
     return (
-      <div className="flex h-full flex-col border-r bg-background">
+      <div className="flex h-full flex-col overflow-hidden border-r bg-background">
         <div className="flex items-center gap-2 border-b px-4 py-3">
           <Button
             variant="ghost"
@@ -177,7 +177,7 @@ export function EditorSidebar() {
             {meta?.label}
           </div>
         </div>
-        <ScrollArea className="flex-1 p-4">
+        <ScrollArea className="min-h-0 flex-1 p-4">
           <SectionSettingsPanel sectionId={selectedSection} />
         </ScrollArea>
       </div>
@@ -186,7 +186,7 @@ export function EditorSidebar() {
 
   // ─── Section list view ──────────────────────────────────────────────
   return (
-    <div className="flex h-full flex-col border-r bg-background">
+    <div className="flex h-full flex-col overflow-hidden border-r bg-background">
       {/* View switcher header */}
       <div className="flex items-center gap-1 border-b px-3 py-2">
         <Button
@@ -209,7 +209,7 @@ export function EditorSidebar() {
         </Button>
       </div>
 
-      <ScrollArea className="flex-1">
+      <ScrollArea className="min-h-0 flex-1">
         {view === 'sections' && (
           <div className="space-y-1.5 p-3">
             <DndContext

@@ -20,6 +20,12 @@
 # Playwright Images
 /.playwright-mcp/*
 
+# Playwright test artifacts (DO NOT COMMIT)
+/playwright-report/
+/test-results/
+/.playwright-artifacts*/
+/.auth/
+
 # production
 /build
 
@@ -78,3 +84,17 @@ github-secrets.md
 
 docs/gh-aw/gh-aw-main/*
 storefront-theme-editor.md
+
+# Development artifacts (temporary files committed by mistake)
+memory/
+*.context.md
+*CONTEXT*.md
+lint-output.txt
+*.chatreplay.json
+type-check-output.txt
+build-result.txt
+type-check-result.txt
+terminal-logs*.log
+prisma-reset-output.txt
+test-*.txt
+dev-session*.log

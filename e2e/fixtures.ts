@@ -27,8 +27,9 @@ export const TEST_USERS = {
  */
 export const TEST_DATA = {
   store: {
-    slug: "test-store",
-    name: "Test Store",
+    slug: "demo-store",
+    name: "Demo Store",
+    id: "cmldzhyd8000ffmy4qbb2xfa7",
   },
   product: {
     name: "Test Product",

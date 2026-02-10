@@ -1,11 +1,11 @@
 ﻿{
     "summary":  {
                     "totalErrors":  0,
-                    "exitCode":  0,
-                    "timestamp":  "2026-02-08T09:54:45Z",
+                    "exitCode":  1,
+                    "timestamp":  "2026-02-09T00:33:52Z",
                     "command":  "npm run lint",
                     "totalWarnings":  0,
-                    "totalLines":  39
+                    "totalLines":  53
                 },
     "rawOutput":  [
                       "",
@@ -45,7 +45,21 @@
                       "  150 |     getScrollElement: () =\u003e parentRef.current,",
                       "  151 |     estimateSize: () =\u003e estimatedRowHeight,  react-hooks/incompatible-library",
                       "",
-                      "Ô£û 7 problems (0 errors, 7 warnings)",
+                      "F:\\codestorm\\codestorm\\stormcom-ui\\stormcom\\src\\hooks\\use-keyboard-shortcuts.ts",
+                      "  26:3  error  Error: Cannot access refs during render",
+                      "",
+                      "React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
+                      "",
+                      "F:\\codestorm\\codestorm\\stormcom-ui\\stormcom\\src\\hooks\\use-keyboard-shortcuts.ts:26:3",
+                      "  24 | export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers) {",
+                      "  25 |   const handlersRef = useRef(handlers);",
+                      "\u003e 26 |   handlersRef.current = handlers;",
+                      "     |   ^^^^^^^^^^^^^^^^^^^ Cannot update ref during render",
+                      "  27 |",
+                      "  28 |   useEffect(() =\u003e {",
+                      "  29 |     const handleKeyDown = (event: KeyboardEvent) =\u003e {  react-hooks/refs",
+                      "",
+                      "Ô£û 8 problems (1 error, 7 warnings)",
                       ""
                   ],
     "errors":  [
