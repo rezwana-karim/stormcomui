@@ -70,6 +70,10 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       thumbnailUrl: true,
       images: true,
       isFeatured: true,
+      discountType: true,
+      discountValue: true,
+      discountStartDate: true,
+      discountEndDate: true,
       category: {
         select: {
           name: true,
@@ -97,6 +101,10 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       thumbnailUrl: true,
       images: true,
       isFeatured: true,
+      discountType: true,
+      discountValue: true,
+      discountStartDate: true,
+      discountEndDate: true,
       category: {
         select: {
           name: true,
@@ -127,6 +135,10 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       thumbnailUrl: true,
       images: true,
       isFeatured: true,
+      discountType: true,
+      discountValue: true,
+      discountStartDate: true,
+      discountEndDate: true,
       category: {
         select: {
           name: true,

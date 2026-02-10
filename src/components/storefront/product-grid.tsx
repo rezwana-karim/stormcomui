@@ -10,6 +10,12 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/h
 import { Heart, Eye, Star, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { 
+  isDiscountActive, 
+  calculateDiscountedPrice,
+  DiscountType,
+  type DiscountInfo 
+} from "@/lib/discount-utils";
 
 interface Product {
   id: string;
@@ -19,6 +25,11 @@ interface Product {
   compareAtPrice: number | null;
   thumbnailUrl: string | null;
   images: string;
+  // Discount fields
+  discountType?: DiscountType | null;
+  discountValue?: number | null;
+  discountStartDate?: Date | string | null;
+  discountEndDate?: Date | string | null;
   category?: {
     name: string;
     slug: string;
@@ -47,10 +58,29 @@ function ProductCard({ product, storeSlug, showCategory }: {
   const [isWishlisted, setIsWishlisted] = useState(false);
   
   const imageUrl = getProductImageUrl(product.thumbnailUrl, product.images);
-  const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
-  const discountPercent = hasDiscount
-    ? Math.round(((product.compareAtPrice! - product.price) / product.compareAtPrice!) * 100)
-    : 0;
+  
+  // Check for product discount
+  const discount: DiscountInfo = {
+    discountType: product.discountType ?? null,
+    discountValue: product.discountValue ?? null,
+    discountStartDate: product.discountStartDate ? new Date(product.discountStartDate) : null,
+    discountEndDate: product.discountEndDate ? new Date(product.discountEndDate) : null,
+  };
+  
+  const hasActiveDiscount = isDiscountActive(discount);
+  const discountResult = hasActiveDiscount ? calculateDiscountedPrice(product.price, discount) : null;
+  
+  // Final display price and discount calculation
+  const displayPrice = discountResult?.finalPrice ?? product.price;
+  const hasDiscount = hasActiveDiscount || (product.compareAtPrice && product.compareAtPrice > product.price);
+  const discountPercent = hasActiveDiscount
+    ? Math.round(discountResult!.discountPercentage)
+    : (product.compareAtPrice && product.compareAtPrice > product.price
+        ? Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)
+        : 0);
+  const originalPrice = hasActiveDiscount 
+    ? product.price 
+    : (product.compareAtPrice && product.compareAtPrice > product.price ? product.compareAtPrice : null);
 
   return (
     <article className="group relative bg-card rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 border border-transparent hover:border-primary/20">
@@ -98,7 +128,7 @@ function ProductCard({ product, storeSlug, showCategory }: {
                     </p>
                   )}
                   <div className="flex items-center gap-2">
-                    <span className="text-lg font-bold">৳{product.price.toFixed(2)}</span>
+                    <span className="text-lg font-bold">৳{displayPrice.toFixed(2)}</span>
                     {hasDiscount && (
                       <Badge variant="destructive" className="text-xs">
                         {discountPercent}% OFF
@@ -158,11 +188,11 @@ function ProductCard({ product, storeSlug, showCategory }: {
           {/* Price Section */}
           <div className="flex items-center gap-2 pt-1">
             <span className="text-2xl font-bold text-foreground">
-              ৳{product.price.toFixed(2)}
+              ৳{displayPrice.toFixed(2)}
             </span>
-            {hasDiscount && (
+            {hasDiscount && originalPrice && (
               <span className="text-sm text-muted-foreground line-through">
-                ৳{product.compareAtPrice!.toFixed(2)}
+                ৳{originalPrice.toFixed(2)}
               </span>
             )}
           </div>

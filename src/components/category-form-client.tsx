@@ -218,7 +218,7 @@ export function CategoryFormClient({ category, allCategories }: CategoryFormClie
                 type="number"
                 min="0"
                 value={formData.sortOrder}
-                onChange={(e) => setFormData({ ...formData, sortOrder: parseInt(e.target.value) || 0 })}
+                onChange={(e) => setFormData({ ...formData, sortOrder: parseInt(e.target.value ?? '0') })}
               />
             </div>
           </div>

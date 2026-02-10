@@ -10,6 +10,7 @@ import { randomBytes } from 'crypto';
 import { withRateLimit } from '@/middleware/rate-limit';
 import { webhookService, WEBHOOK_EVENTS } from '@/lib/services/webhook.service';
 import { discountService } from '@/lib/services/discount.service';
+import { isDiscountActive, calculateDiscountedPrice, type DiscountInfo } from '@/lib/discount-utils';
 
 // ============================================================================
 // VALIDATION SCHEMAS
@@ -165,6 +166,11 @@ async function createOrderHandler(
           inventoryQty: true,
           trackInventory: true,
           thumbnailUrl: true,
+          // Discount fields for price validation
+          discountType: true,
+          discountValue: true,
+          discountStartDate: true,
+          discountEndDate: true,
         },
       }),
       variantIds.length > 0
@@ -183,6 +189,11 @@ async function createOrderHandler(
               sku: true,
               price: true,
               inventoryQty: true,
+              // Variant discount fields for price validation
+              discountType: true,
+              discountValue: true,
+              discountStartDate: true,
+              discountEndDate: true,
             },
           })
         : Promise.resolve([]),
@@ -218,8 +229,26 @@ async function createOrderHandler(
           );
         }
 
-        // Validate variant price
-        const expectedPrice = variant.price ?? product.price;
+        // Validate variant price with discount calculation
+        const basePrice = variant.price ?? product.price;
+        const variantDiscount: DiscountInfo = {
+          discountType: variant.discountType ?? null,
+          discountValue: variant.discountValue ?? null,
+          discountStartDate: variant.discountStartDate ?? null,
+          discountEndDate: variant.discountEndDate ?? null,
+        };
+        const productDiscount: DiscountInfo = {
+          discountType: product.discountType ?? null,
+          discountValue: product.discountValue ?? null,
+          discountStartDate: product.discountStartDate ?? null,
+          discountEndDate: product.discountEndDate ?? null,
+        };
+        // Use variant discount if available, otherwise use product discount
+        const effectiveDiscount = (variantDiscount.discountType && variantDiscount.discountType !== 'NONE') ? variantDiscount : productDiscount;
+        const hasDiscount = isDiscountActive(effectiveDiscount);
+        const discountResult = hasDiscount ? calculateDiscountedPrice(basePrice, effectiveDiscount) : null;
+        const expectedPrice = discountResult?.finalPrice ?? basePrice;
+        
         if (Math.abs(item.price - expectedPrice) > 0.01) {
           pricingErrors.push(
             `Price mismatch for "${product.name} - ${variant.name}". Expected: ${expectedPrice}, Received: ${item.price}`
@@ -233,10 +262,21 @@ async function createOrderHandler(
           );
         }
 
-        // Validate product price
-        if (Math.abs(item.price - product.price) > 0.01) {
+        // Validate product price with discount calculation
+        const basePrice = product.price;
+        const productDiscount: DiscountInfo = {
+          discountType: product.discountType ?? null,
+          discountValue: product.discountValue ?? null,
+          discountStartDate: product.discountStartDate ?? null,
+          discountEndDate: product.discountEndDate ?? null,
+        };
+        const hasDiscount = isDiscountActive(productDiscount);
+        const discountResult = hasDiscount ? calculateDiscountedPrice(basePrice, productDiscount) : null;
+        const expectedPrice = discountResult?.finalPrice ?? basePrice;
+        
+        if (Math.abs(item.price - expectedPrice) > 0.01) {
           pricingErrors.push(
-            `Price mismatch for "${product.name}". Expected: ${product.price}, Received: ${item.price}`
+            `Price mismatch for "${product.name}". Expected: ${expectedPrice}, Received: ${item.price}`
           );
         }
       }
