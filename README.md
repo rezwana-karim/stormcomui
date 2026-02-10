@@ -14,7 +14,7 @@ A production-ready Next.js 16 SaaS boilerplate with authentication, multi-tenanc
 
 ### Authentication & Security
 - ✅ **NextAuth.js v4** with email magic links
-- ✅ **Prisma** ORM with SQLite (dev) / PostgreSQL (prod)
+- ✅ **Prisma** ORM with PostgreSQL
 - ✅ **Session Management** with JWT strategy
 - ✅ **Security Headers** via proxy.ts
 - ✅ **Rate Limiting** for API protection
@@ -61,18 +61,51 @@ npm install
 
 2. Set up environment variables in `.env.local`:
 ```env
-DATABASE_URL=\"file:./dev.db\"
-NEXTAUTH_URL=\"http://localhost:3000\"
-NEXTAUTH_SECRET=\"your-secret-min-32-chars\"
-RESEND_API_KEY=\"re_your_key\"
-EMAIL_FROM=\"noreply@yourdomain.com\"
+DATABASE_URL="postgresql://user:password@localhost:5432/stormcom_dev"
+NEXTAUTH_URL="http://localhost:3000"
+NEXTAUTH_SECRET="your-secret-min-32-chars"
+RESEND_API_KEY="re_your_key"
+EMAIL_FROM="noreply@yourdomain.com"
 ```
 
+> **⚠️ Important**: `RESEND_API_KEY` is required for build to succeed, even if you're not using email features. You can use a dummy value like `re_dummy_key_for_build` for development.
+
 3. Generate Prisma Client and run migrations:
+
+**Unix/Linux/macOS:**
 ```bash
 npm run prisma:generate
 export $(cat .env.local | xargs) && npm run prisma:migrate:dev
 ```
+
+**Windows (PowerShell):**
+```powershell
+npm run prisma:generate
+# Load environment variables first
+Get-Content .env.local | ForEach-Object {
+  if ($_ -match '^\s*([^#][^=]+)=(.*)$') {
+    $name = $matches[1].Trim()
+    $rawValue = $matches[2]
+    $value = $rawValue.Split('#', 2)[0].Trim()
+    if ($value.StartsWith('"') -and $value.EndsWith('"') -and $value.Length -ge 2) {
+      $value = $value.Substring(1, $value.Length - 2)
+    }
+    [System.Environment]::SetEnvironmentVariable($name, $value, 'Process')
+  }
+}
+npm run prisma:migrate:dev
+```
+
+**Windows (Command Prompt):**
+```cmd
+npm run prisma:generate
+REM Set each variable manually from .env.local, then:
+npm run prisma:migrate:dev
+```
+
+> **📝 Note**: Prisma CLI loads `.env` by default, not `.env.local`, on all platforms. If you keep your settings in `.env.local`, you must either:
+> - Ensure the environment variables are set in your shell or terminal before running Prisma commands, OR
+> - Use [dotenv-cli](https://www.npmjs.com/package/dotenv-cli): `npm i -g dotenv-cli` then `dotenv -e .env.local -- npm run prisma:migrate:dev`
 
 4. Start development:
 ```bash
@@ -213,7 +246,7 @@ See [VERCEL_DEPLOYMENT.md](./docs/VERCEL_DEPLOYMENT.md) for detailed instruction
 
 - [Deployment Guide](./docs/VERCEL_DEPLOYMENT.md) - Deploy to Vercel with PostgreSQL
 - [Production Seeding](./docs/PRODUCTION_SEEDING.md) - Seed production database with demo data
-- [PostgreSQL Migration Guide](./docs/POSTGRESQL_MIGRATION.md) - Migrate from SQLite to PostgreSQL
+- [PostgreSQL Setup Guide](./docs/POSTGRESQL_MIGRATION.md) - PostgreSQL setup and configuration
 - [Development Guide](./TASK.md) - Implementation guidance
 - [Copilot Instructions](./.github/copilot-instructions.md) - Detailed project structure
 

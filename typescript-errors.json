@@ -1,69 +1,19 @@
 ﻿{
     "summary":  {
-                    "totalErrors":  5,
-                    "exitCode":  1,
-                    "timestamp":  "2026-02-01T04:40:11Z",
+                    "totalErrors":  0,
+                    "exitCode":  0,
+                    "timestamp":  "2026-02-08T09:53:52Z",
                     "command":  "npm run type-check",
                     "totalWarnings":  0,
-                    "totalLines":  10
+                    "totalLines":  4
                 },
     "rawOutput":  [
                       "",
                       "\u003e stormcom@0.1.0 type-check",
                       "\u003e tsc --noEmit --incremental",
-                      "",
-                      "src/app/api/integrations/facebook/catalog/route.ts(126,7): error TS2345: Argument of type \u0027string | null\u0027 is not assignable to parameter of type \u0027string\u0027.",
-                      "  Type \u0027null\u0027 is not assignable to type \u0027string\u0027.",
-                      "src/app/api/integrations/facebook/orders/poll/route.ts(137,21): error TS2353: Object literal may only specify known properties, and \u0027facebookOrders\u0027 does not exist in type \u0027FacebookIntegrationInclude\u003cDefaultArgs\u003e\u0027.",
-                      "src/app/api/integrations/facebook/orders/poll/route.ts(152,22): error TS2551: Property \u0027organization\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; role: Role; userId: string; organizationId: string; }\u0027. Did you mean \u0027organizationId\u0027?",
-                      "src/app/api/integrations/facebook/orders/poll/route.ts(159,36): error TS2551: Property \u0027organization\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; role: Role; userId: string; organizationId: string; }\u0027. Did you mean \u0027organizationId\u0027?",
-                      "src/app/api/integrations/facebook/orders/poll/route.ts(182,39): error TS7006: Parameter \u0027order\u0027 implicitly has an \u0027any\u0027 type."
+                      ""
                   ],
     "errors":  [
-                   {
-                       "fullText":  "src/app/api/integrations/facebook/catalog/route.ts(126,7): error TS2345: Argument of type \u0027string | null\u0027 is not assignable to parameter of type \u0027string\u0027.",
-                       "file":  "src/app/api/integrations/facebook/catalog/route.ts",
-                       "code":  "TS2345",
-                       "line":  126,
-                       "severity":  "error",
-                       "message":  "Argument of type \u0027string | null\u0027 is not assignable to parameter of type \u0027string\u0027. Type \u0027null\u0027 is not assignable to type \u0027string\u0027.",
-                       "column":  7
-                   },
-                   {
-                       "message":  "Object literal may only specify known properties, and \u0027facebookOrders\u0027 does not exist in type \u0027FacebookIntegrationInclude\u003cDefaultArgs\u003e\u0027.",
-                       "column":  21,
-                       "line":  137,
-                       "fullText":  "src/app/api/integrations/facebook/orders/poll/route.ts(137,21): error TS2353: Object literal may only specify known properties, and \u0027facebookOrders\u0027 does not exist in type \u0027FacebookIntegrationInclude\u003cDefaultArgs\u003e\u0027.",
-                       "code":  "TS2353",
-                       "severity":  "error",
-                       "file":  "src/app/api/integrations/facebook/orders/poll/route.ts"
-                   },
-                   {
-                       "message":  "Property \u0027organization\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; role: Role; userId: string; organizationId: string; }\u0027. Did you mean \u0027organizationId\u0027?",
-                       "column":  22,
-                       "line":  152,
-                       "fullText":  "src/app/api/integrations/facebook/orders/poll/route.ts(152,22): error TS2551: Property \u0027organization\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; role: Role; userId: string; organizationId: string; }\u0027. Did you mean \u0027organizationId\u0027?",
-                       "code":  "TS2551",
-                       "severity":  "error",
-                       "file":  "src/app/api/integrations/facebook/orders/poll/route.ts"
-                   },
-                   {
-                       "message":  "Property \u0027organization\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; role: Role; userId: string; organizationId: string; }\u0027. Did you mean \u0027organizationId\u0027?",
-                       "column":  36,
-                       "line":  159,
-                       "fullText":  "src/app/api/integrations/facebook/orders/poll/route.ts(159,36): error TS2551: Property \u0027organization\u0027 does not exist on type \u0027{ id: string; createdAt: Date; updatedAt: Date; role: Role; userId: string; organizationId: string; }\u0027. Did you mean \u0027organizationId\u0027?",
-                       "code":  "TS2551",
-                       "severity":  "error",
-                       "file":  "src/app/api/integrations/facebook/orders/poll/route.ts"
-                   },
-                   {
-                       "message":  "Parameter \u0027order\u0027 implicitly has an \u0027any\u0027 type.",
-                       "column":  39,
-                       "line":  182,
-                       "fullText":  "src/app/api/integrations/facebook/orders/poll/route.ts(182,39): error TS7006: Parameter \u0027order\u0027 implicitly has an \u0027any\u0027 type.",
-                       "code":  "TS7006",
-                       "severity":  "error",
-                       "file":  "src/app/api/integrations/facebook/orders/poll/route.ts"
-                   }
+
                ]
 }

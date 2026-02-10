@@ -118,10 +118,22 @@ export function calculateDiscountedPrice(
       discountAmount = (originalPrice * discountPercentage) / 100;
       break;
       
+    case DiscountType.FIXED:
     case DiscountType.FIXED_AMOUNT:
       discountAmount = Math.min(discount.discountValue!, originalPrice);
       discountPercentage = (discountAmount / originalPrice) * 100;
       break;
+      
+    case DiscountType.FREE_SHIPPING:
+      // FREE_SHIPPING does not affect product price
+      return {
+        originalPrice,
+        finalPrice: originalPrice,
+        discountAmount: 0,
+        discountPercentage: 0,
+        isDiscountActive: true,
+        discountType: DiscountType.FREE_SHIPPING,
+      };
       
     default:
       return {
@@ -221,8 +233,11 @@ export function formatDiscountBadge(
   switch (discountType) {
     case DiscountType.PERCENTAGE:
       return `-${Math.round(discountValue)}%`;
+    case DiscountType.FIXED:
     case DiscountType.FIXED_AMOUNT:
       return `-৳${discountValue.toFixed(2)}`;
+    case DiscountType.FREE_SHIPPING:
+      return 'Free Shipping';
     default:
       return '';
   }

@@ -127,7 +127,7 @@ export function ThemeSelector({ theme, onThemeChange }: ThemeSelectorProps) {
                       />
                     </div>
                     {/* Preview overlay with mock UI elements */}
-                    <div className="absolute inset-0 flex items-end justify-center p-2 bg-gradient-to-t from-black/20 to-transparent">
+                    <div className="absolute inset-0 flex items-end justify-center p-2 bg-linear-to-t from-black/20 to-transparent">
                       <div className="flex gap-1">
                         {[0, 1, 2].map((i) => (
                           <div 

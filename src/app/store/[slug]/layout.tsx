@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import prisma from "@/lib/prisma";
 import type { Metadata } from "next";
 import { StoreHeader } from "@/components/storefront/store-header";
 import { StoreFooter } from "@/components/storefront/store-footer";
+import { PreviewBridgeLoader } from "@/components/storefront/preview-bridge-loader";
 
 interface StoreLayoutProps {
   children: React.ReactNode;
@@ -126,6 +128,11 @@ export default async function StoreLayout({
           website: store.website,
         }}
       />
+
+      {/* Preview bridge for theme editor iframe communication */}
+      <Suspense>
+        <PreviewBridgeLoader />
+      </Suspense>
     </div>
   );
 }

@@ -6,6 +6,14 @@
         "shadcn@latest",
         "mcp"
       ]
-    }
+    },
+	"github-agentic-workflows": {
+		"command": "gh",
+		"args": [
+			"aw",
+			"mcp-server"
+		],
+		"cwd": "${workspaceFolder}"
+	}
   }
 }

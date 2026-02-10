@@ -55,6 +55,7 @@ export function NewsletterSection({ config, storeSlug }: NewsletterSectionProps)
 
   return (
     <section 
+      data-section-id="newsletter"
       className={cn(
         "py-16 lg:py-24",
         config.backgroundColor ? "" : "bg-gradient-to-br from-primary/5 via-primary/10 to-secondary/5"

@@ -246,7 +246,7 @@ export async function saveStorefrontDraft(storeId: string, config: StorefrontCon
 Required `.env.local` keys:
 
 ```
-DATABASE_URL="file:./dev.db"  # or postgres url
+DATABASE_URL= postgres url
 NEXTAUTH_SECRET="development-secret-at-least-32-chars"
 NEXTAUTH_URL="http://localhost:3000"
 EMAIL_FROM="noreply@example.com"

@@ -6,7 +6,7 @@
 **Tech Stack**: Next.js 16.0.3 (Turbopack), React 19.2, TypeScript 5, Prisma 6.19.0, NextAuth 4.24, shadcn-ui  
 **Size**: ~1,900 lines of TypeScript, 580 npm packages  
 **Runtime**: Node.js v20+ required  
-**Database**: SQLite (dev), PostgreSQL (production planned)
+**Database**: PostgreSQL (dev and production)
 
 ## Critical Build & Validation Workflow
 
@@ -14,7 +14,7 @@
 1. **Install Dependencies**: `npm install` (takes ~20-30s)
 2. **Environment Setup**: Create `.env.local` with ALL required variables:
    ```bash
-   DATABASE_URL="file:./dev.db"
+   DATABASE_URL="postgresql://user:password@localhost:5432/stormcom_dev"
    NEXTAUTH_SECRET="development-secret-at-least-32-chars"
    NEXTAUTH_URL="http://localhost:3000"
    EMAIL_FROM="noreply@example.com"
@@ -74,8 +74,7 @@
   /hooks                        # Custom React hooks
 /prisma
   schema.prisma                 # PostgreSQL schema (ACTIVE for dev and prod)
-  /migrations                   # Database migrations
-  dev.db                        # SQLite database file
+  /migrations                   # PostgreSQL database migrations
 /public                         # Static assets (SVG icons)
 /.github
   copilot-instructions.md       # This file
@@ -180,13 +179,6 @@ npx dotenv -e .env.local -- prisma migrate dev --schema=prisma/schema.prisma
 1. **Multi-tenancy**: NEVER query without filtering by `organizationId` AND `userId`
 2. **Session user ID**: ALWAYS preserve `session.user.id` in auth callback (line 48-49 in `auth.ts`)
 3. **Singleton Prisma**: NEVER create `new PrismaClient()` outside `src/lib/prisma.ts`
-
-<!-- Depricated Use PostgreSQL for both dev and prod -->
-<!-- ### PostgreSQL Migration (Not Yet Done)
-1. Rename `prisma/schema.postgres.prisma,.md` → `schema.postgres.prisma`
-2. Update `DATABASE_URL` to PostgreSQL connection string
-3. Run `npx prisma migrate deploy` (production)
-4. Update `package.json` scripts to use postgres schema -->
 
 ## Planned Features (Not Implemented)
 - **Password Auth**: Add `passwordHash` to User model, implement CredentialsProvider (dev only)

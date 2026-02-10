@@ -11,7 +11,7 @@ import crypto from 'crypto';
 const prisma = new PrismaClient();
 
 const ALGORITHM = 'aes-256-cbc';
-const IV_LENGTH = 16;
+const _IV_LENGTH = 16; // Used for documentation, algorithm uses 16-byte IV
 
 function decrypt(encryptedText: string): string {
   const key = process.env.FACEBOOK_ENCRYPTION_KEY;

@@ -1,7 +1,0 @@
-
-> stormcom@0.1.0 type-check
-> tsc --noEmit --incremental
-
-src/app/api/stores/[id]/role-requests/[requestId]/route.ts(206,18): error TS18047: 'session' is possibly 'null'.
-src/app/api/stores/[id]/role-requests/route.ts(234,17): error TS18047: 'session' is possibly 'null'.
-src/app/api/stores/[id]/role-requests/route.ts(272,18): error TS18047: 'session' is possibly 'null'.

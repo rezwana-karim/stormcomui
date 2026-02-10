@@ -194,6 +194,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
     return (
       <section 
         ref={heroRef}
+        data-section-id="hero"
         className={cn(
           "relative overflow-hidden",
           minHeightClass,
@@ -233,6 +234,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
               
               {/* Title */}
               <h1 
+                data-hero-title
                 className={cn(
                   "text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-tight animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150",
                   "bg-clip-text text-transparent bg-linear-to-r from-foreground via-foreground/90 to-foreground/70"
@@ -247,6 +249,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
               {/* Subtitle */}
               {config.subtitle && (
                 <p 
+                  data-hero-subtitle
                   className="text-lg sm:text-xl lg:text-2xl max-w-xl animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300 text-muted-foreground"
                 >
                   {config.subtitle}
@@ -264,7 +267,10 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
                       size="lg" 
                       className="text-base font-semibold shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105 group"
                     >
-                      <Link href={resolveCTALink(config.primaryCTA.link, storeSlug)}>
+                      <Link 
+                        href={resolveCTALink(config.primaryCTA.link, storeSlug)}
+                        data-hero-primary-button
+                      >
                         <ShoppingBag className="mr-2 h-5 w-5 transition-transform group-hover:rotate-12" />
                         {config.primaryCTA.text}
                       </Link>
@@ -277,7 +283,10 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
                       variant="outline" 
                       className="text-base font-semibold transition-all duration-300 hover:scale-105 group"
                     >
-                      <Link href={resolveCTALink(config.secondaryCTA.link, storeSlug)}>
+                      <Link 
+                        href={resolveCTALink(config.secondaryCTA.link, storeSlug)}
+                        data-hero-secondary-button
+                      >
                         {config.secondaryCTA.text}
                         <ArrowRight className="ml-2 h-5 w-5 transition-transform group-hover:translate-x-1" />
                       </Link>
@@ -320,12 +329,12 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
           </div>
         </div>
         
-        <style jsx>{`
+        <style dangerouslySetInnerHTML={{ __html: `
           @keyframes float {
             0%, 100% { transform: translateY(0) translateX(0); }
             50% { transform: translateY(-20px) translateX(20px); }
           }
-        `}</style>
+        ` }} />
       </section>
     );
   }
@@ -334,6 +343,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
   return (
     <section 
       ref={heroRef}
+      data-section-id="hero"
       className={cn(
         "relative overflow-hidden",
         minHeightClass,
@@ -433,6 +443,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
           
           {/* Title with Fade-in Animation */}
           <h1 
+            data-hero-title
             className={cn(
               "text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight leading-tight animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150",
               (isImageStyle || isVideoStyle) ? "text-white drop-shadow-2xl" : "bg-clip-text text-transparent bg-linear-to-r from-foreground via-foreground/90 to-foreground/70"
@@ -447,6 +458,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
           {/* Subtitle with Fade-in Animation */}
           {config.subtitle && (
             <p 
+              data-hero-subtitle
               className={cn(
                 "text-lg sm:text-xl lg:text-2xl max-w-2xl animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300",
                 (isImageStyle || isVideoStyle) ? "text-white/90 drop-shadow-lg" : "text-muted-foreground",
@@ -472,7 +484,10 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
                   size="lg" 
                   className="text-base font-semibold shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105 group"
                 >
-                  <Link href={resolveCTALink(config.primaryCTA.link, storeSlug)}>
+                  <Link 
+                    href={resolveCTALink(config.primaryCTA.link, storeSlug)}
+                    data-hero-primary-button
+                  >
                     <ShoppingBag className="mr-2 h-5 w-5 transition-transform group-hover:rotate-12" />
                     {config.primaryCTA.text}
                   </Link>
@@ -485,7 +500,10 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
                   variant={(isImageStyle || isVideoStyle) ? "secondary" : "outline"} 
                   className="text-base font-semibold transition-all duration-300 hover:scale-105 group"
                 >
-                  <Link href={resolveCTALink(config.secondaryCTA.link, storeSlug)}>
+                  <Link 
+                    href={resolveCTALink(config.secondaryCTA.link, storeSlug)}
+                    data-hero-secondary-button
+                  >
                     {config.secondaryCTA.text}
                     <ArrowRight className="ml-2 h-5 w-5 transition-transform group-hover:translate-x-1" />
                   </Link>
@@ -533,7 +551,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
       </div>
 
       {/* Add custom keyframes */}
-      <style jsx>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         @keyframes ken-burns {
           0%, 100% { transform: scale(1); }
           50% { transform: scale(1.1); }
@@ -542,7 +560,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
           0%, 100% { transform: translateY(0) translateX(0); }
           50% { transform: translateY(-20px) translateX(20px); }
         }
-      `}</style>
+      ` }} />
     </section>
   );
 }

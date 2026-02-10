@@ -133,55 +133,75 @@ model ProjectMember {
 }
 
 model Store {
-  id                       String                    @id @default(cuid())
-  organizationId           String                    @unique
-  name                     String
-  slug                     String                    @unique
-  subdomain                String?                   @unique
-  customDomain             String?                   @unique
-  description              String?
-  logo                     String?
-  email                    String
-  phone                    String?
-  website                  String?
-  address                  String?
-  city                     String?
-  state                    String?
-  postalCode               String?
-  country                  String                    @default("BD")
-  currency                 String                    @default("BDT")
-  timezone                 String                    @default("Asia/Dhaka")
-  locale                   String                    @default("bn")
-  subscriptionPlan         SubscriptionPlan          @default(FREE)
-  subscriptionStatus       SubscriptionStatus        @default(TRIAL)
-  trialEndsAt              DateTime?
-  subscriptionEndsAt       DateTime?
-  productLimit             Int                       @default(10)
-  orderLimit               Int                       @default(100)
-  createdAt                DateTime                  @default(now())
-  updatedAt                DateTime                  @updatedAt
-  deletedAt                DateTime?
-  storefrontConfig         String?
-  brands                   Brand[]
-  categories               Category[]
-  customers                Customer[]
-  discountCodes            DiscountCode[]
-  inventoryLogs            InventoryLog[]            @relation("StoreInventoryLogs")
-  orders                   Order[]
-  products                 Product[]
-  attributes               ProductAttribute[]
-  organization             Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  staff                    StoreStaff[]
-  webhooks                 Webhook[]
-  auditLogs                AuditLog[]
-  customRoleRequests       CustomRoleRequest[]
-  customRoles              CustomRole[]
-  facebookBatchJobs        FacebookBatchJob[]
+  id             String   @id @default(cuid())
+  organizationId String   @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  name           String
+  slug           String   @unique
+  subdomain      String?  @unique  // Subdomain for multi-tenant routing (e.g., vendor1, vendor2)
+  customDomain   String?  @unique  // Custom domain for CNAME routing (e.g., vendor.com)
+  description    String?
+  logo           String?
+  email          String
+  phone          String?
+  website        String?
+  
+  // Address
+  address        String?
+  city           String?
+  state          String?
+  postalCode     String?
+  country        String   @default("BD")
+  
+  // Settings
+  currency       String   @default("BDT")
+  timezone       String   @default("Asia/Dhaka")
+  locale         String   @default("bn")
+  
+  // Subscription
+  subscriptionPlan   SubscriptionPlan   @default(FREE)
+  subscriptionStatus SubscriptionStatus @default(TRIAL)
+  trialEndsAt        DateTime?
+  subscriptionEndsAt DateTime?
+  productLimit       Int                 @default(10)
+  orderLimit         Int                 @default(100)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  deletedAt          DateTime?
+  storefrontConfig   String?
+  pathaoClientId     String?
+  pathaoClientSecret String?
+  pathaoRefreshToken String?
+  pathaoStoreId      Int?
+  pathaoMode         String?             @default("sandbox")
+  pathaoAccessToken  String?
+  pathaoEnabled      Boolean             @default(false)
+  pathaoPassword     String?
+  pathaoStoreName    String?
+  pathaoTokenExpiry  DateTime?
+  pathaoUsername     String?
+  brands             Brand[]
+  categories         Category[]
+  customers          Customer[]
+  discountCodes      DiscountCode[]
+  inventoryLogs      InventoryLog[]      @relation("StoreInventoryLogs")
+  orders             Order[]
+  products           Product[]
+  attributes         ProductAttribute[]
+  staff              StoreStaff[]
+  webhooks           Webhook[]
+  auditLogs          AuditLog[]
+  customRoleRequests CustomRoleRequest[]
+  customRoles        CustomRole[]
+  platformActivities PlatformActivity[]
+  createdFromRequest StoreRequest? @relation("CreatedFromRequest")
+  
+  // Integrations
+  facebookIntegration FacebookIntegration?
   facebookCheckoutSessions FacebookCheckoutSession[] @relation("StoreCheckoutSessions")
-  facebookIntegration      FacebookIntegration?
-  platformActivities       PlatformActivity[]
-  createdFromRequest       StoreRequest?             @relation("CreatedFromRequest")
-
+  facebookBatchJobs FacebookBatchJob[]
+  
   @@index([slug])
   @@index([subdomain])
   @@index([customDomain])
@@ -262,59 +282,75 @@ model CustomRole {
 }
 
 model Product {
-  id                         String                      @id @default(cuid())
-  storeId                    String
-  name                       String
-  slug                       String
-  description                String?
-  shortDescription           String?
-  price                      Float
-  compareAtPrice             Float?
-  costPrice                  Float?
-  sku                        String
-  barcode                    String?
-  trackInventory             Boolean                     @default(true)
-  inventoryQty               Int                         @default(0)
-  lowStockThreshold          Int                         @default(5)
-  inventoryStatus            InventoryStatus             @default(IN_STOCK)
-  weight                     Float?
-  length                     Float?
-  width                      Float?
-  height                     Float?
+  id          String        @id @default(cuid())
+  storeId     String
+  store       Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  name        String
+  slug        String
+  description String?
+  shortDescription String?
+  
+  price       Float
+  compareAtPrice Float?
+  costPrice   Float?
+  
+  sku         String
+  barcode     String?
+  trackInventory Boolean @default(true)
+  inventoryQty   Int     @default(0)
+  lowStockThreshold Int  @default(5)
+  inventoryStatus InventoryStatus @default(IN_STOCK)
+  
+  weight      Float?
+  length      Float?
+  width       Float?
+  height      Float?
+  
+  // Courier/Shipping Price (Vendor-defined per product)
+  courierPriceInsideDhaka  Float? @default(0) // Delivery charge for inside Dhaka
+  courierPriceOutsideDhaka Float? @default(0) // Delivery charge for outside Dhaka
+  
+  // Product-level discount fields
   discountType               DiscountType                @default(NONE)
   discountValue              Float?
   discountStartDate          DateTime?
   discountEndDate            DateTime?
-  categoryId                 String?
-  brandId                    String?
-  images                     String
-  thumbnailUrl               String?
-  metaTitle                  String?
-  metaDescription            String?
-  metaKeywords               String?
-  seoTitle                   String?
-  seoDescription             String?
-  status                     ProductStatus               @default(DRAFT)
-  publishedAt                DateTime?
-  archivedAt                 DateTime?
-  isFeatured                 Boolean                     @default(false)
-  createdAt                  DateTime                    @default(now())
-  updatedAt                  DateTime                    @updatedAt
-  deletedAt                  DateTime?
-  courierPriceInsideDhaka    Float?                      @default(0)
-  courierPriceOutsideDhaka   Float?                      @default(0)
-  inventoryLogs              InventoryLog[]              @relation("InventoryLogs")
-  inventoryReservations      InventoryReservation[]
-  orderItems                 OrderItem[]
-  brand                      Brand?                      @relation(fields: [brandId], references: [id])
-  category                   Category?                   @relation(fields: [categoryId], references: [id])
-  store                      Store                       @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  attributes                 ProductAttributeValue[]
-  variants                   ProductVariant[]
-  reviews                    Review[]
+  
+  categoryId  String?
+  category    Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  brandId     String?
+  brand       Brand?        @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  
+  images      String        // JSON array of image URLs
+  thumbnailUrl String?
+  
+  metaTitle       String?
+  metaDescription String?
+  metaKeywords    String?
+  seoTitle        String? // Additional SEO title field
+  seoDescription  String? // Additional SEO description field
+  
+  status      ProductStatus @default(DRAFT)
+  publishedAt DateTime?
+  archivedAt  DateTime? // Soft archiving timestamp
+  isFeatured  Boolean       @default(false)
+  
+  variants    ProductVariant[]
+  orderItems  OrderItem[]
+  attributes  ProductAttributeValue[]
+  reviews     Review[]
+  inventoryLogs InventoryLog[] @relation("InventoryLogs")
+  inventoryReservations InventoryReservation[]
+  
+  // Facebook integration
+  facebookProducts          FacebookProduct[]
   facebookInventorySnapshots FacebookInventorySnapshot[]
-  facebookProducts           FacebookProduct[]
-
+  
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  deletedAt   DateTime?
+  
   @@unique([storeId, sku])
   @@unique([storeId, slug])
   @@index([storeId, status])
@@ -324,9 +360,6 @@ model Product {
   @@index([brandId, status])
   @@index([storeId, categoryId, status])
   @@index([storeId, createdAt])
-  @@index([storeId, isFeatured, status])
-  @@index([storeId, price, status])
-  @@index([name])
 }
 
 model ProductVariant {
@@ -343,10 +376,13 @@ model ProductVariant {
   image                 String?
   options               String
   isDefault             Boolean                @default(false)
+  
+  // Variant-level discount fields
   discountType          DiscountType           @default(NONE)
   discountValue         Float?
   discountStartDate     DateTime?
   discountEndDate       DateTime?
+  
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
   inventoryLogs         InventoryLog[]         @relation("VariantInventoryLogs")
@@ -455,9 +491,6 @@ model Customer {
 
   @@unique([storeId, email])
   @@index([storeId, userId])
-  @@index([storeId, totalSpent])
-  @@index([storeId, lastOrderAt, totalOrders])
-  @@index([storeId, createdAt])
 }
 
 model DiscountCode {
@@ -490,55 +523,66 @@ model DiscountCode {
 }
 
 model Order {
-  id                      String                   @id @default(cuid())
-  storeId                 String
-  customerId              String?
-  orderNumber             String
-  status                  OrderStatus              @default(PENDING)
-  subtotal                Float
-  taxAmount               Float                    @default(0)
-  shippingAmount          Float                    @default(0)
-  discountAmount          Float                    @default(0)
-  totalAmount             Float
-  discountCode            String?
-  paymentMethod           PaymentMethod?
-  paymentGateway          PaymentGateway?
-  paymentStatus           PaymentStatus            @default(PENDING)
-  shippingMethod          String?
-  trackingNumber          String?
-  trackingUrl             String?
-  estimatedDelivery       DateTime?
-  shippingAddress         String?
-  billingAddress          String?
-  fulfilledAt             DateTime?
-  canceledAt              DateTime?
-  cancelReason            String?
-  customerNote            String?
-  adminNote               String?
-  notes                   String?
-  ipAddress               String?
-  createdAt               DateTime                 @default(now())
-  updatedAt               DateTime                 @updatedAt
-  deletedAt               DateTime?
-  customerEmail           String?
-  customerName            String?
-  customerPhone           String?
-  idempotencyKey          String?
-  stripePaymentIntentId   String?
-  deliveredAt             DateTime?
-  refundedAmount          Float?
-  refundReason            String?
-  correlationId           String?
-  refundableBalance       Float?
-  fulfillments            Fulfillment[]
-  inventoryReservations   InventoryReservation[]
-  customer                Customer?                @relation(fields: [customerId], references: [id])
-  store                   Store                    @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  items                   OrderItem[]
-  paymentAttempts         PaymentAttempt[]
+  id                    String                 @id @default(cuid())
+  storeId               String
+  customerId            String?
+  orderNumber           String
+  status                OrderStatus            @default(PENDING)
+  subtotal              Float
+  taxAmount             Float                  @default(0)
+  shippingAmount        Float                  @default(0)
+  discountAmount        Float                  @default(0)
+  totalAmount           Float
+  discountCode          String?
+  paymentMethod         PaymentMethod?
+  paymentGateway        PaymentGateway?
+  paymentStatus         PaymentStatus          @default(PENDING)
+  shippingMethod        String?
+  trackingNumber        String?
+  trackingUrl           String?
+  estimatedDelivery     DateTime?
+  shippingAddress       String?
+  billingAddress        String?
+  fulfilledAt           DateTime?
+  canceledAt            DateTime?
+  cancelReason          String?
+  customerNote          String?
+  adminNote             String?
+  notes                 String?
+  ipAddress             String?
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  deletedAt             DateTime?
+  customerEmail         String?
+  customerName          String?
+  customerPhone         String?
+  idempotencyKey        String?
+  stripePaymentIntentId String?
+  deliveredAt           DateTime?
+  refundedAmount        Float?
+  refundReason          String?
+  correlationId         String?
+  refundableBalance     Float?
+  shippingStatus        ShippingStatus         @default(PENDING)
+  shippedAt             DateTime?
+  // Pathao courier integration fields
+  pathaoConsignmentId   String?                // Pathao shipment consignment ID
+  pathaoTrackingCode    String?                // Pathao tracking code  
+  pathaoStatus          String?                // Pathao delivery status
+  pathaoCityId          Int?                   // Pathao city ID for delivery
+  pathaoZoneId          Int?                   // Pathao zone ID for delivery
+  pathaoAreaId          Int?                   // Pathao area ID for delivery
+  fulfillments          Fulfillment[]
+  inventoryReservations InventoryReservation[]
+  customer              Customer?              @relation(fields: [customerId], references: [id])
+  store                 Store                  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  items                 OrderItem[]
+  paymentAttempts       PaymentAttempt[]
+  
+  // Facebook integration
+  facebookOrder     FacebookOrder?
   facebookCheckoutSession FacebookCheckoutSession? @relation("FacebookCheckoutOrder")
-  facebookOrder           FacebookOrder?
-
+  
   @@unique([storeId, orderNumber])
   @@unique([storeId, idempotencyKey])
   @@index([storeId, customerId])
@@ -547,7 +591,6 @@ model Order {
   @@index([storeId, customerEmail])
   @@index([storeId, customerId, createdAt])
   @@index([storeId, status, createdAt])
-  @@index([storeId, paymentStatus, createdAt])
 }
 
 model OrderItem {
@@ -578,16 +621,16 @@ model OrderItem {
 model PaymentAttempt {
   id                    String               @id @default(cuid())
   orderId               String
-  provider              PaymentGateway
   status                PaymentAttemptStatus @default(PENDING)
   amount                Float
   currency              String               @default("BDT")
   stripePaymentIntentId String?              @unique
   bkashPaymentId        String?              @unique
   nagadPaymentId        String?              @unique
-  metadata              String?
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
+  metadata              String?
+  provider              PaymentGateway       @default(MANUAL)
   order                 Order                @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([orderId, status])
@@ -839,273 +882,6 @@ model StoreRequest {
   @@map("store_requests")
 }
 
-model FacebookIntegration {
-  id                   String                      @id @default(cuid())
-  storeId              String                      @unique
-  accessToken          String
-  tokenExpiresAt       DateTime?
-  refreshToken         String?
-  appSecret            String?
-  pageId               String
-  pageName             String
-  pageCategory         String?
-  catalogId            String?
-  catalogName          String?
-  businessId           String?
-  commerceAccountId    String?
-  isActive             Boolean                     @default(true)
-  lastSyncAt           DateTime?
-  lastError            String?
-  errorCount           Int                         @default(0)
-  autoSyncEnabled      Boolean                     @default(true)
-  syncInterval         Int                         @default(15)
-  webhookSecret        String?
-  webhookVerifyToken   String?
-  orderImportEnabled   Boolean                     @default(true)
-  inventorySyncEnabled Boolean                     @default(true)
-  messengerEnabled     Boolean                     @default(false)
-  createdAt            DateTime                    @default(now())
-  updatedAt            DateTime                    @updatedAt
-  conversations        FacebookConversation[]
-  conversionEvents     ConversionEvent[]
-  store                Store                       @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  inventorySnapshots   FacebookInventorySnapshot[]
-  orders               FacebookOrder[]
-  facebookProducts     FacebookProduct[]
-
-  @@index([storeId, isActive])
-  @@index([pageId])
-  @@index([catalogId])
-  @@index([commerceAccountId])
-  @@map("facebook_integrations")
-}
-
-model FacebookProduct {
-  id                String              @id @default(cuid())
-  integrationId     String
-  productId         String
-  facebookProductId String?
-  catalogId         String
-  syncStatus        String              @default("pending")
-  lastSyncAt        DateTime?
-  lastSyncError     String?
-  syncAttempts      Int                 @default(0)
-  lastSyncedData    String?
-  createdAt         DateTime            @default(now())
-  updatedAt         DateTime            @updatedAt
-  integration       FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
-  product           Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@unique([integrationId, productId])
-  @@index([integrationId, syncStatus])
-  @@index([productId])
-  @@index([facebookProductId])
-  @@map("facebook_products")
-}
-
-model FacebookInventorySnapshot {
-  id                String              @id @default(cuid())
-  integrationId     String
-  productId         String
-  facebookProductId String
-  quantity          Int
-  lastSyncedQty     Int?
-  pendingSync       Boolean             @default(false)
-  lastSyncAt        DateTime?
-  lastSyncError     String?
-  syncAttempts      Int                 @default(0)
-  createdAt         DateTime            @default(now())
-  updatedAt         DateTime            @updatedAt
-  integration       FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
-  product           Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@unique([integrationId, productId])
-  @@index([integrationId, pendingSync])
-  @@index([productId])
-  @@index([facebookProductId])
-  @@map("facebook_inventory_snapshots")
-}
-
-model FacebookOrder {
-  id                     String              @id @default(cuid())
-  integrationId          String
-  orderId                String?             @unique
-  facebookOrderId        String              @unique
-  facebookOrderNumber    String?
-  channel                String              @default("facebook")
-  orderStatus            String
-  paymentStatus          String?
-  shippingCarrier        String?
-  shippingTrackingNumber String?
-  shippingMethodName     String?
-  shippedAt              DateTime?
-  orderData              String
-  importStatus           String              @default("pending")
-  importedAt             DateTime?
-  importError            String?
-  importAttempts         Int                 @default(0)
-  webhookEventId         String?
-  createdAt              DateTime            @default(now())
-  updatedAt              DateTime            @updatedAt
-  integration            FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
-  order                  Order?              @relation(fields: [orderId], references: [id])
-
-  @@unique([integrationId, facebookOrderId])
-  @@index([integrationId, importStatus])
-  @@index([integrationId, orderStatus])
-  @@index([facebookOrderId])
-  @@index([orderId])
-  @@map("facebook_orders")
-}
-
-model FacebookConversation {
-  id             String              @id @default(cuid())
-  integrationId  String
-  conversationId String
-  customerId     String?
-  customerName   String?
-  customerEmail  String?
-  messageCount   Int                 @default(0)
-  unreadCount    Int                 @default(0)
-  snippet        String?
-  isArchived     Boolean             @default(false)
-  lastMessageAt  DateTime?
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
-  integration    FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
-  messages       FacebookMessage[]
-
-  @@unique([integrationId, conversationId])
-  @@index([integrationId, isArchived])
-  @@index([integrationId, lastMessageAt])
-  @@index([conversationId])
-  @@map("facebook_conversations")
-}
-
-model FacebookMessage {
-  id                String               @id @default(cuid())
-  conversationId    String
-  facebookMessageId String               @unique
-  text              String?
-  attachments       String?
-  fromUserId        String
-  fromUserName      String?
-  toUserId          String?
-  isFromCustomer    Boolean
-  isRead            Boolean              @default(false)
-  deliveredAt       DateTime?
-  readAt            DateTime?
-  createdAt         DateTime             @default(now())
-  conversation      FacebookConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-
-  @@index([conversationId, createdAt])
-  @@index([facebookMessageId])
-  @@index([fromUserId])
-  @@map("facebook_messages")
-}
-
-model FacebookWebhookLog {
-  id          String    @id @default(cuid())
-  eventType   String
-  objectType  String
-  payload     String
-  signature   String?
-  status      String    @default("pending")
-  processedAt DateTime?
-  error       String?
-  eventId     String?   @unique
-  createdAt   DateTime  @default(now())
-
-  @@index([eventType, status])
-  @@index([createdAt])
-  @@map("facebook_webhook_logs")
-}
-
-model FacebookOAuthState {
-  id         String   @id @default(cuid())
-  stateToken String   @unique
-  storeId    String
-  expiresAt  DateTime
-  createdAt  DateTime @default(now())
-
-  @@index([stateToken])
-  @@index([expiresAt])
-  @@map("facebook_oauth_states")
-}
-
-model FacebookCheckoutSession {
-  id           String    @id @default(cuid())
-  storeId      String
-  sessionId    String    @unique
-  products     String
-  coupon       String?
-  cartOrigin   String
-  utmParams    String?
-  redirectedAt DateTime  @default(now())
-  completedAt  DateTime?
-  orderId      String?   @unique
-  order        Order?    @relation("FacebookCheckoutOrder", fields: [orderId], references: [id])
-  store        Store     @relation("StoreCheckoutSessions", fields: [storeId], references: [id], onDelete: Cascade)
-
-  @@index([storeId, sessionId])
-  @@index([orderId])
-  @@index([redirectedAt])
-  @@map("facebook_checkout_sessions")
-}
-
-model FacebookBatchJob {
-  id           String    @id @default(cuid())
-  storeId      String
-  batchHandle  String?
-  status       String    @default("pending")
-  totalItems   Int
-  successCount Int       @default(0)
-  errorCount   Int       @default(0)
-  errors       String?
-  startedAt    DateTime  @default(now())
-  completedAt  DateTime?
-  store        Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
-
-  @@index([storeId])
-  @@index([batchHandle])
-  @@index([status])
-  @@index([startedAt])
-  @@map("facebook_batch_jobs")
-}
-
-model ConversionEvent {
-  id             String                @id @default(cuid())
-  organizationId String?
-  integrationId  String?
-  eventName      String
-  eventTime      Int
-  eventId        String                @unique
-  eventSourceUrl String?
-  actionSource   String                @default("website")
-  userData       String
-  customData     String?
-  status         ConversionEventStatus @default(PENDING)
-  response       String?
-  errorMessage   String?
-  errorCode      Int?
-  fbtraceId      String?
-  retryCount     Int                   @default(0)
-  maxRetries     Int                   @default(3)
-  lastRetryAt    DateTime?
-  nextRetryAt    DateTime?
-  createdAt      DateTime              @default(now())
-  updatedAt      DateTime              @updatedAt
-  sentAt         DateTime?
-  integration    FacebookIntegration?  @relation(fields: [integrationId], references: [id])
-
-  @@index([integrationId, status])
-  @@index([organizationId, status])
-  @@index([status, nextRetryAt])
-  @@index([eventName, createdAt])
-  @@index([createdAt])
-  @@map("facebook_conversion_events")
-}
-
 enum AccountStatus {
   PENDING
   APPROVED
@@ -1134,12 +910,6 @@ enum ProductStatus {
   DRAFT
   ACTIVE
   ARCHIVED
-}
-
-enum DiscountType {
-  NONE
-  PERCENTAGE
-  FIXED_AMOUNT
 }
 
 enum OrderStatus {
@@ -1178,11 +948,31 @@ enum PaymentGateway {
   NAGAD
 }
 
+enum ShippingStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  RETURNED
+  CANCELLED
+}
+
 enum InventoryStatus {
   IN_STOCK
   LOW_STOCK
   OUT_OF_STOCK
   DISCONTINUED
+}
+
+enum DiscountType {
+  NONE
+  PERCENTAGE
+  FIXED
+  FIXED_AMOUNT
+  FREE_SHIPPING
 }
 
 enum SubscriptionPlan {
@@ -1262,11 +1052,396 @@ enum NotificationType {
   STAFF_JOINED
   STAFF_DECLINED
 }
+// ============================================================================
+// FACEBOOK/META SHOP INTEGRATION MODELS
+// ============================================================================
 
+// Facebook Shop integration configuration
+model FacebookIntegration {
+  id          String   @id @default(cuid())
+  storeId     String   @unique
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  // OAuth tokens (encrypted)
+  accessToken       String  // Page access token (encrypted)
+  tokenExpiresAt    DateTime?
+  refreshToken      String? // If available (encrypted)
+  appSecret         String? // App secret for appsecret_proof (encrypted)
+  
+  // Page information
+  pageId            String
+  pageName          String
+  pageCategory      String?
+  
+  // Catalog information
+  catalogId         String?
+  catalogName       String?
+  businessId        String? // Facebook Business Manager ID
+  commerceAccountId String? // Commerce Manager account ID for orders
+  
+  // Integration status
+  isActive          Boolean @default(true)
+  lastSyncAt        DateTime?
+  lastError         String?
+  errorCount        Int     @default(0)
+  
+  // Sync settings
+  autoSyncEnabled   Boolean @default(true)
+  syncInterval      Int     @default(15) // Minutes
+  
+  // Webhook configuration
+  webhookSecret     String? // For signature validation (encrypted)
+  webhookVerifyToken String? // For webhook verification (encrypted)
+  
+  // Feature flags
+  orderImportEnabled    Boolean @default(true)
+  inventorySyncEnabled  Boolean @default(true)
+  messengerEnabled      Boolean @default(false)
+  
+  // Products and inventory tracking
+  facebookProducts      FacebookProduct[]
+  inventorySnapshots    FacebookInventorySnapshot[]
+  orders                FacebookOrder[]
+  conversations         FacebookConversation[]
+  conversionEvents      ConversionEvent[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@index([storeId, isActive])
+  @@index([pageId])
+  @@index([catalogId])
+  @@index([commerceAccountId])
+  @@map("facebook_integrations")
+}
+
+// Facebook product mapping (StormCom product <-> Facebook catalog product)
+model FacebookProduct {
+  id            String   @id @default(cuid())
+  integrationId String
+  integration   FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // StormCom product reference
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  // Facebook catalog reference
+  facebookProductId String? // retailer_id in Facebook catalog (nullable until first sync)
+  catalogId         String
+  
+  // Sync status
+  syncStatus        String   @default("pending") // pending, syncing, synced, error
+  lastSyncAt        DateTime?
+  lastSyncError     String?
+  syncAttempts      Int      @default(0)
+  
+  // Product data snapshot (for change detection)
+  lastSyncedData    String?  // JSON snapshot of product data
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([integrationId, productId])
+  @@index([integrationId, syncStatus])
+  @@index([productId])
+  @@index([facebookProductId])
+  @@map("facebook_products")
+}
+
+// Real-time inventory snapshot for Facebook sync
+model FacebookInventorySnapshot {
+  id            String   @id @default(cuid())
+  integrationId String
+  integration   FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // Product reference
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  // Facebook product reference
+  facebookProductId String
+  
+  // Inventory data
+  quantity          Int
+  lastSyncedQty     Int?     // Last quantity synced to Facebook
+  pendingSync       Boolean  @default(false)
+  
+  // Sync tracking
+  lastSyncAt        DateTime?
+  lastSyncError     String?
+  syncAttempts      Int      @default(0)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([integrationId, productId])
+  @@index([integrationId, pendingSync])
+  @@index([productId])
+  @@index([facebookProductId])
+  @@map("facebook_inventory_snapshots")
+}
+
+// Facebook orders imported from Facebook Shop
+model FacebookOrder {
+  id            String   @id @default(cuid())
+  integrationId String
+  integration   FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // StormCom order reference (after import)
+  orderId       String?  @unique
+  order         Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  
+  // Facebook order reference
+  facebookOrderId   String  @unique
+  facebookOrderNumber String?
+  
+  // Order metadata
+  channel           String  @default("facebook") // facebook, instagram, meta_shops
+  orderStatus       String  // CREATED, PROCESSING, SHIPPED, DELIVERED, CANCELLED
+  paymentStatus     String? // PENDING, PAID, REFUNDED
+  
+  // Shipping information
+  shippingCarrier        String? // Carrier code (e.g., USPS, FEDEX)
+  shippingTrackingNumber String? // Tracking number
+  shippingMethodName     String? // Shipping method display name
+  shippedAt              DateTime? // When the order was shipped
+  
+  // Order data (JSON)
+  orderData         String  // Full order payload from Facebook
+  
+  // Import status
+  importStatus      String  @default("pending") // pending, importing, imported, error
+  importedAt        DateTime?
+  importError       String?
+  importAttempts    Int     @default(0)
+  
+  // Idempotency
+  webhookEventId    String? // For deduplication
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([integrationId, facebookOrderId])
+  @@index([integrationId, importStatus])
+  @@index([integrationId, orderStatus])
+  @@index([facebookOrderId])
+  @@index([orderId])
+  @@map("facebook_orders")
+}
+
+// Facebook Messenger conversations
+model FacebookConversation {
+  id              String   @id @default(cuid())
+  integrationId   String
+  integration     FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // Facebook conversation reference
+  conversationId  String
+  
+  // Participant information
+  customerId      String?  // Facebook user ID
+  customerName    String?
+  customerEmail   String?
+  
+  // Conversation metadata
+  messageCount    Int      @default(0)
+  unreadCount     Int      @default(0)
+  snippet         String?  // Last message preview
+  
+  // Status
+  isArchived      Boolean  @default(false)
+  lastMessageAt   DateTime?
+  
+  // Messages
+  messages        FacebookMessage[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([integrationId, conversationId])
+  @@index([integrationId, isArchived])
+  @@index([integrationId, lastMessageAt])
+  @@index([conversationId])
+  @@map("facebook_conversations")
+}
+
+// Facebook Messenger messages
+model FacebookMessage {
+  id              String   @id @default(cuid())
+  conversationId  String
+  conversation    FacebookConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  
+  // Facebook message reference
+  facebookMessageId String @unique
+  
+  // Message content
+  text            String?
+  attachments     String?  // JSON array of attachment objects
+  
+  // Sender information
+  fromUserId      String   // Facebook user ID or page ID
+  fromUserName    String?
+  toUserId        String?  // Recipient ID
+  
+  // Direction
+  isFromCustomer  Boolean  // true if from customer, false if from page
+  
+  // Status
+  isRead          Boolean  @default(false)
+  deliveredAt     DateTime?
+  readAt          DateTime?
+  
+  createdAt DateTime @default(now())
+  
+  @@index([conversationId, createdAt])
+  @@index([facebookMessageId])
+  @@index([fromUserId])
+  @@map("facebook_messages")
+}
+
+// Facebook webhook delivery log
+model FacebookWebhookLog {
+  id          String   @id @default(cuid())
+  
+  // Webhook metadata
+  eventType   String   // order.created, messages, feed, etc.
+  objectType  String   // commerce_order, page, etc.
+  
+  // Request data
+  payload     String   // Full webhook payload (JSON)
+  signature   String?  // X-Hub-Signature-256 header
+  
+  // Processing status
+  status      String   @default("pending") // pending, processing, processed, error
+  processedAt DateTime?
+  error       String?
+  
+  // Deduplication
+  eventId     String?  @unique
+  
+  createdAt DateTime @default(now())
+  
+  @@index([eventType, status])
+  @@index([createdAt])
+  @@map("facebook_webhook_logs")
+}
+
+// Facebook OAuth state storage for CSRF protection
+model FacebookOAuthState {
+  id        String   @id @default(cuid())
+  stateToken String  @unique
+  storeId    String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  
+  @@index([stateToken])
+  @@index([expiresAt])
+  @@map("facebook_oauth_states")
+}
+
+// Facebook Checkout Session - Tracks checkout URL redirects from Facebook/Instagram
+model FacebookCheckoutSession {
+  id           String    @id @default(cuid())
+  storeId      String
+  store        Store     @relation(fields: [storeId], references: [id], onDelete: Cascade, name: "StoreCheckoutSessions")
+  sessionId    String    @unique
+  products     String    // JSON array of {productId, quantity}
+  coupon       String?
+  cartOrigin   String    // 'facebook' | 'instagram' | 'meta_shops'
+  utmParams    String?   // JSON object with UTM parameters
+  redirectedAt DateTime  @default(now())
+  completedAt  DateTime?
+  orderId      String?   @unique
+  order        Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull, name: "FacebookCheckoutOrder")
+  
+  @@index([storeId, sessionId])
+  @@index([orderId])
+  @@index([redirectedAt])
+  @@map("facebook_checkout_sessions")
+}
+
+// Facebook Batch Job - Tracks batch product sync operations
+model FacebookBatchJob {
+  id           String    @id @default(cuid())
+  storeId      String
+  store        Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  // Batch tracking
+  batchHandle  String?   // Facebook batch handle for async operations
+  status       String    @default("pending") // pending, in_progress, completed, failed
+  
+  // Progress tracking
+  totalItems   Int
+  successCount Int       @default(0)
+  errorCount   Int       @default(0)
+  errors       String?   // JSON array of error details
+  
+  // Timestamps
+  startedAt    DateTime  @default(now())
+  completedAt  DateTime?
+  
+  @@index([storeId])
+  @@index([batchHandle])
+  @@index([status])
+  @@index([startedAt])
+  @@map("facebook_batch_jobs")
+}
+
+// ============================================================================
+// CONVERSIONS API PERSISTENCE & DEDUPLICATION
+// ============================================================================
+
+// Conversion event status for tracking send state and retry queue
 enum ConversionEventStatus {
-  PENDING
-  SENT
-  FAILED
-  DUPLICATE
-  EXHAUSTED
+  PENDING    // Created, not yet sent to Meta
+  SENT       // Successfully sent to Meta Conversions API
+  FAILED     // Failed to send (eligible for retry)
+  DUPLICATE  // Detected as duplicate eventId
+  EXHAUSTED  // Max retries reached, will not retry
+}
+
+// Facebook Conversions API Event - Persists server events for auditing, dedup, and retry
+model ConversionEvent {
+  id              String    @id @default(cuid())
+  
+  // Multi-tenancy
+  organizationId  String?   // Organization for tenant isolation
+  integrationId   String?   // FK to FacebookIntegration
+  integration     FacebookIntegration? @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+  
+  // Event identification (from Meta Conversions API)
+  eventName       String    // Purchase, AddToCart, ViewContent, etc.
+  eventTime       Int       // Unix timestamp in seconds
+  eventId         String    @unique // Unique ID for deduplication with Pixel
+  eventSourceUrl  String?   // URL where event occurred
+  actionSource    String    @default("website") // website, app, email, etc.
+  
+  // Event data (JSON serialized)
+  userData        String    // JSON - hashed PII (email, phone, etc.)
+  customData      String?   // JSON - event-specific data (value, currency, orderId, etc.)
+  
+  // Send status tracking
+  status          ConversionEventStatus @default(PENDING)
+  response        String?   // JSON - Meta API response
+  errorMessage    String?   // Error details if failed
+  errorCode       Int?      // Meta API error code
+  fbtraceId       String?   // Meta trace ID for debugging
+  
+  // Retry queue
+  retryCount      Int       @default(0)
+  maxRetries      Int       @default(3)
+  lastRetryAt     DateTime?
+  nextRetryAt     DateTime? // Calculated using exponential backoff
+  
+  // Audit timestamps
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  sentAt          DateTime? // When successfully sent to Meta
+  
+  @@index([integrationId, status])
+  @@index([organizationId, status])
+  @@index([status, nextRetryAt]) // For retry queue processing
+  @@index([eventName, createdAt]) // Analytics queries
+  @@index([createdAt]) // Audit log queries
+  @@map("facebook_conversion_events")
 }

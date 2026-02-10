@@ -1,0 +1,671 @@
+- generic [ref=e2]:
+  - generic [ref=e6]:
+    - link "Skip to content":
+      - /url: "#AppFrameMain"
+    - main [ref=e8]:
+      - iframe [active] [ref=e16]:
+        - generic [ref=f1e1]:
+          - generic [ref=f1e3]:
+            - generic [ref=f1e4]:
+              - banner "Online store editor" [ref=f1e5]:
+                - generic:
+                  - link "Skip to editing sidebar":
+                    - /url: "#OSUI-SkipTarget"
+                - generic [ref=f1e6]:
+                  - generic [ref=f1e7]:
+                    - generic [ref=f1e8]:
+                      - link "Exit" [ref=f1e9] [cursor=pointer]:
+                        - /url: https://admin.shopify.com/store/0w7imt-q0/themes
+                        - generic [ref=f1e10]:
+                          - img [ref=f1e14]
+                          - generic [ref=f1e17]: Exit
+                      - generic [ref=f1e20]: Horizon
+                    - generic [ref=f1e23]:
+                      - generic [ref=f1e24]:
+                        - generic [ref=f1e25]: "Online store status:"
+                        - img [ref=f1e28]
+                      - generic [ref=f1e30]: Live
+                    - button "View actions for Horizon" [ref=f1e34] [cursor=pointer]:
+                      - img [ref=f1e38]
+                  - button "Home page" [ref=f1e45] [cursor=pointer]:
+                    - generic [ref=f1e46]:
+                      - img [ref=f1e49]
+                      - generic [ref=f1e52]: Home page
+                  - generic [ref=f1e53]:
+                    - generic [ref=f1e54]:
+                      - button "Open Sidekick" [ref=f1e59] [cursor=pointer]:
+                        - img [ref=f1e63]
+                      - button "Deactivate inspector" [pressed] [ref=f1e69] [cursor=pointer]:
+                        - img [ref=f1e74]
+                      - list "Preview mode" [ref=f1e77]:
+                        - listitem [ref=f1e78]:
+                          - button "Enable desktop preview mode" [ref=f1e81] [cursor=pointer]:
+                            - generic [ref=f1e82]:
+                              - img [ref=f1e84]
+                              - generic [ref=f1e86]: Enable desktop preview mode
+                        - listitem [ref=f1e87]:
+                          - button "Enable mobile preview mode" [ref=f1e90] [cursor=pointer]:
+                            - generic [ref=f1e91]:
+                              - img [ref=f1e93]
+                              - generic [ref=f1e96]: Enable mobile preview mode
+                        - listitem [ref=f1e97]:
+                          - button "Enable fullscreen preview mode" [ref=f1e100] [cursor=pointer]:
+                            - generic [ref=f1e101]:
+                              - img [ref=f1e103]
+                              - generic [ref=f1e108]: Enable fullscreen preview mode
+                      - generic [ref=f1e110]:
+                        - generic [ref=f1e112]:
+                          - button "Revert the most recent action" [disabled]:
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - img
+                        - generic [ref=f1e114]:
+                          - button "Re-apply the most recent reverted action" [disabled]:
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - img
+                    - generic [ref=f1e117]:
+                      - button "Save" [disabled]:
+                        - generic: Save
+              - generic "Online store editor" [ref=f1e118]:
+                - navigation [ref=f1e120]:
+                  - list [ref=f1e121]:
+                    - listitem [ref=f1e122]:
+                      - button "Open sections panel" [pressed] [ref=f1e124] [cursor=pointer]:
+                        - img [ref=f1e129]
+                    - listitem [ref=f1e137]:
+                      - button "Open theme settings panel" [ref=f1e139] [cursor=pointer]:
+                        - img [ref=f1e144]
+                    - listitem [ref=f1e147]:
+                      - button "Open app embeds panel" [ref=f1e149] [cursor=pointer]:
+                        - img [ref=f1e154]
+              - complementary "Online store editor" [ref=f1e159]:
+                - generic [ref=f1e584]:
+                  - heading "Home page" [level=1] [ref=f1e591]
+                  - generic [ref=f1e592]:
+                    - generic [ref=f1e594]:
+                      - heading "Header" [level=3] [ref=f1e598]
+                      - list [ref=f1e602]:
+                        - listitem [ref=f1e604]:
+                          - button "Add section" [ref=f1e606] [cursor=pointer]
+                        - listitem [ref=f1e608]:
+                          - generic [ref=f1e609]:
+                            - button "Announcement bar" [ref=f1e610] [cursor=pointer]
+                            - button "Open sub items menu" [ref=f1e613] [cursor=pointer]:
+                              - img [ref=f1e616]
+                            - generic:
+                              - generic:
+                                - button "Re-arrange Announcement bar's order within the list" [ref=f1e620] [cursor=pointer]:
+                                  - generic:
+                                    - img
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - img
+                              - generic:
+                                - generic: Announcement bar
+                            - generic [ref=f1e621]:
+                              - button "Remove section" [ref=f1e623] [cursor=pointer]:
+                                - img [ref=f1e627]
+                              - button "Hide section" [ref=f1e632] [cursor=pointer]:
+                                - img [ref=f1e636]
+                        - listitem [ref=f1e640]:
+                          - button "Add section" [ref=f1e642] [cursor=pointer]
+                        - listitem [ref=f1e644]:
+                          - generic [ref=f1e645]:
+                            - button "Header" [ref=f1e646] [cursor=pointer]
+                            - button "Open sub items menu" [ref=f1e649] [cursor=pointer]:
+                              - img [ref=f1e652]
+                            - generic:
+                              - generic:
+                                - button "Re-arrange Header's order within the list" [ref=f1e656] [cursor=pointer]:
+                                  - generic:
+                                    - img
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - img
+                              - generic:
+                                - generic: Header
+                            - button "Hide section" [ref=f1e659] [cursor=pointer]:
+                              - img [ref=f1e663]
+                        - listitem [ref=f1e667]:
+                          - button "Add section" [ref=f1e669] [cursor=pointer]
+                        - listitem [ref=f1e672]:
+                          - generic [ref=f1e673]:
+                            - button "Add section" [ref=f1e674] [cursor=pointer]
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - img
+                              - generic:
+                                - generic: Add section
+                    - generic [ref=f1e676]:
+                      - heading "Template" [level=3] [ref=f1e680]
+                      - list [ref=f1e684]:
+                        - listitem [ref=f1e686]:
+                          - button "Add section" [ref=f1e688] [cursor=pointer]
+                        - listitem [ref=f1e690]:
+                          - generic [ref=f1e691]:
+                            - button "Hero" [ref=f1e692] [cursor=pointer]
+                            - button "Close sub items menu" [expanded] [ref=f1e860] [cursor=pointer]:
+                              - img [ref=f1e698]
+                            - generic:
+                              - generic:
+                                - button "Re-arrange Hero's order within the list" [ref=f1e702] [cursor=pointer]:
+                                  - generic:
+                                    - img
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - img
+                              - generic:
+                                - generic: Hero
+                            - generic [ref=f1e703]:
+                              - button "Remove section" [ref=f1e705] [cursor=pointer]:
+                                - img [ref=f1e709]
+                              - button "Hide section" [ref=f1e714] [cursor=pointer]:
+                                - img [ref=f1e718]
+                          - list [ref=f1e862]:
+                            - listitem [ref=f1e865]:
+                              - generic [ref=f1e866]:
+                                - button "Add block" [ref=f1e867] [cursor=pointer]
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - img
+                                  - generic:
+                                    - generic: Add block
+                            - listitem [ref=f1e870]:
+                              - button "Add block" [ref=f1e872] [cursor=pointer]
+                            - listitem [ref=f1e874]:
+                              - generic [ref=f1e875]:
+                                - button "Heading – Browse our latest products" [ref=f1e876] [cursor=pointer]
+                                - generic:
+                                  - generic:
+                                    - button "Re-arrange Heading's order within the list" [ref=f1e879] [cursor=pointer]:
+                                      - generic:
+                                        - img
+                                    - generic:
+                                      - generic:
+                                        - generic:
+                                          - img
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - text: Heading
+                                        - generic:
+                                          - generic: – Browse our latest products
+                                - generic [ref=f1e880]:
+                                  - button "Remove block" [ref=f1e882] [cursor=pointer]:
+                                    - img [ref=f1e886]
+                                  - button "Hide block" [ref=f1e891] [cursor=pointer]:
+                                    - img [ref=f1e895]
+                            - listitem [ref=f1e900]:
+                              - button "Add block" [ref=f1e902] [cursor=pointer]
+                            - listitem [ref=f1e904]:
+                              - generic [ref=f1e905]:
+                                - button "Button" [ref=f1e906] [cursor=pointer]
+                                - generic:
+                                  - generic:
+                                    - button "Re-arrange Button's order within the list" [ref=f1e909] [cursor=pointer]:
+                                      - generic:
+                                        - img
+                                    - generic:
+                                      - generic:
+                                        - generic:
+                                          - img
+                                  - generic:
+                                    - generic: Button
+                                - generic [ref=f1e910]:
+                                  - button "Remove block" [ref=f1e912] [cursor=pointer]:
+                                    - img [ref=f1e916]
+                                  - button "Hide block" [ref=f1e921] [cursor=pointer]:
+                                    - img [ref=f1e925]
+                            - listitem [ref=f1e930]:
+                              - button "Add block" [ref=f1e932] [cursor=pointer]
+                        - listitem [ref=f1e722]:
+                          - button "Add section" [ref=f1e724] [cursor=pointer]
+                        - listitem [ref=f1e726]:
+                          - generic [ref=f1e727]:
+                            - button "Featured collection" [ref=f1e728] [cursor=pointer]
+                            - button "Open sub items menu" [ref=f1e731] [cursor=pointer]:
+                              - img [ref=f1e734]
+                            - generic:
+                              - generic:
+                                - button "Re-arrange Featured collection's order within the list" [ref=f1e738] [cursor=pointer]:
+                                  - generic:
+                                    - img
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - img
+                              - generic:
+                                - generic: Featured collection
+                            - generic [ref=f1e739]:
+                              - button "Remove section" [ref=f1e741] [cursor=pointer]:
+                                - img [ref=f1e745]
+                              - button "Hide section" [ref=f1e750] [cursor=pointer]:
+                                - img [ref=f1e754]
+                        - listitem [ref=f1e758]:
+                          - button "Add section" [ref=f1e760] [cursor=pointer]
+                        - listitem [ref=f1e763]:
+                          - generic [ref=f1e764]:
+                            - button "Add section" [ref=f1e765] [cursor=pointer]
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - img
+                              - generic:
+                                - generic: Add section
+                    - generic [ref=f1e767]:
+                      - heading "Footer" [level=3] [ref=f1e771]
+                      - list [ref=f1e775]:
+                        - listitem [ref=f1e778]:
+                          - generic [ref=f1e779]:
+                            - button "Add section" [ref=f1e780] [cursor=pointer]
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - img
+                              - generic:
+                                - generic: Add section
+                        - listitem [ref=f1e782]:
+                          - button "Add section" [ref=f1e784] [cursor=pointer]
+                        - listitem [ref=f1e786]:
+                          - generic [ref=f1e787]:
+                            - button "Footer" [ref=f1e788] [cursor=pointer]
+                            - button "Open sub items menu" [ref=f1e791] [cursor=pointer]:
+                              - img [ref=f1e794]
+                            - generic:
+                              - generic:
+                                - button "Re-arrange Footer's order within the list" [ref=f1e798] [cursor=pointer]:
+                                  - generic:
+                                    - img
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - img
+                              - generic:
+                                - generic: Footer
+                            - generic [ref=f1e799]:
+                              - button "Remove section" [ref=f1e801] [cursor=pointer]:
+                                - img [ref=f1e805]
+                              - button "Hide section" [ref=f1e810] [cursor=pointer]:
+                                - img [ref=f1e814]
+                        - listitem [ref=f1e818]:
+                          - button "Add section" [ref=f1e820] [cursor=pointer]
+                        - listitem [ref=f1e822]:
+                          - generic [ref=f1e823]:
+                            - button "Utilities" [ref=f1e824] [cursor=pointer]
+                            - button "Open sub items menu" [ref=f1e827] [cursor=pointer]:
+                              - img [ref=f1e830]
+                            - generic:
+                              - generic:
+                                - button "Re-arrange Utilities's order within the list" [ref=f1e834] [cursor=pointer]:
+                                  - generic:
+                                    - img
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - img
+                              - generic:
+                                - generic: Utilities
+                            - generic [ref=f1e835]:
+                              - button "Remove section" [ref=f1e837] [cursor=pointer]:
+                                - img [ref=f1e841]
+                              - button "Hide section" [ref=f1e846] [cursor=pointer]:
+                                - img [ref=f1e850]
+                        - listitem [ref=f1e854]:
+                          - button "Add section" [ref=f1e856] [cursor=pointer]
+              - main "Online store editor" [ref=f1e435]:
+                - iframe [ref=f1e442]:
+                  - generic [active] [ref=f3e1]:
+                    - link "Skip to content" [ref=f3e2] [cursor=pointer]:
+                      - /url: "#MainContent"
+                    - generic [ref=f3e3]:
+                      - generic:
+                        - complementary:
+                          - generic:
+                            - generic:
+                              - generic:
+                                - paragraph: Welcome to our store
+                      - banner:
+                        - generic:
+                          - heading "Snow Wear" [level=1]
+                          - generic:
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - group:
+                                      - generic "Menu":
+                                        - generic:
+                                          - img
+                                - generic:
+                                  - button "Search":
+                                    - generic:
+                                      - img
+                                - link "Snow Wear":
+                                  - /url: /
+                                  - generic: Snow Wear
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - button "Account":
+                                      - generic:
+                                        - img
+                                  - generic:
+                                    - button "Cart":
+                                      - generic:
+                                        - generic:
+                                          - img
+                                        - generic:
+                                          - status:
+                                            - generic: "Total items in cart: 0"
+                    - main [ref=f3e4]:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - generic:
+                              - img
+                            - generic:
+                              - paragraph [ref=f3e6]: Browse our latest products
+                              - link "Shop all" [ref=f3e7] [cursor=pointer]:
+                                - /url: /collections/all
+                      - generic:
+                        - generic:
+                          - generic:
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - heading "Products" [level=3]
+                          - generic:
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - generic:
+                                          - generic:
+                                            - img
+                                  - generic:
+                                    - paragraph: Product title
+                                  - generic:
+                                    - generic: Tk 19.99
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - generic:
+                                          - generic:
+                                            - img
+                                  - generic:
+                                    - paragraph: Product title
+                                  - generic:
+                                    - generic: Tk 19.99
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - generic:
+                                          - generic:
+                                            - img
+                                  - generic:
+                                    - paragraph: Product title
+                                  - generic:
+                                    - generic: Tk 19.99
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - generic:
+                                          - generic:
+                                            - img
+                                  - generic:
+                                    - paragraph: Product title
+                                  - generic:
+                                    - generic: Tk 19.99
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - generic:
+                                          - generic:
+                                            - img
+                                  - generic:
+                                    - paragraph: Product title
+                                  - generic:
+                                    - generic: Tk 19.99
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - generic:
+                                          - generic:
+                                            - img
+                                  - generic:
+                                    - paragraph: Product title
+                                  - generic:
+                                    - generic: Tk 19.99
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - generic:
+                                          - generic:
+                                            - img
+                                  - generic:
+                                    - paragraph: Product title
+                                  - generic:
+                                    - generic: Tk 19.99
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - generic:
+                                          - generic:
+                                            - img
+                                  - generic:
+                                    - paragraph: Product title
+                                  - generic:
+                                    - generic: Tk 19.99
+                    - contentinfo:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - generic:
+                              - generic:
+                                - heading "Join our email list" [level=2]
+                              - generic:
+                                - paragraph: Get exclusive deals and early access to new products.
+                          - generic:
+                            - generic:
+                              - generic:
+                                - generic: Email
+                                - textbox "Email":
+                                  - /placeholder: Email address
+                                - button "Sign up":
+                                  - img
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - generic:
+                              - text: © 2026
+                              - link "Snow Wear":
+                                - /url: /
+                              - text: ","
+                              - link "Powered by Shopify":
+                                - /url: https://www.shopify.com?utm_campaign=poweredby&utm_medium=shopify&utm_source=onlinestore
+                          - generic:
+                            - button "Terms and Policies"
+                          - generic:
+                            - generic:
+                              - link "Facebook" [disabled]:
+                                - /url: https://www.facebook.com/
+                                - img
+                            - generic:
+                              - link "Instagram" [disabled]:
+                                - /url: https://www.instagram.com/
+                                - img
+                            - generic:
+                              - link "Youtube" [disabled]:
+                                - /url: https://www.youtube.com/
+                                - img
+                            - generic:
+                              - link "Tiktok" [disabled]:
+                                - /url: https://www.tiktok.com/
+                                - img
+                            - generic:
+                              - link "Twitter" [disabled]:
+                                - /url: https://x.com/
+                                - img
+            - dialog [ref=f1e1719]:
+              - generic [ref=f1e1723]:
+                - generic [ref=f1e1724]:
+                  - status [ref=f1e1725]: Generate
+                  - generic [ref=f1e1726]:
+                    - generic [ref=f1e1728]:
+                      - generic [ref=f1e1731]: Search blocks
+                      - generic [ref=f1e1734]:
+                        - generic:
+                          - generic:
+                            - img
+                        - textbox "Search blocks" [active] [ref=f1e1735]
+                    - list [ref=f1e1736]:
+                      - listitem [ref=f1e1737]:
+                        - button "Blocks" [ref=f1e1739] [cursor=pointer]:
+                          - generic [ref=f1e1742]: Blocks
+                      - listitem [ref=f1e1743]:
+                        - button "Apps" [ref=f1e1745] [cursor=pointer]:
+                          - generic [ref=f1e1748]: Apps
+                  - generic [ref=f1e1749]:
+                    - list [ref=f1e1753]:
+                      - listitem [ref=f1e1754]:
+                        - list [ref=f1e1756]:
+                          - listitem [ref=f1e1757] [cursor=pointer]:
+                            - button "Generate" [pressed] [ref=f1e1758]:
+                              - generic [ref=f1e1760]:
+                                - img [ref=f1e1762]
+                                - generic [ref=f1e1767]: Generate
+                    - generic [ref=f1e1770]:
+                      - generic [ref=f1e1772]:
+                        - button "Basic" [expanded] [ref=f1e1773] [cursor=pointer]:
+                          - generic [ref=f1e1774]:
+                            - heading "Basic" [level=2] [ref=f1e1775]
+                            - img [ref=f1e1777]
+                        - list [ref=f1e1782]:
+                          - listitem:
+                            - generic:
+                              - list
+                          - listitem [ref=f1e1783]:
+                            - list [ref=f1e1785]:
+                              - listitem [ref=f1e1786] [cursor=pointer]:
+                                - button "Button" [ref=f1e1787]:
+                                  - generic [ref=f1e1788]:
+                                    - img [ref=f1e1791]
+                                    - text: Button
+                              - listitem [ref=f1e1794] [cursor=pointer]:
+                                - button "Heading" [ref=f1e1795]:
+                                  - generic [ref=f1e1796]:
+                                    - img [ref=f1e1799]
+                                    - text: Heading
+                              - listitem [ref=f1e1804] [cursor=pointer]:
+                                - button "Logo" [ref=f1e1805]:
+                                  - generic [ref=f1e1806]:
+                                    - img [ref=f1e1809]
+                                    - text: Logo
+                              - listitem [ref=f1e1814] [cursor=pointer]:
+                                - button "Text" [ref=f1e1815]:
+                                  - generic [ref=f1e1816]:
+                                    - img [ref=f1e1819]
+                                    - text: Text
+                      - generic [ref=f1e1825]:
+                        - button "Decorative" [expanded] [ref=f1e1826] [cursor=pointer]:
+                          - generic [ref=f1e1827]:
+                            - heading "Decorative" [level=2] [ref=f1e1828]
+                            - img [ref=f1e1830]
+                        - list [ref=f1e1835]:
+                          - listitem:
+                            - generic:
+                              - list
+                          - listitem [ref=f1e1836]:
+                            - list [ref=f1e1838]:
+                              - listitem [ref=f1e1839] [cursor=pointer]:
+                                - button "Jumbo text" [ref=f1e1840]:
+                                  - generic [ref=f1e1841]:
+                                    - img [ref=f1e1844]
+                                    - text: Jumbo text
+                              - listitem [ref=f1e1849] [cursor=pointer]:
+                                - button "Marquee" [ref=f1e1850]:
+                                  - generic [ref=f1e1851]:
+                                    - img [ref=f1e1854]
+                                    - text: Marquee
+                      - generic [ref=f1e1860]:
+                        - button "Layout" [expanded] [ref=f1e1861] [cursor=pointer]:
+                          - generic [ref=f1e1862]:
+                            - heading "Layout" [level=2] [ref=f1e1863]
+                            - img [ref=f1e1865]
+                        - list [ref=f1e1870]:
+                          - listitem:
+                            - generic:
+                              - list
+                          - listitem [ref=f1e1871]:
+                            - list [ref=f1e1873]:
+                              - listitem [ref=f1e1874] [cursor=pointer]:
+                                - button "Group" [ref=f1e1875]:
+                                  - generic [ref=f1e1876]:
+                                    - img [ref=f1e1879]
+                                    - text: Group
+                              - listitem [ref=f1e1881] [cursor=pointer]:
+                                - button "Spacer" [ref=f1e1882]:
+                                  - generic [ref=f1e1883]:
+                                    - img [ref=f1e1886]
+                                    - text: Spacer
+                    - button "Show all" [ref=f1e1892] [cursor=pointer]:
+                      - generic [ref=f1e1893]: Show all
+                - generic [ref=f1e1896]:
+                  - generic [ref=f1e1897]:
+                    - generic [ref=f1e1898]:
+                      - generic [ref=f1e1899]:
+                        - paragraph [ref=f1e1900]: Have an idea?
+                        - paragraph [ref=f1e1902]: Let's bring it to life
+                      - 'button "Generate liquid code with prompt: Large text filled with an image" [ref=f1e1930] [cursor=pointer]':
+                        - paragraph [ref=f1e1916]:
+                          - generic [ref=f1e1917]: "Generate liquid code with prompt:"
+                          - text: Large text filled with an image
+                    - generic [ref=f1e1918]:
+                      - button [ref=f1e1919] [cursor=pointer]:
+                        - img [ref=f1e1920]
+                      - button [ref=f1e1922] [cursor=pointer]:
+                        - img [ref=f1e1923]
+                      - button [ref=f1e1925] [cursor=pointer]:
+                        - img [ref=f1e1926]
+                  - iframe [ref=f1e1928]:
+                    
+          - status [ref=f1e857]
+          - status [ref=f1e858]
+          - status [ref=f1e859]
+  - dialog "Sidekick" [ref=e17]
