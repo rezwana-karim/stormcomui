@@ -266,7 +266,7 @@ export function CartList() {
                         type="number"
                         min="0"
                         value={item.quantity}
-                        onChange={(e) => handleUpdateQuantity(item.id, parseInt(e.target.value) || 0)}
+                        onChange={(e) => handleUpdateQuantity(item.id, parseInt(e.target.value ?? '0'))}
                         className="w-16 text-center h-8"
                         disabled={updatingItems.has(item.id)}
                       />

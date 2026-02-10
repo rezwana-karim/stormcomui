@@ -178,8 +178,8 @@ export class InventorySyncService {
 
     const updates: InventoryUpdate[] = products.map(product => ({
       productId: product.id,
-      quantity: product.inventoryQty || 0,
-      availability: (product.inventoryQty || 0) > 0 ? 'in stock' : 'out of stock',
+      quantity: product.inventoryQty ?? 0,
+      availability: (product.inventoryQty ?? 0) > 0 ? 'in stock' : 'out of stock',
     }));
 
     return this.updateInventoryBatch(updates);

@@ -84,7 +84,7 @@ export function PriceRangeFilter({
   };
 
   const handleMinInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newMin = parseFloat(e.target.value) || 0;
+    const newMin = parseFloat(e.target.value ?? '0');
     const clampedMin = Math.max(minPrice, Math.min(newMin, currentValue.max));
     const newRange = { min: clampedMin, max: currentValue.max };
     setInternalValue(newRange);
@@ -92,7 +92,7 @@ export function PriceRangeFilter({
   };
 
   const handleMaxInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newMax = parseFloat(e.target.value) || 0;
+    const newMax = parseFloat(e.target.value ?? '0');
     const clampedMax = Math.min(maxPrice, Math.max(newMax, currentValue.min));
     const newRange = { min: currentValue.min, max: clampedMax };
     setInternalValue(newRange);
@@ -168,6 +168,7 @@ export function PriceRangeFilter({
                 value={currentValue.min}
                 onChange={handleMinInputChange}
                 onBlur={handleInputBlur}
+                onWheel={(e) => (e.target as HTMLInputElement).blur()}
                 disabled={disabled}
                 className="pl-7 h-8 text-sm"
               />
@@ -188,6 +189,7 @@ export function PriceRangeFilter({
                 value={currentValue.max}
                 onChange={handleMaxInputChange}
                 onBlur={handleInputBlur}
+                onWheel={(e) => (e.target as HTMLInputElement).blur()}
                 disabled={disabled}
                 className="pl-7 h-8 text-sm"
               />

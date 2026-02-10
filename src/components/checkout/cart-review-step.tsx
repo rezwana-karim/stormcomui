@@ -163,7 +163,7 @@ export function CartReviewStep({ onNext, isProcessing }: CartReviewStepProps) {
                     type="number"
                     value={item.quantity}
                     onChange={(e) =>
-                      handleQuantityChange(item.id, parseInt(e.target.value) || 1)
+                      handleQuantityChange(item.id, parseInt(e.target.value ?? '1'))
                     }
                     className="h-8 w-12 border-0 text-center p-0"
                     min="1"

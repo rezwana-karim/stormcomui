@@ -8,6 +8,7 @@ import {
   ProductVariant, 
   ProductStatus,
   InventoryStatus,
+  DiscountType,
   Prisma 
 } from "@prisma/client";
 import { z } from "zod";
@@ -67,11 +68,16 @@ export const variantSchema = z.object({
   name: z.string().min(1, "Variant name is required").max(255),
   sku: z.string().min(1, "Variant SKU is required").max(100),
   barcode: z.string().max(100).optional().nullable(),
-  price: z.number().min(0).optional().nullable(),
-  compareAtPrice: z.number().min(0).optional().nullable(),
-  inventoryQty: z.number().int().min(0).default(0),
-  lowStockThreshold: z.number().int().min(0).default(5),
-  weight: z.number().min(0).optional().nullable(),
+  price: z.coerce.number().min(0).optional().nullable(),
+  compareAtPrice: z.coerce.number().min(0).optional().nullable(),
+  // Variant-level discount settings
+  discountType: z.nativeEnum(DiscountType).optional().nullable().default(DiscountType.NONE),
+  discountValue: z.coerce.number().min(0).optional().nullable(),
+  discountStartDate: z.coerce.date().optional().nullable(),
+  discountEndDate: z.coerce.date().optional().nullable(),
+  inventoryQty: z.coerce.number().int().min(0).default(0),
+  lowStockThreshold: z.coerce.number().int().min(0).default(5),
+  weight: z.coerce.number().min(0).optional().nullable(),
   image: z.string().min(1).optional().nullable().refine((v) => {
     if (!v) return true;
     try {
@@ -97,21 +103,26 @@ export const createProductSchema = z.object({
     .optional(),
   description: z.string().optional(),
   shortDescription: z.string().max(500).optional(),
-  price: z.number().min(0, "Price must be non-negative"),
-  compareAtPrice: z.number().min(0).optional().nullable(),
-  costPrice: z.number().min(0).optional().nullable(),
+  price: z.coerce.number().min(0, "Price must be non-negative"),
+  compareAtPrice: z.coerce.number().min(0).optional().nullable(),
+  costPrice: z.coerce.number().min(0).optional().nullable(),
   sku: z.string().min(1, "SKU is required").max(100),
   barcode: z.string().max(100).optional().nullable(),
   trackInventory: z.boolean().default(true),
-  inventoryQty: z.number().int().min(0).default(0),
-  lowStockThreshold: z.number().int().min(0).default(5),
-  weight: z.number().min(0).optional().nullable(),
-  length: z.number().min(0).optional().nullable(),
-  width: z.number().min(0).optional().nullable(),
-  height: z.number().min(0).optional().nullable(),
+  inventoryQty: z.coerce.number().int().min(0).default(0),
+  lowStockThreshold: z.coerce.number().int().min(0).default(5),
+  weight: z.coerce.number().min(0).optional().nullable(),
+  length: z.coerce.number().min(0).optional().nullable(),
+  width: z.coerce.number().min(0).optional().nullable(),
+  height: z.coerce.number().min(0).optional().nullable(),
   // Courier/Shipping prices (per product)
-  courierPriceInsideDhaka: z.number().min(0).optional().nullable(),
-  courierPriceOutsideDhaka: z.number().min(0).optional().nullable(),
+  courierPriceInsideDhaka: z.coerce.number().min(0).optional().nullable(),
+  courierPriceOutsideDhaka: z.coerce.number().min(0).optional().nullable(),
+  // Discount settings
+  discountType: z.nativeEnum(DiscountType).optional().default(DiscountType.NONE),
+  discountValue: z.coerce.number().min(0).optional().nullable(),
+  discountStartDate: z.coerce.date().optional().nullable(),
+  discountEndDate: z.coerce.date().optional().nullable(),
   categoryId: z.string().cuid().optional().nullable(),
   brandId: z.string().cuid().optional().nullable(),
   images: z.array(z.string().min(1).refine((v) => {
@@ -140,6 +151,15 @@ export const createProductSchema = z.object({
     attributeId: z.string().cuid(),
     value: z.string().min(1),
   })).optional(),
+}).refine((data) => {
+  // Validate percentage discounts don't exceed 100%
+  if (data.discountType === DiscountType.PERCENTAGE && data.discountValue && data.discountValue > 100) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Percentage discount cannot exceed 100%",
+  path: ["discountValue"],
 });
 
 export const updateProductSchema = createProductSchema.partial().extend({
@@ -456,6 +476,14 @@ export class ProductService {
       height: validatedData.height,
       images: JSON.stringify(validatedData.images),
       thumbnailUrl: validatedData.thumbnailUrl || validatedData.images[0] || null,
+      // Courier/Shipping prices
+      courierPriceInsideDhaka: validatedData.courierPriceInsideDhaka,
+      courierPriceOutsideDhaka: validatedData.courierPriceOutsideDhaka,
+      // Discount fields
+      discountType: validatedData.discountType,
+      discountValue: validatedData.discountValue,
+      discountStartDate: validatedData.discountStartDate,
+      discountEndDate: validatedData.discountEndDate,
       // SEO fields (map to meta fields)
       metaTitle: validatedData.metaTitle || validatedData.seoTitle,
       metaDescription: validatedData.metaDescription || validatedData.seoDescription,
@@ -1595,6 +1623,9 @@ export class ProductService {
             trackInventory: true,
             lowStockThreshold: 5,
             isFeatured: false,
+            // Discount defaults
+            discountType: DiscountType.NONE,
+            discountValue: null,
           };
 
           await this.createProduct(storeId, productData);

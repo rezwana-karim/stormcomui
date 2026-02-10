@@ -8,6 +8,7 @@
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { DiscountType } from '@/lib/discount-utils';
 
 export interface CartItem {
   key: string;
@@ -16,12 +17,17 @@ export interface CartItem {
   productSlug: string;
   variantId?: string;
   variantSku?: string;
-  price: number;
+  price: number;  // Final price (after discount)
+  originalPrice: number;  // Original price before discount
   quantity: number;
   thumbnailUrl?: string | null;
   // Courier prices for delivery calculation
   courierPriceInsideDhaka?: number | null;
   courierPriceOutsideDhaka?: number | null;
+  // Discount info (for display purposes)
+  discountType?: DiscountType | null;
+  discountValue?: number | null;
+  discountAmount?: number;  // Amount saved per unit
 }
 
 // Delivery location type for courier pricing
@@ -42,6 +48,8 @@ interface CartActions {
   setDeliveryLocation: (location: DeliveryLocation) => void;
   getItemCount: () => number;
   getSubtotal: () => number;
+  getOriginalSubtotal: () => number;  // Total before discounts
+  getTotalDiscount: () => number;     // Total savings from discounts
   getCourierTotal: () => number;
   getEstimatedShipping: (freeShippingThreshold?: number, shippingCost?: number) => number;
   getTotal: (freeShippingThreshold?: number, shippingCost?: number) => number;
@@ -218,6 +226,20 @@ export const useCart = create<CartStore>()(
       getSubtotal: () => {
         return get().items.reduce(
           (sum, item) => sum + item.price * item.quantity,
+          0
+        );
+      },
+
+      getOriginalSubtotal: () => {
+        return get().items.reduce(
+          (sum, item) => sum + (item.originalPrice || item.price) * item.quantity,
+          0
+        );
+      },
+
+      getTotalDiscount: () => {
+        return get().items.reduce(
+          (sum, item) => sum + (item.discountAmount || 0) * item.quantity,
           0
         );
       },

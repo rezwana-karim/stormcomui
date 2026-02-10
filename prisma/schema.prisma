@@ -311,6 +311,12 @@ model Product {
   courierPriceInsideDhaka  Float? @default(0) // Delivery charge for inside Dhaka
   courierPriceOutsideDhaka Float? @default(0) // Delivery charge for outside Dhaka
   
+  // Product-level discount fields
+  discountType               DiscountType                @default(NONE)
+  discountValue              Float?
+  discountStartDate          DateTime?
+  discountEndDate            DateTime?
+  
   categoryId  String?
   category    Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   brandId     String?
@@ -370,6 +376,13 @@ model ProductVariant {
   image                 String?
   options               String
   isDefault             Boolean                @default(false)
+  
+  // Variant-level discount fields
+  discountType          DiscountType           @default(NONE)
+  discountValue         Float?
+  discountStartDate     DateTime?
+  discountEndDate       DateTime?
+  
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
   inventoryLogs         InventoryLog[]         @relation("VariantInventoryLogs")
@@ -955,8 +968,10 @@ enum InventoryStatus {
 }
 
 enum DiscountType {
+  NONE
   PERCENTAGE
   FIXED
+  FIXED_AMOUNT
   FREE_SHIPPING
 }
 

@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { ProductCard } from "./product-card";
+import { DiscountType } from "@prisma/client";
 
 interface Product {
   name: string;
@@ -8,6 +9,10 @@ interface Product {
   compareAtPrice?: number | null;
   thumbnailUrl?: string | null;
   images: string;
+  discountType?: DiscountType | null;
+  discountValue?: number | null;
+  discountStartDate?: Date | null;
+  discountEndDate?: Date | null;
   category?: {
     name: string;
     slug: string;
