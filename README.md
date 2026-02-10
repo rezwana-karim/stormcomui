@@ -97,8 +97,8 @@ REM Set each variable manually from .env.local, then:
 npm run prisma:migrate:dev
 ```
 
-> **📝 Note for Windows users**: Prisma CLI doesn't automatically load `.env.local` on Windows. You must:
-> - Manually set environment variables before running Prisma commands, OR
+> **📝 Note**: Prisma CLI loads `.env` by default, not `.env.local`, on all platforms. If you keep your settings in `.env.local`, you must either:
+> - Ensure the environment variables are set in your shell or terminal before running Prisma commands, OR
 > - Use [dotenv-cli](https://www.npmjs.com/package/dotenv-cli): `npm i -g dotenv-cli` then `dotenv -e .env.local -- npm run prisma:migrate:dev`
 
 4. Start development:
