@@ -195,7 +195,7 @@ Files Changed: 3
 
 ### Documentation
 1. **Platform-Specific**: Clear instructions for each OS
-2. **Troubleshooting**: Explains root cause (Prisma + Windows)
+2. **Troubleshooting**: Explains root cause (Prisma CLI not auto-loading `.env.local`)
 3. **Alternatives**: Provides multiple solutions (PowerShell, CMD, dotenv-cli)
 4. **Build Requirements**: Clarifies RESEND_API_KEY necessity
 
