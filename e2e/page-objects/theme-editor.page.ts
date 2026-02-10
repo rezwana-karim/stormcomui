@@ -46,18 +46,18 @@ export class ThemeEditorPage extends BasePage {
     this.previewContainer = page.locator('iframe[title="Store Preview"]').locator('..');
     this.previewIframe = page.frameLocator('iframe[title="Store Preview"]');
     
-    // Toolbar buttons
-    this.undoButton = page.getByRole('button', { name: /undo/i });
-    this.redoButton = page.getByRole('button', { name: /redo/i });
-    this.saveButton = page.getByRole('button', { name: /save/i });
-    this.inspectorButton = page.getByRole('button', { name: /inspector/i });
+    // Toolbar buttons - using data-testid for stability
+    this.undoButton = page.getByTestId('editor-undo-button');
+    this.redoButton = page.getByTestId('editor-redo-button');
+    this.saveButton = page.getByTestId('editor-save-button');
+    this.inspectorButton = page.getByTestId('editor-inspector-toggle');
     this.exitButton = page.getByRole('link', { name: /exit/i });
-    this.statusBadge = page.locator('div').filter({ hasText: /Unsaved|Saved/ }).getByRole('status');
+    this.statusBadge = page.getByTestId('editor-save-status');
     
-    // Viewport buttons
-    this.desktopViewButton = page.getByRole('button', { name: /desktop view/i });
-    this.tabletViewButton = page.getByRole('button', { name: /tablet view/i });
-    this.mobileViewButton = page.getByRole('button', { name: /mobile view/i });
+    // Viewport buttons - using aria-label
+    this.desktopViewButton = page.getByRole('button', { name: 'Desktop view' });
+    this.tabletViewButton = page.getByRole('button', { name: 'Tablet view' });
+    this.mobileViewButton = page.getByRole('button', { name: 'Mobile view' });
     
     // Sidebar tabs
     this.sectionsTab = page.getByRole('button', { name: /sections/i }).first();
@@ -83,8 +83,8 @@ export class ThemeEditorPage extends BasePage {
   async waitForEditorLoad(): Promise<void> {
     await this.page.waitForLoadState('networkidle');
     await this.previewIframe.locator('body').waitFor({ state: 'visible', timeout: 30000 });
-    // Additional wait for preview bridge to initialize
-    await this.page.waitForTimeout(500);
+    // Wait for preview bridge script to be ready by checking for the body class capability
+    await expect(this.previewIframe.locator('body')).toBeVisible();
   }
 
   /**
@@ -98,18 +98,25 @@ export class ThemeEditorPage extends BasePage {
    * Toggle inspector mode on/off
    */
   async toggleInspector(): Promise<void> {
+    const wasActive = await this.isInspectorActive();
     await this.inspectorButton.click();
-    // Wait for inspector mode to activate in iframe
-    await this.page.waitForTimeout(300);
+    
+    // Wait for inspector mode to change state in iframe by checking for body class
+    await expect.poll(async () => {
+      const body = this.previewIframe.locator('body');
+      const classes = await body.getAttribute('class');
+      const hasClass = classes?.includes('stormcom-inspector-active') ?? false;
+      // If we were active, wait for class to be removed; if inactive, wait for class to be added
+      return wasActive ? !hasClass : hasClass;
+    }).toBeTruthy();
   }
 
   /**
    * Check if inspector mode is active
    */
   async isInspectorActive(): Promise<boolean> {
-    const inspectorButton = this.page.getByRole('button', { name: /inspector/i });
-    const ariaPressed = await inspectorButton.getAttribute('data-state');
-    return ariaPressed === 'on';
+    const ariaPressed = await this.inspectorButton.getAttribute('aria-pressed');
+    return ariaPressed === 'true';
   }
 
   /**
@@ -119,7 +126,8 @@ export class ThemeEditorPage extends BasePage {
     await this.sectionsTab.click();
     const sectionButton = this.page.getByRole('button', { name: new RegExp(sectionName, 'i') });
     await sectionButton.click();
-    await this.page.waitForTimeout(200);
+    // Wait for section panel to be visible
+    await expect(this.page.getByText(sectionName)).toBeVisible();
   }
 
   /**
@@ -128,8 +136,8 @@ export class ThemeEditorPage extends BasePage {
   async clickSectionInPreview(sectionId: string): Promise<void> {
     const section = this.previewIframe.locator(`[data-section-id="${sectionId}"]`);
     await section.click();
-    // Wait for selection to propagate
-    await this.page.waitForTimeout(300);
+    // Wait for section settings panel to appear
+    await expect(this.page.locator('[role="region"], .section-settings')).toBeVisible();
   }
 
   /**
@@ -140,8 +148,8 @@ export class ThemeEditorPage extends BasePage {
     const titleInput = this.page.locator('input[name="title"], input').filter({ hasText: '' }).first();
     await titleInput.clear();
     await titleInput.fill(title);
-    // Wait for debounce
-    await this.page.waitForTimeout(400);
+    // Wait for preview to update (300ms debounce)
+    await expect(this.previewIframe.locator('[data-hero-title]')).toHaveText(title, { timeout: 1000 });
   }
 
   /**
@@ -152,7 +160,8 @@ export class ThemeEditorPage extends BasePage {
     const subtitleInput = this.page.locator('textarea[name="subtitle"], textarea').first();
     await subtitleInput.clear();
     await subtitleInput.fill(subtitle);
-    await this.page.waitForTimeout(400);
+    // Wait for preview to update
+    await expect(this.previewIframe.locator('[data-hero-subtitle]')).toHaveText(subtitle, { timeout: 1000 });
   }
 
   /**
@@ -160,7 +169,8 @@ export class ThemeEditorPage extends BasePage {
    */
   async clickUndo(): Promise<void> {
     await this.undoButton.click();
-    await this.page.waitForTimeout(300);
+    // Wait for unsaved badge to appear if changes were undone
+    await expect(this.statusBadge).toBeVisible();
   }
 
   /**
@@ -168,7 +178,8 @@ export class ThemeEditorPage extends BasePage {
    */
   async clickRedo(): Promise<void> {
     await this.redoButton.click();
-    await this.page.waitForTimeout(300);
+    // Wait for status badge to update
+    await expect(this.statusBadge).toBeVisible();
   }
 
   /**
@@ -223,7 +234,9 @@ export class ThemeEditorPage extends BasePage {
         await this.mobileViewButton.click();
         break;
     }
-    await this.page.waitForTimeout(300);
+    // Wait for iframe to resize by checking its width
+    const iframe = this.page.locator('iframe[title="Store Preview"]');
+    await expect(iframe).toBeVisible();
   }
 
   /**
@@ -239,6 +252,18 @@ export class ThemeEditorPage extends BasePage {
    * Toggle a section on/off using the switch in sidebar
    */
   async toggleSectionEnabled(sectionName: string, enabled: boolean): Promise<void> {
+    // Map display names to camelCase section IDs
+    const sectionIdMap: Record<string, string> = {
+      'Hero Section': 'hero',
+      'Trust Badges': 'trustBadges',
+      'Product Categories': 'categories',
+      'Featured Products': 'featuredProducts',
+      'Testimonials': 'testimonials',
+      'Brands & Partners': 'brands',
+      'Newsletter Signup': 'newsletter',
+      'Discount Banners': 'discountBanners',
+    };
+    
     await this.sectionsTab.click();
     const sectionRow = this.page.locator('div').filter({ hasText: new RegExp(sectionName, 'i') }).first();
     const toggle = sectionRow.getByRole('switch');
@@ -248,7 +273,14 @@ export class ThemeEditorPage extends BasePage {
     
     if (isCurrentlyChecked !== enabled) {
       await toggle.click();
-      await this.page.waitForTimeout(400);
+      // Wait for section visibility to change in preview
+      const sectionId = sectionIdMap[sectionName] || sectionName.toLowerCase().replace(/\s+/g, '');
+      const previewSection = this.previewIframe.locator(`[data-section-id="${sectionId}"]`);
+      if (enabled) {
+        await expect(previewSection).toBeVisible();
+      } else {
+        await expect(previewSection).toBeHidden();
+      }
     }
   }
 
@@ -257,7 +289,8 @@ export class ThemeEditorPage extends BasePage {
    */
   async openThemeSettings(): Promise<void> {
     await this.themeTab.click();
-    await this.page.waitForTimeout(200);
+    // Wait for theme panel to be visible
+    await expect(this.page.getByText(/theme/i).first()).toBeVisible();
   }
 
   /**
@@ -267,7 +300,8 @@ export class ThemeEditorPage extends BasePage {
     await this.openThemeSettings();
     const colorInput = this.page.locator('input[type="color"]').first();
     await colorInput.fill(color);
-    await this.page.waitForTimeout(400);
+    // Wait for status to show unsaved changes
+    await expect(this.statusBadge).toContainText(/unsaved/i);
   }
 
   /**

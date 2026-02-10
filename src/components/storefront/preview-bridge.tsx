@@ -221,9 +221,8 @@ function updateSectionContent(config: StorefrontConfig) {
   sections.forEach((sectionKey) => {
     const sectionConfig = config[sectionKey];
     if (sectionConfig && typeof sectionConfig === 'object' && 'enabled' in sectionConfig) {
-      // Use kebab-case for data-section-id lookup
-      const sectionId = sectionKey.replace(/([A-Z])/g, '-$1').toLowerCase().replace(/^-/, '');
-      const sectionElement = document.querySelector(`[data-section-id="${sectionId}"]`);
+      // Use camelCase directly for data-section-id lookup to match SectionId type
+      const sectionElement = document.querySelector(`[data-section-id="${sectionKey}"]`);
       if (sectionElement) {
         // Use CSS class instead of inline style for better React compatibility
         if (sectionConfig.enabled === false) {

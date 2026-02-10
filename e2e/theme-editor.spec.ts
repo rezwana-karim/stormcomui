@@ -1,4 +1,4 @@
-import { test, expect, TEST_USERS, TEST_DATA } from './fixtures';
+import { test, expect, TEST_DATA } from './fixtures';
 import { ThemeEditorPage } from './page-objects/theme-editor.page';
 
 /**
@@ -115,15 +115,15 @@ test.describe('Theme Editor - Live Preview Updates', () => {
 
   test('should debounce preview updates (300ms)', async ({ page }) => {
     // Track postMessage events
-    const messages: string[] = [];
-    
     await page.evaluate(() => {
       const originalPostMessage = window.postMessage;
-      (window as any).postMessage = function(...args: any[]) {
-        if (args[0]?.type === 'STORMCOM_UPDATE_CONFIG') {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (window as any).postMessage = function(...args: unknown[]) {
+        if ((args[0] as { type?: string })?.type === 'STORMCOM_UPDATE_CONFIG') {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (window as any).__messageCount = ((window as any).__messageCount || 0) + 1;
         }
-        return originalPostMessage.apply(window, args);
+        return originalPostMessage.apply(window, args as Parameters<typeof originalPostMessage>);
       };
     });
     
