@@ -58,7 +58,7 @@ export async function StaffList({
     where.acceptedAt = null;
   }
   
-  const staff = await prisma.storeStaff.findMany({
+  const staff = await prisma.StoreStaff.findMany({
     where,
     include: {
       user: {
@@ -85,7 +85,7 @@ export async function StaffList({
   });
   
   // Get store owner info via organization membership
-  const ownerMembership = await prisma.membership.findFirst({
+  const ownerMembership = await prisma.Membership.findFirst({
     where: {
       role: 'OWNER',
       organization: {

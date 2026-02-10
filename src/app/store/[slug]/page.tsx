@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -31,7 +31,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
   const storeId = headersList.get("x-store-id");
 
   // Get store and featured products
-  const store = await prisma.store.findFirst({
+  const store = await prisma.Store.findFirst({
     where: storeId 
       ? { id: storeId, deletedAt: null }
       : { slug, deletedAt: null },
@@ -52,7 +52,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
   const config = parseStorefrontConfig(store.storefrontConfig, store.name);
 
   // Fetch featured products
-  const featuredProducts = await prisma.product.findMany({
+  const featuredProducts = await prisma.Product.findMany({
     where: {
       storeId: store.id,
       isFeatured: true,
@@ -70,7 +70,11 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       thumbnailUrl: true,
       images: true,
       isFeatured: true,
-      category: {
+      discountType: true,
+      discountValue: true,
+      discountStartDate: true,
+      discountEndDate: true,
+      Category: {
         select: {
           name: true,
           slug: true,
@@ -80,7 +84,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
   });
 
   // Fetch new arrivals (latest products)
-  const newArrivals = await prisma.product.findMany({
+  const newArrivals = await prisma.Product.findMany({
     where: {
       storeId: store.id,
       status: "ACTIVE",
@@ -97,7 +101,11 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       thumbnailUrl: true,
       images: true,
       isFeatured: true,
-      category: {
+      discountType: true,
+      discountValue: true,
+      discountStartDate: true,
+      discountEndDate: true,
+      Category: {
         select: {
           name: true,
           slug: true,
@@ -107,7 +115,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
   });
 
   // Fetch best sellers (products ordered by sales/views - using featured as proxy)
-  const bestSellers = await prisma.product.findMany({
+  const bestSellers = await prisma.Product.findMany({
     where: {
       storeId: store.id,
       status: "ACTIVE",
@@ -127,7 +135,11 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       thumbnailUrl: true,
       images: true,
       isFeatured: true,
-      category: {
+      discountType: true,
+      discountValue: true,
+      discountStartDate: true,
+      discountEndDate: true,
+      Category: {
         select: {
           name: true,
           slug: true,
@@ -137,7 +149,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
   });
 
   // Fetch categories for navigation
-  const categories = await prisma.category.findMany({
+  const categories = await prisma.Category.findMany({
     where: {
       storeId: store.id,
       isPublished: true,
@@ -154,7 +166,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       description: true,
       _count: {
         select: {
-          products: {
+          Product: {
             where: {
               status: "ACTIVE",
               deletedAt: null,
@@ -186,7 +198,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
 
       {/* Categories Section - Enhanced */}
       {config.categories.enabled && categories.length > 0 && (
-        <section className="container mx-auto px-4 py-16 lg:py-24">
+        <section data-section-id="categories" className="container mx-auto px-4 py-16 lg:py-24">
           {/* Section Header */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-10 lg:mb-12 gap-4">
             <div className="space-y-2">
@@ -252,14 +264,14 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
                     {category.name}
                   </h3>
                   <p className="text-white/80 text-xs lg:text-sm font-medium">
-                    {category._count.products} {category._count.products === 1 ? 'Item' : 'Items'}
+                    {category._count.Product} {category._count.Product === 1 ? 'Item' : 'Items'}
                   </p>
                 </div>
                 
                 {/* Product Count Badge */}
-                {category._count.products > 0 && (
+                {category._count.Product > 0 && (
                   <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm text-foreground px-3 py-1.5 rounded-full text-xs font-bold shadow-lg">
-                    {category._count.products}
+                    {category._count.Product}
                   </div>
                 )}
               </Link>
@@ -270,7 +282,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
 
       {/* Featured Products Section */}
       {config.featuredProducts.enabled && (
-        <section className="container mx-auto px-4 py-16 bg-muted/30">
+        <section data-section-id="featuredProducts" className="container mx-auto px-4 py-16 bg-muted/30">
           <div className="flex items-center justify-between mb-8">
             <div>
               <h2 className="text-3xl font-bold mb-2">{config.featuredProducts.title}</h2>

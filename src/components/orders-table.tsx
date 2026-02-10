@@ -186,6 +186,9 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [orderToCancel, setOrderToCancel] = useState<Order | null>(null);
   
+  // Invoice download state
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null);
+  
   // Use async operation hook for cancel
   const { execute: executeCancel, loading: canceling } = useAsyncOperation();
 
@@ -444,6 +447,59 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
     });
   }, [updateFilters]);
 
+  // Handle invoice download
+  const handleDownloadInvoice = useCallback(async (orderId: string, orderNumber: string) => {
+    try {
+      console.log('═══════════════════════════════════════════════');
+      console.log('📥 DASHBOARD - Starting invoice download');
+      console.log('📦 Order ID:', orderId);
+      console.log('📋 Order Number:', orderNumber);
+      console.log('🏪 Store ID:', storeId);
+      console.log('═══════════════════════════════════════════════');
+      
+      setDownloadingInvoiceId(orderId);
+
+      const queryParams = new URLSearchParams({ storeId });
+      const invoiceUrl = `/api/orders/${orderId}/invoice?${queryParams.toString()}`;
+      console.log('🔗 Fetching:', invoiceUrl);
+      
+      const response = await fetch(invoiceUrl);
+      console.log('📡 Response status:', response.status);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('❌ Response error:', errorText);
+        throw new Error('Failed to generate invoice');
+      }
+
+      // Get the PDF blob
+      const blob = await response.blob();
+      console.log('📄 PDF blob size:', blob.size, 'bytes');
+
+      // Create a download link and trigger it
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `invoice-${orderNumber}-${new Date().toISOString().split('T')[0]}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      console.log('✅ Invoice downloaded successfully!');
+      toast.success('Invoice downloaded successfully!', {
+        description: `Invoice for order ${orderNumber} has been downloaded`
+      });
+    } catch (error) {
+      console.error('❌ Error downloading invoice:', error);
+      toast.error('Failed to download invoice', {
+        description: error instanceof Error ? error.message : 'Please try again'
+      });
+    } finally {
+      setDownloadingInvoiceId(null);
+    }
+  }, [storeId]);
+
   // Handle cancel order
   const handleCancelOrder = async (reason?: string) => {
     if (!orderToCancel) return;
@@ -637,48 +693,65 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
           const canCancel = ['PENDING', 'PROCESSING'].includes(order.status);
 
           return (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <MoreHorizontal className="h-4 w-4" />
-                  <span className="sr-only">Open menu</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem asChild>
-                  <Link href={`/dashboard/orders/${order.id}`} className="flex items-center">
-                    <Eye className="h-4 w-4 mr-2" />
-                    View Details
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href={`/api/orders/${order.id}/invoice?storeId=${storeId}`} target="_blank" className="flex items-center">
+            <div className="flex items-center gap-2">
+              {/* Direct Invoice Download Button */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleDownloadInvoice(order.id, order.orderNumber)}
+                disabled={downloadingInvoiceId === order.id}
+                className="h-8"
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                {downloadingInvoiceId === order.id ? 'Downloading...' : 'Invoice'}
+              </Button>
+              
+              {/* Dropdown Menu for Other Actions */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <MoreHorizontal className="h-4 w-4" />
+                    <span className="sr-only">Open menu</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild>
+                    <Link href={`/dashboard/orders/${order.id}`} className="flex items-center">
+                      <Eye className="h-4 w-4 mr-2" />
+                      View Details
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="flex items-center cursor-pointer"
+                    onClick={() => handleDownloadInvoice(order.id, order.orderNumber)}
+                    disabled={downloadingInvoiceId === order.id}
+                  >
                     <FileText className="h-4 w-4 mr-2" />
-                    View Invoice
-                  </Link>
-                </DropdownMenuItem>
-                {canCancel && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      className="text-destructive focus:text-destructive"
-                      onClick={() => {
-                        setOrderToCancel(order);
-                        setCancelDialogOpen(true);
-                      }}
-                    >
-                      <XCircle className="h-4 w-4 mr-2" />
-                      Cancel Order
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    {downloadingInvoiceId === order.id ? 'Downloading...' : 'Download Invoice'}
+                  </DropdownMenuItem>
+                  {canCancel && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        className="text-destructive focus:text-destructive"
+                        onClick={() => {
+                          setOrderToCancel(order);
+                          setCancelDialogOpen(true);
+                        }}
+                      >
+                        <XCircle className="h-4 w-4 mr-2" />
+                        Cancel Order
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           );
         },
       },
     ],
-    [storeId]
+    [storeId, handleDownloadInvoice, downloadingInvoiceId]
   );
 
   // TanStack Table instance

@@ -17,3 +17,4 @@ export const GET = apiHandler({}, async () => {
 
   return NextResponse.json({ count }, { status: 200 });
 });
+

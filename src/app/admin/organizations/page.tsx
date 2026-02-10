@@ -15,9 +15,9 @@ import { Building2, Users, Store, Plus } from "lucide-react";
 import { format } from "date-fns";
 
 async function getOrganizations() {
-  return prisma.organization.findMany({
+  return prisma.Organization.findMany({
     include: {
-      store: {
+      Store: {
         select: {
           id: true,
           name: true,
@@ -25,7 +25,7 @@ async function getOrganizations() {
           subscriptionStatus: true,
         },
       },
-      memberships: {
+      Membership: {
         include: {
           user: {
             select: {
@@ -38,7 +38,7 @@ async function getOrganizations() {
       },
       _count: {
         select: {
-          memberships: true,
+          Membership: true,
         },
       },
     },
@@ -82,7 +82,7 @@ async function OrganizationsContent() {
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       {organizations.map((org) => {
-        const owner = org.memberships.find((m) => m.role === 'OWNER')?.user;
+        const owner = org.Membership.find((m) => m.role === 'OWNER')?.user;
         
         return (
           <Card key={org.id} className="hover:shadow-md transition-shadow">
@@ -92,8 +92,8 @@ async function OrganizationsContent() {
                   <CardTitle className="text-lg truncate">{org.name}</CardTitle>
                   <CardDescription className="truncate">/{org.slug}</CardDescription>
                 </div>
-                <Badge variant={org.store ? 'default' : 'secondary'}>
-                  {org.store ? 'Has Store' : 'No Store'}
+                <Badge variant={org.Store ? 'default' : 'secondary'}>
+                  {org.Store ? 'Has Store' : 'No Store'}
                 </Badge>
               </div>
             </CardHeader>
@@ -111,25 +111,25 @@ async function OrganizationsContent() {
                     <Store className="h-4 w-4 text-muted-foreground" />
                     <p className="text-xs text-muted-foreground">Store</p>
                   </div>
-                  <p className="text-2xl font-semibold">{org.store ? '1' : '0'}</p>
+                  <p className="text-2xl font-semibold">{org.Store ? '1' : '0'}</p>
                 </div>
                 <div className="p-3 rounded-lg bg-muted/50">
                   <div className="flex items-center gap-2 mb-1">
                     <Users className="h-4 w-4 text-muted-foreground" />
                     <p className="text-xs text-muted-foreground">Members</p>
                   </div>
-                  <p className="text-2xl font-semibold">{org._count.memberships}</p>
+                  <p className="text-2xl font-semibold">{org._count.Membership}</p>
                 </div>
               </div>
 
-              {org.store && (
+              {org.Store && (
                 <div>
                   <p className="text-xs text-muted-foreground mb-2">Store:</p>
                   <Link 
-                    href={`/admin/stores/${org.store.id}`}
+                    href={`/admin/stores/${org.Store.id}`}
                     className="block text-sm hover:underline truncate"
                   >
-                    {org.store.name}
+                    {org.Store.name}
                   </Link>
                 </div>
               )}

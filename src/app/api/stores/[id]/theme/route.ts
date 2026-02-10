@@ -43,12 +43,12 @@ const themeSchema = z.object({
  */
 async function checkStorePermission(userId: string, storeId: string): Promise<boolean> {
   // Check if user is owner via organization membership
-  const ownerMembership = await prisma.membership.findFirst({
+  const ownerMembership = await prisma.Membership.findFirst({
     where: {
       userId,
       role: 'OWNER',
-      organization: {
-        store: { id: storeId }
+      Organization: {
+        Store: { id: storeId }
       }
     },
   });
@@ -56,7 +56,7 @@ async function checkStorePermission(userId: string, storeId: string): Promise<bo
   if (ownerMembership) return true;
   
   // Check if user is store admin or content manager
-  const storeStaff = await prisma.storeStaff.findFirst({
+  const storeStaff = await prisma.StoreStaff.findFirst({
     where: {
       userId,
       storeId,
@@ -88,7 +88,7 @@ export const GET = apiHandler(
     }
 
     // Get store with storefront config
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: {
         id: true,
@@ -142,7 +142,7 @@ export const PATCH = apiHandler(
     }
 
     // Get current store config
-    const store = await prisma.store.findUnique({
+    const store = await prisma.Store.findUnique({
       where: { id: storeId },
       select: {
         id: true,
@@ -191,7 +191,7 @@ export const PATCH = apiHandler(
     }
 
     // Save updated config
-    await prisma.store.update({
+    await prisma.Store.update({
       where: { id: storeId },
       data: {
         storefrontConfig: stringifyStorefrontConfig(currentConfig),

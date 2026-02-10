@@ -38,7 +38,7 @@ export const POST = apiHandler(
     }
 
     // Check if user is Super Admin
-    const currentUser = await prisma.user.findUnique({
+    const currentUser = await prisma.User.findUnique({
       where: { id: session.user.id },
       select: { isSuperAdmin: true, name: true },
     });
@@ -79,7 +79,7 @@ export const POST = apiHandler(
     const slug = data.customSlug || storeRequest.storeSlug || storeRequest.storeName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
     // Check if slug is available
-    const existingStore = await prisma.store.findUnique({
+    const existingStore = await prisma.Store.findUnique({
       where: { slug },
     });
 

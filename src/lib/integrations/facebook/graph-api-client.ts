@@ -256,3 +256,4 @@ export class FacebookAPIError extends Error {
 export function createFacebookClient(config: FacebookClientConfig): FacebookGraphAPIClient {
   return new FacebookGraphAPIClient(config);
 }
+

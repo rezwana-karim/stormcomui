@@ -53,3 +53,4 @@ export async function getCachedUserId(): Promise<string | null> {
  * @returns true if user has valid session
  */
 export const isAuthenticated = baseIsAuthenticated;
+

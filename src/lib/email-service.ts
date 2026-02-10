@@ -485,3 +485,4 @@ export async function sendOrderConfirmationEmail(
     return { success: false, error: 'Failed to send email' };
   }
 }
+

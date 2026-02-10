@@ -393,3 +393,4 @@ export function isPermissionAllowed(permission: string): boolean {
   
   return !isRestricted;
 }
+

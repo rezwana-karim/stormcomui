@@ -17,21 +17,21 @@ interface RouteContext {
  * Check if user has access to a store via membership or staff
  */
 async function checkStoreAccess(userId: string, storeId: string): Promise<boolean> {
-  const store = await prisma.store.findFirst({
+  const store = await prisma.Store.findFirst({
     where: {
       id: storeId,
       OR: [
         // User is a member of the organization that owns the store
         { 
           organization: {
-            memberships: {
+            Membership: {
               some: { userId }
             }
           }
         },
         // User is staff at this store
         { 
-          staff: { 
+          StoreStaff: { 
             some: { 
               userId,
               isActive: true,
@@ -50,11 +50,11 @@ async function checkStoreAccess(userId: string, storeId: string): Promise<boolea
  * Check if user is store owner (OWNER role in org membership)
  */
 async function isStoreOwner(userId: string, storeId: string): Promise<boolean> {
-  const store = await prisma.store.findFirst({
+  const store = await prisma.Store.findFirst({
     where: {
       id: storeId,
       organization: {
-        memberships: {
+        Membership: {
           some: {
             userId,
             role: 'OWNER',

@@ -22,6 +22,7 @@ import {
   Edit,
   Check,
   DollarSign,
+  Download,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -162,6 +163,7 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
   const [trackingUrl, setTrackingUrl] = useState('');
   const [isEditingTracking, setIsEditingTracking] = useState(false);
   const [isRefundDialogOpen, setIsRefundDialogOpen] = useState(false);
+  const [isDownloadingInvoice, setIsDownloadingInvoice] = useState(false);
 
   // Fetch order details
   const fetchOrder = async () => {
@@ -335,6 +337,45 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
     }
   };
 
+  // Handle invoice download
+  const handleDownloadInvoice = async () => {
+    if (!order) return;
+
+    try {
+      setIsDownloadingInvoice(true);
+
+      const queryParams = new URLSearchParams({
+        storeId,
+      });
+
+      const response = await fetch(`/api/orders/${order.id}/invoice?${queryParams.toString()}`);
+
+      if (!response.ok) {
+        throw new Error('Failed to generate invoice');
+      }
+
+      // Get the PDF blob
+      const blob = await response.blob();
+
+      // Create a download link and trigger it
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `invoice-${order.orderNumber}-${new Date().toISOString().split('T')[0]}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success('Invoice downloaded successfully');
+    } catch (error) {
+      console.error('Error downloading invoice:', error);
+      toast.error('Failed to download invoice');
+    } finally {
+      setIsDownloadingInvoice(false);
+    }
+  };
+
   // Format currency
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -409,6 +450,19 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleDownloadInvoice}
+            disabled={isDownloadingInvoice}
+          >
+            {isDownloadingInvoice ? (
+              <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4 mr-2" />
+            )}
+            Download Invoice
+          </Button>
           <Badge variant="secondary" className={statusColors[order.status]}>
             {order.status}
           </Badge>

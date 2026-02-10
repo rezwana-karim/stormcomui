@@ -45,7 +45,7 @@ export const POST = apiHandler(
     const { authOptions } = await import('@/lib/auth');
     const session = await getServerSession(authOptions);
 
-    const user = await prisma.user.findUnique({
+    const user = await prisma.User.findUnique({
       where: { id: session!.user!.id },
       select: { id: true, name: true, email: true, accountStatus: true, businessName: true, businessCategory: true, phoneNumber: true },
     });
@@ -88,3 +88,4 @@ export const POST = apiHandler(
     return createSuccessResponse({ data: storeRequest }, 201);
   }
 );
+

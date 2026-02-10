@@ -42,7 +42,7 @@ export const metadata = {
 
 async function getIntegrationData(userId: string) {
   // Get user's organization with store and Facebook integration
-  const membership = await prisma.membership.findFirst({
+  const membership = await prisma.Membership.findFirst({
     where: {
       userId,
       OR: [
@@ -95,14 +95,14 @@ export default async function FacebookIntegrationPage() {
 
   const membership = await getIntegrationData(session.user.id);
 
-  if (!membership?.organization?.store) {
+  if (!membership?.Organization?.Store) {
     redirect('/onboarding?step=store');
   }
 
-  const integration = membership.organization.store.facebookIntegration;
+  const integration = membership.Organization.Store.facebookIntegration;
   const pendingOrders = integration?.orders || [];
   // Get store country for regional availability checks (default to BD for this deployment)
-  const storeCountry = membership.organization.store.country || 'BD';
+  const storeCountry = membership.Organization.Store.country || 'BD';
 
   // Calculate sync stats
   const syncStats = integration?.facebookProducts?.reduce(

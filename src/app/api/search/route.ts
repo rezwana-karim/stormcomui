@@ -49,3 +49,4 @@ export const GET = apiHandler(
     return createSuccessResponse(results);
   }
 );
+

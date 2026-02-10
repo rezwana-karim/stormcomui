@@ -8,6 +8,7 @@ import {
   ProductVariant, 
   ProductStatus,
   InventoryStatus,
+  DiscountType,
   Prisma 
 } from "@prisma/client";
 import { z } from "zod";
@@ -67,11 +68,16 @@ export const variantSchema = z.object({
   name: z.string().min(1, "Variant name is required").max(255),
   sku: z.string().min(1, "Variant SKU is required").max(100),
   barcode: z.string().max(100).optional().nullable(),
-  price: z.number().min(0).optional().nullable(),
-  compareAtPrice: z.number().min(0).optional().nullable(),
-  inventoryQty: z.number().int().min(0).default(0),
-  lowStockThreshold: z.number().int().min(0).default(5),
-  weight: z.number().min(0).optional().nullable(),
+  price: z.coerce.number().min(0).optional().nullable(),
+  compareAtPrice: z.coerce.number().min(0).optional().nullable(),
+  // Variant-level discount settings
+  discountType: z.nativeEnum(DiscountType).optional().nullable().default(DiscountType.NONE),
+  discountValue: z.coerce.number().min(0).optional().nullable(),
+  discountStartDate: z.coerce.date().optional().nullable(),
+  discountEndDate: z.coerce.date().optional().nullable(),
+  inventoryQty: z.coerce.number().int().min(0).default(0),
+  lowStockThreshold: z.coerce.number().int().min(0).default(5),
+  weight: z.coerce.number().min(0).optional().nullable(),
   image: z.string().min(1).optional().nullable().refine((v) => {
     if (!v) return true;
     try {
@@ -97,21 +103,26 @@ export const createProductSchema = z.object({
     .optional(),
   description: z.string().optional(),
   shortDescription: z.string().max(500).optional(),
-  price: z.number().min(0, "Price must be non-negative"),
-  compareAtPrice: z.number().min(0).optional().nullable(),
-  costPrice: z.number().min(0).optional().nullable(),
+  price: z.coerce.number().min(0, "Price must be non-negative"),
+  compareAtPrice: z.coerce.number().min(0).optional().nullable(),
+  costPrice: z.coerce.number().min(0).optional().nullable(),
   sku: z.string().min(1, "SKU is required").max(100),
   barcode: z.string().max(100).optional().nullable(),
   trackInventory: z.boolean().default(true),
-  inventoryQty: z.number().int().min(0).default(0),
-  lowStockThreshold: z.number().int().min(0).default(5),
-  weight: z.number().min(0).optional().nullable(),
-  length: z.number().min(0).optional().nullable(),
-  width: z.number().min(0).optional().nullable(),
-  height: z.number().min(0).optional().nullable(),
+  inventoryQty: z.coerce.number().int().min(0).default(0),
+  lowStockThreshold: z.coerce.number().int().min(0).default(5),
+  weight: z.coerce.number().min(0).optional().nullable(),
+  length: z.coerce.number().min(0).optional().nullable(),
+  width: z.coerce.number().min(0).optional().nullable(),
+  height: z.coerce.number().min(0).optional().nullable(),
   // Courier/Shipping prices (per product)
-  courierPriceInsideDhaka: z.number().min(0).optional().nullable(),
-  courierPriceOutsideDhaka: z.number().min(0).optional().nullable(),
+  courierPriceInsideDhaka: z.coerce.number().min(0).optional().nullable(),
+  courierPriceOutsideDhaka: z.coerce.number().min(0).optional().nullable(),
+  // Discount settings
+  discountType: z.nativeEnum(DiscountType).optional().default(DiscountType.NONE),
+  discountValue: z.coerce.number().min(0).optional().nullable(),
+  discountStartDate: z.coerce.date().optional().nullable(),
+  discountEndDate: z.coerce.date().optional().nullable(),
   categoryId: z.string().cuid().optional().nullable(),
   brandId: z.string().cuid().optional().nullable(),
   images: z.array(z.string().min(1).refine((v) => {
@@ -140,6 +151,15 @@ export const createProductSchema = z.object({
     attributeId: z.string().cuid(),
     value: z.string().min(1),
   })).optional(),
+}).refine((data) => {
+  // Validate percentage discounts don't exceed 100%
+  if (data.discountType === DiscountType.PERCENTAGE && data.discountValue && data.discountValue > 100) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Percentage discount cannot exceed 100%",
+  path: ["discountValue"],
 });
 
 export const updateProductSchema = createProductSchema.partial().extend({
@@ -184,7 +204,7 @@ export class ProductService {
     const orderBy = this.buildOrderByClause(filters.sortBy, filters.sortOrder);
 
     const [products, total] = await Promise.all([
-      prisma.product.findMany({
+      prisma.Product.findMany({
         where,
         include: {
           category: {
@@ -216,7 +236,7 @@ export class ProductService {
         take: perPage,
         skip: (page - 1) * perPage,
       }),
-      prisma.product.count({ where }),
+      prisma.Product.count({ where }),
     ]);
 
     const normalized = products.map((p) => this.normalizeProductFields(p));
@@ -241,7 +261,7 @@ export class ProductService {
     productId: string,
     storeId: string
   ): Promise<ProductWithRelations | null> {
-    const product = await prisma.product.findFirst({
+    const product = await prisma.Product.findFirst({
       where: {
         id: productId,
         storeId,
@@ -311,7 +331,7 @@ export class ProductService {
     slug: string,
     storeId: string
   ): Promise<ProductWithRelations | null> {
-    const product = await prisma.product.findFirst({
+    const product = await prisma.Product.findFirst({
       where: {
         slug,
         storeId,
@@ -355,7 +375,7 @@ export class ProductService {
    * @param storeId - Store ID
    */
   async getTotalProductCount(storeId: string): Promise<number> {
-    return prisma.product.count({
+    return prisma.Product.count({
       where: {
         storeId,
         deletedAt: null,
@@ -372,7 +392,7 @@ export class ProductService {
     storeId: string,
     limit: number = 10
   ): Promise<ProductWithRelations[]> {
-    const products = await prisma.product.findMany({
+    const products = await prisma.Product.findMany({
       where: {
         storeId,
         deletedAt: null,
@@ -456,6 +476,14 @@ export class ProductService {
       height: validatedData.height,
       images: JSON.stringify(validatedData.images),
       thumbnailUrl: validatedData.thumbnailUrl || validatedData.images[0] || null,
+      // Courier/Shipping prices
+      courierPriceInsideDhaka: validatedData.courierPriceInsideDhaka,
+      courierPriceOutsideDhaka: validatedData.courierPriceOutsideDhaka,
+      // Discount fields
+      discountType: validatedData.discountType,
+      discountValue: validatedData.discountValue,
+      discountStartDate: validatedData.discountStartDate,
+      discountEndDate: validatedData.discountEndDate,
       // SEO fields (map to meta fields)
       metaTitle: validatedData.metaTitle || validatedData.seoTitle,
       metaDescription: validatedData.metaDescription || validatedData.seoDescription,
@@ -526,7 +554,7 @@ export class ProductService {
       };
     }
 
-    const product = await prisma.product.create({
+    const product = await prisma.Product.create({
       data: productData,
       include: {
         category: {
@@ -650,7 +678,7 @@ export class ProductService {
     // Handle variants update
     if (variantsArr !== undefined) {
       // Get existing variant IDs for the product
-      const existingVariants = await prisma.productVariant.findMany({
+      const existingVariants = await prisma.ProductVariant.findMany({
         where: { productId },
         select: { id: true, sku: true },
       });
@@ -829,7 +857,7 @@ export class ProductService {
     // Remove id from update data
     delete updateData.id;
 
-    const product = await prisma.product.update({
+    const product = await prisma.Product.update({
       where: { id: productId },
       data: updateData,
       include: {
@@ -889,7 +917,7 @@ export class ProductService {
       throw new Error("Product not found");
     }
 
-    await prisma.product.update({
+    await prisma.Product.update({
       where: { id: productId },
       data: { 
         deletedAt: new Date(),
@@ -909,7 +937,7 @@ export class ProductService {
       throw new Error("Product not found");
     }
 
-    await prisma.product.delete({
+    await prisma.Product.delete({
       where: { id: productId },
     });
   }
@@ -920,7 +948,7 @@ export class ProductService {
    * @param storeId - Store ID for multi-tenant isolation
    */
   async restoreProduct(productId: string, storeId: string): Promise<ProductWithRelations> {
-    const product = await prisma.product.findFirst({
+    const product = await prisma.Product.findFirst({
       where: {
         id: productId,
         storeId,
@@ -932,7 +960,7 @@ export class ProductService {
       throw new Error("Product not found or not deleted");
     }
 
-    const restored = await prisma.product.update({
+    const restored = await prisma.Product.update({
       where: { id: productId },
       data: { 
         deletedAt: null,
@@ -990,7 +1018,7 @@ export class ProductService {
       product.lowStockThreshold
     );
 
-    const updatedProduct = await prisma.product.update({
+    const updatedProduct = await prisma.Product.update({
       where: { id: productId },
       data: {
         inventoryQty: newQuantity,
@@ -1260,7 +1288,7 @@ export class ProductService {
     let counter = 1;
 
     while (true) {
-      const existing = await prisma.product.findFirst({
+      const existing = await prisma.Product.findFirst({
         where: {
           storeId,
           slug,
@@ -1307,7 +1335,7 @@ export class ProductService {
     const [skuExists, slugExists, categoryExists, brandExists] = await Promise.all([
       // Check SKU uniqueness
       data.sku
-        ? prisma.product.findFirst({
+        ? prisma.Product.findFirst({
             where: {
               storeId,
               sku: data.sku,
@@ -1320,7 +1348,7 @@ export class ProductService {
 
       // Check slug uniqueness
       data.slug
-        ? prisma.product.findFirst({
+        ? prisma.Product.findFirst({
             where: {
               storeId,
               slug: data.slug,
@@ -1333,7 +1361,7 @@ export class ProductService {
 
       // Validate category exists
       data.categoryId
-        ? prisma.category.findFirst({
+        ? prisma.Category.findFirst({
             where: {
               id: data.categoryId,
               storeId,
@@ -1345,7 +1373,7 @@ export class ProductService {
 
       // Validate brand exists
       data.brandId
-        ? prisma.brand.findFirst({
+        ? prisma.Brand.findFirst({
             where: {
               id: data.brandId,
               storeId,
@@ -1402,7 +1430,7 @@ export class ProductService {
     }
 
     // Check if any SKU already exists in the database for this store
-    const existingVariants = await prisma.productVariant.findMany({
+    const existingVariants = await prisma.ProductVariant.findMany({
       where: {
         sku: { in: skus },
         product: { storeId }, // Filter by store for multi-tenant isolation
@@ -1435,7 +1463,7 @@ export class ProductService {
 
     // Check if any of the new SKUs conflict with existing variants within this store
     // (excluding the variants that are being updated themselves)
-    const conflictingVariants = await prisma.productVariant.findMany({
+    const conflictingVariants = await prisma.ProductVariant.findMany({
       where: {
         sku: { in: skus },
         id: { notIn: excludeVariantIds },
@@ -1595,6 +1623,9 @@ export class ProductService {
             trackInventory: true,
             lowStockThreshold: 5,
             isFeatured: false,
+            // Discount defaults
+            discountType: DiscountType.NONE,
+            discountValue: null,
           };
 
           await this.createProduct(storeId, productData);
@@ -1628,3 +1659,4 @@ export class ProductService {
 // ============================================================================
 
 export const productService = ProductService.getInstance();
+

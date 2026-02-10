@@ -89,3 +89,4 @@ export const PATCH = apiHandler({}, async (request: NextRequest) => {
     message: 'System settings updated successfully' 
   }, { status: 200 });
 });
+

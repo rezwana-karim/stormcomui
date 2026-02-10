@@ -147,23 +147,16 @@ function useTypingEffect(texts: string[], enabled: boolean, typingSpeed = 100, d
  * Enhanced Dynamic Hero Section Component with Animations
  */
 export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) {
-  const [mounted, setMounted] = useState(false);
   const [parallaxOffset, setParallaxOffset] = useState(0);
   const heroRef = useRef<HTMLElement>(null);
   
   // Typing effect for dynamic text
   const typingTexts = config.typingTexts?.length ? config.typingTexts : [config.title || "Discover Amazing Products"];
   const typedText = useTypingEffect(typingTexts, config.enableTypingEffect ?? false);
-  
-  // Mount effect for animations - defer the mount update to avoid synchronous setState in effect bodies
-  useEffect(() => {
-    const id = setTimeout(() => setMounted(true), 0);
-    return () => clearTimeout(id);
-  }, []);
 
   // Parallax scroll effect
   useEffect(() => {
-    if (!config.enableParallax || !mounted) return;
+    if (!config.enableParallax) return;
 
     const handleScroll = () => {
       if (heroRef.current) {
@@ -175,7 +168,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [config.enableParallax, mounted]);
+  }, [config.enableParallax]);
 
   if (!config.enabled) {
     return null;
@@ -227,10 +220,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
               {/* Welcome Badge */}
               {config.style !== 'minimal' && (
                 <div 
-                  className={cn(
-                    "transition-all duration-700",
-                    mounted ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
-                  )}
+                  className="animate-in fade-in slide-in-from-top-4 duration-700"
                 >
                   <Badge 
                     variant="secondary" 
@@ -246,9 +236,8 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
               <h1 
                 data-hero-title
                 className={cn(
-                  "text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-tight transition-all duration-700 delay-150",
-                  "bg-clip-text text-transparent bg-linear-to-r from-foreground via-foreground/90 to-foreground/70",
-                  mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+                  "text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-tight animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150",
+                  "bg-clip-text text-transparent bg-linear-to-r from-foreground via-foreground/90 to-foreground/70"
                 )}
               >
                 {displayTitle}
@@ -261,10 +250,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
               {config.subtitle && (
                 <p 
                   data-hero-subtitle
-                  className={cn(
-                    "text-lg sm:text-xl lg:text-2xl max-w-xl transition-all duration-700 delay-300 text-muted-foreground",
-                    mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
-                  )}
+                  className="text-lg sm:text-xl lg:text-2xl max-w-xl animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300 text-muted-foreground"
                 >
                   {config.subtitle}
                 </p>
@@ -273,10 +259,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
               {/* CTA Buttons */}
               {(config.primaryCTA || config.secondaryCTA) && (
                 <div 
-                  className={cn(
-                    "flex flex-col sm:flex-row gap-4 pt-2 transition-all duration-700 delay-[450ms]",
-                    mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
-                  )}
+                  className="flex flex-col sm:flex-row gap-4 pt-2 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-[450ms]"
                 >
                   {config.primaryCTA && (
                     <Button 
@@ -317,8 +300,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
             <div className={cn(
               "relative aspect-square lg:aspect-4/3 rounded-2xl overflow-hidden shadow-2xl",
               layout === 'split-right' && "lg:order-1",
-              "transition-all duration-700 delay-300",
-              mounted ? "opacity-100 scale-100" : "opacity-0 scale-95"
+              "animate-in fade-in zoom-in-95 duration-700 delay-300"
             )}>
               {config.splitImage ? (
                 <Image
@@ -409,7 +391,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
               fill
               className={cn(
                 "object-cover",
-                !config.enableParallax && "animate-[ken-burns_20s_ease-in-out_infinite]"
+                !config.enableParallax && "animate-ken-burns"
               )}
               priority
               unoptimized
@@ -431,8 +413,8 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
             style={{ backgroundImage: `url('${GRID_PATTERN_SVG}')` }}
           />
           {/* Floating Gradient Orbs */}
-          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl animate-[float_15s_ease-in-out_infinite]" />
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-secondary/10 rounded-full blur-3xl animate-[float_20s_ease-in-out_infinite_reverse]" />
+          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl animate-float" />
+          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-secondary/10 rounded-full blur-3xl animate-float-reverse" />
         </>
       )}
 
@@ -448,12 +430,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
         )}>
           {/* Welcome Badge with Slide-in Animation */}
           {config.style !== 'minimal' && (
-            <div 
-              className={cn(
-                "transition-all duration-700",
-                mounted ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4"
-              )}
-            >
+            <div className="animate-in fade-in slide-in-from-top-4 duration-700">
               <Badge 
                 variant="secondary" 
                 className="text-sm font-semibold shadow-lg backdrop-blur-sm"
@@ -468,9 +445,8 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
           <h1 
             data-hero-title
             className={cn(
-              "text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight leading-tight transition-all duration-700 delay-150",
-              (isImageStyle || isVideoStyle) ? "text-white drop-shadow-2xl" : "bg-clip-text text-transparent bg-linear-to-r from-foreground via-foreground/90 to-foreground/70",
-              mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+              "text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight leading-tight animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150",
+              (isImageStyle || isVideoStyle) ? "text-white drop-shadow-2xl" : "bg-clip-text text-transparent bg-linear-to-r from-foreground via-foreground/90 to-foreground/70"
             )}
           >
             {displayTitle}
@@ -484,10 +460,9 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
             <p 
               data-hero-subtitle
               className={cn(
-                "text-lg sm:text-xl lg:text-2xl max-w-2xl transition-all duration-700 delay-300",
+                "text-lg sm:text-xl lg:text-2xl max-w-2xl animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300",
                 (isImageStyle || isVideoStyle) ? "text-white/90 drop-shadow-lg" : "text-muted-foreground",
-                config.alignment === 'center' && 'mx-auto',
-                mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+                config.alignment === 'center' && 'mx-auto'
               )}
             >
               {config.subtitle}
@@ -498,10 +473,9 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
           {(config.primaryCTA || config.secondaryCTA) && (
             <div 
               className={cn(
-                "flex flex-col sm:flex-row gap-4 pt-2 transition-all duration-700 delay-[450ms]",
+                "flex flex-col sm:flex-row gap-4 pt-2 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-[450ms]",
                 config.alignment === 'center' && 'justify-center',
-                config.alignment === 'right' && 'justify-end',
-                mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+                config.alignment === 'right' && 'justify-end'
               )}
             >
               {config.primaryCTA && (
@@ -542,8 +516,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
           {isVideoStyle && (
             <div 
               className={cn(
-                "flex items-center gap-2 pt-4 text-white/80 transition-all duration-700 delay-[600ms]",
-                mounted ? "opacity-100" : "opacity-0"
+                "flex items-center gap-2 pt-4 text-white/80 animate-in fade-in duration-700 delay-[600ms]"
               )}
             >
               <div className="relative">
@@ -558,9 +531,8 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
           {config.style !== 'minimal' && !isVideoStyle && (
             <div 
               className={cn(
-                "flex flex-wrap items-center gap-6 pt-6 text-sm transition-all duration-700 delay-[600ms]",
-                isImageStyle ? "text-white/80" : "text-muted-foreground",
-                mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+                "flex flex-wrap items-center gap-6 pt-6 text-sm animate-in fade-in slide-in-from-bottom-4 duration-700 delay-[600ms]",
+                isImageStyle ? "text-white/80" : "text-muted-foreground"
               )}
             >
               <div className="flex items-center gap-2">

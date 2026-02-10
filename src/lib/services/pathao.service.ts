@@ -660,7 +660,7 @@ export async function getPathaoService(organizationId: string): Promise<PathaoSe
   }
 
   // Fetch store configuration from database
-  const store = await prisma.store.findFirst({
+  const store = await prisma.Store.findFirst({
     where: { organizationId },
     select: {
       id: true,
@@ -709,7 +709,7 @@ export async function getPathaoService(organizationId: string): Promise<PathaoSe
     tokenExpiry: store.pathaoTokenExpiry,
     // Token persistence callback
     onTokenRefresh: async (tokens) => {
-      await prisma.store.update({
+      await prisma.Store.update({
         where: { id: storeId },
         data: {
           pathaoAccessToken: tokens.accessToken,
@@ -738,7 +738,7 @@ export async function getPathaoServiceByStoreId(storeId: string): Promise<Pathao
   }
 
   // Fetch store configuration from database
-  const store = await prisma.store.findUnique({
+  const store = await prisma.Store.findUnique({
     where: { id: storeId },
     select: {
       id: true,
@@ -786,7 +786,7 @@ export async function getPathaoServiceByStoreId(storeId: string): Promise<Pathao
     tokenExpiry: store.pathaoTokenExpiry,
     // Token persistence callback
     onTokenRefresh: async (tokens) => {
-      await prisma.store.update({
+      await prisma.Store.update({
         where: { id: storeId },
         data: {
           pathaoAccessToken: tokens.accessToken,
@@ -902,3 +902,4 @@ export function getEstimatedDeliveryDays(
   // Inter-city
   return deliveryType === DELIVERY_TYPE.ON_DEMAND ? 2 : 3;
 }
+

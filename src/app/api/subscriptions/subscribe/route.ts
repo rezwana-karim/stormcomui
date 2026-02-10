@@ -45,3 +45,4 @@ export const POST = apiHandler({}, async (request: NextRequest) => {
 
   return NextResponse.json({ subscription, message: 'Subscription created successfully' }, { status: 201 });
 });
+

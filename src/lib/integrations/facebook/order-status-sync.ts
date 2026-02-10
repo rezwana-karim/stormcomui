@@ -193,7 +193,7 @@ export class OrderStatusSyncService {
   static async syncOrderToFacebook(orderId: string): Promise<OrderStatusSyncResult> {
     try {
       // Get order with Facebook mapping
-      const order = await prisma.order.findUnique({
+      const order = await prisma.Order.findUnique({
         where: { id: orderId },
         include: {
           facebookOrder: true,
@@ -361,3 +361,4 @@ export async function handleOrderStatusChange(orderId: string): Promise<void> {
     console.error('Order status sync error:', error);
   }
 }
+

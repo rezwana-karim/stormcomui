@@ -682,3 +682,4 @@ export async function createMessengerService(
 
   return new MessengerService(client, integration.pageId);
 }
+

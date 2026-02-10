@@ -315,3 +315,4 @@ export function getInvalidationTags(
   // @ts-expect-error - Dynamic args based on mutation type
   return generator(...args);
 }
+

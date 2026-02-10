@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { DiscountType } from "@prisma/client";
 
 export interface Variant {
   id: string;
@@ -15,6 +16,11 @@ export interface Variant {
   options: string; // JSON string
   isDefault: boolean;
   image?: string | null;
+  // Discount fields for variant-level discounts
+  discountType?: DiscountType | null;
+  discountValue?: number | null;
+  discountStartDate?: Date | null;
+  discountEndDate?: Date | null;
 }
 
 interface VariantSelectorProps {

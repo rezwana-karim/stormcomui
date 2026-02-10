@@ -70,7 +70,7 @@ export async function signup(state: FormState, formData: FormData): Promise<Form
 
   try {
     // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
+    const existingUser = await prisma.User.findUnique({
       where: { email },
     })
 
@@ -86,7 +86,7 @@ export async function signup(state: FormState, formData: FormData): Promise<Form
     const passwordHash = await bcrypt.hash(password, 10)
 
     // Create user with PENDING status
-    const user = await prisma.user.create({
+    const user = await prisma.User.create({
       data: {
         name,
         email,
@@ -127,7 +127,7 @@ export async function signup(state: FormState, formData: FormData): Promise<Form
       const storeSlug = businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       
       // Check if slug is unique
-      const existingStore = await prisma.store.findUnique({ where: { slug: storeSlug } });
+      const existingStore = await prisma.Store.findUnique({ where: { slug: storeSlug } });
       const existingRequest = await prisma.storeRequest.findFirst({ 
         where: { storeSlug, status: 'PENDING' } 
       });
@@ -167,7 +167,7 @@ export async function signup(state: FormState, formData: FormData): Promise<Form
     })
 
     // Notify all super admins about the new registration
-    const superAdmins = await prisma.user.findMany({
+    const superAdmins = await prisma.User.findMany({
       where: { isSuperAdmin: true },
       select: { id: true },
     })
@@ -239,7 +239,7 @@ export async function login(state: FormState, formData: FormData): Promise<FormS
 
   try {
     // Find user
-    const user = await prisma.user.findUnique({
+    const user = await prisma.User.findUnique({
       where: { email },
     })
 
@@ -276,3 +276,4 @@ export async function login(state: FormState, formData: FormData): Promise<FormS
     }
   }
 }
+

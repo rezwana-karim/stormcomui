@@ -416,7 +416,7 @@ export async function generateStoreFeed(
   const { storeId, baseUrl, currency = 'USD', includeOutOfStock = true } = options;
 
   // Get store details
-  const store = await prisma.store.findUnique({
+  const store = await prisma.Store.findUnique({
     where: { id: storeId },
     select: { name: true, slug: true },
   });
@@ -438,7 +438,7 @@ export async function generateStoreFeed(
   };
 
   // Fetch products with all necessary relations
-  const dbProducts = await prisma.product.findMany({
+  const dbProducts = await prisma.Product.findMany({
     where: whereClause,
     include: {
       brand: { select: { name: true } },
@@ -542,3 +542,4 @@ export function getFeedUrl(storeId: string, format: 'csv' | 'xml' = 'csv'): stri
   const baseUrl = rawBaseUrl.trim().replace(/[\r\n]+/g, '').replace(/\/+$/, '');
   return `${baseUrl}/api/integrations/facebook/feed?storeId=${storeId}&format=${format}`;
 }
+

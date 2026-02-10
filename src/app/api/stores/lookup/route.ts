@@ -37,7 +37,7 @@ export const GET = apiHandler({ skipAuth: true }, async (request: NextRequest) =
   }
 
   // Query for store
-  const store = await prisma.store.findFirst({
+  const store = await prisma.Store.findFirst({
     where: {
       OR: conditions,
       deletedAt: null,
@@ -62,3 +62,4 @@ export const GET = apiHandler({ skipAuth: true }, async (request: NextRequest) =
     name: store.name,
   });
 });
+

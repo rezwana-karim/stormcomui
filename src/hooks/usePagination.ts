@@ -135,3 +135,4 @@ export function usePagination(config: PaginationConfig = {}): PaginationResult {
     getDisplayRange,
   };
 }
+
