@@ -34,6 +34,8 @@ import { useAsyncOperation } from '@/hooks/useAsyncOperation';
 interface Coupon {
   id: string;
   code: string;
+  name: string;
+  description?: string;
   type: 'percentage' | 'fixed';
   value: number;
   minPurchase?: number;
@@ -49,6 +51,7 @@ const mockCoupons: Coupon[] = [
   {
     id: 'coup1',
     code: 'SAVE20',
+    name: 'Save 20%',
     type: 'percentage',
     value: 20,
     minPurchase: 50,
@@ -62,6 +65,7 @@ const mockCoupons: Coupon[] = [
   {
     id: 'coup2',
     code: 'FREESHIP',
+    name: 'Free Shipping',
     type: 'fixed',
     value: 10,
     minPurchase: 25,
@@ -74,6 +78,7 @@ const mockCoupons: Coupon[] = [
   {
     id: 'coup3',
     code: 'VIP50',
+    name: 'VIP Discount',
     type: 'percentage',
     value: 50,
     minPurchase: 200,
@@ -127,6 +132,17 @@ export function CouponsList() {
     } else if (deleteOperation.error) {
       toast.error(deleteOperation.error || 'Failed to delete coupon');
     }
+  };
+
+  const handleEdit = (coupon: Coupon) => {
+    setSelectedCoupon(coupon);
+    setIsEditOpen(true);
+  };
+
+  const handleEditSuccess = () => {
+    setIsEditOpen(false);
+    setSelectedCoupon(null);
+    refetch();
   };
 
   const handleCreateSuccess = () => {
@@ -256,7 +272,7 @@ export function CouponsList() {
                             <Copy className="mr-2 h-4 w-4" />
                             Copy Code
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleEdit(coupon)}>
                             <Edit className="mr-2 h-4 w-4" />
                             Edit
                           </DropdownMenuItem>
@@ -282,6 +298,13 @@ export function CouponsList() {
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
         onSuccess={handleCreateSuccess}
+      />
+
+      <EditCouponDialog
+        coupon={selectedCoupon}
+        open={isEditOpen}
+        onOpenChange={setIsEditOpen}
+        onSuccess={handleEditSuccess}
       />
     </>
   );

@@ -8,6 +8,10 @@ import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/ap
 import prisma from '@/lib/prisma';
 import { DiscountType } from '@prisma/client';
 
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
 const updateCouponSchema = z.object({
   name: z.string().min(3).max(100).optional(),
   description: z.string().optional(),
@@ -23,8 +27,8 @@ const updateCouponSchema = z.object({
 
 export const PATCH = apiHandler(
   { permission: 'coupons:update' },
-  async (request: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
-    const { id } = await params;
+  async (request: NextRequest, context) => {
+    const { id } = await (context as RouteContext).params;
     
     if (!id) {
       return createErrorResponse('Coupon ID is required', 400);
@@ -83,8 +87,8 @@ export const PATCH = apiHandler(
 
 export const DELETE = apiHandler(
   { permission: 'coupons:delete' },
-  async (request: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
-    const { id } = await params;
+  async (request: NextRequest, context) => {
+    const { id } = await (context as RouteContext).params;
 
     if (!id) {
       return createErrorResponse('Coupon ID is required', 400);
