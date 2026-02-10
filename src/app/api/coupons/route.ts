@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { apiHandler, createSuccessResponse, createErrorResponse, requireAuthentication } from '@/lib/api-middleware';
 import prisma from '@/lib/prisma';
 import { DiscountType } from '@prisma/client';
+import type { Session } from 'next-auth';
 
 const createCouponSchema = z.object({
   code: z.string().min(3).max(20).toUpperCase(),
@@ -30,11 +31,19 @@ export const GET = apiHandler(
 
     // Get session for user's stores
     const { session, error: authError } = await requireAuthentication();
-    if (authError) {
-      return authError;
+    if (authError || !session) {
+      return authError || createErrorResponse('Unauthorized', 401);
     }
+    
+    // TypeScript type narrowing workaround
+    const authenticatedSession = session as Session;
 
-    let where: any = {
+    const where: {
+      deletedAt: null;
+      isActive?: boolean;
+      OR?: Array<{ expiresAt: null } | { expiresAt: { gt: Date } }>;
+      storeId?: string | { in: string[] };
+    } = {
       deletedAt: null,
       ...(active === 'true' ? {
         isActive: true,
@@ -55,7 +64,7 @@ export const GET = apiHandler(
           organization: {
             memberships: {
               some: {
-                userId: session.user.id,
+                userId: authenticatedSession.user.id,
               },
             },
           },

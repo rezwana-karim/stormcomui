@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { getPathaoService, getPathaoServiceByStoreId } from '@/lib/services/pathao.service';
+import { getPathaoService, getPathaoServiceByStoreId, PathaoService } from '@/lib/services/pathao.service';
 
 export async function GET(req: NextRequest) {
   try {
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     const session = await getServerSession(authOptions);
     const isAuthenticated = !!session?.user?.id;
 
-    let pathaoService: any = null;
+    let pathaoService: PathaoService | null = null;
     let isSuperAdmin = false;
 
     if (storeId) {
