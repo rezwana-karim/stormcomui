@@ -54,7 +54,7 @@ test.describe('Theme Editor - Inspector Mode', () => {
     expect(isActive).toBe(false);
   });
 
-  test('should send STORMCOM_SET_INSPECTOR postMessage to iframe', async ({ page }) => {
+  test('should send STORMCOM_SET_INSPECTOR postMessage to iframe', async () => {
     // Verify postMessage is sent to iframe by checking the inspector class in iframe body
     
     // Toggle inspector mode
@@ -244,9 +244,12 @@ test.describe('Theme Editor - Inspector Click Selection', () => {
     await expect(editorPage.backButton).toBeVisible();
     
     // Optionally verify the message was received with correct section ID
-    const receivedSectionId = await Promise.race([
+    const timeoutPromise = new Promise<string>((resolve) => {
+      setTimeout(() => resolve('timeout'), 1000);
+    });
+    const receivedSectionId = await Promise.race<string>([
       messagePromise,
-      page.waitForTimeout(1000).then(() => 'timeout')
+      timeoutPromise,
     ]);
     
     // If we got the message, verify it's correct

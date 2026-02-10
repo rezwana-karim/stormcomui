@@ -98,12 +98,16 @@ export class ThemeEditorPage extends BasePage {
    * Toggle inspector mode on/off
    */
   async toggleInspector(): Promise<void> {
+    const wasActive = await this.isInspectorActive();
     await this.inspectorButton.click();
-    // Wait for inspector mode to activate in iframe by checking for body class
+    
+    // Wait for inspector mode to change state in iframe by checking for body class
     await expect.poll(async () => {
       const body = this.previewIframe.locator('body');
       const classes = await body.getAttribute('class');
-      return classes?.includes('stormcom-inspector-active') ?? false;
+      const hasClass = classes?.includes('stormcom-inspector-active') ?? false;
+      // If we were active, wait for class to be removed; if inactive, wait for class to be added
+      return wasActive ? !hasClass : hasClass;
     }).toBeTruthy();
   }
 
@@ -248,6 +252,18 @@ export class ThemeEditorPage extends BasePage {
    * Toggle a section on/off using the switch in sidebar
    */
   async toggleSectionEnabled(sectionName: string, enabled: boolean): Promise<void> {
+    // Map display names to camelCase section IDs
+    const sectionIdMap: Record<string, string> = {
+      'Hero Section': 'hero',
+      'Trust Badges': 'trustBadges',
+      'Product Categories': 'categories',
+      'Featured Products': 'featuredProducts',
+      'Testimonials': 'testimonials',
+      'Brands & Partners': 'brands',
+      'Newsletter Signup': 'newsletter',
+      'Discount Banners': 'discountBanners',
+    };
+    
     await this.sectionsTab.click();
     const sectionRow = this.page.locator('div').filter({ hasText: new RegExp(sectionName, 'i') }).first();
     const toggle = sectionRow.getByRole('switch');
@@ -258,8 +274,8 @@ export class ThemeEditorPage extends BasePage {
     if (isCurrentlyChecked !== enabled) {
       await toggle.click();
       // Wait for section visibility to change in preview
-      const sectionId = sectionName.toLowerCase().replace(/\s+/g, '');
-      const previewSection = this.previewIframe.locator(`[data-section-id*="${sectionId}"]`);
+      const sectionId = sectionIdMap[sectionName] || sectionName.toLowerCase().replace(/\s+/g, '');
+      const previewSection = this.previewIframe.locator(`[data-section-id="${sectionId}"]`);
       if (enabled) {
         await expect(previewSection).toBeVisible();
       } else {
