@@ -33,11 +33,9 @@ interface Category {
 interface CategoryFormClientProps {
   category?: Category;
   allCategories: Category[];
-  _storeId: string;
 }
-export function CategoryFormClient({ category, allCategories, _storeId }: CategoryFormClientProps) {
+export function CategoryFormClient({ category, allCategories }: CategoryFormClientProps) {
   const router = useRouter();
-  void _storeId;
   const [loading, setLoading] = useState(false);
   
   const [formData, setFormData] = useState({
