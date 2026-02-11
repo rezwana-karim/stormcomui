@@ -26,7 +26,7 @@ export async function POST(_request: NextRequest) {
     }
 
     // Get user's store with Facebook integration
-    const membership = await prisma.Membership.findFirst({
+    const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
         role: { in: ['OWNER', 'ADMIN'] },
@@ -44,14 +44,14 @@ export async function POST(_request: NextRequest) {
       },
     });
 
-    if (!membership?.Organization?.Store) {
+    if (!membership?.organization?.store) {
       return NextResponse.json(
         { error: 'Store not found' },
         { status: 404 }
       );
     }
 
-    const integration = membership.Organization.Store.facebookIntegration;
+    const integration = membership.organization.store.facebookIntegration;
 
     if (!integration) {
       return NextResponse.json(
@@ -157,7 +157,7 @@ export async function GET(_request: NextRequest) {
     }
 
     // Get user's store with Facebook integration
-    const membership = await prisma.Membership.findFirst({
+    const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
         role: { in: ['OWNER', 'ADMIN'] },
@@ -184,14 +184,14 @@ export async function GET(_request: NextRequest) {
       },
     });
 
-    if (!membership?.Organization?.Store) {
+    if (!membership?.organization?.store) {
       return NextResponse.json(
         { error: 'Store not found' },
         { status: 404 }
       );
     }
 
-    const integration = membership.Organization.Store.facebookIntegration;
+    const integration = membership.organization.store.facebookIntegration;
 
     if (!integration) {
       return NextResponse.json(

@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 
 async function getUserData(userId: string) {
   const [user, existingRequests, existingStoreStaff] = await Promise.all([
-    prisma.User.findUnique({
+    prisma.user.findUnique({
       where: { id: userId },
       select: {
         id: true,
@@ -42,7 +42,7 @@ async function getUserData(userId: string) {
         },
       },
     }),
-    prisma.StoreStaff.findFirst({
+    prisma.storeStaff.findFirst({
       where: { userId, role: 'STORE_ADMIN' },
       include: {
         store: {

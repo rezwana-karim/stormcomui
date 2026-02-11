@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     // Custom ignores:
+    ".agent_work/**",
     "scripts/**/*.js",
     "scripts/**/*.sh",
     // Root-level utility/debug scripts (CommonJS)

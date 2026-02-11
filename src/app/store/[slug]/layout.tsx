@@ -35,7 +35,7 @@ export async function generateMetadata(
   }
 
   // Fallback: fetch from database
-  const store = await prisma.Store.findUnique({
+  const store = await prisma.store.findUnique({
     where: { slug },
     select: { name: true, description: true },
   });
@@ -70,15 +70,15 @@ export default async function StoreLayout({
   const storeId = headersList.get("x-store-id");
 
   // Fetch full store data with categories for navigation
-  const store = await prisma.Store.findFirst({
+  const store = await prisma.store.findFirst({
     where: storeId 
       ? { id: storeId, deletedAt: null }
       : { slug, deletedAt: null },
     include: {
-      Organization: {
+      organization: {
         select: { name: true, image: true },
       },
-      Category: {
+      categories: {
         where: { isPublished: true, deletedAt: null, parentId: null },
         orderBy: { sortOrder: "asc" },
         take: 10,
@@ -107,7 +107,7 @@ export default async function StoreLayout({
           logo: store.logo,
           description: store.description,
         }}
-        categories={store.Category}
+        categories={store.categories}
       />
 
       {/* Store Content */}

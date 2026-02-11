@@ -45,7 +45,7 @@ export const POST = apiHandler(
     const { authOptions } = await import('@/lib/auth');
     const session = await getServerSession(authOptions);
 
-    const user = await prisma.User.findUnique({
+    const user = await prisma.user.findUnique({
       where: { id: session!.user!.id },
       select: { id: true, name: true, email: true, accountStatus: true, businessName: true, businessCategory: true, phoneNumber: true },
     });

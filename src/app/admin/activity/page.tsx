@@ -24,12 +24,12 @@ interface PageProps {
 
 async function getFilterOptions() {
   const [actors, stores] = await Promise.all([
-    prisma.User.findMany({
+    prisma.user.findMany({
       where: { isSuperAdmin: true },
       select: { id: true, name: true, email: true },
       take: 100,
     }),
-    prisma.Store.findMany({
+    prisma.store.findMany({
       select: { id: true, name: true },
       take: 100,
     }),

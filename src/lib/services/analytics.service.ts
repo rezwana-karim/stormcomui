@@ -106,7 +106,7 @@ export class AnalyticsService {
         previousCustomersCount,
       ] = await prisma.$transaction([
         // Current period revenue
-        prisma.Order.aggregate({
+        prisma.order.aggregate({
           where: {
             storeId,
             createdAt: { gte: from, lte: to },
@@ -116,7 +116,7 @@ export class AnalyticsService {
           _sum: { totalAmount: true },
         }),
         // Current period orders
-        prisma.Order.count({
+        prisma.order.count({
           where: {
             storeId,
             createdAt: { gte: from, lte: to },
@@ -124,7 +124,7 @@ export class AnalyticsService {
           },
         }),
         // Current period new customers
-        prisma.Customer.count({
+        prisma.customer.count({
           where: {
             storeId,
             createdAt: { gte: from, lte: to },
@@ -132,7 +132,7 @@ export class AnalyticsService {
           },
         }),
         // Total active products (not period-specific)
-        prisma.Product.count({
+        prisma.product.count({
           where: {
             storeId,
             deletedAt: null,
@@ -140,7 +140,7 @@ export class AnalyticsService {
           },
         }),
         // Previous period revenue
-        prisma.Order.aggregate({
+        prisma.order.aggregate({
           where: {
             storeId,
             createdAt: { gte: previousFrom, lte: previousTo },
@@ -150,7 +150,7 @@ export class AnalyticsService {
           _sum: { totalAmount: true },
         }),
         // Previous period orders
-        prisma.Order.count({
+        prisma.order.count({
           where: {
             storeId,
             createdAt: { gte: previousFrom, lte: previousTo },
@@ -158,7 +158,7 @@ export class AnalyticsService {
           },
         }),
         // Previous period new customers
-        prisma.Customer.count({
+        prisma.customer.count({
           where: {
             storeId,
             createdAt: { gte: previousFrom, lte: previousTo },
@@ -237,7 +237,7 @@ export class AnalyticsService {
   ): Promise<SalesDataPoint[]> {
     const { from, to } = dateRange;
 
-    const orders = await prisma.Order.findMany({
+    const orders = await prisma.order.findMany({
       where: {
         storeId,
         createdAt: {
@@ -287,7 +287,7 @@ export class AnalyticsService {
   ): Promise<RevenueDataPoint[]> {
     const { from, to } = dateRange;
 
-    const orders = await prisma.Order.findMany({
+    const orders = await prisma.order.findMany({
       where: {
         storeId,
         createdAt: {
@@ -335,7 +335,7 @@ export class AnalyticsService {
     storeId: string,
     limit: number = 10
   ): Promise<TopProduct[]> {
-    const orderItems = await prisma.OrderItem.groupBy({
+    const orderItems = await prisma.orderItem.groupBy({
       by: ['productId'],
       where: {
         order: {
@@ -363,7 +363,7 @@ export class AnalyticsService {
 
     // Get product details
     const productIds = orderItems.map((item) => item.productId).filter((id): id is string => id !== null);
-    const products = await prisma.Product.findMany({
+    const products = await prisma.product.findMany({
       where: {
         id: {
           in: productIds,
@@ -407,7 +407,7 @@ export class AnalyticsService {
     const { startDate, endDate } = dateRange;
 
     // Get all customers for the store
-    const totalCustomers = await prisma.Customer.count({
+    const totalCustomers = await prisma.customer.count({
       where: {
         storeId,
         deletedAt: null,
@@ -415,7 +415,7 @@ export class AnalyticsService {
     });
 
     // Get new customers in the period
-    const newCustomers = await prisma.Customer.count({
+    const newCustomers = await prisma.customer.count({
       where: {
         storeId,
         createdAt: {
@@ -427,7 +427,7 @@ export class AnalyticsService {
     });
 
     // Get customers who made orders in this period
-    const customersWithOrdersInPeriod = await prisma.Order.findMany({
+    const customersWithOrdersInPeriod = await prisma.order.findMany({
       where: {
         storeId,
         createdAt: {
@@ -449,7 +449,7 @@ export class AnalyticsService {
     // Get returning customers (those who had orders before this period AND ordered in this period)
     let returningCustomers = 0;
     if (customerIdsInPeriod.length > 0) {
-      const customersWithPreviousOrders = await prisma.Order.findMany({
+      const customersWithPreviousOrders = await prisma.order.findMany({
         where: {
           storeId,
           customerId: {
@@ -472,7 +472,7 @@ export class AnalyticsService {
     const periodLength = endDate.getTime() - startDate.getTime();
     const previousPeriodStart = new Date(startDate.getTime() - periodLength);
     
-    const customersInPreviousPeriod = await prisma.Order.findMany({
+    const customersInPreviousPeriod = await prisma.order.findMany({
       where: {
         storeId,
         createdAt: {
@@ -504,7 +504,7 @@ export class AnalyticsService {
       : (totalCustomers > 0 ? 100 : 0); // If no previous period, assume 100% retention if we have customers
 
     // Calculate Average Lifetime Value (total revenue / customers with orders)
-    const revenueData = await prisma.Order.aggregate({
+    const revenueData = await prisma.order.aggregate({
       where: {
         storeId,
         status: {
@@ -520,7 +520,7 @@ export class AnalyticsService {
     const totalRevenue = Number(revenueData._sum.totalAmount ?? 0);
 
     // Get unique customers who have made orders
-    const customersWithOrders = await prisma.Order.findMany({
+    const customersWithOrders = await prisma.order.findMany({
       where: {
         storeId,
         deletedAt: null,
@@ -558,7 +558,7 @@ export class AnalyticsService {
     from: Date,
     to: Date
   ): Promise<number> {
-    const result = await prisma.Order.aggregate({
+    const result = await prisma.order.aggregate({
       where: {
         storeId,
         createdAt: {
@@ -586,7 +586,7 @@ export class AnalyticsService {
     from: Date,
     to: Date
   ): Promise<number> {
-    return prisma.Order.count({
+    return prisma.order.count({
       where: {
         storeId,
         createdAt: {
@@ -609,7 +609,7 @@ export class AnalyticsService {
     from: Date,
     to: Date
   ): Promise<number> {
-    const customers = await prisma.Order.findMany({
+    const customers = await prisma.order.findMany({
       where: {
         storeId,
         createdAt: {
@@ -631,7 +631,7 @@ export class AnalyticsService {
    * Get total products count
    */
   private async getProductsCount(storeId: string): Promise<number> {
-    return prisma.Product.count({
+    return prisma.product.count({
       where: {
         storeId,
         deletedAt: null,

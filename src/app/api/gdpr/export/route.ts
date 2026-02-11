@@ -28,12 +28,12 @@ export const GET = apiHandler({}, async (request: NextRequest) => {
   }
 
   // Fetch all user data
-  const user = await prisma.User.findUnique({
+  const user = await prisma.user.findUnique({
     where: { id: userId },
     include: {
       accounts: true,
       sessions: true,
-      Membership: {
+      memberships: {
         include: {
           organization: true,
         },
@@ -63,8 +63,8 @@ export const GET = apiHandler({}, async (request: NextRequest) => {
     sessions: user.sessions.map((session) => ({
       expires: session.expires,
     })),
-    organizations: user.Membership.map((membership) => ({
-      name: membership.Organization.name,
+    organizations: user.memberships.map((membership) => ({
+      name: membership.organization.name,
       role: membership.role,
       joinedAt: membership.createdAt,
     })),

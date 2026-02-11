@@ -45,7 +45,7 @@ export async function POST(
           include: {
             organization: {
               include: {
-                Membership: {
+                memberships: {
                   where: { userId: session.user.id },
                 },
               },
@@ -62,7 +62,7 @@ export async function POST(
     }
 
     // Verify user has access to this store
-    const hasAccess = order.store.organization.Membership.length > 0;
+    const hasAccess = order.store.organization.memberships.length > 0;
     if (!hasAccess) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }

@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Verify user has access to this store
-    const store = await prisma.Store.findUnique({
+    const store = await prisma.store.findUnique({
       where: { id: storeId },
       select: { organizationId: true },
     });
@@ -37,13 +37,13 @@ export async function GET(req: NextRequest) {
     }
 
     // Check if user is a Super Admin
-    const currentUser = await prisma.User.findUnique({
+    const currentUser = await prisma.user.findUnique({
       where: { id: session.user.id },
       select: { isSuperAdmin: true },
     });
     const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
 
-    const membership = await prisma.Membership.findUnique({
+    const membership = await prisma.membership.findUnique({
       where: {
         userId_organizationId: {
           userId: session.user.id,
@@ -86,7 +86,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Get orders
-    const orders = await prisma.Order.findMany({
+    const orders = await prisma.order.findMany({
       where,
       select: {
         id: true,
@@ -109,7 +109,7 @@ export async function GET(req: NextRequest) {
     });
 
     // Get total count
-    const totalCount = await prisma.Order.count({ where });
+    const totalCount = await prisma.order.count({ where });
 
     // Parse addresses
     const formattedOrders = orders.map((order) => {

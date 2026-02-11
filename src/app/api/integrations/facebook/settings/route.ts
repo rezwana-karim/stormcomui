@@ -25,7 +25,7 @@ export async function PATCH(request: NextRequest) {
     const { autoSyncEnabled, inventorySyncEnabled, syncInterval, messengerEnabled, orderImportEnabled } = body;
 
     // Get user's membership with organization and store
-    const membership = await prisma.Membership.findFirst({
+    const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
         OR: [
@@ -47,14 +47,14 @@ export async function PATCH(request: NextRequest) {
       },
     });
 
-    if (!membership?.Organization?.Store) {
+    if (!membership?.organization?.store) {
       return NextResponse.json(
         { success: false, error: 'No store found' },
         { status: 404 }
       );
     }
 
-    const integration = membership.Organization.Store.facebookIntegration;
+    const integration = membership.organization.store.facebookIntegration;
     
     if (!integration) {
       return NextResponse.json(
@@ -124,7 +124,7 @@ export async function GET(_request: NextRequest) {
     }
 
     // Get user's membership with organization and store
-    const membership = await prisma.Membership.findFirst({
+    const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
       },
@@ -166,7 +166,7 @@ export async function GET(_request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      integration: membership.Organization.Store.facebookIntegration,
+      integration: membership.organization.store.facebookIntegration,
     });
   } catch (error) {
     console.error('Error fetching Facebook settings:', error);

@@ -22,14 +22,14 @@ export default async function CategoriesPage({ params }: CategoriesPageProps) {
   const headersList = await headers();
   const storeId = headersList.get("x-store-id");
 
-  const store = await prisma.Store.findFirst({
+  const store = await prisma.store.findFirst({
     where: storeId ? { id: storeId, deletedAt: null } : { slug, deletedAt: null },
     select: { id: true, name: true, slug: true },
   });
 
   if (!store) notFound();
 
-  const categories = await prisma.Category.findMany({
+  const categories = await prisma.category.findMany({
     where: {
       storeId: store.id,
       isPublished: true,
@@ -45,8 +45,7 @@ export default async function CategoriesPage({ params }: CategoriesPageProps) {
       image: true,
       _count: {
         select: {
-          Product: { where: { status: "ACTIVE", deletedAt: null } },
-          other_Category: true,
+          products: { where: { status: "ACTIVE", deletedAt: null } },
         },
       },
     },
@@ -86,7 +85,7 @@ export default async function CategoriesPage({ params }: CategoriesPageProps) {
                     <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/20 to-transparent" />
                     <div className="absolute top-3 right-3">
                       <Badge variant="secondary" className="bg-white/90 backdrop-blur-sm">
-                        {category._count.Product} {category._count.Product === 1 ? 'product' : 'products'}
+                        {category._count.products} {category._count.products === 1 ? 'product' : 'products'}
                       </Badge>
                     </div>
                   </div>

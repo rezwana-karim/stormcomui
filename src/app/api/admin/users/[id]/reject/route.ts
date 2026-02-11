@@ -41,7 +41,7 @@ export const POST = apiHandler(
     }
 
     // Check if user is Super Admin
-    const currentUser = await prisma.User.findUnique({
+    const currentUser = await prisma.user.findUnique({
       where: { id: session.user.id },
       select: { isSuperAdmin: true },
     });
@@ -55,7 +55,7 @@ export const POST = apiHandler(
     const { reason } = rejectSchema.parse(body);
 
     // Find the user to reject
-    const targetUser = await prisma.User.findUnique({
+    const targetUser = await prisma.user.findUnique({
       where: { id: userId },
       select: {
         id: true,
@@ -77,7 +77,7 @@ export const POST = apiHandler(
     }
 
     // Update user status to REJECTED
-    const rejectedUser = await prisma.User.update({
+    const rejectedUser = await prisma.user.update({
       where: { id: userId },
       data: {
         accountStatus: 'REJECTED',

@@ -131,7 +131,7 @@ export class ReviewService {
     }
 
     const [reviews, total] = await Promise.all([
-      prisma.Review.findMany({
+      prisma.review.findMany({
         where,
         include: {
           product: {
@@ -154,7 +154,7 @@ export class ReviewService {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.Review.count({ where }),
+      prisma.review.count({ where }),
     ]);
 
     return {
@@ -172,7 +172,7 @@ export class ReviewService {
    * Get single review by ID
    */
   async getReviewById(reviewId: string, storeId: string): Promise<ReviewWithRelations> {
-    const review = await prisma.Review.findFirst({
+    const review = await prisma.review.findFirst({
       where: {
         id: reviewId,
         storeId,
@@ -217,7 +217,7 @@ export class ReviewService {
     }
 
     // Verify product exists
-    const product = await prisma.Product.findFirst({
+    const product = await prisma.product.findFirst({
       where: { id: productId, storeId, deletedAt: null },
     });
 
@@ -227,7 +227,7 @@ export class ReviewService {
 
     // Check if customer has already reviewed this product
     if (customerId) {
-      const existingReview = await prisma.Review.findFirst({
+      const existingReview = await prisma.review.findFirst({
         where: {
           storeId,
           productId,
@@ -241,7 +241,7 @@ export class ReviewService {
       }
     }
 
-    const review = await prisma.Review.create({
+    const review = await prisma.review.create({
       data: {
         storeId,
         productId,
@@ -283,7 +283,7 @@ export class ReviewService {
     storeId: string,
     data: UpdateReviewData
   ): Promise<ReviewWithRelations> {
-    const review = await prisma.Review.findFirst({
+    const review = await prisma.review.findFirst({
       where: { id: reviewId, storeId, deletedAt: null },
     });
 
@@ -309,7 +309,7 @@ export class ReviewService {
       }
     }
 
-    const updatedReview = await prisma.Review.update({
+    const updatedReview = await prisma.review.update({
       where: { id: reviewId },
       data: updateData,
       include: {
@@ -338,7 +338,7 @@ export class ReviewService {
    * Delete review (soft delete)
    */
   async deleteReview(reviewId: string, storeId: string): Promise<void> {
-    const review = await prisma.Review.findFirst({
+    const review = await prisma.review.findFirst({
       where: { id: reviewId, storeId, deletedAt: null },
     });
 
@@ -346,7 +346,7 @@ export class ReviewService {
       throw new Error('Review not found');
     }
 
-    await prisma.Review.update({
+    await prisma.review.update({
       where: { id: reviewId },
       data: { deletedAt: new Date() },
     });
@@ -363,7 +363,7 @@ export class ReviewService {
    * Get product rating stats
    */
   async getProductRatingStats(productId: string, storeId: string): Promise<ProductRatingStats> {
-    const reviews = await prisma.Review.findMany({
+    const reviews = await prisma.review.findMany({
       where: {
         productId,
         storeId,

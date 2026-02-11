@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     const { productIds, syncAll = false } = body;
 
     // Get user's store
-    const membership = await prisma.Membership.findFirst({
+    const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
         role: { in: ['OWNER', 'ADMIN'] },
@@ -41,14 +41,14 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if (!membership?.Organization?.Store) {
+    if (!membership?.organization?.store) {
       return NextResponse.json(
         { error: 'Store not found' },
         { status: 404 }
       );
     }
 
-    const storeId = membership.Organization.Store.id;
+    const storeId = membership.organization.store.id;
 
     // Get product sync service
     const syncService = await getProductSyncService(storeId);

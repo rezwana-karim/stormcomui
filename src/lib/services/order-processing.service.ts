@@ -87,7 +87,7 @@ export class OrderProcessingService {
           // Fetch variant with product info
           const variant = await tx.productVariant.findUnique({
             where: { id: item.variantId },
-            include: { Product: { select: { name: true, sku: true, storeId: true, price: true } } },
+            include: { product: { select: { name: true, sku: true, storeId: true, price: true } } },
           });
 
           if (!variant) {
@@ -95,25 +95,25 @@ export class OrderProcessingService {
           }
 
           // Verify store ownership
-          if (variant.Product.storeId !== storeId) {
+          if (variant.product.storeId !== storeId) {
             throw new Error(`Product ${item.productId} does not belong to store ${storeId}`);
           }
 
           // Check stock
           if (variant.inventoryQty < item.quantity) {
             throw new Error(
-              `Insufficient stock for ${variant.Product.name} - ${variant.name}: ${variant.inventoryQty} available, ${item.quantity} requested`
+              `Insufficient stock for ${variant.product.name} - ${variant.name}: ${variant.inventoryQty} available, ${item.quantity} requested`
             );
           }
 
           // Use variant price if available, otherwise fall back to product price
-          const actualPrice = variant.price ?? variant.Product.price;
+          const actualPrice = variant.price ?? variant.product.price;
 
           // Enrich item with variant details using database price
           enrichedItems.push({
             productId: item.productId,
             variantId: item.variantId,
-            productName: variant.Product.name,
+            productName: variant.product.name,
             variantName: variant.name,
             sku: variant.sku,
             quantity: item.quantity,
@@ -317,14 +317,14 @@ export class OrderProcessingService {
     return await prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: orderId, storeId },
-        include: { OrderItem: true },
+        include: { items: true },
       });
 
       if (!order) throw new Error('Order not found');
 
       // If canceling, restore inventory atomically within transaction
       if (status === OrderStatus.CANCELED && order.status !== OrderStatus.CANCELED) {
-        const items = order.OrderItem
+        const items = order.items
           .filter((item) => item.productId !== null)
           .map((item) => ({
             productId: item.productId!,
@@ -422,7 +422,7 @@ export class OrderProcessingService {
     return await prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: orderId, storeId },
-        include: { OrderItem: true },
+        include: { items: true },
       });
 
       if (!order) throw new Error('Order not found');
@@ -513,7 +513,7 @@ export class OrderProcessingService {
       });
 
       // Restore inventory atomically (within same transaction context)
-      const items = order.OrderItem
+      const items = order.items
         .filter((item) => item.productId !== null)
         .map((item) => ({
           productId: item.productId!,

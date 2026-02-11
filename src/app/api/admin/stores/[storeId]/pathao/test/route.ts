@@ -30,7 +30,7 @@ export async function POST(
     }
 
     // Verify user has access to this store
-    const store = await prisma.Store.findUnique({
+    const store = await prisma.store.findUnique({
       where: { id: storeId },
       select: { organizationId: true },
     });
@@ -40,13 +40,13 @@ export async function POST(
     }
 
     // Check if user is Super Admin
-    const currentUser = await prisma.User.findUnique({
+    const currentUser = await prisma.user.findUnique({
       where: { id: session.user.id },
       select: { isSuperAdmin: true },
     });
     const isSuperAdmin = currentUser?.isSuperAdmin ?? false;
 
-    const membership = await prisma.Membership.findUnique({
+    const membership = await prisma.membership.findUnique({
       where: {
         userId_organizationId: {
           userId: session.user.id,

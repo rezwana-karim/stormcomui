@@ -118,7 +118,7 @@ async function createOrderHandler(
     const validatedData = createOrderSchema.parse(body);
 
     // Step 1: Validate store exists and is active
-    const store = await prisma.Store.findUnique({
+    const store = await prisma.store.findUnique({
       where: { slug, deletedAt: null },
       select: {
         id: true,
@@ -151,7 +151,7 @@ async function createOrderHandler(
       .map((item) => item.variantId!);
 
     const [products, variants] = await Promise.all([
-      prisma.Product.findMany({
+      prisma.product.findMany({
         where: {
           id: { in: productIds },
           storeId: store.id,
@@ -175,11 +175,11 @@ async function createOrderHandler(
         },
       }),
       variantIds.length > 0
-        ? prisma.ProductVariant.findMany({
+        ? prisma.productVariant.findMany({
             where: {
               id: { in: variantIds },
               // SECURITY: Filter variants by storeId to enforce multi-tenant isolation
-              Product: {
+              product: {
                 storeId: store.id,
               },
             },
@@ -362,7 +362,7 @@ async function createOrderHandler(
     const normalizedCustomerEmail = validatedData.customer.email.trim().toLowerCase();
 
     // Step 6: Create or get customer
-    let customer = await prisma.Customer.findUnique({
+    let customer = await prisma.customer.findUnique({
       where: {
         storeId_email: {
           storeId: store.id,
@@ -372,7 +372,7 @@ async function createOrderHandler(
     });
 
     if (!customer) {
-      customer = await prisma.Customer.create({
+      customer = await prisma.customer.create({
         data: {
           id: createId(),
           storeId: store.id,
@@ -431,7 +431,7 @@ async function createOrderHandler(
             // Shipping method - set to PATHAO if Pathao location is selected
             shippingMethod: validatedData.shippingAddress.pathao_area_id ? 'PATHAO' : null,
             // Note: pathao* fields will be added via migration later
-            OrderItem: {
+            items: {
               create: validatedData.items.map((item) => {
                 const product = productMap.get(item.productId)!;
                 const variant = item.variantId
@@ -458,8 +458,8 @@ async function createOrderHandler(
             },
           },
           include: {
-            OrderItem: true,
-            Customer: true,
+            items: true,
+            customer: true,
           },
         });
 
@@ -652,7 +652,7 @@ async function createOrderHandler(
         discount: order.discountAmount,
         total: order.totalAmount,
       },
-      itemCount: order.OrderItem.length,
+      itemCount: order.items.length,
       createdAt: order.createdAt.toISOString(),
     }).catch((error) => {
       console.error('Failed to dispatch webhook:', error);

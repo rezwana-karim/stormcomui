@@ -233,7 +233,7 @@ export function ProductForm() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-4">
-              <Label htmlFor="store-select">Select Store:</Label>
+              <Label htmlFor="store-select">Select store:</Label>
               <StoreSelector onStoreChange={setStoreId} />
             </div>
             {!storeId && (

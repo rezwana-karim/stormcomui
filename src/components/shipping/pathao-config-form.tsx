@@ -278,7 +278,7 @@ export function PathaoConfigForm({ storeId, onSuccess }: PathaoConfigFormProps) 
             <AlertDescription className="flex items-center justify-between">
               <span>
                 Pathao integration is configured.
-                {config.pathaoStoreName && ` Pickup Store: ${config.pathaoStoreName}`}
+                {config.pathaoStoreName && ` Pickup store: ${config.pathaoStoreName}`}
               </span>
               <Button variant="outline" size="sm" onClick={() => setShowCredentials(true)}>
                 <IconSettings className="h-4 w-4 mr-1" />

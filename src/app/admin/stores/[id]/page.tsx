@@ -34,7 +34,7 @@ interface PageProps {
 }
 
 async function getStoreDetails(id: string) {
-  return prisma.Store.findUnique({
+  return prisma.store.findUnique({
     where: { id },
     include: {
       organization: {

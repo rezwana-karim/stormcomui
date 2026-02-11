@@ -76,7 +76,7 @@ export const authOptions: NextAuthOptions = {
         }
 
         // Find user by email
-        const user = await prisma.User.findUnique({
+        const user = await prisma.user.findUnique({
           where: { email: credentials.email }
         });
 
@@ -170,20 +170,20 @@ export const authOptions: NextAuthOptions = {
         // Limit memberships and storeStaff queries to prevent expensive queries
         // for users with many memberships. We only need the highest-priority
         // membership/staff record, but fetch a few extras for sorting.
-        const dbUser = await prisma.User.findUnique({
+        const dbUser = await prisma.user.findUnique({
           where: { id: userId },
           select: {
             id: true,
             isSuperAdmin: true,
             accountStatus: true,
-            Membership: {
+            memberships: {
               select: {
                 role: true,
                 organizationId: true,
                 createdAt: true,
-                Organization: {
+                organization: {
                   select: {
-                    Store: {
+                    store: {
                       select: { id: true },
                     },
                   },
@@ -192,7 +192,7 @@ export const authOptions: NextAuthOptions = {
               orderBy: { createdAt: 'desc' },
               take: MAX_JWT_MEMBERSHIP_FETCH,
             },
-            StoreStaff: {
+            storeStaff: {
               where: { isActive: true },
               select: {
                 role: true,
@@ -207,14 +207,14 @@ export const authOptions: NextAuthOptions = {
 
         if (dbUser) {
           // Prioritize memberships using shared priority constants
-          const sortedMemberships = [...dbUser.Membership].sort((a, b) => {
+          const sortedMemberships = [...dbUser.memberships].sort((a, b) => {
             const priorityDiff = (ORG_ROLE_PRIORITY[b.role] || 0) - (ORG_ROLE_PRIORITY[a.role] || 0);
             if (priorityDiff !== 0) return priorityDiff;
             return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
           });
 
           // Prioritize store staff using shared priority constants
-          const sortedStoreStaff = [...dbUser.StoreStaff].sort((a, b) => {
+          const sortedStoreStaff = [...dbUser.storeStaff].sort((a, b) => {
             const priorityDiff = (STORE_ROLE_PRIORITY[b.role || ''] || 0) - (STORE_ROLE_PRIORITY[a.role || ''] || 0);
             if (priorityDiff !== 0) return priorityDiff;
             return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -229,7 +229,7 @@ export const authOptions: NextAuthOptions = {
           token.organizationRole = membership?.role ?? undefined;
           token.organizationId = membership?.organizationId ?? undefined;
           token.storeRole = storeStaff?.role ?? undefined;
-          token.storeId = storeStaff?.storeId || membership?.Organization?.Store?.id;
+          token.storeId = storeStaff?.storeId || membership?.organization?.store?.id;
 
           // Compute permissions and cache in token
           const { getPermissions } = await import('./permissions');

@@ -50,24 +50,24 @@ export async function getUserContext(): Promise<UserContext | null> {
 
   // Get user with memberships and store staff assignments
   // Fetch ALL memberships and store staff, then prioritize in code
-  const user = await prisma.User.findUnique({
+  const user = await prisma.user.findUnique({
     where: { id: userId },
     include: {
-      Membership: {
+      memberships: {
         include: {
-          Organization: {
+          organization: {
             include: {
-              Store: true,
+              store: true,
             },
           },
         },
       },
-      StoreStaff: {
+      storeStaff: {
         where: {
           isActive: true,
         },
         include: {
-          Store: true,
+          store: true,
         },
       },
     },
@@ -81,7 +81,7 @@ export async function getUserContext(): Promise<UserContext | null> {
   // This ensures store owners always see their stores
 
   // Sort memberships by role priority (highest first), then by createdAt (newest first)
-  const sortedMemberships = [...user.Membership].sort((a, b) => {
+  const sortedMemberships = [...user.memberships].sort((a, b) => {
     const priorityDiff = (ORG_ROLE_PRIORITY[b.role] || 0) - (ORG_ROLE_PRIORITY[a.role] || 0);
     if (priorityDiff !== 0) return priorityDiff;
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -95,7 +95,7 @@ export async function getUserContext(): Promise<UserContext | null> {
     CUSTOMER_SUPPORT: 1,
   };
 
-  const sortedStoreStaff = [...user.StoreStaff].sort((a, b) => {
+  const sortedStoreStaff = [...user.storeStaff].sort((a, b) => {
     const priorityDiff = (storeRolePriority[b.role || ''] || 0) - (storeRolePriority[a.role || ''] || 0);
     if (priorityDiff !== 0) return priorityDiff;
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -108,7 +108,7 @@ export async function getUserContext(): Promise<UserContext | null> {
   const organizationRole = membership?.role;
   const organizationId = membership?.organizationId;
   const storeRole = storeStaff?.role;
-  const storeId = storeStaff?.storeId || membership?.Organization?.Store?.id;
+  const storeId = storeStaff?.storeId || membership?.organization?.store?.id;
 
   // Determine effective role (highest level role takes precedence)
   let effectiveRole: Role | undefined;

@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UsersDataTable } from "@/components/admin/users-data-table";
 
 async function getAllUsers() {
-  return prisma.User.findMany({
+  return prisma.user.findMany({
     select: {
       id: true,
       name: true,
@@ -25,16 +25,16 @@ async function getAllUsers() {
       emailVerified: true,
       createdAt: true,
       approvedAt: true,
-      StoreStaff: {
+      storeStaff: {
         where: { isActive: true },
         select: {
-          Store: { select: { id: true, name: true } },
+          store: { select: { id: true, name: true } },
           role: true,
         },
         take: 1,
       },
       _count: {
-        select: { Membership: true },
+        select: { memberships: true },
       },
     },
     orderBy: { createdAt: 'desc' },
@@ -57,9 +57,9 @@ async function UsersContent() {
     emailVerified: user.emailVerified,
     createdAt: user.createdAt.toISOString(),
     approvedAt: user.approvedAt?.toISOString() || null,
-    store: user.StoreStaff[0]?.Store || null,
-    storeRole: user.StoreStaff[0]?.role || null,
-    organizationCount: user._count.Membership,
+    store: user.storeStaff[0]?.store || null,
+    storeRole: user.storeStaff[0]?.role || null,
+    organizationCount: user._count.memberships,
   }));
   
   return <UsersDataTable users={formattedUsers} />;

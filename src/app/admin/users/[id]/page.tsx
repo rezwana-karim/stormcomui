@@ -34,20 +34,20 @@ interface PageProps {
 }
 
 async function getUserDetails(id: string) {
-  return prisma.User.findUnique({
+  return prisma.user.findUnique({
     where: { id },
     include: {
-      StoreStaff: {
+      storeStaff: {
         where: { isActive: true },
         include: {
-          Store: {
+          store: {
             select: { id: true, name: true, slug: true },
           },
         },
       },
-      Membership: {
+      memberships: {
         include: {
-          Organization: {
+          organization: {
             select: { id: true, name: true, slug: true },
           },
         },
@@ -295,25 +295,25 @@ export default async function UserDetailPage({ params }: PageProps) {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {user.StoreStaff.length === 0 ? (
+              {user.storeStaff.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-4">
                   No store assigned
                 </p>
               ) : (
                 <div className="space-y-3">
-                  {user.StoreStaff.map((staff) => (
+                  {user.storeStaff.map((staff) => (
                     <Link 
                       key={staff.id} 
-                      href={`/admin/stores/${staff.Store.id}`}
+                      href={`/admin/stores/${staff.store.id}`}
                       className="block p-3 rounded-lg border hover:bg-muted/50 transition-colors"
                     >
-                      <p className="font-medium">{staff.Store.name}</p>
+                      <p className="font-medium">{staff.store.name}</p>
                       <div className="flex items-center gap-2 mt-1">
                         <Badge variant="outline" className="text-xs">
                           {staff.role?.replace('_', ' ') || 'Staff'}
                         </Badge>
                         <span className="text-xs text-muted-foreground">
-                          /{staff.Store.slug}
+                          /{staff.store.slug}
                         </span>
                       </div>
                     </Link>
@@ -332,24 +332,24 @@ export default async function UserDetailPage({ params }: PageProps) {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {user.Membership.length === 0 ? (
+              {user.memberships.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-4">
                   No organizations
                 </p>
               ) : (
                 <div className="space-y-3">
-                  {user.Membership.map((membership) => (
+                  {user.memberships.map((membership) => (
                     <div 
                       key={membership.id} 
                       className="p-3 rounded-lg border"
                     >
-                      <p className="font-medium">{membership.Organization.name}</p>
+                      <p className="font-medium">{membership.organization.name}</p>
                       <div className="flex items-center gap-2 mt-1">
                         <Badge variant="outline" className="text-xs">
                           {membership.role}
                         </Badge>
                         <span className="text-xs text-muted-foreground">
-                          /{membership.Organization.slug}
+                          /{membership.organization.slug}
                         </span>
                       </div>
                     </div>
@@ -370,12 +370,12 @@ export default async function UserDetailPage({ params }: PageProps) {
             <CardContent className="space-y-3">
               <div className="flex justify-between items-center">
                 <span className="text-sm text-muted-foreground">Stores</span>
-                <span className="font-medium">{user.StoreStaff.length}</span>
+                <span className="font-medium">{user.storeStaff.length}</span>
               </div>
               <Separator />
               <div className="flex justify-between items-center">
                 <span className="text-sm text-muted-foreground">Organizations</span>
-                <span className="font-medium">{user.Membership.length}</span>
+                <span className="font-medium">{user.memberships.length}</span>
               </div>
               <Separator />
               <div className="flex justify-between items-center">
