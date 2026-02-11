@@ -296,6 +296,43 @@ async function main() {
   ]);
   console.log(`✅ Created ${stores.length} stores`);
 
+  // Create Subscription records for stores
+  console.log('💳 Creating subscription records for stores...');
+  const proPlanForSubscriptions = subscriptionPlans.find(p => p.slug === 'pro')!;
+  const basicPlanForSubscriptions = subscriptionPlans.find(p => p.slug === 'basic')!;
+
+  const subscriptions = await Promise.all([
+    prisma.subscription.create({
+      data: {
+        storeId: stores[0].id,
+        planId: proPlanForSubscriptions.id,
+        status: 'ACTIVE',
+        billingCycle: 'MONTHLY',
+        currentPrice: proPlanForSubscriptions.monthlyPrice,
+        currentPeriodStart: new Date(),
+        currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
+        autoRenew: true,
+        trialStartedAt: null,
+        trialEndsAt: null,
+      },
+    }),
+    prisma.subscription.create({
+      data: {
+        storeId: stores[1].id,
+        planId: basicPlanForSubscriptions.id,
+        status: 'ACTIVE',
+        billingCycle: 'MONTHLY',
+        currentPrice: basicPlanForSubscriptions.monthlyPrice,
+        currentPeriodStart: new Date(),
+        currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
+        autoRenew: true,
+        trialStartedAt: null,
+        trialEndsAt: null,
+      },
+    }),
+  ]);
+  console.log(`✅ Created ${subscriptions.length} subscription records`);
+
   // Create additional staff members with different roles
   console.log('👥 Creating staff members with various roles...');
   

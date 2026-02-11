@@ -3,6 +3,7 @@
 // Handles store creation, updates, and multi-tenant store operations
 
 import { prisma } from '@/lib/prisma';
+import { createTrialSubscription } from '@/lib/subscription/billing-service';
 import { caseInsensitiveStringFilter } from '@/lib/prisma-utils';
 import { Prisma, SubscriptionPlanTier, SubscriptionStatus } from '@prisma/client';
 import { z } from 'zod';
@@ -165,6 +166,22 @@ export class StoreService {
         organization: true,
       },
     });
+
+    // Initialize trial subscription with FREE plan
+    try {
+      const freePlan = await prisma.subscriptionPlanModel.findFirst({
+        where: { slug: 'free' },
+      });
+
+      if (freePlan) {
+        await createTrialSubscription(store.id, freePlan.id);
+      } else {
+        console.warn(`⚠️ FREE subscription plan not found. Subscription record not created for store: ${store.id}`);
+      }
+    } catch (error) {
+      console.error('Failed to create trial subscription:', error);
+      // Don't throw - store creation succeeded, just log the error
+    }
 
     return store;
   }
