@@ -54,15 +54,21 @@ function formatCurrency(amount: number): string {
 export function SubscriptionBanner() {
   const [data, setData] = useState<SubscriptionDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
       const response = await fetch('/api/subscriptions/current');
-      if (!response.ok) return;
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        setError(errorData.error || `Failed to fetch subscription (${response.status})`);
+        return;
+      }
       const result = await response.json();
       setData(result.data);
-    } catch {
-      // Silently fail for banner - non-critical
+      setError(null);
+    } catch (err) {
+      setError('Failed to load subscription data');
     } finally {
       setLoading(false);
     }
@@ -82,6 +88,26 @@ export function SubscriptionBanner() {
         <CardContent>
           <Skeleton className="h-4 w-full" />
         </CardContent>
+      </Card>
+    );
+  }
+
+  // Show error state with link to manage subscription
+  if (error) {
+    return (
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-lg">Subscription</CardTitle>
+          <CardDescription>Error loading subscription data</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">{error}</p>
+        </CardContent>
+        <CardFooter>
+          <Button variant="outline" size="sm" asChild>
+            <a href="/dashboard/subscriptions">Manage subscription</a>
+          </Button>
+        </CardFooter>
       </Card>
     );
   }
