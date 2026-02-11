@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import {
   Card,
   CardContent,
@@ -54,6 +54,9 @@ function formatCurrency(amount: number): string {
 
 export function SubscriptionBanner() {
   const router = useRouter();
+  const pathname = usePathname();
+  const isSubscriptionsPage = pathname === '/dashboard/subscriptions';
+  
   const [data, setData] = useState<SubscriptionDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +101,7 @@ export function SubscriptionBanner() {
     );
   }
 
-  // Show error state with link to manage subscription
+  // Show error state with button to manage subscription
   if (error) {
     return (
       <Card>
@@ -109,11 +112,13 @@ export function SubscriptionBanner() {
         <CardContent>
           <p className="text-sm text-muted-foreground">{error}</p>
         </CardContent>
-        <CardFooter>
-          <Button variant="outline" size="sm" onClick={handleManageSubscription}>
-            Manage subscription
-          </Button>
-        </CardFooter>
+        {!isSubscriptionsPage && (
+          <CardFooter>
+            <Button variant="outline" size="sm" onClick={handleManageSubscription}>
+              Manage subscription
+            </Button>
+          </CardFooter>
+        )}
       </Card>
     );
   }
