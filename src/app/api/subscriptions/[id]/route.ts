@@ -12,10 +12,10 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { apiHandler, RouteContext, extractParams } from '@/lib/api-middleware';
 import { cuidSchema } from '@/lib/validation-utils';
-import { SubscriptionPlan, SubscriptionStatus } from '@prisma/client';
+import { SubscriptionPlanTier, SubscriptionStatus } from '@prisma/client';
 
 const UpdateSubscriptionSchema = z.object({
-  plan: z.nativeEnum(SubscriptionPlan).optional(),
+  plan: z.nativeEnum(SubscriptionPlanTier).optional(),
   status: z.nativeEnum(SubscriptionStatus).optional(),
   trialEndsAt: z.string().datetime().optional(),
   subscriptionEndsAt: z.string().datetime().optional(),

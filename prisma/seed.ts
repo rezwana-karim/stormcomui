@@ -1,4 +1,4 @@
-import { PrismaClient, ProductStatus, OrderStatus, PaymentStatus, PaymentMethod, PaymentGateway, InventoryStatus, SubscriptionPlan, SubscriptionStatus } from '@prisma/client';
+import { PrismaClient, ProductStatus, OrderStatus, PaymentStatus, PaymentMethod, PaymentGateway, InventoryStatus, SubscriptionPlanTier, SubscriptionStatus } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -159,7 +159,7 @@ async function main() {
         currency: 'BDT',
         timezone: 'Asia/Dhaka',
         locale: 'bn',
-        subscriptionPlan: SubscriptionPlan.PRO,
+        subscriptionPlan: SubscriptionPlanTier.PRO,
         subscriptionStatus: SubscriptionStatus.ACTIVE,
         productLimit: 1000,
         orderLimit: 10000,
@@ -183,7 +183,7 @@ async function main() {
         country: 'BD',
         currency: 'BDT',
         timezone: 'Asia/Dhaka',
-        subscriptionPlan: SubscriptionPlan.BASIC,
+        subscriptionPlan: SubscriptionPlanTier.BASIC,
         subscriptionStatus: SubscriptionStatus.ACTIVE,
         productLimit: 500,
         orderLimit: 5000,
