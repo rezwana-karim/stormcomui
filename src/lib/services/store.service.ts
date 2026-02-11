@@ -4,7 +4,7 @@
 
 import { prisma } from '@/lib/prisma';
 import { caseInsensitiveStringFilter } from '@/lib/prisma-utils';
-import { Prisma, SubscriptionPlan, SubscriptionStatus } from '@prisma/client';
+import { Prisma, SubscriptionPlanTier, SubscriptionStatus } from '@prisma/client';
 import { z } from 'zod';
 
 /**
@@ -26,7 +26,7 @@ export const CreateStoreSchema = z.object({
   currency: z.string().default('BDT'),
   timezone: z.string().default('Asia/Dhaka'),
   locale: z.string().default('en'),
-  subscriptionPlan: z.nativeEnum(SubscriptionPlan).default(SubscriptionPlan.FREE),
+  subscriptionPlan: z.nativeEnum(SubscriptionPlanTier).default(SubscriptionPlanTier.FREE),
   organizationId: z.string().optional(), // Optional - will be derived from session if not provided
 });
 
@@ -45,7 +45,7 @@ export interface ListStoresOptions {
   page?: number;
   limit?: number;
   search?: string;
-  subscriptionPlan?: SubscriptionPlan;
+  subscriptionPlan?: SubscriptionPlanTier;
   subscriptionStatus?: SubscriptionStatus;
   sortBy?: 'name' | 'createdAt' | 'updatedAt';
   sortOrder?: 'asc' | 'desc';
@@ -64,7 +64,7 @@ export interface StoreListResult {
     address: string | null;
     currency: string;
     timezone: string;
-    subscriptionPlan: SubscriptionPlan;
+    subscriptionPlan: SubscriptionPlanTier;
     subscriptionStatus: SubscriptionStatus;
     createdAt: Date;
     updatedAt: Date;
@@ -389,7 +389,7 @@ export class StoreService {
    */
   async updateSubscription(
     storeId: string,
-    plan: SubscriptionPlan,
+    plan: SubscriptionPlanTier,
     status: SubscriptionStatus
   ) {
     const store = await prisma.store.update({
