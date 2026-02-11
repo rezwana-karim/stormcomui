@@ -159,13 +159,16 @@ model Store {
   timezone       String   @default("Asia/Dhaka")
   locale         String   @default("bn")
   
-  // Subscription
-  subscriptionPlan   SubscriptionPlan   @default(FREE)
-  subscriptionStatus SubscriptionStatus @default(TRIAL)
+  // Subscription (legacy fields kept for backward compat)
+  subscriptionPlan   SubscriptionPlanTier @default(FREE)
+  subscriptionStatus SubscriptionStatus   @default(TRIAL)
   trialEndsAt        DateTime?
   subscriptionEndsAt DateTime?
-  productLimit       Int                 @default(10)
-  orderLimit         Int                 @default(100)
+  productLimit       Int                  @default(10)
+  orderLimit         Int                  @default(100)
+  
+  // New subscription system relation
+  subscription       Subscription?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
   deletedAt          DateTime?
@@ -975,19 +978,288 @@ enum DiscountType {
   FREE_SHIPPING
 }
 
-enum SubscriptionPlan {
+enum SubscriptionPlanTier {
   FREE
   BASIC
   PRO
   ENTERPRISE
+  CUSTOM
 }
 
 enum SubscriptionStatus {
   TRIAL
   ACTIVE
+  GRACE_PERIOD
   PAST_DUE
-  CANCELED
-  PAUSED
+  EXPIRED
+  SUSPENDED
+  CANCELLED
+}
+
+enum SubPaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionChangeType {
+  CREATED
+  UPGRADED
+  DOWNGRADED
+  RENEWED
+  CANCELLED
+  SUSPENDED
+  REACTIVATED
+  EXTENDED
+  GRACE_ENTERED
+  EXPIRED
+  TRIAL_STARTED
+  TRIAL_CONVERTED
+  PAYMENT_FAILED
+  PAYMENT_SUCCESS
+  FEATURE_OVERRIDE
+  PLAN_ASSIGNED
+}
+
+// ============================================================================
+// SUBSCRIPTION MANAGEMENT SYSTEM
+// ============================================================================
+
+model SubscriptionPlanModel {
+  id                  String               @id @default(cuid())
+  name                String               @unique
+  slug                String               @unique
+  description         String?
+  tier                SubscriptionPlanTier @default(BASIC)
+  monthlyPrice        Float                @default(0)
+  yearlyPrice         Float                @default(0)
+  trialDays           Int                  @default(7)
+  gracePeriodDays     Int                  @default(3)
+  
+  // Feature limits
+  maxProducts         Int                  @default(10)
+  maxStaff            Int                  @default(2)
+  storageLimitMb      Int                  @default(500)
+  maxOrders           Int                  @default(100)
+  posEnabled          Boolean              @default(false)
+  accountingEnabled   Boolean              @default(false)
+  customDomainEnabled Boolean              @default(false)
+  apiAccessEnabled    Boolean              @default(false)
+  
+  // Plan visibility
+  isPublic            Boolean              @default(true)
+  isActive            Boolean              @default(true)
+  sortOrder           Int                  @default(0)
+  
+  // Metadata
+  badge               String?              // "Popular", "Best Value", etc.
+  features            String?              // JSON array of feature descriptions for display
+  
+  subscriptions       Subscription[]
+  scheduledDowngrades Subscription[]       @relation("DowngradePlan")
+  
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  deletedAt           DateTime?
+  
+  @@index([isActive, isPublic, sortOrder])
+  @@index([tier])
+  @@index([slug])
+  @@map("subscription_plans")
+}
+
+model Subscription {
+  id                    String                @id @default(cuid())
+  storeId               String                @unique
+  store                 Store                 @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  planId                String
+  plan                  SubscriptionPlanModel @relation(fields: [planId], references: [id])
+  
+  status                SubscriptionStatus    @default(TRIAL)
+  billingCycle          BillingCycle          @default(MONTHLY)
+  
+  // Pricing (can be overridden per subscription)
+  priceOverride         Float?
+  currentPrice          Float                 @default(0)
+  
+  // Lifecycle dates
+  trialStartedAt        DateTime?
+  trialEndsAt           DateTime?
+  currentPeriodStart    DateTime?
+  currentPeriodEnd      DateTime?
+  graceEndsAt           DateTime?
+  cancelledAt           DateTime?
+  suspendedAt           DateTime?
+  
+  // Auto-renewal
+  autoRenew             Boolean               @default(true)
+  cancelAtPeriodEnd     Boolean               @default(false)
+  
+  // Scheduled downgrade
+  scheduledDowngradePlanId String?
+  scheduledDowngradePlan   SubscriptionPlanModel? @relation("DowngradePlan", fields: [scheduledDowngradePlanId], references: [id])
+  scheduledDowngradeAt     DateTime?
+  
+  // Feature overrides (JSON - allows superadmin to override)
+  featureOverrides      String?
+  
+  // Payment tracking
+  lastPaymentAt         DateTime?
+  nextPaymentAt         DateTime?
+  failedPaymentCount    Int                   @default(0)
+  maxPaymentRetries     Int                   @default(3)
+  
+  // Terms
+  termsAcceptedAt       DateTime?
+  termsVersion          String?
+  
+  // Relations
+  payments              SubPayment[]
+  invoices              Invoice[]
+  logs                  SubscriptionLog[]
+  
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  
+  @@index([status])
+  @@index([planId])
+  @@index([currentPeriodEnd])
+  @@index([trialEndsAt])
+  @@index([status, currentPeriodEnd])
+  @@map("subscriptions")
+}
+
+model SubscriptionLog {
+  id               String               @id @default(cuid())
+  subscriptionId   String
+  subscription     Subscription         @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  
+  changeType       SubscriptionChangeType
+  fromStatus       SubscriptionStatus?
+  toStatus         SubscriptionStatus?
+  fromPlanId       String?
+  toPlanId         String?
+  
+  // Change details
+  reason           String?
+  metadata         String?              // JSON - additional context
+  performedBy      String?              // User ID
+  performedByRole  String?              // superadmin, store_owner, system
+  ipAddress        String?
+  
+  createdAt        DateTime             @default(now())
+  
+  @@index([subscriptionId, createdAt])
+  @@index([changeType, createdAt])
+  @@index([performedBy])
+  @@map("subscription_logs")
+}
+
+model SubPayment {
+  id                  String           @id @default(cuid())
+  subscriptionId      String
+  subscription        Subscription     @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  invoiceId           String?
+  invoice             Invoice?         @relation(fields: [invoiceId], references: [id])
+  
+  amount              Float
+  currency            String           @default("BDT")
+  status              SubPaymentStatus @default(PENDING)
+  
+  // Gateway info
+  gateway             String           @default("manual") // stripe, bkash, nagad, sslcommerz, manual
+  gatewayTransactionId String?         @unique
+  gatewayResponse     String?          // JSON - full gateway response
+  
+  // Idempotency
+  idempotencyKey      String?          @unique
+  
+  // Retry tracking
+  retryCount          Int              @default(0)
+  maxRetries          Int              @default(3)
+  nextRetryAt         DateTime?
+  lastError           String?
+  
+  // Metadata
+  metadata            String?          // JSON
+  refundedAmount      Float?
+  refundReason        String?
+  refundedAt          DateTime?
+  
+  paidAt              DateTime?
+  failedAt            DateTime?
+  
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  
+  @@index([subscriptionId, status])
+  @@index([subscriptionId, createdAt])
+  @@index([status, nextRetryAt])
+  @@index([gateway, status])
+  @@index([gatewayTransactionId])
+  @@map("sub_payments")
+}
+
+model Invoice {
+  id               String         @id @default(cuid())
+  subscriptionId   String
+  subscription     Subscription   @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  
+  invoiceNumber    String         @unique
+  status           String         @default("draft") // draft, issued, paid, void, refunded
+  
+  subtotal         Float          @default(0)
+  taxAmount        Float          @default(0)
+  discountAmount   Float          @default(0)
+  totalAmount      Float          @default(0)
+  
+  currency         String         @default("BDT")
+  
+  // Period
+  periodStart      DateTime
+  periodEnd        DateTime
+  
+  // Dates
+  issuedAt         DateTime?
+  dueAt            DateTime?
+  paidAt           DateTime?
+  
+  // Notes
+  notes            String?
+  
+  items            InvoiceItem[]
+  payments         SubPayment[]
+  
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  
+  @@index([subscriptionId, createdAt])
+  @@index([status])
+  @@index([invoiceNumber])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id          String    @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  
+  description String
+  quantity    Int       @default(1)
+  unitPrice   Float
+  totalPrice  Float
+  
+  createdAt   DateTime  @default(now())
+  
+  @@index([invoiceId])
+  @@map("invoice_items")
 }
 
 enum RequestStatus {
