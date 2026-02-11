@@ -179,9 +179,9 @@ export class StoreService {
         Organization: true,
         _count: {
           select: {
-            products: true,
-            orders: true,
-            customers: true,
+            Product: true,
+            Order: true,
+            Customer: true,
           },
         },
       },
@@ -204,9 +204,9 @@ export class StoreService {
         Organization: true,
         _count: {
           select: {
-            products: true,
-            orders: true,
-            customers: true,
+            Product: true,
+            Order: true,
+            Customer: true,
           },
         },
       },
@@ -281,9 +281,9 @@ export class StoreService {
       include: {
         _count: {
           select: {
-            products: true,
-            orders: true,
-            customers: true,
+            Product: true,
+            Order: true,
+            Customer: true,
           },
         },
       },
