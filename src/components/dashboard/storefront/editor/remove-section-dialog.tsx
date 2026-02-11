@@ -50,7 +50,7 @@ export function RemoveSectionDialog({
           <AlertDialogTitle>Remove {section.label}?</AlertDialogTitle>
           <AlertDialogDescription>
             This section will be removed from your storefront. You can add it
-            back later, but any customizations will be reset to defaults.
+            back later.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

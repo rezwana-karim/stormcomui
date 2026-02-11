@@ -157,13 +157,12 @@ export function AddSectionModal({
           className="h-11"
         />
         <CommandList>
-          <CommandEmpty>No sections found</CommandEmpty>
+          <CommandEmpty>
+            {availableSections.length === 0
+              ? 'All sections have been added to your storefront'
+              : 'No sections found'}
+          </CommandEmpty>
           <CommandGroup heading={`Available Sections (${availableSections.length})`}>
-            {availableSections.length === 0 && (
-              <div className="py-6 text-center text-sm text-muted-foreground">
-                All sections have been added to your storefront
-              </div>
-            )}
             {availableSections.map((section) => {
               const Icon = section.icon;
               return (

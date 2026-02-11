@@ -270,9 +270,10 @@ export function EditorSidebar() {
 
   // ─── Section list view ──────────────────────────────────────────────
   return (
-    <div className="flex h-full flex-col overflow-hidden border-r bg-background">
-      {/* View switcher header */}
-      <div className="flex items-center gap-1 border-b px-3 py-2">
+    <>
+      <div className="flex h-full flex-col overflow-hidden border-r bg-background">
+        {/* View switcher header */}
+        <div className="flex items-center gap-1 border-b px-3 py-2">
         <Button
           variant={view === 'sections' ? 'secondary' : 'ghost'}
           size="sm"
@@ -305,59 +306,55 @@ export function EditorSidebar() {
                 items={sectionOrder}
                 strategy={verticalListSortingStrategy}
               >
-                <SortableContext
-                  items={sectionOrder}
-                  strategy={verticalListSortingStrategy}
-                >
-                  {sectionOrder.map((sectionId) => {
-                    const meta = SECTION_META[sectionId];
-                    if (!meta) return null;
-                    return (
-                      <div key={sectionId} className="group relative">
-                        <SortableSection
-                          id={sectionId}
-                          label={meta.label}
-                          icon={meta.icon}
-                          enabled={isSectionEnabled(config, sectionId)}
-                          isSelected={selectedSection === sectionId}
-                          onSelect={() => selectSection(sectionId)}
-                          onToggle={(enabled) =>
-                            toggleSection(sectionId, enabled)
-                          }
-                        />
-                        {/* Section actions dropdown */}
-                        <div className="absolute right-2 top-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-7 w-7 p-0"
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <MoreVertical className="h-3.5 w-3.5" />
-                                <span className="sr-only">Section actions</span>
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleRemoveSection(sectionId);
-                                }}
-                                className="text-destructive"
-                              >
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                Remove Section
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
+                {sectionOrder.map((sectionId) => {
+                  const meta = SECTION_META[sectionId];
+                  if (!meta) return null;
+                  return (
+                    <div key={sectionId} className="group relative">
+                      <SortableSection
+                        id={sectionId}
+                        label={meta.label}
+                        icon={meta.icon}
+                        enabled={isSectionEnabled(config, sectionId)}
+                        isSelected={selectedSection === sectionId}
+                        onSelect={() => selectSection(sectionId)}
+                        onToggle={(enabled) =>
+                          toggleSection(sectionId, enabled)
+                        }
+                      />
+                      {/* Section actions dropdown */}
+                      <div className="absolute right-2 top-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 w-7 p-0"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <MoreVertical className="h-3.5 w-3.5" />
+                              <span className="sr-only">Section actions</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRemoveSection(sectionId);
+                              }}
+                              className="text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Remove Section
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
-                    );
-                  })}
-                </SortableContext>
-              </DndContext>
+                    </div>
+                  );
+                })}
+              </SortableContext>
+            </DndContext>
 
               <Separator className="my-3" />
 
