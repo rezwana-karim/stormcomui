@@ -144,6 +144,104 @@ async function main() {
 
   // Create 2 stores
   console.log('🏪 Creating stores...');
+
+  // Seed subscription plans first (required for Subscription model)
+  console.log('📋 Creating subscription plans...');
+  const subscriptionPlans = await Promise.all([
+    prisma.subscriptionPlanModel.create({
+      data: {
+        name: 'Free',
+        slug: 'free',
+        tier: SubscriptionPlanTier.FREE,
+        description: 'Get started with the essentials',
+        monthlyPrice: 0,
+        yearlyPrice: 0,
+        maxProducts: 10,
+        maxStaff: 1,
+        storageLimitMb: 100,
+        maxOrders: 50,
+        trialDays: 0,
+        posEnabled: false,
+        accountingEnabled: false,
+        customDomainEnabled: false,
+        apiAccessEnabled: false,
+        isActive: true,
+        isPublic: true,
+        sortOrder: 0,
+      },
+    }),
+    prisma.subscriptionPlanModel.create({
+      data: {
+        name: 'Basic',
+        slug: 'basic',
+        tier: SubscriptionPlanTier.BASIC,
+        description: 'Everything you need to launch your store',
+        monthlyPrice: 990,
+        yearlyPrice: 9900,
+        maxProducts: 100,
+        maxStaff: 3,
+        storageLimitMb: 500,
+        maxOrders: 500,
+        trialDays: 14,
+        posEnabled: false,
+        accountingEnabled: false,
+        customDomainEnabled: false,
+        apiAccessEnabled: false,
+        badge: null,
+        isActive: true,
+        isPublic: true,
+        sortOrder: 1,
+      },
+    }),
+    prisma.subscriptionPlanModel.create({
+      data: {
+        name: 'Pro',
+        slug: 'pro',
+        tier: SubscriptionPlanTier.PRO,
+        description: 'Advanced features for growing businesses',
+        monthlyPrice: 2490,
+        yearlyPrice: 24900,
+        maxProducts: 1000,
+        maxStaff: 10,
+        storageLimitMb: 2000,
+        maxOrders: 5000,
+        trialDays: 14,
+        posEnabled: true,
+        accountingEnabled: true,
+        customDomainEnabled: true,
+        apiAccessEnabled: false,
+        badge: 'Popular',
+        isActive: true,
+        isPublic: true,
+        sortOrder: 2,
+      },
+    }),
+    prisma.subscriptionPlanModel.create({
+      data: {
+        name: 'Enterprise',
+        slug: 'enterprise',
+        tier: SubscriptionPlanTier.ENTERPRISE,
+        description: 'Unlimited power for large-scale operations',
+        monthlyPrice: 7990,
+        yearlyPrice: 79900,
+        maxProducts: -1,
+        maxStaff: -1,
+        storageLimitMb: -1,
+        maxOrders: -1,
+        trialDays: 30,
+        posEnabled: true,
+        accountingEnabled: true,
+        customDomainEnabled: true,
+        apiAccessEnabled: true,
+        badge: 'Best Value',
+        isActive: true,
+        isPublic: true,
+        sortOrder: 3,
+      },
+    }),
+  ]);
+  console.log(`✅ Created ${subscriptionPlans.length} subscription plans`);
+
   const stores = await Promise.all([
     prisma.store.create({
       data: {
