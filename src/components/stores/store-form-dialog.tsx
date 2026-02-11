@@ -124,7 +124,7 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
         description: store.description || '',
         address: store.address || '',
         subscriptionPlan: store.subscriptionPlan as 'FREE' | 'BASIC' | 'PRO' | 'ENTERPRISE' | 'CUSTOM',
-        subscriptionStatus: store.subscriptionStatus as 'TRIALING' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'UNPAID',
+        subscriptionStatus: store.subscriptionStatus as 'TRIAL' | 'ACTIVE' | 'GRACE_PERIOD' | 'PAST_DUE' | 'EXPIRED' | 'SUSPENDED' | 'CANCELLED',
         isActive: store.isActive,
         settings: {
           currency: store.settings?.currency || 'BDT',
