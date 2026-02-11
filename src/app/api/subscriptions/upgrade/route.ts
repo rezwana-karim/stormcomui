@@ -1,11 +1,12 @@
 /**
  * POST /api/subscriptions/upgrade
- * Upgrade the store's subscription plan.
+ * Upgrade the store's subscription plan with payment processing.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import { z } from 'zod';
-import { requireAuthentication, createErrorResponse, createSuccessResponse } from '@/lib/api-middleware';
 import { getCurrentStoreId } from '@/lib/get-current-user';
 import { upgradePlan, processPaymentCheckout } from '@/lib/subscription';
 
@@ -17,55 +18,51 @@ const upgradeSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const { session, error } = await requireAuthentication();
-  if (error) return error;
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
 
   const storeId = await getCurrentStoreId();
   if (!storeId) {
-    return createErrorResponse('No store found for current user', 404);
+    return NextResponse.json({ error: 'No store found' }, { status: 404 });
   }
 
-  let body: z.infer<typeof upgradeSchema>;
-  try {
-    body = upgradeSchema.parse(await request.json());
-  } catch (e) {
-    const zodError = e instanceof z.ZodError ? e.issues : 'Invalid request body';
-    return createErrorResponse(JSON.stringify(zodError), 400);
+  const parsed = upgradeSchema.safeParse(await request.json());
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Invalid request', details: parsed.error.issues }, { status: 400 });
   }
 
   try {
-    // Process payment first
     const paymentResult = await processPaymentCheckout(storeId, {
-      planId: body.planId,
-      billingCycle: body.billingCycle as 'MONTHLY' | 'YEARLY',
-      gateway: body.gateway,
-      returnUrl: body.returnUrl,
+      planId: parsed.data.planId,
+      billingCycle: parsed.data.billingCycle,
+      gateway: parsed.data.gateway,
+      returnUrl: parsed.data.returnUrl,
     });
 
     if (!paymentResult.success) {
-      return createErrorResponse(paymentResult.error ?? 'Payment initiation failed', 402);
+      return NextResponse.json({ error: paymentResult.error ?? 'Payment failed' }, { status: 402 });
     }
 
-    // If payment gateway returns a checkout URL, send it to the client
     if (paymentResult.checkoutUrl) {
-      return createSuccessResponse({
+      return NextResponse.json({
         requiresRedirect: true,
         checkoutUrl: paymentResult.checkoutUrl,
         transactionId: paymentResult.transactionId,
       });
     }
 
-    // For gateways with instant success (manual, etc.)
     const subscription = await upgradePlan(
       storeId,
-      body.planId,
-      body.billingCycle as 'MONTHLY' | 'YEARLY',
-      (session as { user: { id: string } }).user.id
+      parsed.data.planId,
+      parsed.data.billingCycle,
+      session.user.id
     );
 
-    return createSuccessResponse({ subscription, message: 'Plan upgraded successfully' });
+    return NextResponse.json({ subscription, message: 'Plan upgraded successfully' });
   } catch (e) {
-    console.error('[subscription/upgrade] Error:', e);
-    return createErrorResponse('Failed to upgrade plan', 500);
+    console.error('[subscription/upgrade]', e);
+    return NextResponse.json({ error: 'Failed to upgrade plan' }, { status: 500 });
   }
 }
