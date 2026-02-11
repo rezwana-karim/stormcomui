@@ -197,11 +197,13 @@ export function SubscriptionBanner() {
         )}
       </CardContent>
 
-      <CardFooter>
-        <Button variant="outline" size="sm" onClick={handleManageSubscription}>
-          Manage subscription
-        </Button>
-      </CardFooter>
+      {!isSubscriptionsPage && (
+        <CardFooter>
+          <Button variant="outline" size="sm" onClick={handleManageSubscription}>
+            Manage subscription
+          </Button>
+        </CardFooter>
+      )}
     </Card>
   );
 }
