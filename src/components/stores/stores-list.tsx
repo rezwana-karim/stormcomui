@@ -192,10 +192,12 @@ export function StoresList() {
           <SelectContent>
             <SelectItem value="all">All Statuses</SelectItem>
             <SelectItem value="ACTIVE">Active</SelectItem>
-            <SelectItem value="TRIALING">Trialing</SelectItem>
+            <SelectItem value="TRIAL">Trial</SelectItem>
+            <SelectItem value="GRACE_PERIOD">Grace Period</SelectItem>
             <SelectItem value="PAST_DUE">Past Due</SelectItem>
-            <SelectItem value="CANCELED">Canceled</SelectItem>
-            <SelectItem value="UNPAID">Unpaid</SelectItem>
+            <SelectItem value="EXPIRED">Expired</SelectItem>
+            <SelectItem value="SUSPENDED">Suspended</SelectItem>
+            <SelectItem value="CANCELLED">Cancelled</SelectItem>
           </SelectContent>
         </Select>
 

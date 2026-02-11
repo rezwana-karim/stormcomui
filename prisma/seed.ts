@@ -8,6 +8,12 @@ async function main() {
 
   // Clean existing data (in reverse order of dependencies)
   console.log('🧹 Cleaning existing data...');
+  await prisma.invoiceItem.deleteMany();
+  await prisma.invoice.deleteMany();
+  await prisma.subPayment.deleteMany();
+  await prisma.subscriptionLog.deleteMany();
+  await prisma.subscription.deleteMany();
+  await prisma.subscriptionPlanModel.deleteMany();
   await prisma.inventoryLog.deleteMany();
   await prisma.orderItem.deleteMany();
   await prisma.order.deleteMany();

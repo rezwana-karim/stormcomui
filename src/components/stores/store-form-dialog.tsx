@@ -105,7 +105,7 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
       description: '',
       address: '',
       subscriptionPlan: 'FREE',
-      subscriptionStatus: 'TRIALING',
+      subscriptionStatus: 'TRIAL',
       isActive: true,
       settings: {
         currency: 'BDT',
@@ -291,9 +291,10 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
                         </FormControl>
                         <SelectContent>
                           <SelectItem value="FREE">Free</SelectItem>
-                          <SelectItem value="STARTER">Starter</SelectItem>
+                          <SelectItem value="BASIC">Basic</SelectItem>
                           <SelectItem value="PRO">Pro</SelectItem>
                           <SelectItem value="ENTERPRISE">Enterprise</SelectItem>
+                          <SelectItem value="CUSTOM">Custom</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -314,11 +315,13 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="TRIALING">Trialing</SelectItem>
+                          <SelectItem value="TRIAL">Trial</SelectItem>
                           <SelectItem value="ACTIVE">Active</SelectItem>
+                          <SelectItem value="GRACE_PERIOD">Grace Period</SelectItem>
                           <SelectItem value="PAST_DUE">Past Due</SelectItem>
-                          <SelectItem value="CANCELED">Canceled</SelectItem>
-                          <SelectItem value="UNPAID">Unpaid</SelectItem>
+                          <SelectItem value="EXPIRED">Expired</SelectItem>
+                          <SelectItem value="SUSPENDED">Suspended</SelectItem>
+                          <SelectItem value="CANCELLED">Cancelled</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
