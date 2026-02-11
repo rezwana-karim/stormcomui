@@ -55,8 +55,8 @@ const storeFormSchema = z.object({
   domain: z.string().optional(),
   description: z.string().optional(),
   address: z.string().optional(),
-  subscriptionPlan: z.enum(['FREE', 'STARTER', 'PRO', 'ENTERPRISE']),
-  subscriptionStatus: z.enum(['TRIALING', 'ACTIVE', 'PAST_DUE', 'CANCELED', 'UNPAID']),
+  subscriptionPlan: z.enum(['FREE', 'BASIC', 'PRO', 'ENTERPRISE', 'CUSTOM']),
+  subscriptionStatus: z.enum(['TRIAL', 'ACTIVE', 'GRACE_PERIOD', 'PAST_DUE', 'EXPIRED', 'SUSPENDED', 'CANCELLED']),
   isActive: z.boolean().default(true),
   settings: z.object({
     currency: z.string().default('BDT'),
@@ -123,7 +123,7 @@ export function StoreFormDialog({ open, onOpenChange, store, onSuccess }: StoreF
         domain: store.domain || '',
         description: store.description || '',
         address: store.address || '',
-        subscriptionPlan: store.subscriptionPlan as 'FREE' | 'STARTER' | 'PRO' | 'ENTERPRISE',
+        subscriptionPlan: store.subscriptionPlan as 'FREE' | 'BASIC' | 'PRO' | 'ENTERPRISE' | 'CUSTOM',
         subscriptionStatus: store.subscriptionStatus as 'TRIALING' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'UNPAID',
         isActive: store.isActive,
         settings: {

@@ -45,8 +45,8 @@ import { useApiQuery } from '@/hooks/useApiQuery';
 import { usePagination } from '@/hooks/usePagination';
 import Link from 'next/link';
 
-type SubscriptionPlan = 'FREE' | 'STARTER' | 'PRO' | 'ENTERPRISE';
-type SubscriptionStatus = 'TRIALING' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'UNPAID';
+type SubscriptionPlanTier = 'FREE' | 'BASIC' | 'PRO' | 'ENTERPRISE' | 'CUSTOM';
+type SubscriptionStatusType = 'TRIAL' | 'ACTIVE' | 'GRACE_PERIOD' | 'PAST_DUE' | 'EXPIRED' | 'SUSPENDED' | 'CANCELLED';
 
 interface Store {
   id: string;
@@ -54,8 +54,8 @@ interface Store {
   slug: string;
   email: string;
   domain: string | null;
-  subscriptionPlan: SubscriptionPlan;
-  subscriptionStatus: SubscriptionStatus;
+  subscriptionPlan: SubscriptionPlanTier;
+  subscriptionStatus: SubscriptionStatusType;
   subscriptionEndsAt: string | null;
   isActive: boolean;
   createdAt: string;
@@ -120,23 +120,26 @@ export function StoresList() {
     refetch();
   };
 
-  const getPlanBadgeVariant = (plan: SubscriptionPlan) => {
-    const variants: Record<SubscriptionPlan, 'default' | 'secondary' | 'outline'> = {
+  const getPlanBadgeVariant = (plan: SubscriptionPlanTier) => {
+    const variants: Record<SubscriptionPlanTier, 'default' | 'secondary' | 'outline'> = {
       FREE: 'outline',
-      STARTER: 'secondary',
+      BASIC: 'secondary',
       PRO: 'default',
       ENTERPRISE: 'default',
+      CUSTOM: 'default',
     };
     return variants[plan] || 'default';
   };
 
-  const getStatusBadgeVariant = (status: SubscriptionStatus) => {
-    const variants: Record<SubscriptionStatus, 'default' | 'destructive' | 'outline' | 'secondary'> = {
-      TRIALING: 'secondary',
+  const getStatusBadgeVariant = (status: SubscriptionStatusType) => {
+    const variants: Record<SubscriptionStatusType, 'default' | 'destructive' | 'outline' | 'secondary'> = {
+      TRIAL: 'secondary',
       ACTIVE: 'default',
+      GRACE_PERIOD: 'secondary',
       PAST_DUE: 'destructive',
-      CANCELED: 'outline',
-      UNPAID: 'destructive',
+      EXPIRED: 'outline',
+      SUSPENDED: 'destructive',
+      CANCELLED: 'outline',
     };
     return variants[status] || 'default';
   };
@@ -170,7 +173,7 @@ export function StoresList() {
           <SelectContent>
             <SelectItem value="all">All Plans</SelectItem>
             <SelectItem value="FREE">Free</SelectItem>
-            <SelectItem value="STARTER">Starter</SelectItem>
+            <SelectItem value="BASIC">Basic</SelectItem>
             <SelectItem value="PRO">Pro</SelectItem>
             <SelectItem value="ENTERPRISE">Enterprise</SelectItem>
           </SelectContent>

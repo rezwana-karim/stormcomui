@@ -63,13 +63,13 @@ export const PATCH = apiHandler({}, async (
       }),
       // Update limits based on plan
       ...(plan && {
-        productLimit: plan === SubscriptionPlan.FREE ? 10 :
-                     plan === SubscriptionPlan.BASIC ? 100 :
-                     plan === SubscriptionPlan.PRO ? 1000 :
+        productLimit: plan === SubscriptionPlanTier.FREE ? 10 :
+                     plan === SubscriptionPlanTier.BASIC ? 100 :
+                     plan === SubscriptionPlanTier.PRO ? 1000 :
                      10000,
-        orderLimit: plan === SubscriptionPlan.FREE ? 100 :
-                   plan === SubscriptionPlan.BASIC ? 1000 :
-                   plan === SubscriptionPlan.PRO ? 10000 :
+        orderLimit: plan === SubscriptionPlanTier.FREE ? 100 :
+                   plan === SubscriptionPlanTier.BASIC ? 1000 :
+                   plan === SubscriptionPlanTier.PRO ? 10000 :
                    100000,
       }),
     },
