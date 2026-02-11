@@ -1,7 +1,7 @@
 // src/app/api/stores/route.ts
 import { NextRequest } from 'next/server';
 import { StoreService, CreateStoreSchema } from '@/lib/services/store.service';
-import { SubscriptionPlan, SubscriptionStatus } from '@prisma/client';
+import { SubscriptionPlanTier, SubscriptionStatus } from '@prisma/client';
 import { apiHandler, parsePaginationParams, createSuccessResponse, transformPaginatedResponse } from '@/lib/api-middleware';
 import { getUserContext } from '@/lib/auth-helpers';
 
@@ -19,7 +19,7 @@ export const GET = apiHandler(
       page,
       limit: perPage,
       search: searchParams.get('search') || undefined,
-      subscriptionPlan: searchParams.get('subscriptionPlan') as SubscriptionPlan | undefined,
+      subscriptionPlan: searchParams.get('subscriptionPlan') as SubscriptionPlanTier | undefined,
       subscriptionStatus: searchParams.get('subscriptionStatus') as SubscriptionStatus | undefined,
       sortBy: (searchParams.get('sortBy') || 'createdAt') as 'name' | 'createdAt' | 'updatedAt',
       sortOrder: (searchParams.get('sortOrder') || 'desc') as 'asc' | 'desc',

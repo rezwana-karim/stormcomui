@@ -16,7 +16,7 @@ const webhookSchema = z.object({
   status: z.enum(['SUCCESS', 'FAILED', 'REFUNDED']),
   amount: z.number().positive(),
   currency: z.string().default('BDT'),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
   signature: z.string().optional(),
 });
 
