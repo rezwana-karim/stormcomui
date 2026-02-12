@@ -12,6 +12,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { sendStoreCreatedEmail } from '@/lib/email-service';
+import { createTrialSubscription } from '@/lib/subscription';
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -158,6 +159,35 @@ export const POST = apiHandler(
 
       return { organization, store };
     });
+
+    // Create trial subscription for the new store
+    try {
+      // Find FREE plan or use first available plan
+      const freePlan = await prisma.subscriptionPlanModel.findFirst({
+        where: {
+          OR: [
+            { slug: 'free' },
+            { tier: 'FREE' },
+          ],
+          isActive: true,
+        },
+      });
+
+      const defaultPlan = freePlan || await prisma.subscriptionPlanModel.findFirst({
+        where: { isActive: true },
+        orderBy: { sortOrder: 'asc' },
+      });
+
+      if (defaultPlan) {
+        await createTrialSubscription(result.store.id, defaultPlan.id);
+        console.log(`[Store Approval] Created trial subscription for store ${result.store.id} with plan ${defaultPlan.name}`);
+      } else {
+        console.warn(`[Store Approval] No subscription plan found. Please seed plans using: npm run db:seed:plans`);
+      }
+    } catch (error) {
+      console.error('[Store Approval] Failed to create trial subscription:', error);
+      // Don't fail the store creation, but log the error
+    }
 
     // Create notification for user
     await prisma.notification.create({
