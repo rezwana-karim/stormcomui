@@ -106,14 +106,25 @@ export function PlanSelector({ currentPlanId, billingCycle: initialCycle, onUpgr
         return;
       }
 
+      // If payment requires redirect (Stripe, SSLCommerz, etc.)
       if (result.requiresRedirect && result.checkoutUrl) {
+        toast.info('Redirecting to payment gateway...');
         window.location.href = result.checkoutUrl;
+        return;
+      }
+
+      // If payment completed instantly (manual gateway)
+      if (result.success) {
+        toast.success('Plan upgraded successfully!');
+        // Refresh the page to show updated subscription
+        window.location.reload();
         return;
       }
 
       toast.success('Plan upgraded successfully!');
       onUpgrade?.();
-    } catch {
+    } catch (error) {
+      console.error('Upgrade error:', error);
       toast.error('Failed to upgrade plan');
     } finally {
       setUpgrading(null);

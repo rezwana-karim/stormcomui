@@ -190,11 +190,12 @@ class ManualGateway implements PaymentGateway {
   name = 'manual';
 
   async createPayment(intent: CreatePaymentIntent): Promise<PaymentResult> {
+    // Instant approval for manual/testing - no redirect needed
     return {
       success: true,
       transactionId: `manual_${Date.now()}`,
-      status: 'pending',
-      rawResponse: { ...intent, note: 'Pending manual confirmation' },
+      status: 'success', // Changed from 'pending' to 'success' for immediate approval
+      rawResponse: { ...intent, note: 'Manual payment - approved instantly' },
     };
   }
 

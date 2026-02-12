@@ -38,13 +38,14 @@ export async function POST(request: NextRequest) {
       planId: parsed.data.planId,
       billingCycle: parsed.data.billingCycle,
       gateway: parsed.data.gateway,
-      returnUrl: parsed.data.returnUrl,
+      returnUrl: parsed.data.returnUrl ?? `${request.nextUrl.origin}/dashboard/subscriptions/success`,
     });
 
     if (!paymentResult.success) {
       return NextResponse.json({ error: paymentResult.error ?? 'Payment failed' }, { status: 402 });
     }
 
+    // If payment requires redirect (Stripe, SSLCommerz, etc.), return checkout URL
     if (paymentResult.checkoutUrl) {
       return NextResponse.json({
         requiresRedirect: true,
@@ -53,6 +54,8 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // If payment is instant (manual gateway or already processed)
+    // Upgrade the subscription immediately
     const subscription = await upgradePlan(
       storeId,
       parsed.data.planId,
@@ -60,7 +63,11 @@ export async function POST(request: NextRequest) {
       session.user.id
     );
 
-    return NextResponse.json({ subscription, message: 'Plan upgraded successfully' });
+    return NextResponse.json({ 
+      subscription, 
+      message: 'Plan upgraded successfully',
+      success: true 
+    });
   } catch (e) {
     console.error('[subscription/upgrade]', e);
     return NextResponse.json({ error: 'Failed to upgrade plan' }, { status: 500 });
