@@ -9,6 +9,7 @@ import { AnalyticsDashboard } from '@/components/analytics-dashboard';
 import { ChartAreaInteractive } from "@/components/chart-area-interactive";
 import { DataTable } from "@/components/data-table";
 import { Card, CardContent } from '@/components/ui/card';
+import { SubscriptionRenewalModal } from '@/components/subscription/subscription-renewal-modal';
 
 import data from "@/app/dashboard/data.json";
 
@@ -17,6 +18,9 @@ export function DashboardPageClient() {
 
   return (
     <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
+      {/* Subscription Renewal Modal - Shows when subscription needs attention */}
+      {storeId && <SubscriptionRenewalModal storeId={storeId} />}
+      
       {/* Store Selector */}
       <div className="flex items-center gap-4 px-4 lg:px-6">
         <label className="text-sm font-medium">Store:</label>
