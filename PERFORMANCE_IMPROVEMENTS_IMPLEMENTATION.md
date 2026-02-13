@@ -23,21 +23,37 @@ import { FacebookAnalytics } from '@/components/integrations/facebook/analytics'
 
 **After:**
 ```tsx
-import { Suspense, lazy } from 'react';
+import dynamic from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
 
-// Dynamic imports with suspense
-const FacebookDashboard = lazy(() => 
-  import('@/components/integrations/facebook/dashboard').then(mod => ({ default: mod.FacebookDashboard }))
+// Dynamic imports using Next.js dynamic() - recommended over React.lazy()
+const FacebookDashboard = dynamic(
+  () => import('@/components/integrations/facebook/dashboard').then(mod => ({ default: mod.FacebookDashboard })),
+  {
+    loading: () => <TabContentSkeleton />,
+    ssr: true, // Enable SSR for better initial load
+  }
 );
-const ConversionsDashboard = lazy(() => 
-  import('@/components/integrations/facebook/conversions-dashboard').then(mod => ({ default: mod.ConversionsDashboard }))
+const ConversionsDashboard = dynamic(
+  () => import('@/components/integrations/facebook/conversions-dashboard').then(mod => ({ default: mod.ConversionsDashboard })),
+  {
+    loading: () => <TabContentSkeleton />,
+    ssr: true,
+  }
 );
-const FacebookCatalogSync = lazy(() => 
-  import('@/components/integrations/facebook/catalog-sync').then(mod => ({ default: mod.FacebookCatalogSync }))
+const FacebookCatalogSync = dynamic(
+  () => import('@/components/integrations/facebook/catalog-sync').then(mod => ({ default: mod.FacebookCatalogSync })),
+  {
+    loading: () => <TabContentSkeleton />,
+    ssr: true,
+  }
 );
-const FacebookAnalytics = lazy(() => 
-  import('@/components/integrations/facebook/analytics').then(mod => ({ default: mod.FacebookAnalytics }))
+const FacebookAnalytics = dynamic(
+  () => import('@/components/integrations/facebook/analytics').then(mod => ({ default: mod.FacebookAnalytics })),
+  {
+    loading: () => <TabContentSkeleton />,
+    ssr: true,
+  }
 );
 
 // Loading skeleton component
@@ -51,11 +67,9 @@ function TabContentSkeleton() {
   );
 }
 
-// ... later in component
+// ... later in component (no Suspense needed with next/dynamic)
 <TabsContent value="overview">
-  <Suspense fallback={<TabContentSkeleton />}>
-    <FacebookDashboard integration={integration} countryCode={storeCountry} />
-  </Suspense>
+  <FacebookDashboard integration={integration} countryCode={storeCountry} />
 </TabsContent>
 ```
 
@@ -111,7 +125,7 @@ export function ProductsPageClient({ storeId }: Props) {
       if (filters.maxPrice && p.price > filters.maxPrice) return false;
       return true;
     });
-  }, [products, filters.search, filters.category, filters.status, filters.minPrice, filters.maxPrice]);
+  }, [products, filters]); // Simpler: use entire filters object
   
   // Memoized callback prevents child re-renders
   const handleFilterChange = useCallback((key: string, value: any) => {
@@ -238,6 +252,10 @@ async function getProductDetail(productId: string) {
     }
   });
   
+  if (!product) {
+    throw new Error(`Product not found: ${productId}`);
+  }
+  
   return product;
 }
 ```
@@ -267,7 +285,7 @@ export async function GET(request: Request) {
 
 **After:**
 ```typescript
-import { unstable_cache } from 'next/cache';
+import { unstable_cache, revalidateTag } from 'next/cache';
 
 // Enable static generation with revalidation
 export const revalidate = 300; // 5 minutes
@@ -445,6 +463,10 @@ model Product {
   @@index([storeId, status, categoryId])        // Filter by all three
   @@index([storeId, status, createdAt(sort: Desc)])  // Recent products by status
   @@index([storeId, createdAt(sort: Desc)])     // Recent products
+  
+  // Note: Individual indexes on status/categoryId (lines 439-440) are kept
+  // for queries filtering by these fields without storeId. Remove them only
+  // if such queries don't exist in your application.
 }
 
 model Order {
@@ -531,7 +553,7 @@ export function EmailTemplatesList() {
   // Stable callback references
   const handleEdit = useCallback((template: EmailTemplate) => {
     setEditingTemplate(template);
-  }, []);
+  }, []); // setEditingTemplate is stable (React state setter)
   
   const handleDelete = useCallback((id: string) => {
     // Delete logic
@@ -673,9 +695,6 @@ lighthouse http://localhost:3000/dashboard/products --view
 
 # Compare API response times
 curl -w "@curl-format.txt" http://localhost:3000/api/products
-
-# Run performance tests
-npm run test:performance
 ```
 
 ### Success Criteria
@@ -683,7 +702,7 @@ npm run test:performance
 - [ ] Time to Interactive < 3s
 - [ ] Bundle size < 500KB initial
 - [ ] API response times (p95) < 500ms
-- [ ] All tests passing
+- [ ] Type-check and lint passing (no new errors)
 
 ---
 

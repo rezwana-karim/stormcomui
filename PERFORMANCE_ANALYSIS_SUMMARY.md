@@ -279,7 +279,6 @@ The daily analyzer has identified related improvements:
 npm run type-check
 npm run lint
 npm run build
-npm run test
 
 # After each change
 npm run build  # Compare bundle size

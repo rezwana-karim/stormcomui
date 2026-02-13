@@ -398,7 +398,8 @@ export async function generateStaticParams() {
 
 export default async function ProductPage({ params }: Props) {
   const { slug, productSlug } = await params; // Next.js 16: params is async!
-  const product = await productService.getBySlug(productSlug);
+  // In multi-tenant systems, always include store context
+  const product = await productService.getBySlug(slug, productSlug);
   
   if (!product) notFound();
   
@@ -1247,9 +1248,15 @@ export function createProductLoader() {
       where: { id: { in: [...productIds] } },
     });
 
-    // Return in same order as requested
+    // Return in same order as requested, with proper error handling
     const productMap = new Map(products.map(p => [p.id, p]));
-    return productIds.map(id => productMap.get(id)!);
+    return productIds.map((id) => {
+      const product = productMap.get(id);
+      if (!product) {
+        return new Error(`Product not found: ${id}`);
+      }
+      return product;
+    });
   });
 }
 
@@ -1578,14 +1585,14 @@ export default async function ProductPage({ params }: Props) {
 
 ### Feature 2: Enhanced Caching APIs
 ```typescript
-// ✅ Use updateTag() for granular cache control
-import { updateTag } from 'next/cache';
+// ✅ Use revalidateTag() for granular cache control
+import { revalidateTag } from 'next/cache';
 
 export async function updateProduct(productId: string, data: any) {
   await prisma.product.update({ where: { id: productId }, data });
   
-  // More granular than revalidateTag
-  await updateTag(`product-${productId}`);
+  // Trigger tag-based cache revalidation for this product
+  await revalidateTag(`product-${productId}`);
 }
 ```
 
