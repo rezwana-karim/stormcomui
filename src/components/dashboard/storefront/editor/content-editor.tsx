@@ -28,9 +28,10 @@ import type { ContentSection, Block } from '@/lib/storefront/types';
 interface ContentEditorProps {
   content: ContentSection;
   onChange: (content: Partial<ContentSection>) => void;
+  storeId: string;
 }
 
-export function ContentEditor({ content, onChange }: ContentEditorProps) {
+export function ContentEditor({ content, onChange, storeId }: ContentEditorProps) {
   const handleBlocksChange = (blocks: Block[]) => {
     onChange({ blocks });
   };
@@ -62,7 +63,7 @@ export function ContentEditor({ content, onChange }: ContentEditorProps) {
 
       {/* Block Management */}
       <div className="space-y-2">
-        <BlockList blocks={content.blocks} onBlocksChange={handleBlocksChange} />
+        <BlockList blocks={content.blocks} onBlocksChange={handleBlocksChange} storeId={storeId} />
       </div>
 
       {/* Layout Settings */}

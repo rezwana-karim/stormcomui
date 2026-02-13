@@ -11,50 +11,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-
-/**
- * Check if user has permission to manage store
- */
-async function checkStorePermission(userId: string, storeId: string): Promise<boolean> {
-  const store = await prisma.store.findUnique({
-    where: { id: storeId },
-    include: {
-      organization: {
-        include: {
-          memberships: {
-            where: {
-              userId,
-            },
-          },
-        },
-      },
-      staff: {
-        where: {
-          userId,
-          isActive: true,
-        },
-      },
-    },
-  });
-
-  if (!store) return false;
-  
-  // Check if user is organization owner or admin
-  if (store.organization.memberships.length > 0) {
-    const membership = store.organization.memberships[0];
-    if (membership.role === 'OWNER' || membership.role === 'ADMIN') {
-      return true;
-    }
-  }
-  
-  // Check if user is staff with STORE_ADMIN or CONTENT_MANAGER role
-  if (store.staff.length > 0) {
-    const staffMember = store.staff[0];
-    return staffMember.role === 'STORE_ADMIN' || staffMember.role === 'CONTENT_MANAGER';
-  }
-  
-  return false;
-}
+import { canManageStoreDraft } from '@/lib/store-permissions';
 
 /**
  * GET /api/stores/[id]/storefront/versions
@@ -74,7 +31,9 @@ export async function GET(
     }
 
     const resolvedParams = await params;
-    const hasPermission = await checkStorePermission(session.user.id, resolvedParams.id);
+    
+    // Use centralized permission checking
+    const hasPermission = await canManageStoreDraft(session.user.id, resolvedParams.id);
     if (!hasPermission) {
       return NextResponse.json(
         { error: 'Forbidden' },
@@ -156,7 +115,9 @@ export async function POST(
     }
 
     const resolvedParams = await params;
-    const hasPermission = await checkStorePermission(session.user.id, resolvedParams.id);
+    
+    // Use centralized permission checking
+    const hasPermission = await canManageStoreDraft(session.user.id, resolvedParams.id);
     if (!hasPermission) {
       return NextResponse.json(
         { error: 'Forbidden' },
@@ -188,14 +149,35 @@ export async function POST(
       );
     }
 
-    const versions: Array<{
+    // Parse versions with error handling
+    let versions: Array<{
       config: unknown;
       publishedAt: string;
       publishedBy: string;
       version: number;
-    }> = store.storefrontConfigVersions 
-      ? JSON.parse(store.storefrontConfigVersions)
-      : [];
+    }> = [];
+
+    if (store.storefrontConfigVersions) {
+      try {
+        const parsed = JSON.parse(store.storefrontConfigVersions);
+        if (Array.isArray(parsed)) {
+          versions = parsed;
+        } else {
+          console.error(
+            `[Restore] Invalid storefrontConfigVersions structure for store ${resolvedParams.id}; expected array.`
+          );
+        }
+      } catch (parseError) {
+        console.error(
+          `[Restore] Failed to parse storefrontConfigVersions JSON for store ${resolvedParams.id}.`,
+          parseError
+        );
+        return NextResponse.json(
+          { error: 'Failed to parse version history. Version data may be corrupted.' },
+          { status: 500 }
+        );
+      }
+    }
 
     const targetVersion = versions.find(v => v.version === version);
 
@@ -206,19 +188,45 @@ export async function POST(
       );
     }
 
-    // Restore version to draft (so user can review before publishing)
-    await prisma.store.update({
-      where: { id: resolvedParams.id },
-      data: {
-        storefrontConfigDraft: JSON.stringify(targetVersion.config),
-        updatedAt: new Date(),
-      },
-    });
+    // Basic validation: ensure config is a non-null object
+    if (targetVersion.config === null || typeof targetVersion.config !== 'object') {
+      console.error(
+        `[Restore] Version ${version} for store ${resolvedParams.id} has invalid config structure.`
+      );
+      return NextResponse.json(
+        { 
+          error: 'This version cannot be restored because it contains invalid data structure.',
+        },
+        { status: 400 }
+      );
+    }
 
-    return NextResponse.json({
-      success: true,
-      message: `Version ${version} restored to draft. Review and publish to make it live.`,
-    });
+    // Restore version to draft (so user can review before publishing)
+    try {
+      await prisma.store.update({
+        where: { id: resolvedParams.id },
+        data: {
+          storefrontConfigDraft: JSON.stringify(targetVersion.config),
+          updatedAt: new Date(),
+        },
+      });
+
+      return NextResponse.json({
+        success: true,
+        message: `Version ${version} restored to draft. Review and publish to make it live.`,
+        version: targetVersion.version,
+        publishedAt: targetVersion.publishedAt,
+      });
+    } catch (error) {
+      console.error(
+        `[Restore] Failed to save restored version ${version} for store ${resolvedParams.id}:`,
+        error
+      );
+      return NextResponse.json(
+        { error: 'Failed to restore version. Please try again.' },
+        { status: 500 }
+      );
+    }
   } catch (error) {
     console.error('Failed to restore version:', error);
     return NextResponse.json(

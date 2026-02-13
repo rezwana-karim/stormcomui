@@ -12,50 +12,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-
-/**
- * Check if user has permission to manage store
- */
-async function checkStorePermission(userId: string, storeId: string): Promise<boolean> {
-  const store = await prisma.store.findUnique({
-    where: { id: storeId },
-    include: {
-      organization: {
-        include: {
-          memberships: {
-            where: {
-              userId,
-            },
-          },
-        },
-      },
-      staff: {
-        where: {
-          userId,
-          isActive: true,
-        },
-      },
-    },
-  });
-
-  if (!store) return false;
-  
-  // Check if user is organization owner or admin
-  if (store.organization.memberships.length > 0) {
-    const membership = store.organization.memberships[0];
-    if (membership.role === 'OWNER' || membership.role === 'ADMIN') {
-      return true;
-    }
-  }
-  
-  // Check if user is staff with STORE_ADMIN or CONTENT_MANAGER role
-  if (store.staff.length > 0) {
-    const staffMember = store.staff[0];
-    return staffMember.role === 'STORE_ADMIN' || staffMember.role === 'CONTENT_MANAGER';
-  }
-  
-  return false;
-}
+import { canManageStoreDraft } from '@/lib/store-permissions';
 
 /**
  * GET /api/stores/[id]/storefront/draft
@@ -75,7 +32,7 @@ export async function GET(
     }
 
     const resolvedParams = await params;
-    const hasPermission = await checkStorePermission(session.user.id, resolvedParams.id);
+    const hasPermission = await canManageStoreDraft(session.user.id, resolvedParams.id);
     if (!hasPermission) {
       return NextResponse.json(
         { error: 'Forbidden' },
@@ -136,7 +93,7 @@ export async function PUT(
     }
 
     const resolvedParams = await params;
-    const hasPermission = await checkStorePermission(session.user.id, resolvedParams.id);
+    const hasPermission = await canManageStoreDraft(session.user.id, resolvedParams.id);
     if (!hasPermission) {
       return NextResponse.json(
         { error: 'Forbidden' },
@@ -207,7 +164,7 @@ export async function DELETE(
     }
 
     const resolvedParams = await params;
-    const hasPermission = await checkStorePermission(session.user.id, resolvedParams.id);
+    const hasPermission = await canManageStoreDraft(session.user.id, resolvedParams.id);
     if (!hasPermission) {
       return NextResponse.json(
         { error: 'Forbidden' },

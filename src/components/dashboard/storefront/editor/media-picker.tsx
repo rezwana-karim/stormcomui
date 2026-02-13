@@ -50,6 +50,8 @@ interface MediaPickerProps {
   value?: string;
   /** Alt text for the image */
   altText?: string;
+  /** Store ID for authorization */
+  storeId: string;
   /** Callback when image is selected */
   onChange: (url: string, altText?: string) => void;
   /** Optional callback for alt text changes */
@@ -87,10 +89,12 @@ export function MediaPicker({
   const [deletingFile, setDeletingFile] = useState<string | null>(null);
 
   const fetchLibrary = useCallback(async () => {
+    if (!storeId) return; // Skip if no storeId
+    
     setLibraryLoading(true);
     setLibraryError('');
     try {
-      const response = await fetch('/api/media/list');
+      const response = await fetch(`/api/media/list?storeId=${encodeURIComponent(storeId)}`);
       if (!response.ok) throw new Error('Failed to load library');
       const data = await response.json();
       setLibraryImages(data.files || []);
@@ -99,7 +103,7 @@ export function MediaPicker({
     } finally {
       setLibraryLoading(false);
     }
-  }, []);
+  }, [storeId]);
 
   useEffect(() => {
     if (activeTab === 'library' && libraryImages.length === 0 && !libraryLoading) {
@@ -119,12 +123,14 @@ export function MediaPicker({
   };
 
   const handleDeleteLibraryImage = async (filename: string) => {
+    if (!storeId) return; // Skip if no storeId
+    
     setDeletingFile(filename);
     try {
       const response = await fetch('/api/media/list', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename }),
+        body: JSON.stringify({ filename, storeId }),
       });
       if (!response.ok) throw new Error('Failed to delete');
       setLibraryImages((prev) => prev.filter((img) => img.filename !== filename));
@@ -180,6 +186,8 @@ export function MediaPicker({
       formData.append('file', file);
       if (storeId) {
         formData.append('storeId', storeId);
+      } else {
+        throw new Error('Store ID is required for upload');
       }
 
       const response = await fetch('/api/media/upload', {

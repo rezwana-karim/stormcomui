@@ -1,11 +1,12 @@
 /**
  * Media Upload API
  *
- * Handles image uploads for storefront customization.
+ * Handles image uploads for storefront customization with store-level authorization.
  * Features:
  * - File validation (MIME type, magic bytes, size)
  * - Extension whitelist with path traversal protection
  * - Secure CUID-based filename generation
+ * - Per-store authorization check
  * - Storage in public/uploads directory
  * - Returns public URL for uploaded file
  *
@@ -18,6 +19,7 @@ import { authOptions } from '@/lib/auth';
 import { writeFile } from 'fs/promises';
 import { join } from 'path';
 import { createId } from '@paralleldrive/cuid2';
+import { canManageStoreMedia } from '@/lib/store-permissions';
 
 const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads');
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -95,6 +97,23 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
+    const storeId = formData.get('storeId') as string | null;
+
+    // Store-level authorization check
+    if (!storeId) {
+      return NextResponse.json(
+        { error: 'Store ID is required' },
+        { status: 400 }
+      );
+    }
+
+    const hasPermission = await canManageStoreMedia(session.user.id, storeId);
+    if (!hasPermission) {
+      return NextResponse.json(
+        { error: 'Forbidden: You do not have permission to upload media for this store' },
+        { status: 403 }
+      );
+    }
 
     if (!file) {
       return NextResponse.json(

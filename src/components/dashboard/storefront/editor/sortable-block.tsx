@@ -48,6 +48,7 @@ interface SortableBlockProps {
   block: Block;
   onUpdate: (updates: Partial<Block>) => void;
   onDelete: () => void;
+  storeId: string;
 }
 
 /**
@@ -187,6 +188,7 @@ function BlockSettings({ block, onUpdate }: { block: Block; onUpdate: (updates: 
           <MediaPicker
             value={block.imageUrl}
             altText={block.altText}
+            storeId={storeId}
             onChange={(url, altText) => onUpdate({ imageUrl: url, altText: altText || '' })}
             label="Select Image"
           />
@@ -323,7 +325,7 @@ function BlockSettings({ block, onUpdate }: { block: Block; onUpdate: (updates: 
   }
 }
 
-export function SortableBlock({ block, onUpdate, onDelete }: SortableBlockProps) {
+export function SortableBlock({ block, onUpdate, onDelete, storeId }: SortableBlockProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 

@@ -11,42 +11,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-
-/**
- * Check if user has permission to manage store
- */
-async function checkStorePermission(userId: string, storeId: string): Promise<boolean> {
-  const store = await prisma.store.findUnique({
-    where: { id: storeId },
-    include: {
-      organization: {
-        include: {
-          memberships: {
-            where: {
-              userId,
-            },
-          },
-        },
-      },
-      staff: {
-        where: {
-          userId,
-          isActive: true,
-        },
-      },
-    },
-  });
-
-  if (!store) return false;
-  
-  // Check if user is organization owner or admin (only they can publish)
-  if (store.organization.memberships.length > 0) {
-    const membership = store.organization.memberships[0];
-    return membership.role === 'OWNER' || membership.role === 'ADMIN';
-  }
-  
-  return false;
-}
+import { canPublishStore } from '@/lib/store-permissions';
 
 /**
  * POST /api/stores/[id]/storefront/publish
@@ -66,7 +31,9 @@ export async function POST(
     }
 
     const resolvedParams = await params;
-    const hasPermission = await checkStorePermission(session.user.id, resolvedParams.id);
+    
+    // Use centralized permission checking (only org owners/admins can publish)
+    const hasPermission = await canPublishStore(session.user.id, resolvedParams.id);
     if (!hasPermission) {
       return NextResponse.json(
         { error: 'Forbidden - Only admins can publish changes' },
@@ -98,28 +65,65 @@ export async function POST(
       );
     }
 
-    // Create version snapshot of current live config
+    // Create version snapshot of current live config with robust error handling
+    const versionsRaw: unknown = (() => {
+      if (!store.storefrontConfigVersions) {
+        return [];
+      }
+      try {
+        const parsed = JSON.parse(store.storefrontConfigVersions);
+        if (Array.isArray(parsed)) {
+          return parsed;
+        }
+        console.error(
+          `[Publish] Invalid storefrontConfigVersions structure for store ${resolvedParams.id}; expected array. Skipping existing versions.`
+        );
+        return [];
+      } catch (parseError) {
+        console.error(
+          `[Publish] Failed to parse storefrontConfigVersions JSON for store ${resolvedParams.id}. Skipping existing versions.`,
+          parseError
+        );
+        return [];
+      }
+    })();
+
     const versions: Array<{
       config: unknown;
       publishedAt: string;
       publishedBy: string;
       version: number;
-    }> = store.storefrontConfigVersions 
-      ? JSON.parse(store.storefrontConfigVersions)
-      : [];
+    }> = Array.isArray(versionsRaw) ? versionsRaw : [];
 
     // Add current live config to version history (if exists)
     if (store.storefrontConfig) {
-      versions.push({
-        config: JSON.parse(store.storefrontConfig),
-        publishedAt: new Date().toISOString(),
-        publishedBy: session.user.id,
-        version: versions.length + 1,
-      });
+      try {
+        const parsedConfig: unknown = JSON.parse(store.storefrontConfig);
 
-      // Keep only last 20 versions
-      if (versions.length > 20) {
-        versions.shift();
+        // Basic validation: ensure config is a non-null object
+        if (parsedConfig === null || typeof parsedConfig !== 'object') {
+          console.error(
+            `[Publish] Invalid storefrontConfig structure for store ${resolvedParams.id}; expected non-null object. Skipping version snapshot.`
+          );
+        } else {
+          versions.push({
+            config: parsedConfig,
+            publishedAt: new Date().toISOString(),
+            publishedBy: session.user.id,
+            version: versions.length + 1,
+          });
+
+          // Keep only last 20 versions
+          if (versions.length > 20) {
+            versions.shift();
+          }
+        }
+      } catch (parseError) {
+        console.error(
+          `[Publish] Failed to parse storefrontConfig JSON for store ${resolvedParams.id}. Skipping version snapshot.`,
+          parseError
+        );
+        // Continue with publish even if snapshot creation fails
       }
     }
 

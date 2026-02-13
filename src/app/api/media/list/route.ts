@@ -1,10 +1,10 @@
 /**
  * Media List API
  *
- * Lists previously uploaded images from the uploads directory.
+ * Lists and manages previously uploaded images with store-level authorization.
  * Enables the Image Library tab in the Media Picker.
  *
- * GET /api/media/list - List all uploaded images
+ * GET /api/media/list?storeId={id} - List all uploaded images for a store
  * DELETE /api/media/list - Delete a specific uploaded image
  */
 
@@ -13,6 +13,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { readdir, stat, unlink } from 'fs/promises';
 import { join } from 'path';
+import { canManageStoreMedia } from '@/lib/store-permissions';
 
 const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads');
 const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
@@ -25,14 +26,33 @@ interface MediaFile {
 }
 
 /**
- * GET /api/media/list
- * List all uploaded images with metadata
+ * GET /api/media/list?storeId={id}
+ * List all uploaded images with metadata (with store-level authorization)
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Store-level authorization check
+    const { searchParams } = new URL(request.url);
+    const storeId = searchParams.get('storeId');
+
+    if (!storeId) {
+      return NextResponse.json(
+        { error: 'Store ID is required' },
+        { status: 400 }
+      );
+    }
+
+    const hasPermission = await canManageStoreMedia(session.user.id, storeId);
+    if (!hasPermission) {
+      return NextResponse.json(
+        { error: 'Forbidden: You do not have permission to access media for this store' },
+        { status: 403 }
+      );
     }
 
     let files: string[];
@@ -77,7 +97,7 @@ export async function GET() {
 
 /**
  * DELETE /api/media/list
- * Delete a specific uploaded image by filename
+ * Delete a specific uploaded image by filename (with store-level authorization)
  */
 export async function DELETE(request: NextRequest) {
   try {
@@ -86,11 +106,29 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { filename } = await request.json();
+    const body = await request.json();
+    const { filename, storeId } = body;
+    
     if (!filename || typeof filename !== 'string') {
       return NextResponse.json(
         { error: 'Filename is required' },
         { status: 400 },
+      );
+    }
+
+    // Store-level authorization check
+    if (!storeId) {
+      return NextResponse.json(
+        { error: 'Store ID is required' },
+        { status: 400 }
+      );
+    }
+
+    const hasPermission = await canManageStoreMedia(session.user.id, storeId);
+    if (!hasPermission) {
+      return NextResponse.json(
+        { error: 'Forbidden: You do not have permission to delete media for this store' },
+        { status: 403 }
       );
     }
 

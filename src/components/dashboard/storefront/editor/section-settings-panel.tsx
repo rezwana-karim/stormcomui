@@ -59,7 +59,7 @@ interface SectionSettingsPanelProps {
 }
 
 export function SectionSettingsPanel({ sectionId }: SectionSettingsPanelProps) {
-  const { config, updateConfig, storeSlug } = useAppearanceEditor();
+  const { config, updateConfig, storeSlug, storeId } = useAppearanceEditor();
 
   const enabled = getSectionEnabled(config, sectionId);
 
@@ -141,6 +141,7 @@ export function SectionSettingsPanel({ sectionId }: SectionSettingsPanelProps) {
         return (
           <ContentEditor
             content={config.content || getDefaultContentSection()}
+            storeId={storeId}
             onChange={(content) => updateConfig({ content: { ...config.content, ...content } as typeof config.content })}
           />
         );

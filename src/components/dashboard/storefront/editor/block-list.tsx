@@ -53,6 +53,7 @@ import { createId } from '@paralleldrive/cuid2';
 interface BlockListProps {
   blocks: Block[];
   onBlocksChange: (blocks: Block[]) => void;
+  storeId: string;
 }
 
 const blockTypeOptions: Array<{ value: BlockType; label: string; description: string }> = [
@@ -154,7 +155,7 @@ function createDefaultBlock(type: BlockType, order: number): Block {
   }
 }
 
-export function BlockList({ blocks, onBlocksChange }: BlockListProps) {
+export function BlockList({ blocks, onBlocksChange, storeId }: BlockListProps) {
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [selectedBlockType, setSelectedBlockType] = useState<BlockType>('text');
 
@@ -238,6 +239,7 @@ export function BlockList({ blocks, onBlocksChange }: BlockListProps) {
                 <SortableBlock
                   key={block.id}
                   block={block}
+                  storeId={storeId}
                   onUpdate={(updates) => handleUpdateBlock(block.id, updates)}
                   onDelete={() => handleDeleteBlock(block.id)}
                 />
