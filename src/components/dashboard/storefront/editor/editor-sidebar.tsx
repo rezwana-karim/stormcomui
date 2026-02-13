@@ -271,6 +271,16 @@ export function EditorSidebar() {
   // ─── Section list view ──────────────────────────────────────────────
   return (
     <>
+      {/* ARIA live region for drag-and-drop announcements */}
+      <div
+        role="status"
+        aria-live="assertive"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {dragAnnouncement}
+      </div>
+
       <div className="flex h-full flex-col overflow-hidden border-r bg-background">
         {/* View switcher header */}
         <div className="flex items-center gap-1 border-b px-3 py-2">
@@ -300,6 +310,7 @@ export function EditorSidebar() {
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
+              onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
             >
               <SortableContext
