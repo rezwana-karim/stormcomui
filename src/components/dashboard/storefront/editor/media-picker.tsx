@@ -14,10 +14,12 @@
  * Used in section and block settings forms.
  */
 
-import { useState, useRef, ChangeEvent } from 'react';
+import { useState, useRef, useEffect, useCallback, ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Dialog,
   DialogContent,
@@ -33,8 +35,15 @@ import {
   TabsTrigger,
 } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Upload, Link as LinkIcon, Image as ImageIcon, Loader2, CheckCircle, XCircle } from 'lucide-react';
+import { Upload, Link as LinkIcon, Image as ImageIcon, Loader2, CheckCircle, XCircle, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+interface LibraryImage {
+  filename: string;
+  url: string;
+  size: number;
+  createdAt: string;
+}
 
 interface MediaPickerProps {
   /** Current image URL (if any) */
@@ -70,6 +79,71 @@ export function MediaPicker({
   const [uploadError, setUploadError] = useState<string>('');
   const [previewUrl, setPreviewUrl] = useState<string>(value || '');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Library state
+  const [libraryImages, setLibraryImages] = useState<LibraryImage[]>([]);
+  const [libraryLoading, setLibraryLoading] = useState(false);
+  const [libraryError, setLibraryError] = useState<string>('');
+  const [deletingFile, setDeletingFile] = useState<string | null>(null);
+
+  const fetchLibrary = useCallback(async () => {
+    setLibraryLoading(true);
+    setLibraryError('');
+    try {
+      const response = await fetch('/api/media/list');
+      if (!response.ok) throw new Error('Failed to load library');
+      const data = await response.json();
+      setLibraryImages(data.files || []);
+    } catch (err) {
+      setLibraryError(err instanceof Error ? err.message : 'Failed to load');
+    } finally {
+      setLibraryLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'library' && libraryImages.length === 0 && !libraryLoading) {
+      fetchLibrary();
+    }
+  }, [activeTab, libraryImages.length, libraryLoading, fetchLibrary]);
+
+  const handleLibrarySelect = (image: LibraryImage) => {
+    setImageUrl(image.url);
+    setPreviewUrl(image.url);
+    setUploadStatus('idle');
+    setUploadError('');
+    if (!tempAltText) {
+      const name = image.filename.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+      setTempAltText(name);
+    }
+  };
+
+  const handleDeleteLibraryImage = async (filename: string) => {
+    setDeletingFile(filename);
+    try {
+      const response = await fetch('/api/media/list', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename }),
+      });
+      if (!response.ok) throw new Error('Failed to delete');
+      setLibraryImages((prev) => prev.filter((img) => img.filename !== filename));
+      if (imageUrl === `/uploads/${filename}`) {
+        setImageUrl('');
+        setPreviewUrl('');
+      }
+    } catch {
+      setUploadError('Failed to delete image');
+    } finally {
+      setDeletingFile(null);
+    }
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
 
   const handleFileSelect = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -245,7 +319,7 @@ export function MediaPicker({
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="upload">Upload</TabsTrigger>
               <TabsTrigger value="url">URL</TabsTrigger>
-              <TabsTrigger value="library" disabled>
+              <TabsTrigger value="library">
                 Library
               </TabsTrigger>
             </TabsList>
@@ -332,10 +406,87 @@ export function MediaPicker({
             </TabsContent>
 
             <TabsContent value="library" className="space-y-4">
-              <div className="text-center py-8 text-muted-foreground">
-                <p>Image library coming soon...</p>
-                <p className="text-xs mt-2">Store your uploaded images for easy reuse</p>
-              </div>
+              {libraryLoading ? (
+                <div className="grid grid-cols-3 gap-2" role="status" aria-label="Loading image library">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <Skeleton key={i} className="aspect-square rounded-lg" />
+                  ))}
+                  <span className="sr-only">Loading image library</span>
+                </div>
+              ) : libraryError ? (
+                <div className="text-center py-8" role="alert">
+                  <p className="text-sm text-destructive">{libraryError}</p>
+                  <Button variant="outline" size="sm" className="mt-2" onClick={fetchLibrary}>
+                    Try Again
+                  </Button>
+                </div>
+              ) : libraryImages.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <ImageIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">No images uploaded yet</p>
+                  <p className="text-xs mt-1">Upload images to build your library</p>
+                </div>
+              ) : (
+                <ScrollArea className="h-[280px]">
+                  <div
+                    className="grid grid-cols-3 gap-2 p-1"
+                    role="listbox"
+                    aria-label="Image library"
+                  >
+                    {libraryImages.map((image) => (
+                      <div
+                        key={image.filename}
+                        role="option"
+                        aria-selected={imageUrl === image.url}
+                        className={cn(
+                          'group relative aspect-square cursor-pointer rounded-lg border-2 overflow-hidden transition-all',
+                          imageUrl === image.url
+                            ? 'border-primary ring-2 ring-primary/20'
+                            : 'border-transparent hover:border-muted-foreground/30',
+                        )}
+                        onClick={() => handleLibrarySelect(image)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleLibrarySelect(image);
+                          }
+                        }}
+                        tabIndex={0}
+                        aria-label={`Select ${image.filename}, ${formatFileSize(image.size)}`}
+                      >
+                        <img
+                          src={image.url}
+                          alt={image.filename}
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                        {imageUrl === image.url && (
+                          <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
+                            <CheckCircle className="h-6 w-6 text-primary" />
+                          </div>
+                        )}
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          className="absolute top-1 right-1 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteLibraryImage(image.filename);
+                          }}
+                          disabled={deletingFile === image.filename}
+                          aria-label={`Delete ${image.filename}`}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                        <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-1.5 py-0.5 text-[10px] text-white truncate opacity-0 group-hover:opacity-100 transition-opacity">
+                          {formatFileSize(image.size)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              )}
             </TabsContent>
           </Tabs>
 

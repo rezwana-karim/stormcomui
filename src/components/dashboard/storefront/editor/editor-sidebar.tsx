@@ -34,6 +34,7 @@ import { RemoveSectionDialog } from './remove-section-dialog';
 import { useAppearanceEditor } from './appearance-editor-context';
 import { ThemeSettingsPanel } from './theme-settings-panel';
 import { SectionSettingsPanel } from './section-settings-panel';
+import { VersionHistoryPanel } from './version-history-panel';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
@@ -58,6 +59,7 @@ import {
   Plus,
   MoreVertical,
   Trash2,
+  History,
 } from 'lucide-react';
 import type { SectionId, StorefrontConfig } from '@/lib/storefront/types';
 import { DEFAULT_SECTION_ORDER } from '@/lib/storefront/defaults';
@@ -127,7 +129,7 @@ function isSectionEnabled(
 // Component
 // ---------------------------------------------------------------------------
 
-type SidebarView = 'sections' | 'theme';
+type SidebarView = 'sections' | 'theme' | 'history';
 
 export function EditorSidebar() {
   const {
@@ -306,6 +308,15 @@ export function EditorSidebar() {
           <Palette className="h-3.5 w-3.5" />
           Theme
         </Button>
+        <Button
+          variant={view === 'history' ? 'secondary' : 'ghost'}
+          size="sm"
+          onClick={() => setView('history')}
+          className="gap-1.5 text-xs"
+        >
+          <History className="h-3.5 w-3.5" />
+          History
+        </Button>
       </div>
 
       <ScrollArea className="min-h-0 flex-1">
@@ -404,6 +415,10 @@ export function EditorSidebar() {
             <div className="p-4">
               <ThemeSettingsPanel />
             </div>
+          )}
+
+          {view === 'history' && (
+            <VersionHistoryPanel />
           )}
         </ScrollArea>
       </div>

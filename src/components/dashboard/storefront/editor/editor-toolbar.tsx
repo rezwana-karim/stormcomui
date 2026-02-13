@@ -8,12 +8,29 @@
  * - Theme name + dirty status badge
  * - Undo / Redo buttons
  * - Inspector mode toggle
- * - Save button
+ * - Save / Publish buttons
  */
 
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { useAppearanceEditor } from './appearance-editor-context';
 import {
   Undo2,
@@ -25,6 +42,9 @@ import {
   Check,
   Loader2,
   PanelLeft,
+  Upload,
+  MoreVertical,
+  Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -55,12 +75,65 @@ export function EditorToolbar({
     toggleInspector,
   } = useAppearanceEditor();
 
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [isDiscarding, setIsDiscarding] = useState(false);
+  const [showDiscardDialog, setShowDiscardDialog] = useState(false);
+
   const handleSave = async () => {
     try {
       await save();
-      toast.success('Changes saved successfully');
+      toast.success('Draft saved successfully');
     } catch {
-      toast.error('Failed to save changes');
+      toast.error('Failed to save draft');
+    }
+  };
+
+  const handlePublish = async () => {
+    // Save first, then publish
+    if (isDirty) {
+      try {
+        await save();
+      } catch {
+        toast.error('Failed to save before publishing');
+        return;
+      }
+    }
+
+    setIsPublishing(true);
+    try {
+      const response = await fetch(
+        `/api/stores/${storeId}/storefront/publish`,
+        { method: 'POST' },
+      );
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Publish failed' }));
+        throw new Error(errorData.error || 'Publish failed');
+      }
+      const data = await response.json();
+      toast.success(data.message || 'Changes published successfully!');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to publish');
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const handleDiscardDraft = async () => {
+    setIsDiscarding(true);
+    try {
+      const response = await fetch(
+        `/api/stores/${storeId}/storefront/draft`,
+        { method: 'DELETE' },
+      );
+      if (!response.ok) throw new Error('Discard failed');
+      toast.success('Draft discarded. Showing live configuration.');
+      // Reload to get live config
+      window.location.reload();
+    } catch {
+      toast.error('Failed to discard draft');
+    } finally {
+      setIsDiscarding(false);
+      setShowDiscardDialog(false);
     }
   };
 
@@ -176,7 +249,7 @@ export function EditorToolbar({
           disabled={!isDirty || isSaving}
           className="ml-1 min-w-0 sm:min-w-[90px]"
           data-testid="editor-save-button"
-          aria-label={isSaving ? 'Saving changes' : 'Save changes'}
+          aria-label={isSaving ? 'Saving draft' : 'Save draft'}
         >
           {isSaving ? (
             <Loader2 className="h-4 w-4 animate-spin sm:mr-1" />
@@ -185,7 +258,68 @@ export function EditorToolbar({
           )}
           <span className="hidden sm:inline">{isSaving ? 'Saving…' : 'Save'}</span>
         </Button>
+
+        <Button
+          variant="default"
+          size="sm"
+          onClick={handlePublish}
+          disabled={isPublishing || isSaving}
+          className="ml-1 min-w-0 bg-green-600 hover:bg-green-700 text-white"
+          data-testid="editor-publish-button"
+          aria-label={isPublishing ? 'Publishing changes' : 'Publish to live store'}
+        >
+          {isPublishing ? (
+            <Loader2 className="h-4 w-4 animate-spin sm:mr-1" />
+          ) : (
+            <Upload className="h-4 w-4 sm:mr-1" />
+          )}
+          <span className="hidden sm:inline">{isPublishing ? 'Publishing…' : 'Publish'}</span>
+        </Button>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 ml-0.5"
+              aria-label="More editor actions"
+            >
+              <MoreVertical className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              onClick={() => setShowDiscardDialog(true)}
+              className="text-destructive"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Discard Draft
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
+
+      <AlertDialog open={showDiscardDialog} onOpenChange={setShowDiscardDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard Draft?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently discard all unpublished changes and revert to the
+              currently published version. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDiscarding}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDiscardDraft}
+              disabled={isDiscarding}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDiscarding ? 'Discarding…' : 'Discard Draft'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
