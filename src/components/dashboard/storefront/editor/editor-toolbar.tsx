@@ -69,6 +69,7 @@ export function EditorToolbar({
     canUndo,
     canRedo,
     inspectorMode,
+    hasDraft,
     undo,
     redo,
     save,
@@ -111,6 +112,8 @@ export function EditorToolbar({
       }
       const data = await response.json();
       toast.success(data.message || 'Changes published successfully!');
+      // Reload to show fresh live config (draft is now cleared)
+      setTimeout(() => window.location.reload(), 500);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to publish');
     } finally {
@@ -189,6 +192,12 @@ export function EditorToolbar({
           </Badge>
         </div>
 
+        {hasDraft && (
+          <Badge variant="outline" className="gap-1 text-xs shrink-0 border-blue-300 text-blue-700 dark:border-blue-600 dark:text-blue-400">
+            Draft
+          </Badge>
+        )}
+
         {lastSaved && !isDirty && (
           <span className="text-xs text-muted-foreground hidden md:inline">
             {lastSaved.toLocaleTimeString()}
@@ -256,7 +265,7 @@ export function EditorToolbar({
           ) : (
             <Save className="h-4 w-4 sm:mr-1" />
           )}
-          <span className="hidden sm:inline">{isSaving ? 'Saving…' : 'Save'}</span>
+          <span className="hidden sm:inline">{isSaving ? 'Saving…' : 'Save Draft'}</span>
         </Button>
 
         <Button

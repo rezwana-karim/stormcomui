@@ -72,6 +72,7 @@ export default async function VisualEditorPage({ params }: PageProps) {
       name: true,
       slug: true,
       storefrontConfig: true,
+      storefrontConfigDraft: true,
     },
   });
 
@@ -79,8 +80,10 @@ export default async function VisualEditorPage({ params }: PageProps) {
     notFound();
   }
 
-  // Parse the stored config string into typed StorefrontConfig
-  const config = parseStorefrontConfig(store.storefrontConfig, store.name);
+  // Use draft config if available, fall back to live config
+  const rawConfig = store.storefrontConfigDraft || store.storefrontConfig;
+  const config = parseStorefrontConfig(rawConfig, store.name);
+  const hasDraft = !!store.storefrontConfigDraft;
 
   return (
     <EditorErrorBoundary storeId={store.id}>
@@ -89,6 +92,7 @@ export default async function VisualEditorPage({ params }: PageProps) {
         storeName={store.name}
         storeSlug={store.slug}
         initialConfig={config}
+        hasDraft={hasDraft}
       />
     </EditorErrorBoundary>
   );
