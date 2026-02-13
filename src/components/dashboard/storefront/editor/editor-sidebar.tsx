@@ -99,6 +99,10 @@ const SECTION_META: Record<
     label: 'Discount Banners',
     icon: <Megaphone className="h-4 w-4" />,
   },
+  content: {
+    label: 'Custom Content',
+    icon: <LayoutGrid className="h-4 w-4" />,
+  },
 };
 
 // ---------------------------------------------------------------------------

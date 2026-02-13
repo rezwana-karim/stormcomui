@@ -5,7 +5,7 @@
  * Used when creating a new store or resetting settings.
  */
 
-import type { StorefrontConfig, TrustBadge, DiscountBanner, NewsletterSection, TestimonialsSection, BrandsSection, Testimonial, ColorScheme, SectionId } from './types';
+import type { StorefrontConfig, TrustBadge, DiscountBanner, NewsletterSection, TestimonialsSection, BrandsSection, Testimonial, ColorScheme, SectionId, ContentSection } from './types';
 import { getThemeTemplate } from './theme-templates';
 import { createId } from '@paralleldrive/cuid2';
 
@@ -185,6 +185,20 @@ export function getDefaultBrandsSection(): BrandsSection {
 }
 
 /**
+ * Generate default content section
+ */
+export function getDefaultContentSection(): ContentSection {
+  return {
+    enabled: false,
+    title: '',
+    subtitle: '',
+    blocks: [],
+    padding: 'md',
+    maxWidth: '6xl',
+  };
+}
+
+/**
  * Get the default storefront configuration
  */
 export function getDefaultStorefrontConfig(storeName: string = 'Store'): StorefrontConfig {
@@ -252,6 +266,7 @@ export function getDefaultStorefrontConfig(storeName: string = 'Store'): Storefr
     newsletter: getDefaultNewsletterSection(),
     testimonials: getDefaultTestimonialsSection(),
     brands: getDefaultBrandsSection(),
+    content: getDefaultContentSection(),
   };
 }
 
