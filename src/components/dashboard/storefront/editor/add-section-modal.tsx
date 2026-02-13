@@ -91,6 +91,12 @@ const AVAILABLE_SECTIONS: Record<
     icon: Megaphone,
     keywords: ['discount', 'promo', 'banner', 'sale', 'offer', 'announcement'],
   },
+  content: {
+    label: 'Custom Content',
+    description: 'Flexible section with customizable blocks (text, images, videos, CTAs)',
+    icon: LayoutGrid,
+    keywords: ['content', 'custom', 'blocks', 'flexible', 'rich', 'builder'],
+  },
 };
 
 interface AddSectionModalProps {

@@ -46,6 +46,8 @@ export interface EditorState {
   resetConfig: (config: StorefrontConfig) => void;
   saveConfig: (storeId: string) => Promise<void>;
   markClean: () => void;
+  hasDraft: boolean;
+  setHasDraft: (hasDraft: boolean) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -67,6 +69,7 @@ export const useEditorStore = create<EditorState>()(
       isDirty: false,
       isSaving: false,
       lastSaved: null,
+      hasDraft: false,
 
       // ─── Actions ──────────────────────────────────────────────────────
 
@@ -118,8 +121,8 @@ export const useEditorStore = create<EditorState>()(
       saveConfig: async (storeId) => {
         set({ isSaving: true });
         try {
-          const response = await fetch(`/api/stores/${storeId}/storefront`, {
-            method: 'PATCH',
+          const response = await fetch(`/api/stores/${storeId}/storefront/draft`, {
+            method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(get().config),
           });
@@ -127,12 +130,14 @@ export const useEditorStore = create<EditorState>()(
             const data = await response.json();
             throw new Error(data.error || 'Save failed');
           }
-          set({ isDirty: false, isSaving: false, lastSaved: new Date() });
+          set({ isDirty: false, isSaving: false, lastSaved: new Date(), hasDraft: true });
         } catch (error) {
           set({ isSaving: false });
           throw error;
         }
       },
+
+      setHasDraft: (hasDraft) => set({ hasDraft }),
 
       markClean: () => set({ isDirty: false }),
     }),

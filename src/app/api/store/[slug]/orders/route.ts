@@ -105,6 +105,7 @@ function formatCurrency(amount: number, currency: string = 'BDT'): string {
  * Rate limited to prevent checkout abuse:
  * - Anonymous: 10 requests per minute
  * - Authenticated: Uses role-based limits
+ * - Idempotency-Key header supported to prevent duplicate orders
  */
 async function createOrderHandler(
   request: NextRequest,
@@ -112,6 +113,27 @@ async function createOrderHandler(
 ) {
   try {
     const { slug } = await params;
+
+    // --- Idempotency Key Handling ---
+    const idempotencyKey = request.headers.get('idempotency-key');
+    if (idempotencyKey) {
+      const existing = await prisma.idempotencyKey.findUnique({
+        where: { key: idempotencyKey },
+        include: { order: true },
+      });
+      if (existing && existing.order) {
+        return NextResponse.json({
+          success: true,
+          order: {
+            id: existing.order.id,
+            orderNumber: existing.order.orderNumber,
+            status: existing.order.status,
+            totalAmount: existing.order.totalAmount,
+          },
+          idempotent: true,
+        }, { status: 201 });
+      }
+    }
 
     // Parse and validate request body
     const body = await request.json();
@@ -602,7 +624,27 @@ async function createOrderHandler(
       }
     );
 
-    // Step 9: Increment discount code usage (if used)
+    // Step 9: Store idempotency key (if provided)
+    if (idempotencyKey) {
+      // Idempotency keys expire after 24 hours
+      const expiresAt = new Date();
+      expiresAt.setHours(expiresAt.getHours() + 24);
+
+      await prisma.idempotencyKey.create({
+        data: {
+          id: createId(),
+          key: idempotencyKey,
+          orderId: order.id,
+          expiresAt,
+        },
+      }).catch((error: unknown) => {
+        // Idempotency key creation failure should not fail the order
+        // as the order was already successfully created
+        console.error('Failed to create idempotency key:', error);
+      });
+    }
+
+    // Step 10: Increment discount code usage (if used)
     if (validatedData.discountCode) {
       discountService.incrementUsage(store.id, validatedData.discountCode).catch((error) => {
         console.error('Failed to increment discount code usage:', error);
@@ -632,7 +674,7 @@ async function createOrderHandler(
       // Don't fail the order creation if email fails
     });
 
-    // Step 11: Dispatch webhook event (non-blocking)
+    // Step 12: Dispatch webhook event (non-blocking)
     webhookService.dispatch(store.id, WEBHOOK_EVENTS.ORDER_CREATED, {
       orderId: order.id,
       orderNumber: order.orderNumber,
@@ -658,7 +700,7 @@ async function createOrderHandler(
       console.error('Failed to dispatch webhook:', error);
     });
 
-    // Step 12: Return success response
+    // Step 13: Return success response
     return NextResponse.json(
       {
         success: true,
