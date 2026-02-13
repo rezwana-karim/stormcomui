@@ -15,6 +15,7 @@
  */
 
 import { useState, useRef, useEffect, useCallback, ChangeEvent } from 'react';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -50,7 +51,7 @@ interface MediaPickerProps {
   value?: string;
   /** Alt text for the image */
   altText?: string;
-  /** Store ID for authorization */
+  /** Store ID for authorization and uploads */
   storeId: string;
   /** Callback when image is selected */
   onChange: (url: string, altText?: string) => void;
@@ -60,8 +61,6 @@ interface MediaPickerProps {
   label?: string;
   /** Whether the picker is disabled */
   disabled?: boolean;
-  /** Store ID for uploads */
-  storeId?: string;
 }
 
 export function MediaPicker({
@@ -268,10 +267,12 @@ export function MediaPicker({
         {value ? (
           <div className="space-y-2">
             <div className="relative w-full h-48 border rounded-lg overflow-hidden bg-muted">
-              <img
+              <Image
                 src={value}
                 alt={altText || 'Selected image'}
-                className="w-full h-full object-cover"
+                fill
+                className="object-cover"
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               />
             </div>
             <div className="flex gap-2">
@@ -462,11 +463,12 @@ export function MediaPicker({
                         tabIndex={0}
                         aria-label={`Select ${image.filename}, ${formatFileSize(image.size)}`}
                       >
-                        <img
+                        <Image
                           src={image.url}
                           alt={image.filename}
-                          className="h-full w-full object-cover"
-                          loading="lazy"
+                          fill
+                          className="object-cover"
+                          sizes="(max-width: 768px) 100vw, 200px"
                         />
                         {imageUrl === image.url && (
                           <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
@@ -508,15 +510,19 @@ export function MediaPicker({
                   !previewUrl && 'flex items-center justify-center'
                 )}>
                   {previewUrl ? (
-                    <img
-                      src={previewUrl}
-                      alt={tempAltText || 'Image preview'}
-                      className="w-full h-full object-contain"
-                      onError={() => {
-                        setUploadError('Failed to load image. Please check the URL.');
-                        setUploadStatus('error');
-                      }}
-                    />
+                    <div className="relative w-full h-full">
+                      <Image
+                        src={previewUrl}
+                        alt={tempAltText || 'Image preview'}
+                        fill
+                        className="object-contain"
+                        sizes="(max-width: 768px) 100vw, 600px"
+                        onError={() => {
+                          setUploadError('Failed to load image. Please check the URL.');
+                          setUploadStatus('error');
+                        }}
+                      />
+                    </div>
                   ) : (
                     <ImageIcon className="h-12 w-12 text-muted-foreground" />
                   )}
