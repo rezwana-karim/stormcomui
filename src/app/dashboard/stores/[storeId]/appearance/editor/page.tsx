@@ -34,22 +34,21 @@ export default async function VisualEditorPage({ params }: PageProps) {
 
   const { storeId } = await params;
 
-  // Check if user is owner via organization membership
-  const ownerMembership = await prisma.membership.findFirst({
+  // Check organization membership (OWNER or ADMIN can access editor)
+  const orgMembership = await prisma.membership.findFirst({
     where: {
       userId: session.user.id,
-      role: 'OWNER',
+      role: { in: ['OWNER', 'ADMIN'] },
       organization: {
         store: { id: storeId },
       },
     },
   });
 
-  const isOwner = !!ownerMembership;
+  let hasAccess = !!orgMembership;
 
-  // Check store staff access if not owner
-  let hasAccess = isOwner;
-  if (!isOwner) {
+  // Check store staff access if not org-level member
+  if (!hasAccess) {
     const staffAccess = await prisma.storeStaff.findFirst({
       where: {
         userId: session.user.id,

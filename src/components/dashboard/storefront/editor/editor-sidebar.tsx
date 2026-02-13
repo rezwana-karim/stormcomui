@@ -388,13 +388,14 @@ export function EditorSidebar() {
 
               {/* Footer is always at the bottom — not draggable */}
               <button
-                className="flex w-full items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors hover:bg-accent/50"
-                onClick={() => {
-                  // TODO: open footer editor in future phase
-                }}
+                className="flex w-full items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors opacity-50 cursor-not-allowed"
+                disabled
+                aria-disabled="true"
+                aria-label="Footer editor (coming soon)"
               >
                 <ImageIcon className="h-4 w-4 text-muted-foreground" />
                 Footer
+                <span className="ml-auto text-[10px] text-muted-foreground">Soon</span>
               </button>
             </div>
           )}

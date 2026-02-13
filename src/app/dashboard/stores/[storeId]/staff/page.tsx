@@ -39,22 +39,21 @@ export default async function StoreStaffPage({ params, searchParams }: PageProps
   const { storeId } = await params;
   const { status } = await searchParams;
   
-  // Check if user is owner via organization membership
-  const ownerMembership = await prisma.membership.findFirst({
+  // Check organization membership (OWNER or ADMIN can access staff)
+  const orgMembership = await prisma.membership.findFirst({
     where: {
       userId: session.user.id,
-      role: 'OWNER',
+      role: { in: ['OWNER', 'ADMIN'] },
       organization: {
         store: { id: storeId }
       }
     },
   });
   
-  const isOwner = !!ownerMembership;
+  let hasAccess = !!orgMembership;
   
-  // Check if user is admin via store staff if not owner
-  let hasAccess = isOwner;
-  if (!isOwner) {
+  // Check store staff access if not org-level member
+  if (!hasAccess) {
     const staffAccess = await prisma.storeStaff.findFirst({
       where: {
         userId: session.user.id,
@@ -69,6 +68,8 @@ export default async function StoreStaffPage({ params, searchParams }: PageProps
   if (!hasAccess) {
     notFound();
   }
+  
+  const isOwner = orgMembership?.role === 'OWNER' || orgMembership?.role === 'ADMIN';
   
   // Get store details
   const store = await prisma.store.findUnique({

@@ -17,7 +17,7 @@
 import { useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, Eye, EyeOff, Edit2, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
+import { GripVertical, Eye, EyeOff, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
@@ -73,12 +73,20 @@ function getBlockTypeLabel(type: Block['type']): string {
  */
 function BlockPreview({ block }: { block: Block }) {
   switch (block.type) {
-    case 'text':
+    case 'text': {
+      const textContent = block.content
+        .replace(/<[^>]*>/g, '')
+        .replace(/&nbsp;/g, ' ')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .trim();
       return (
-        <div className="text-xs text-muted-foreground line-clamp-2">
-          <div dangerouslySetInnerHTML={{ __html: block.content }} />
-        </div>
+        <p className="text-xs text-muted-foreground line-clamp-2">
+          {textContent || 'Empty text block'}
+        </p>
       );
+    }
     case 'image':
       return (
         <div className="text-xs text-muted-foreground">
@@ -369,11 +377,23 @@ export function SortableBlock({ block, onUpdate, onDelete }: SortableBlockProps)
               {block.enabled ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
             </Button>
 
-            <Button variant="ghost" size="sm" onClick={() => setIsExpanded(!isExpanded)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsExpanded(!isExpanded)}
+              aria-expanded={isExpanded}
+              aria-label={isExpanded ? 'Collapse block settings' : 'Expand block settings'}
+            >
               {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             </Button>
 
-            <Button variant="ghost" size="sm" onClick={() => setShowDeleteDialog(true)} className="text-destructive hover:text-destructive">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowDeleteDialog(true)}
+              className="text-destructive hover:text-destructive"
+              aria-label={`Delete ${getBlockTypeLabel(block.type)} block`}
+            >
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>

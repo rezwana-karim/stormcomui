@@ -42,18 +42,18 @@ const themeSchema = z.object({
  * Check if user has permission to manage store
  */
 async function checkStorePermission(userId: string, storeId: string): Promise<boolean> {
-  // Check if user is owner via organization membership
-  const ownerMembership = await prisma.membership.findFirst({
+  // Check if user is owner or admin via organization membership
+  const orgMembership = await prisma.membership.findFirst({
     where: {
       userId,
-      role: 'OWNER',
+      role: { in: ['OWNER', 'ADMIN'] },
       organization: {
         store: { id: storeId }
       }
     },
   });
   
-  if (ownerMembership) return true;
+  if (orgMembership) return true;
   
   // Check if user is store admin or content manager
   const storeStaff = await prisma.storeStaff.findFirst({

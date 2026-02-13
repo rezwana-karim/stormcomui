@@ -40,14 +40,20 @@ async function checkStorePermission(userId: string, storeId: string): Promise<bo
   if (!store) return false;
   
   // Check if user is organization owner or admin
-  const membership = store.organization.memberships[0];
-  if (membership && (membership.role === 'OWNER' || membership.role === 'ADMIN')) {
-    return true;
+  if (store.organization.memberships.length > 0) {
+    const membership = store.organization.memberships[0];
+    if (membership.role === 'OWNER' || membership.role === 'ADMIN') {
+      return true;
+    }
   }
   
   // Check if user is staff with STORE_ADMIN or CONTENT_MANAGER role
-  const staffMember = store.staff[0];
-  return staffMember?.role === 'STORE_ADMIN' || staffMember?.role === 'CONTENT_MANAGER';
+  if (store.staff.length > 0) {
+    const staffMember = store.staff[0];
+    return staffMember.role === 'STORE_ADMIN' || staffMember.role === 'CONTENT_MANAGER';
+  }
+  
+  return false;
 }
 
 /**

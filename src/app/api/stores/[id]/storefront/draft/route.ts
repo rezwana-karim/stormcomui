@@ -41,14 +41,20 @@ async function checkStorePermission(userId: string, storeId: string): Promise<bo
   if (!store) return false;
   
   // Check if user is organization owner or admin
-  const membership = store.organization.memberships[0];
-  if (membership && (membership.role === 'OWNER' || membership.role === 'ADMIN')) {
-    return true;
+  if (store.organization.memberships.length > 0) {
+    const membership = store.organization.memberships[0];
+    if (membership.role === 'OWNER' || membership.role === 'ADMIN') {
+      return true;
+    }
   }
   
   // Check if user is staff with STORE_ADMIN or CONTENT_MANAGER role
-  const staffMember = store.staff[0];
-  return staffMember?.role === 'STORE_ADMIN' || staffMember?.role === 'CONTENT_MANAGER';
+  if (store.staff.length > 0) {
+    const staffMember = store.staff[0];
+    return staffMember.role === 'STORE_ADMIN' || staffMember.role === 'CONTENT_MANAGER';
+  }
+  
+  return false;
 }
 
 /**
@@ -140,11 +146,28 @@ export async function PUT(
 
     const body = await request.json();
 
+    // Basic structural validation
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: 'Invalid draft configuration: must be a JSON object' },
+        { status: 400 }
+      );
+    }
+    
+    const serialized = JSON.stringify(body);
+    const MAX_DRAFT_SIZE = 512 * 1024; // 512KB limit
+    if (serialized.length > MAX_DRAFT_SIZE) {
+      return NextResponse.json(
+        { error: 'Draft configuration too large' },
+        { status: 413 }
+      );
+    }
+
     // Update draft config
     const updatedStore = await prisma.store.update({
       where: { id: resolvedParams.id },
       data: {
-        storefrontConfigDraft: JSON.stringify(body),
+        storefrontConfigDraft: serialized,
         updatedAt: new Date(),
       },
       select: {

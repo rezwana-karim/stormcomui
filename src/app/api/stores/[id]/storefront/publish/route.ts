@@ -40,8 +40,12 @@ async function checkStorePermission(userId: string, storeId: string): Promise<bo
   if (!store) return false;
   
   // Check if user is organization owner or admin (only they can publish)
-  const membership = store.organization.memberships[0];
-  return membership && (membership.role === 'OWNER' || membership.role === 'ADMIN');
+  if (store.organization.memberships.length > 0) {
+    const membership = store.organization.memberships[0];
+    return membership.role === 'OWNER' || membership.role === 'ADMIN';
+  }
+  
+  return false;
 }
 
 /**

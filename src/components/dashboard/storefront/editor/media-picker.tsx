@@ -199,6 +199,7 @@ export function MediaPicker({
                 size="sm"
                 onClick={() => setIsOpen(true)}
                 disabled={disabled}
+                aria-label={`Change ${label ?? 'image'}`}
               >
                 Change Image
               </Button>
@@ -209,6 +210,7 @@ export function MediaPicker({
                 onClick={handleRemove}
                 disabled={disabled}
                 className="text-destructive"
+                aria-label="Remove selected image"
               >
                 Remove
               </Button>
@@ -253,11 +255,13 @@ export function MediaPicker({
                 <div>
                   <input
                     ref={fileInputRef}
+                    id="media-file-input"
                     type="file"
                     accept="image/*"
                     className="hidden"
                     onChange={handleFileSelect}
                     disabled={uploadStatus === 'uploading'}
+                    aria-label="Select image file to upload"
                   />
                   <Button
                     type="button"
@@ -347,7 +351,7 @@ export function MediaPicker({
                   {previewUrl ? (
                     <img
                       src={previewUrl}
-                      alt="Preview"
+                      alt={tempAltText || 'Image preview'}
                       className="w-full h-full object-contain"
                       onError={() => {
                         setUploadError('Failed to load image. Please check the URL.');

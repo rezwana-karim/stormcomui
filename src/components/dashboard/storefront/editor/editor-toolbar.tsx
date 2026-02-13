@@ -82,7 +82,10 @@ export function EditorToolbar({
         )}
 
         <Button variant="ghost" size="sm" asChild className="shrink-0">
-          <Link href={`/dashboard/stores/${storeId}/appearance`}>
+          <Link
+            href={`/dashboard/stores/${storeId}/appearance`}
+            aria-label="Exit editor"
+          >
             <ArrowLeft className="h-4 w-4 mr-1" />
             <span className="hidden sm:inline">Exit</span>
           </Link>
@@ -173,6 +176,7 @@ export function EditorToolbar({
           disabled={!isDirty || isSaving}
           className="ml-1 min-w-0 sm:min-w-[90px]"
           data-testid="editor-save-button"
+          aria-label={isSaving ? 'Saving changes' : 'Save changes'}
         >
           {isSaving ? (
             <Loader2 className="h-4 w-4 animate-spin sm:mr-1" />
