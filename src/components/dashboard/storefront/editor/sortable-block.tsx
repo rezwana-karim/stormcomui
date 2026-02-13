@@ -23,6 +23,7 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { MediaPicker } from './media-picker';
 import {
   Select,
   SelectContent,
@@ -175,28 +176,26 @@ function BlockSettings({ block, onUpdate }: { block: Block; onUpdate: (updates: 
     case 'image':
       return (
         <div className="space-y-3">
-          <div className="space-y-2">
-            <Label>Image URL</Label>
-            <Input
-              value={block.imageUrl}
-              onChange={(e) => onUpdate({ imageUrl: e.target.value })}
-              placeholder="https://example.com/image.jpg"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>Alt Text (for accessibility)</Label>
-            <Input
-              value={block.altText}
-              onChange={(e) => onUpdate({ altText: e.target.value })}
-              placeholder="Describe the image"
-            />
-          </div>
+          <MediaPicker
+            value={block.imageUrl}
+            altText={block.altText}
+            onChange={(url, altText) => onUpdate({ imageUrl: url, altText: altText || '' })}
+            label="Select Image"
+          />
           <div className="space-y-2">
             <Label>Caption (optional)</Label>
             <Input
               value={block.caption || ''}
               onChange={(e) => onUpdate({ caption: e.target.value })}
               placeholder="Image caption"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Link (optional)</Label>
+            <Input
+              value={block.link || ''}
+              onChange={(e) => onUpdate({ link: e.target.value })}
+              placeholder="https://example.com"
             />
           </div>
           <div className="space-y-2">
