@@ -170,6 +170,8 @@ model Store {
   updatedAt          DateTime            @updatedAt
   deletedAt          DateTime?
   storefrontConfig   String?
+  storefrontConfigDraft String?          // Draft version of storefront config
+  storefrontConfigVersions String?       // JSON array of version snapshots
   pathaoClientId     String?
   pathaoClientSecret String?
   pathaoRefreshToken String?
@@ -578,6 +580,7 @@ model Order {
   store                 Store                  @relation(fields: [storeId], references: [id], onDelete: Cascade)
   items                 OrderItem[]
   paymentAttempts       PaymentAttempt[]
+  idempotentOrder       IdempotencyKey?
   
   // Facebook integration
   facebookOrder     FacebookOrder?
@@ -591,6 +594,19 @@ model Order {
   @@index([storeId, customerEmail])
   @@index([storeId, customerId, createdAt])
   @@index([storeId, status, createdAt])
+}
+
+model IdempotencyKey {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime // Idempotency keys should expire after a certain period
+  
+  @@index([key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
 }
 
 model OrderItem {
