@@ -138,7 +138,7 @@ function BlockPreview({ block }: { block: Block }) {
 /**
  * Render block settings form
  */
-function BlockSettings({ block, onUpdate }: { block: Block; onUpdate: (updates: Partial<Block>) => void }) {
+function BlockSettings({ block, onUpdate, storeId }: { block: Block; onUpdate: (updates: Partial<Block>) => void; storeId: string }) {
   switch (block.type) {
     case 'text':
       return (
@@ -410,7 +410,7 @@ export function SortableBlock({ block, onUpdate, onDelete, storeId }: SortableBl
                 <Switch checked={block.enabled} onCheckedChange={(checked) => onUpdate({ enabled: checked })} />
               </div>
 
-              <BlockSettings block={block} onUpdate={onUpdate} />
+              <BlockSettings block={block} onUpdate={onUpdate} storeId={storeId} />
             </div>
           </div>
         )}

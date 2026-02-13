@@ -8,6 +8,7 @@ import { verifyStoreAccess } from '@/lib/get-current-user';
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { existsSync } from 'fs';
+import { sanitizeAndGenerateFilename } from '@/lib/utils/sanitize-filename';
 
 // Maximum file size: 10MB
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -41,16 +42,6 @@ function isValidStoreId(storeId: string): boolean {
     cuid2Regex.test(storeId) ||
     safeIdRegex.test(storeId)
   );
-}
-
-// Generate a unique filename
-function generateUniqueFileName(originalName: string): string {
-  const timestamp = Date.now();
-  const random = Math.random().toString(36).substring(2, 8);
-  const extension = originalName.split('.').pop()?.toLowerCase() || 'jpg';
-  // Sanitize extension to prevent path traversal
-  const safeExtension = extension.replace(/[^a-z0-9]/g, '');
-  return `${timestamp}-${random}.${safeExtension || 'jpg'}`;
 }
 
 // POST /api/products/upload - Upload product image
@@ -88,15 +79,25 @@ export const POST = apiHandler(
 
     // Validate file type
     if (!ALLOWED_TYPES.includes(file.type)) {
-      throw new Error(`Invalid file type. Allowed types: ${ALLOWED_TYPES.join(', ')}`);
+      throw new Error('Unsupported file type');
     }
+
+    // Sanitize and generate filename
+    const { safeFilename, extension: _extension, error: filenameError } = sanitizeAndGenerateFilename(
+      file.name,
+      new Set(['jpg', 'jpeg', 'png', 'webp', 'gif'])
+    );
+    if (filenameError) {
+      throw new Error(filenameError);
+    }
+    // Use safeFilename for saving the file
 
     // Read file buffer
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
     // Generate unique filename
-    const uniqueFileName = generateUniqueFileName(file.name);
+    const uniqueFileName = safeFilename;
     
     // Create upload directory for store if it doesn't exist
     const uploadDir = join(process.cwd(), 'public', 'uploads', 'products', storeId);
@@ -195,8 +196,18 @@ export const PUT = apiHandler(
         const bytes = await file.arrayBuffer();
         const buffer = Buffer.from(bytes);
 
+        // Sanitize and generate filename
+        const { safeFilename, extension: _extension, error: filenameError } = sanitizeAndGenerateFilename(
+          file.name,
+          new Set(['jpg', 'jpeg', 'png', 'webp', 'gif'])
+        );
+        if (filenameError) {
+          throw new Error(filenameError);
+        }
+        // Use safeFilename for saving the file
+
         // Generate unique filename
-        const uniqueFileName = generateUniqueFileName(file.name);
+        const uniqueFileName = safeFilename;
         
         // Save file
         const filePath = join(uploadDir, uniqueFileName);

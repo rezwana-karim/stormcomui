@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
+import { createId } from '@paralleldrive/cuid2'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -72,5 +73,38 @@ export function getProductImageUrl(
   }
 
   return null;
+}
+
+/**
+ * Sanitize and generate a safe filename for uploads.
+ * - Extracts extension and validates against whitelist
+ * - Blocks path traversal characters
+ * - Generates CUID-based filename
+ * - Returns { safeFilename, extension } or throws on error
+ */
+export function sanitizeAndGenerateFilename(
+  originalName: string,
+  allowedExtensions: Set<string>
+): { safeFilename: string; extension: string } {
+  // Extract extension
+  const lastDot = originalName.lastIndexOf('.');
+  if (lastDot === -1) {
+    throw new Error('Missing file extension');
+  }
+  const ext = originalName.substring(lastDot + 1).toLowerCase();
+
+  // Block path traversal and invalid chars
+  if (ext.includes('/') || ext.includes('\\') || ext.includes('..')) {
+    throw new Error('Invalid file extension');
+  }
+  // Only allow whitelisted extensions
+  if (!allowedExtensions.has(ext)) {
+    throw new Error('File type not allowed');
+  }
+
+  // Generate CUID-based filename
+  const cuid = createId();
+  const safeFilename = `${cuid}.${ext}`;
+  return { safeFilename, extension: ext };
 }
 

@@ -18,8 +18,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { writeFile } from 'fs/promises';
 import { join } from 'path';
-import { createId } from '@paralleldrive/cuid2';
 import { canManageStoreMedia } from '@/lib/store-permissions';
+import { sanitizeAndGenerateFilename } from '@/lib/utils/sanitize-filename';
 
 const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads');
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -49,24 +49,6 @@ function validateMagicBytes(buffer: Buffer, mimeType: string): boolean {
     if (buffer.length < sig.length) return false;
     return sig.every((byte, i) => buffer[i] === byte);
   });
-}
-
-/**
- * Extract and validate file extension
- */
-function getSafeExtension(filename: string): string | null {
-  const lastDot = filename.lastIndexOf('.');
-  if (lastDot === -1) return null;
-
-  const ext = filename.substring(lastDot + 1).toLowerCase();
-
-  // Only allow known-safe extensions
-  if (!ALLOWED_EXTENSIONS.has(ext)) return null;
-
-  // Block path traversal characters
-  if (ext.includes('/') || ext.includes('\\') || ext.includes('..')) return null;
-
-  return ext;
 }
 
 /**
@@ -131,10 +113,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate file extension against whitelist
-    const ext = getSafeExtension(file.name);
-    if (!ext) {
+    let safeFilename: string;
+    try {
+      const result = sanitizeAndGenerateFilename(file.name, ALLOWED_EXTENSIONS);
+      safeFilename = result.safeFilename;
+    } catch (error) {
       return NextResponse.json(
-        { error: 'Invalid file extension' },
+        { error: error instanceof Error ? error.message : 'Invalid filename' },
         { status: 400 }
       );
     }
@@ -161,17 +146,16 @@ export async function POST(request: NextRequest) {
 
     await ensureUploadDir();
 
-    // CUID-based filename with validated extension
-    const filename = `${createId()}.${ext}`;
-    const filepath = join(UPLOAD_DIR, filename);
+    // Use safeFilename for saving the file
+    const filepath = join(UPLOAD_DIR, safeFilename);
 
     await writeFile(filepath, buffer);
 
-    const url = `/uploads/${filename}`;
+    const url = `/uploads/${safeFilename}`;
 
     return NextResponse.json({
       url,
-      filename,
+      filename: safeFilename,
       size: file.size,
       type: file.type,
     });

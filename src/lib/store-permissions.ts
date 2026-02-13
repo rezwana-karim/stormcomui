@@ -80,7 +80,7 @@ export async function checkStorePermissions(
     return {
       hasAccess: canManage,
       canPublish: false, // Staff cannot publish, only org owners/admins
-      role: staffMember.role,
+      role: staffMember.role ?? undefined,
       isOrgMember: false,
       isStaff: true,
     };
