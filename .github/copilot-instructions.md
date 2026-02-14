@@ -103,7 +103,7 @@ components.json                 # shadcn-ui config
 - **Prisma Client**: Singleton in `src/lib/prisma.ts` - NEVER instantiate `new PrismaClient()` elsewhere
 - **Key Relations**: `User` ↔ `Membership` ↔ `Organization` (unique `[userId, organizationId]`)
 
-### UI/Component Patterns
+### UI/Component Patterns (fetch all the latest docs with `shadcn` MCP server tools also check the `ui.shadcn.com.llms.md` and fetch all the links in that file for the most up-to-date shadcn-ui patterns)
 - **shadcn-ui**: Primitives in `src/components/ui` (Button, Card, Dialog, etc.)
 - **Client Components**: Require `"use client"` directive at top of file
 - **Styling**: Tailwind CSS + `cn()` utility + CVA (Class Variance Authority)
@@ -148,7 +148,7 @@ npx dotenv -e .env.local -- prisma migrate dev --schema=prisma/schema.prisma
 3. Use `getServerSession(authOptions)` to check auth in Server Components
 
 ### Adding shadcn-ui Components
-**DO NOT manually copy files**. Use MCP tool:
+**DO NOT manually copy files**. Use MCP tool (fetch all the latest docs with `shadcn` MCP server tools also check the `ui.shadcn.com.llms.md` and fetch all the links in that file for the most up-to-date shadcn-ui patterns):
 ```bash
 #mcp_shadcn_get_add_command_for_items ["@shadcn/dialog", "@shadcn/form"]
 # Then run returned command: npx shadcn@latest add dialog form
@@ -306,6 +306,9 @@ See `.github/agents/` for all available agents.
 
 Configuration: `.mcp.json` and `.vscode/mcp.json`
 
+### Additional Resources
+1. **shadcn-llm** - `ui.shadcn.com.llms.md` and fetch all the links in that file for the most up-to-date shadcn-ui patterns
+
 ## MCP Best Practices
 
 ### Always Use MCP for Documentation
@@ -373,3 +376,5 @@ See `.github/instructions/playwright-typescript.instructions.md` for detailed pa
 - **Use Specialized Instructions**: Check `.github/instructions/` for file-specific guidance.
 - **Leverage Agents**: Use custom agents (`.github/agents/`) for specialized tasks.
 - **Reference Index**: See `.github/README.md` for complete instruction system overview.
+- **Ask for Clarification**: If instructions are unclear or seem contradictory, ask for clarification before proceeding.
+- **Shadcn UI Implementation**: Fetch all the latest docs with `shadcn` MCP server tools also check the `ui.shadcn.com.llms.md` and fetch all the links in that file for the most up-to-date shadcn-ui patterns
