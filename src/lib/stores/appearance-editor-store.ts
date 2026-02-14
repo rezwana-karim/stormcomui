@@ -40,7 +40,6 @@ export interface EditorState {
     updates: Partial<StorefrontConfig[K]>,
   ) => void;
   reorderSections: (newOrder: SectionId[]) => void;
-  duplicateSection: (sectionId: SectionId) => void;
   setSelectedSection: (sectionId: SectionId | null) => void;
   setViewportMode: (mode: ViewportMode) => void;
   toggleInspector: () => void;
@@ -108,38 +107,6 @@ export const useEditorStore = create<EditorState>()(
           config: { ...state.config, sectionOrder: newOrder },
           isDirty: true,
         })),
-
-      duplicateSection: (sectionId) =>
-        set((state) => {
-          // Clone the section data
-          const currentSection = state.config[sectionId];
-          if (!currentSection) return state;
-
-          // Deep clone the section to avoid reference issues
-          const clonedSection = JSON.parse(JSON.stringify(currentSection));
-
-          // For sections with titles, append " (Copy)" to differentiate
-          if (typeof clonedSection === 'object' && 'title' in clonedSection) {
-            clonedSection.title = `${clonedSection.title} (Copy)`;
-          }
-
-          // Insert the duplicated section right after the original
-          const currentOrder = state.config.sectionOrder || [];
-          const index = currentOrder.indexOf(sectionId);
-          const newOrder = [...currentOrder];
-          if (index !== -1) {
-            newOrder.splice(index + 1, 0, sectionId);
-          }
-
-          return {
-            config: {
-              ...state.config,
-              [sectionId]: clonedSection,
-              sectionOrder: newOrder,
-            },
-            isDirty: true,
-          };
-        }),
 
       setSelectedSection: (sectionId) => set({ selectedSection: sectionId }),
 

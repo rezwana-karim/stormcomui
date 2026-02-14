@@ -60,7 +60,6 @@ import {
   MoreVertical,
   Trash2,
   History,
-  Copy,
 } from 'lucide-react';
 import type { SectionId, StorefrontConfig } from '@/lib/storefront/types';
 import { DEFAULT_SECTION_ORDER } from '@/lib/storefront/defaults';
@@ -139,7 +138,6 @@ export function EditorSidebar() {
     selectSection,
     updateConfig,
     reorderSections,
-    duplicateSection,
   } = useAppearanceEditor();
 
   const [view, setView] = useState<SidebarView>('sections');
@@ -232,18 +230,6 @@ export function EditorSidebar() {
     
     setSectionToRemove({ id: sectionId, label: meta.label });
     setRemoveDialogOpen(true);
-  };
-
-  // ─── Duplicate section ──────────────────────────────────────────────
-  const handleDuplicateSection = (sectionId: SectionId) => {
-    duplicateSection(sectionId);
-    
-    // Announce to screen readers
-    const meta = SECTION_META[sectionId];
-    if (meta) {
-      setDragAnnouncement(`Duplicated ${meta.label}`);
-      setTimeout(() => setDragAnnouncement(''), 1000);
-    }
   };
 
   const confirmRemoveSection = () => {
@@ -377,15 +363,6 @@ export function EditorSidebar() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDuplicateSection(sectionId);
-                              }}
-                            >
-                              <Copy className="h-4 w-4 mr-2" />
-                              Duplicate Section
-                            </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={(e) => {
                                 e.stopPropagation();

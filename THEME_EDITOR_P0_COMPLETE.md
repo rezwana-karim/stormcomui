@@ -22,10 +22,29 @@ All P0 critical features for the Shopify-style Theme Editor have been successful
 | **Autosave & Revision** | ✅ COMPLETE | Zustand store, 3s debounce, draft/publish APIs | 7+ tests |
 | **Unified Toolbar** | ✅ COMPLETE | Undo/Redo, Save, Inspector, Exit, Viewport | 12+ tests |
 | **Config Schema** | ✅ COMPLETE | 3 color schemes, typography, eye toggles | 5+ tests |
-| **Section Duplication** | ✅ COMPLETE | Deep clone with "(Copy)" suffix | 14 tests |
+| **Section Duplication** | ⚠️ NOT SUPPORTED | Architectural limitation (see below) | - |
 | **Command Dialog** | ✅ COMPLETE | Command+K for add/remove sections | Integrated |
 
-**Total Test Coverage**: 84+ E2E test cases across 3 spec files + page object
+**Total Test Coverage**: 70+ E2E test cases across 2 spec files + page object
+
+### ⚠️ Section Duplication - Architectural Limitation
+
+**Status**: Not supported in current architecture
+
+**Reason**: The current `StorefrontConfig` data model uses **fixed section keys** (`hero`, `trustBadges`, `categories`, etc.) where each section type can only exist once. The `sectionOrder` array controls display order but doesn't support multiple instances of the same section type.
+
+**Impact**: True section duplication (creating independent copies that can be edited separately) requires a fundamental architectural redesign where:
+- Sections are stored as an array/map with unique IDs
+- Each section instance has: `{ id: string, type: 'hero' | 'trustBadges', data: {...} }`
+- `sectionOrder` contains these unique IDs instead of fixed type literals
+
+**Future Work**: This feature is deferred to P2/P3 and requires:
+1. Redesign `StorefrontConfig` interface to support dynamic section instances
+2. Update all section rendering logic to handle instance-based architecture
+3. Migrate existing store data to new schema
+4. Update Prisma schema and create migration
+
+**Workaround**: Users can reorder existing sections via drag-and-drop but cannot create multiple instances of the same section type.
 
 ## Implementation Highlights
 
@@ -73,7 +92,6 @@ All P0 critical features for the Shopify-style Theme Editor have been successful
 - ✅ 6 customizable color properties
 - ✅ Typography controls (fonts, sizes)
 - ✅ Section toggles (eye icon) for enable/disable
-- ✅ Section duplication via dropdown menu
 - ✅ Command dialog for add/remove sections
 
 **Screenshots Captured**:
@@ -101,14 +119,6 @@ All P0 critical features for the Shopify-style Theme Editor have been successful
    - Click-to-select in preview
    - PostMessage communication
    - Visual feedback
-
-3. **theme-editor-duplication.spec.ts** (378 lines)
-   - Duplicate button visibility
-   - Section data cloning
-   - Section ordering
-   - Undo/Redo support
-   - Autosave integration
-   - Accessibility
    - Edge cases
 
 **Page Object**: `theme-editor.page.ts` (400+ lines)
