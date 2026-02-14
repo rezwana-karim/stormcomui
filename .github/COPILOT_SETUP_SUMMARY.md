@@ -1,7 +1,7 @@
 # Copilot Instructions Setup - Implementation Summary
 
 **Date:** February 14, 2026  
-**Issue:** #[Issue Number] - ✨ Set up Copilot instructions  
+**Issue:** #240 - ✨ Set up Copilot instructions  
 **Branch:** `copilot/set-up-copilot-instructions`
 
 ## Overview
@@ -39,7 +39,7 @@ Created a multi-layered instruction system for GitHub Copilot:
 #### Updated Configuration (1)
 4. **`.github/agents/AGENTS_INDEX.json`** (Updated)
    - Added 3 missing agents (Planer, agentic-workflows, web-design-guidelines-agent)
-   - Now includes all 26 custom agents
+   - Now includes all 25 custom agents
    - Validated JSON structure
 
 ### ✅ 2. Validated Existing Configuration
@@ -88,7 +88,7 @@ Verified comprehensive existing setup:
 **Task Management (1 file)**
 18. `task-implementation.instructions.md` (8.2KB) - Task tracking
 
-#### Custom Agents (26 agents)
+#### Custom Agents (25 agents)
 
 **Planning & Architecture (6 agents)**
 1. Planer - Multi-step planning
@@ -275,7 +275,7 @@ Verified all instructions against actual repository:
    - Created README.md and COPILOT_QUICKSTART.md
    - Enhanced copilot-instructions.md
 
-2. **c1ad941** - "Update AGENTS_INDEX.json to include all 26 agents"
+2. **c1ad941** - "Update AGENTS_INDEX.json to include all 25 agents"
    - Added 3 missing agents
    - Validated JSON structure
 
@@ -342,7 +342,7 @@ Update the instruction system when:
 ### Coverage ✅
 - ✅ Repository-wide instructions: Comprehensive
 - ✅ Path-specific instructions: 18 files covering all key technologies
-- ✅ Custom agents: 26 agents for specialized tasks
+- ✅ Custom agents: 25 agents for specialized tasks
 - ✅ MCP servers: 4 configured and documented
 - ✅ Build workflows: Fully documented with timing
 

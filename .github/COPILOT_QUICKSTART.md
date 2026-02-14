@@ -23,10 +23,10 @@ DATABASE_URL="postgresql://user:password@localhost:5432/stormcom_dev"
 NEXTAUTH_SECRET="development-secret-at-least-32-chars"
 NEXTAUTH_URL="http://localhost:3000"
 EMAIL_FROM="noreply@example.com"
-RESEND_API_KEY="re_dummy_key_for_build"  # Required even for build!
+RESEND_API_KEY="re_dummy_key_for_build"  # Optional: Enables email sending
 ```
 
-**⚠️ CRITICAL:** Build will fail without `RESEND_API_KEY` even with a dummy value.
+**Note:** Build succeeds without `RESEND_API_KEY`. When the key is missing, magic links are logged to the console instead of being emailed.
 
 ### 4. Validate Setup
 ```bash
@@ -196,8 +196,8 @@ npm run prisma:migrate:dev # Run migrations
 ## 🚨 Common Pitfalls
 
 ### 1. Missing RESEND_API_KEY
-**Error:** Build fails with "Cannot find module 'resend'"
-**Fix:** Add `RESEND_API_KEY="re_dummy_key_for_build"` to `.env.local`
+**Behavior:** Auth email sending is disabled and magic links are logged to the console because `RESEND_API_KEY` is not set
+**Fix:** Add `RESEND_API_KEY="re_your_actual_key"` to `.env.local` (a dummy value works for local development if you don't need actual emails sent)
 
 ### 2. Prisma Client Not Generated
 **Error:** "Cannot find module '@prisma/client'"

@@ -8,7 +8,7 @@ This directory contains comprehensive configuration for GitHub Copilot to provid
 .github/
 ├── copilot-instructions.md       # Repository-wide instructions
 ├── instructions/                  # Path-specific instructions (18 files)
-├── agents/                        # Custom agent definitions (26 agents)
+├── agents/                        # Custom agent definitions (25 agents)
 ├── prompts/                       # Prompt templates (20+ prompts)
 ├── skills/                        # Skills and expertise modules
 ├── workflows/                     # GitHub Actions workflows
@@ -49,7 +49,7 @@ Specialized instructions that apply when working with specific file types:
 - **`typescript-mcp-server.instructions.md`** - MCP server development with TypeScript
   - Applies to: `**/*.ts, **/*.js, **/package.json`
 - **`nodejs-javascript-vitest.instructions.md`** - Node.js with Vitest testing
-  - Applies to: `**.ts, **.js, **.mjs, **.cjs`
+  - Applies to: `**/*.js, **/*.mjs, **/*.cjs`
 - **`copilot-sdk-nodejs.instructions.md`** - GitHub Copilot SDK usage
   - Applies to: `**/*.ts, **/*.js, **/package.json`
 
@@ -85,7 +85,7 @@ Specialized instructions that apply when working with specific file types:
 - **`task-implementation.instructions.md`** - Task plan implementation from `.copilot-tracking/plans/**`
   - Applies to: `**/.copilot-tracking/changes/*.md`
 
-## 🤖 Custom Agents
+## 🤖 Custom Agents (25 agents)
 
 **Location:** `.github/agents/*.agent.md`
 

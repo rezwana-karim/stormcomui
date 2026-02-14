@@ -281,7 +281,7 @@ This repository uses a comprehensive instruction system to guide Copilot:
   - Each applies to specific file patterns via `applyTo` frontmatter
 - **Agent instructions**: `AGENT.md` (comprehensive agent guide)
 
-### Custom Agents (26 available)
+### Custom Agents (25 available)
 - **Planning**: Planer, task-planner, task-researcher, implementation-plan
 - **Development**: expert-nextjs-developer, expert-react-frontend-engineer, typescript-mcp-expert
 - **Testing**: playwright-tester, tdd-red, tdd-green, tdd-refactor
