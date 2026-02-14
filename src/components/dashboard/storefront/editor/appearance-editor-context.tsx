@@ -50,6 +50,7 @@ interface EditorContextValue {
     updates: Partial<StorefrontConfig[K]>,
   ) => void;
   reorderSections: (order: SectionId[]) => void;
+  duplicateSection: (sectionId: SectionId) => void;
   selectSection: (id: SectionId | null) => void;
   setViewportMode: (mode: ViewportMode) => void;
   toggleInspector: () => void;
@@ -121,6 +122,7 @@ export function AppearanceEditorProvider({
   const updateConfig = useEditorStore((s) => s.updateConfig);
   const updateSection = useEditorStore((s) => s.updateSection);
   const reorderSections = useEditorStore((s) => s.reorderSections);
+  const duplicateSection = useEditorStore((s) => s.duplicateSection);
   const selectSection = useEditorStore((s) => s.setSelectedSection);
   const setViewportMode = useEditorStore((s) => s.setViewportMode);
   const toggleInspector = useEditorStore((s) => s.toggleInspector);
@@ -178,6 +180,7 @@ export function AppearanceEditorProvider({
     updateConfig,
     updateSection,
     reorderSections,
+    duplicateSection,
     selectSection,
     setViewportMode,
     toggleInspector,
