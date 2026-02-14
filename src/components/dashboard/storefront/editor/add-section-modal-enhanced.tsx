@@ -19,11 +19,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Search, Plus, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -194,7 +193,7 @@ export function AddSectionModalEnhanced({
             }
             className="flex-1 overflow-hidden flex flex-col"
           >
-            <TabsList className="grid w-full grid-cols-6">
+            <TabsList className="grid w-full grid-cols-7">
               <TabsTrigger value="all">All</TabsTrigger>
               {SECTION_CATEGORIES.map((category) => (
                 <TabsTrigger key={category.id} value={category.id}>

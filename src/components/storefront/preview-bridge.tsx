@@ -57,46 +57,8 @@ export function PreviewBridge() {
     return () => window.removeEventListener('message', handleMessage);
   }, []);
 
-  // ─── Inspector mode: click-to-select sections ──────────────────────
-  const handleClick = useCallback(
-    (e: MouseEvent) => {
-      if (!inspectorMode) return;
-
-      const target = e.target as HTMLElement;
-      const section = target.closest('[data-section-id]');
-      if (section && window.parent !== window) {
-        e.preventDefault();
-        e.stopPropagation();
-        window.parent.postMessage(
-          {
-            type: 'STORMCOM_SELECT_SECTION',
-            sectionId: section.getAttribute('data-section-id'),
-          },
-          window.location.origin,
-        );
-      }
-    },
-    [inspectorMode],
-  );
-
-  useEffect(() => {
-    document.addEventListener('click', handleClick, true);
-    return () => document.removeEventListener('click', handleClick, true);
-  }, [handleClick]);
-
-  // ─── Inspector mode: highlight hover ────────────────────────────────
-  useEffect(() => {
-    if (!inspectorMode) return;
-
-    // Add a class to the body so CSS can style data-section-id elements
-    document.body.classList.add('stormcom-inspector-active');
-    return () => {
-      document.body.classList.remove('stormcom-inspector-active');
-    };
-  }, [inspectorMode]);
-
   // Render the inspector overlay when inspector mode is active
-  return <InspectorOverlay />;
+  return <InspectorOverlay enabled={inspectorMode} />;
 }
 
 // ---------------------------------------------------------------------------

@@ -12,15 +12,28 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Pencil, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import type { SectionId } from '@/lib/storefront/types';
+import { Pencil } from 'lucide-react';
 
-export function InspectorOverlay() {
-  const [inspectorMode, setInspectorMode] = useState(false);
+interface InspectorOverlayProps {
+  enabled?: boolean;
+}
+
+export function InspectorOverlay({ enabled: enabledProp }: InspectorOverlayProps) {
+  const [inspectorMode, setInspectorMode] = useState(enabledProp ?? false);
   const [hoveredSection, setHoveredSection] = useState<string | null>(null);
   const [hoveredRect, setHoveredRect] = useState<DOMRect | null>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+
+  // Sync external enabled prop with internal state
+  useEffect(() => {
+    if (enabledProp !== undefined) {
+      setInspectorMode(enabledProp);
+      if (!enabledProp) {
+        setHoveredSection(null);
+        setHoveredRect(null);
+      }
+    }
+  }, [enabledProp]);
 
   // ─── PostMessage listener ───────────────────────────────────────────
   useEffect(() => {
@@ -164,7 +177,7 @@ export function InspectorOverlay() {
   // Calculate overlay position (fixed position relative to viewport)
   const overlayStyle = {
     position: 'fixed' as const,
-    top: hoveredRect.top + window.scrollY,
+    top: hoveredRect.top,
     left: hoveredRect.left,
     width: hoveredRect.width,
     height: hoveredRect.height,

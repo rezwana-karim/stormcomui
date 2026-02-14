@@ -132,6 +132,7 @@ export const HEADING_WEIGHTS: Record<FontFamily, number> = {
 /**
  * Calculate heading sizes based on scale and base size
  * Following modular scale principles for visual hierarchy
+ * Centers the scale around h4 = base size for realistic results
  */
 export function calculateHeadingSizes(
   baseFontSize: number,
@@ -144,13 +145,18 @@ export function calculateHeadingSizes(
   h5: number;
   h6: number;
 } {
+  // Center the scale around h4 = base size
+  // This produces realistic heading sizes:
+  // - h1-h3 are larger than base
+  // - h4 equals base
+  // - h5-h6 are smaller than base
   return {
-    h1: Math.round(baseFontSize * Math.pow(scale, 5)),
-    h2: Math.round(baseFontSize * Math.pow(scale, 4)),
-    h3: Math.round(baseFontSize * Math.pow(scale, 3)),
-    h4: Math.round(baseFontSize * Math.pow(scale, 2)),
-    h5: Math.round(baseFontSize * scale),
-    h6: baseFontSize,
+    h1: Math.round(baseFontSize * Math.pow(scale, 3)),
+    h2: Math.round(baseFontSize * Math.pow(scale, 2)),
+    h3: Math.round(baseFontSize * scale),
+    h4: baseFontSize,
+    h5: Math.round(baseFontSize / scale),
+    h6: Math.round(baseFontSize / Math.pow(scale, 2)),
   };
 }
 

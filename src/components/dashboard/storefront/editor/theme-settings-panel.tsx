@@ -23,7 +23,6 @@ import { TypographyPresetSelector } from './typography-preset-selector';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Separator } from '@/components/ui/separator';
-import { Badge } from '@/components/ui/badge';
 import {
   Select,
   SelectContent,
@@ -37,24 +36,19 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import {
   Palette,
   Type,
   Layout,
   Code2,
   ChevronDown,
-  Check,
 } from 'lucide-react';
-import { DEFAULT_COLOR_SCHEMES } from '@/lib/storefront/defaults';
 import { getThemeTemplate } from '@/lib/storefront/theme-templates';
 import type {
   ThemeSettings,
   ThemeColors,
   FontFamily,
   LayoutVariant,
-  ColorScheme,
-  TypographySettings,
 } from '@/lib/storefront/types';
 
 // ---------------------------------------------------------------------------
@@ -150,23 +144,6 @@ export function ThemeSettingsPanel() {
     updateTheme({
       colors: { ...theme.colors, [key]: value },
     });
-  };
-
-  // Apply a preset color scheme
-  const applyScheme = (scheme: ColorScheme) => {
-    updateTheme({
-      colors: {
-        ...theme.colors,
-        ...scheme.colors,
-      },
-    });
-  };
-
-  // Check if colors match a scheme
-  const isSchemeActive = (scheme: ColorScheme): boolean => {
-    return (Object.keys(scheme.colors) as (keyof typeof scheme.colors)[]).every(
-      (k) => theme.colors[k] === scheme.colors[k],
-    );
   };
 
   // ─── Render ───────────────────────────────────────────────────────────
