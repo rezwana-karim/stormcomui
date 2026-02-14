@@ -1,5 +1,17 @@
 [
   {
+    "filename": "Planer.agent.md",
+    "name": "Planer",
+    "description": "Researches and outlines multi-step plans",
+    "path": ".github/agents/Planer.agent.md"
+  },
+  {
+    "filename": "agentic-workflows.agent.md",
+    "name": "GitHub Agentic Workflows",
+    "description": "GitHub Agentic Workflows (gh-aw) - Create, debug, and upgrade AI-powered workflows with intelligent prompt routing",
+    "path": ".github/agents/agentic-workflows.agent.md"
+  },
+  {
     "filename": "expert-nextjs-developer.agent.md",
     "name": "Next.js Expert",
     "description": "Expert Next.js 16 developer specializing in App Router, Server Components, Cache Components, Turbopack, and modern React patterns with TypeScript",
@@ -124,5 +136,17 @@
     "name": "TypeScript MCP Expert",
     "description": "TypeScript MCP server development expert for building Copilot extensions",
     "path": ".github/agents/typescript-mcp-expert.agent.md"
+  },
+  {
+    "filename": "ui-ux-saas-specialist-agent.md",
+    "name": "UI/UX SaaS Specialist",
+    "description": "UI/UX-focused coding agent for StormCom multi-tenant SaaS specializing in accessible, responsive, design-consistent frontends",
+    "path": ".github/agents/ui-ux-saas-specialist-agent.md"
+  },
+  {
+    "filename": "web-design-guidelines-agent.agent.md",
+    "name": "Web Design Guidelines Reviewer",
+    "description": "Comprehensive UI/UX reviewer that audits frontend code against Web Interface Guidelines for accessibility, responsiveness, and design consistency",
+    "path": ".github/agents/web-design-guidelines-agent.agent.md"
   }
 ]
