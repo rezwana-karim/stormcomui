@@ -47,14 +47,16 @@ The Theme Editor now includes advanced features for theme portability and custom
 5. The theme will be validated and applied immediately
 
 **Validation:**
-- Checks for required fields (version, theme, hero)
-- Validates JSON structure
-- Shows error messages for invalid files
+- File size is limited to 1 MB
+- JSON is validated against the full storefront config schema (Zod)
+- Validates color formats, string lengths, section structures, and more
+- Section IDs are auto-generated for imported configs to prevent collisions
+- Actionable error messages describe which fields are invalid
 
 **⚠️ Important Notes:**
-- Importing overwrites your current unsaved changes
+- Importing **replaces** the entire current config (it does not merge)
 - You must save the draft after importing
-- Invalid JSON files will show an error toast
+- Invalid files show detailed validation error toasts
 
 ### Use Cases
 
@@ -82,10 +84,13 @@ The Theme Editor now includes advanced features for theme portability and custom
 2. Scroll to "Custom CSS" section
 3. Edit CSS directly in the 300px Monaco editor
 
-**Option 2: Full Dialog (Coming Soon)**
-- Will include a larger editor with advanced features
-- Save/Reset buttons
-- Unsaved changes warning
+**Option 2: Full Dialog**
+1. Click the "Custom CSS" button in Theme Settings
+2. Opens a full-screen Monaco editor with:
+   - Save/Reset buttons
+   - Character counter (limit: 10,000 characters)
+   - Unsaved changes warning via accessible dialog
+   - Keyboard-navigable controls
 
 ### Editor Features
 
@@ -228,9 +233,8 @@ footer {
 - Ensure JavaScript is enabled
 - Try refreshing the page
 
-## Advanced Features (Coming Soon)
+## Planned Features
 
-- **AI-Powered CSS Generation**: Generate CSS from natural language prompts
 - **CSS Linting**: Real-time validation and suggestions
 - **CSS Minification**: Automatic optimization for production
 - **Theme Marketplace**: Browse and import community themes

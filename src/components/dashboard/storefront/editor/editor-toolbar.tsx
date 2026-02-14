@@ -11,7 +11,7 @@
  * - Save / Publish buttons
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -50,6 +50,12 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import {
+  storefrontConfigImportSchema,
+  normalizeConfigIds,
+  formatValidationErrors,
+  MAX_IMPORT_SIZE_BYTES,
+} from '@/lib/storefront/validation';
 
 interface EditorToolbarProps {
   storeName: string;
@@ -83,6 +89,7 @@ export function EditorToolbar({
   const [isPublishing, setIsPublishing] = useState(false);
   const [isDiscarding, setIsDiscarding] = useState(false);
   const [showDiscardDialog, setShowDiscardDialog] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSave = async () => {
     try {
@@ -164,38 +171,43 @@ export function EditorToolbar({
   };
 
   const handleImportTheme = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'application/json,.json';
-    input.onchange = async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (!file) return;
+    fileInputRef.current?.click();
+  };
 
-      try {
-        const text = await file.text();
-        const imported = JSON.parse(text);
-        
-        // Basic validation - check if it has the required structure
-        if (!imported || typeof imported !== 'object') {
-          throw new Error('Invalid theme file: Must be a JSON object');
-        }
-        if (!imported.version || !imported.theme || !imported.hero) {
-          throw new Error('Invalid theme file: Missing required fields (version, theme, hero)');
-        }
-        
-        // Update config with imported data
-        updateConfig(imported as typeof config);
-        toast.success('Theme imported successfully');
-      } catch (err) {
-        if (err instanceof Error) {
-          toast.error(`Failed to import theme: ${err.message}`);
-        } else {
-          toast.error('Failed to import theme: Invalid JSON format');
-        }
-        console.error(err);
+  const onImportFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // Reset input so the same file can be re-selected
+    e.target.value = '';
+    if (!file) return;
+
+    if (file.size > MAX_IMPORT_SIZE_BYTES) {
+      toast.error(`File too large. Maximum size is ${MAX_IMPORT_SIZE_BYTES / 1024}KB.`);
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+
+      const result = storefrontConfigImportSchema.safeParse(parsed);
+      if (!result.success) {
+        const messages = formatValidationErrors(result.error);
+        toast.error(`Invalid theme file: ${messages.slice(0, 3).join('; ')}`);
+        return;
       }
-    };
-    input.click();
+
+      const normalized = normalizeConfigIds(result.data);
+      updateConfig(normalized as typeof config);
+      toast.success('Theme imported successfully');
+    } catch (err) {
+      if (err instanceof SyntaxError) {
+        toast.error('Invalid file: not valid JSON');
+      } else if (err instanceof Error) {
+        toast.error(`Import failed: ${err.message}`);
+      } else {
+        toast.error('Import failed: unexpected error');
+      }
+    }
   };
 
   return (
@@ -395,6 +407,28 @@ export function EditorToolbar({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Hidden file input for theme import */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={onImportFileChange}
+        aria-hidden="true"
+        tabIndex={-1}
+      />
+
+      {/* Hidden file input for theme import */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={onImportFileChange}
+        aria-hidden="true"
+        tabIndex={-1}
+      />
     </div>
   );
 }

@@ -346,6 +346,11 @@ export function mergeWithDefaults(
       ...partial.brands,
       brands: partial.brands.brands ?? defaults.brands!.brands,
     } : defaults.brands,
+    content: partial.content ? {
+      ...defaults.content!,
+      ...partial.content,
+      blocks: partial.content.blocks ?? defaults.content!.blocks,
+    } : defaults.content,
   };
 }
 

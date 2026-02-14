@@ -12,7 +12,7 @@
 
 ### ALWAYS Follow This Exact Sequence
 1. **Install Dependencies**: `npm install` (takes ~20-30s)
-2. **Environment Setup**: Create `.env.local` with ALL required variables:
+2. **Environment Setup**: Create `.env.local` with ALL required variables (copy from `.env.example`):
    ```bash
    DATABASE_URL="postgresql://user:password@localhost:5432/stormcom_dev"
    NEXTAUTH_SECRET="development-secret-at-least-32-chars"

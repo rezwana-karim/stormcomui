@@ -12,6 +12,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { canPublishStore } from '@/lib/store-permissions';
+import { storefrontConfigSchema } from '@/lib/storefront/validation';
 
 /**
  * POST /api/stores/[id]/storefront/publish
@@ -61,6 +62,27 @@ export async function POST(
     if (!store.storefrontConfigDraft) {
       return NextResponse.json(
         { error: 'No draft changes to publish' },
+        { status: 400 }
+      );
+    }
+
+    // Validate draft against canonical schema before publishing to live
+    try {
+      const draftParsed = JSON.parse(store.storefrontConfigDraft);
+      const validation = storefrontConfigSchema.safeParse(draftParsed);
+      if (!validation.success) {
+        console.error(
+          `[Publish] Draft validation failed for store ${resolvedParams.id}:`,
+          validation.error.flatten(),
+        );
+        return NextResponse.json(
+          { error: 'Draft contains invalid configuration. Please fix errors before publishing.' },
+          { status: 400 }
+        );
+      }
+    } catch {
+      return NextResponse.json(
+        { error: 'Draft configuration is corrupted. Please save a new draft.' },
         { status: 400 }
       );
     }

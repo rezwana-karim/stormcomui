@@ -12,6 +12,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { canManageStoreDraft } from '@/lib/store-permissions';
+import { storefrontConfigSchema } from '@/lib/storefront/validation';
 
 /**
  * GET /api/stores/[id]/storefront/versions
@@ -188,14 +189,16 @@ export async function POST(
       );
     }
 
-    // Basic validation: ensure config is a non-null object
-    if (targetVersion.config === null || typeof targetVersion.config !== 'object') {
+    // Validate restored config against canonical schema
+    const validation = storefrontConfigSchema.safeParse(targetVersion.config);
+    if (!validation.success) {
       console.error(
-        `[Restore] Version ${version} for store ${resolvedParams.id} has invalid config structure.`
+        `[Restore] Version ${version} for store ${resolvedParams.id} failed schema validation:`,
+        validation.error.flatten(),
       );
       return NextResponse.json(
-        { 
-          error: 'This version cannot be restored because it contains invalid data structure.',
+        {
+          error: 'This version cannot be restored because it contains invalid configuration data.',
         },
         { status: 400 }
       );

@@ -37,6 +37,7 @@ export function PreviewBridge() {
             // Apply theme CSS variables
             if (newConfig.theme) {
               applyThemeVariables(newConfig.theme);
+              applyCustomCSS(newConfig.theme.customCSS);
             }
             
             // Update section content dynamically
@@ -128,6 +129,29 @@ function applyThemeVariables(theme: StorefrontConfig['theme']) {
   if (colors.background) root.style.setProperty('--color-background', colors.background);
   if (colors.foreground) root.style.setProperty('--color-foreground', colors.foreground);
   if (colors.muted) root.style.setProperty('--color-muted', colors.muted);
+}
+
+// ---------------------------------------------------------------------------
+// Inject or update custom CSS from theme editor
+// ---------------------------------------------------------------------------
+
+const CUSTOM_CSS_STYLE_ID = 'stormcom-custom-css';
+
+function applyCustomCSS(customCSS: string | undefined) {
+  let styleEl = document.getElementById(CUSTOM_CSS_STYLE_ID) as HTMLStyleElement | null;
+
+  if (!customCSS) {
+    styleEl?.remove();
+    return;
+  }
+
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = CUSTOM_CSS_STYLE_ID;
+    document.head.appendChild(styleEl);
+  }
+
+  styleEl.textContent = customCSS;
 }
 
 // ---------------------------------------------------------------------------

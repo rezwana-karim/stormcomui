@@ -179,6 +179,14 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
 
   return (
     <div className="min-h-screen">
+      {/* Inject custom CSS from theme editor */}
+      {config.theme.customCSS && (
+        <style
+          id="stormcom-custom-css"
+          dangerouslySetInnerHTML={{ __html: config.theme.customCSS }}
+        />
+      )}
+
       {/* Top Discount Banners */}
       <DiscountBanners 
         banners={config.discountBanners} 
