@@ -35,6 +35,9 @@ import { useAppearanceEditor } from './appearance-editor-context';
 import { ThemeSettingsPanel } from './theme-settings-panel';
 import { SectionSettingsPanel } from './section-settings-panel';
 import { VersionHistoryPanel } from './version-history-panel';
+import { ThemeMarketplacePanel } from './theme-marketplace-panel';
+import { AIColorPaletteGenerator } from './ai-color-palette-generator';
+import { AppEmbedsPanel } from './app-embeds-panel';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
@@ -60,6 +63,9 @@ import {
   MoreVertical,
   Trash2,
   History,
+  Store,
+  Wand2,
+  Puzzle,
 } from 'lucide-react';
 import type { SectionId, StorefrontConfig } from '@/lib/storefront/types';
 import { DEFAULT_SECTION_ORDER } from '@/lib/storefront/defaults';
@@ -129,7 +135,7 @@ function isSectionEnabled(
 // Component
 // ---------------------------------------------------------------------------
 
-type SidebarView = 'sections' | 'theme' | 'history';
+type SidebarView = 'sections' | 'theme' | 'history' | 'marketplace' | 'ai-colors' | 'apps';
 
 export function EditorSidebar() {
   const {
@@ -289,7 +295,7 @@ export function EditorSidebar() {
 
       <div className="flex h-full flex-col overflow-hidden border-r bg-background">
         {/* View switcher header */}
-        <div className="flex items-center gap-1 border-b px-3 py-2">
+        <div className="grid grid-cols-3 gap-1 border-b px-2 py-2">
         <Button
           variant={view === 'sections' ? 'secondary' : 'ghost'}
           size="sm"
@@ -297,7 +303,7 @@ export function EditorSidebar() {
           className="gap-1.5 text-xs"
         >
           <Settings2 className="h-3.5 w-3.5" />
-          Sections
+          <span className="hidden sm:inline">Sections</span>
         </Button>
         <Button
           variant={view === 'theme' ? 'secondary' : 'ghost'}
@@ -306,7 +312,7 @@ export function EditorSidebar() {
           className="gap-1.5 text-xs"
         >
           <Palette className="h-3.5 w-3.5" />
-          Theme
+          <span className="hidden sm:inline">Theme</span>
         </Button>
         <Button
           variant={view === 'history' ? 'secondary' : 'ghost'}
@@ -315,7 +321,34 @@ export function EditorSidebar() {
           className="gap-1.5 text-xs"
         >
           <History className="h-3.5 w-3.5" />
-          History
+          <span className="hidden sm:inline">History</span>
+        </Button>
+        <Button
+          variant={view === 'marketplace' ? 'secondary' : 'ghost'}
+          size="sm"
+          onClick={() => setView('marketplace')}
+          className="gap-1.5 text-xs"
+        >
+          <Store className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Market</span>
+        </Button>
+        <Button
+          variant={view === 'ai-colors' ? 'secondary' : 'ghost'}
+          size="sm"
+          onClick={() => setView('ai-colors')}
+          className="gap-1.5 text-xs"
+        >
+          <Wand2 className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">AI Colors</span>
+        </Button>
+        <Button
+          variant={view === 'apps' ? 'secondary' : 'ghost'}
+          size="sm"
+          onClick={() => setView('apps')}
+          className="gap-1.5 text-xs"
+        >
+          <Puzzle className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Apps</span>
         </Button>
       </div>
 
@@ -419,6 +452,33 @@ export function EditorSidebar() {
 
           {view === 'history' && (
             <VersionHistoryPanel />
+          )}
+
+          {view === 'marketplace' && (
+            <ThemeMarketplacePanel
+              currentTheme={config.theme}
+              onApplyTheme={(theme) => {
+                updateConfig({ ...config, theme });
+              }}
+            />
+          )}
+
+          {view === 'ai-colors' && (
+            <div className="p-4">
+              <AIColorPaletteGenerator
+                currentTheme={config.theme}
+                onApplyColors={(colors) => {
+                  updateConfig({
+                    ...config,
+                    theme: { ...config.theme, colors },
+                  });
+                }}
+              />
+            </div>
+          )}
+
+          {view === 'apps' && (
+            <AppEmbedsPanel />
           )}
         </ScrollArea>
       </div>
