@@ -270,8 +270,106 @@ For migration and fundamentals, use MCP resources as authoritative:
 
 Treat these resources plus `nextjs_docs` as **authoritative** for Next.js behavior in this repository.
 
+## Instruction System Overview
+
+This repository uses a comprehensive instruction system to guide Copilot:
+
+### Instruction Files
+- **Repository-wide**: This file (`.github/copilot-instructions.md`)
+- **Path-specific**: `.github/instructions/*.instructions.md` (18 specialized files)
+  - Next.js, React, TypeScript, testing, security, performance, etc.
+  - Each applies to specific file patterns via `applyTo` frontmatter
+- **Agent instructions**: `AGENT.md` (comprehensive agent guide)
+
+### Custom Agents (26 available)
+- **Planning**: Planer, task-planner, task-researcher, implementation-plan
+- **Development**: expert-nextjs-developer, expert-react-frontend-engineer, typescript-mcp-expert
+- **Testing**: playwright-tester, tdd-red, tdd-green, tdd-refactor
+- **Quality**: se-security-reviewer, se-system-architecture-reviewer, web-design-guidelines-agent
+- **DevOps**: se-gitops-ci-specialist, github-actions-expert, postgresql-dba
+
+See `.github/agents/` for all available agents.
+
+### Prompt Templates (20+ available)
+- Implementation planning, code review, testing, optimization
+- See `.github/prompts/` for all available prompts.
+
+### Skills
+- copilot-sdk, vercel-composition-patterns, vercel-react-best-practices, web-design-guidelines
+- See `.github/skills/` for all available skills.
+
+### MCP Servers (4 configured)
+1. **playwright** - Browser automation (`@playwright/mcp@latest`)
+2. **next-devtools** - Next.js 16 tools (`next-devtools-mcp@latest`)
+3. **shadcn** - Component management (`shadcn@latest mcp`)
+4. **github-mcp-server** - GitHub API integration
+
+Configuration: `.mcp.json` and `.vscode/mcp.json`
+
+## MCP Best Practices
+
+### Always Use MCP for Documentation
+- **Never rely on training data** for Next.js, shadcn/ui, or other framework specifics
+- **Always fetch latest documentation** using MCP servers:
+  - `next-devtools` → `nextjs_docs` tool for Next.js queries
+  - `shadcn` → Component searches and installation commands
+  - `github-mcp-server` → GitHub Actions, workflows, API patterns
+
+### MCP-First Development Flow
+1. **Documentation Query** → Use MCP to fetch latest patterns
+2. **Implementation** → Follow documentation exactly
+3. **Verification** → Use MCP browser automation or runtime tools
+4. **Validation** → Check against MCP-provided examples
+
+### Example: Adding a shadcn Component
+```bash
+# ❌ WRONG: Manually copying files
+# ✅ RIGHT: Use MCP
+#mcp_shadcn_search_items_in_registries ["@shadcn"] "button"
+#mcp_shadcn_get_add_command_for_items ["@shadcn/button"]
+# Then run: npx shadcn@latest add button
+```
+
+### Example: Next.js 16 Question
+```bash
+# ❌ WRONG: Answering from memory
+# ✅ RIGHT: Query docs via MCP
+# 1. Use nextjs_docs to search/get documentation
+# 2. Base answer on returned docs
+# 3. Verify with nextjs_runtime if dev server is running
+```
+
+## Playwright Browser Automation
+
+When testing UI changes or flows:
+
+### Using Playwright MCP Server
+```bash
+# Available via .mcp.json configuration
+# Tools: navigate, click, type, screenshot, console_messages
+
+# Example: Test login flow
+#mcp_playwright_navigate http://localhost:3000/login
+#mcp_playwright_type "email" "user@example.com"
+#mcp_playwright_click "Sign in"
+#mcp_playwright_screenshot
+```
+
+### Testing Best Practices
+1. **Always start dev server** before browser tests: `npm run dev`
+2. **Take screenshots** for visual verification
+3. **Capture console** for errors: `console_messages`
+4. **Test critical flows**: auth, checkout, form submissions
+5. **Verify accessibility**: Use semantic selectors (role, label)
+
+See `.github/instructions/playwright-typescript.instructions.md` for detailed patterns.
+
 ## Final Notes
 - **Trust These Instructions**: Search codebase only if information is incomplete or contradicts reality.
 - **Minimal Changes**: Make smallest possible edits to achieve task goals.
 - **Environment First**: ALWAYS create `.env.local` with all variables before any build/dev command.
 - **Prisma Lifecycle**: Generate → Migrate → Build (in that order).
+- **MCP First**: Always query MCP for documentation before implementing.
+- **Use Specialized Instructions**: Check `.github/instructions/` for file-specific guidance.
+- **Leverage Agents**: Use custom agents (`.github/agents/`) for specialized tasks.
+- **Reference Index**: See `.github/README.md` for complete instruction system overview.
