@@ -30,6 +30,7 @@ import {
 } from '@dnd-kit/sortable';
 import { SortableSection } from './sortable-section';
 import { AddSectionModal } from './add-section-modal';
+import { AddSectionModalEnhanced } from './add-section-modal-enhanced';
 import { RemoveSectionDialog } from './remove-section-dialog';
 import { useAppearanceEditor } from './appearance-editor-context';
 import { ThemeSettingsPanel } from './theme-settings-panel';
@@ -423,11 +424,11 @@ export function EditorSidebar() {
         </ScrollArea>
       </div>
 
-      {/* Add Section Modal */}
-      <AddSectionModal
+      {/* Add Section Modal - Enhanced with Registry */}
+      <AddSectionModalEnhanced
         open={addModalOpen}
         onOpenChange={setAddModalOpen}
-        currentSections={sectionOrder}
+        disabledSections={sectionOrder}
         onAddSection={handleAddSection}
       />
 
