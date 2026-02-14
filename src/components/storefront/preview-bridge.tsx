@@ -16,6 +16,7 @@
  */
 
 import { useEffect, useState, useCallback } from 'react';
+import { InspectorOverlay } from './inspector-overlay';
 import type { StorefrontConfig } from '@/lib/storefront/types';
 
 export function PreviewBridge() {
@@ -94,25 +95,8 @@ export function PreviewBridge() {
     };
   }, [inspectorMode]);
 
-  // Render nothing — purely side-effect
-  return (
-    <>
-      {inspectorMode && (
-        <style>{`
-          .stormcom-inspector-active [data-section-id] {
-            outline: 2px dashed transparent;
-            outline-offset: 2px;
-            transition: outline-color 0.15s ease;
-            cursor: pointer;
-          }
-          .stormcom-inspector-active [data-section-id]:hover {
-            outline-color: hsl(221.2 83.2% 53.3%);
-            outline-style: solid;
-          }
-        `}</style>
-      )}
-    </>
-  );
+  // Render the inspector overlay when inspector mode is active
+  return <InspectorOverlay />;
 }
 
 // ---------------------------------------------------------------------------

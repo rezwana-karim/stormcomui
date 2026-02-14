@@ -23,6 +23,7 @@ import {
 import { EditorSidebar } from './editor-sidebar';
 import { PreviewPane } from './preview-pane';
 import { EditorToolbar } from './editor-toolbar';
+import { AccessibilityEnhancements } from './accessibility-enhancements';
 import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
 import { useAutosave } from '@/hooks/use-autosave';
 import { useAppearanceEditor } from './appearance-editor-context';
@@ -169,11 +170,14 @@ function EditorInner({
         )}
         <ResizablePanel
           defaultSize={sidebarOpen ? '70%' : '100%'}
-          id="editor-preview"
+          id="preview-pane"
         >
           <PreviewPane />
         </ResizablePanel>
       </ResizablePanelGroup>
+      
+      {/* Accessibility Enhancements */}
+      <AccessibilityEnhancements />
     </div>
   );
 }
