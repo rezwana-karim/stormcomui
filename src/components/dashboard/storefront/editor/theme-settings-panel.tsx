@@ -17,11 +17,11 @@
 
 import { useAppearanceEditor } from './appearance-editor-context';
 import { ColorPicker } from './color-picker';
+import { InlineCustomCSSEditor } from './custom-css-editor';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -396,17 +396,10 @@ export function ThemeSettingsPanel() {
         icon={<Code2 className="h-4 w-4" />}
         defaultOpen={false}
       >
-        <Textarea
+        <InlineCustomCSSEditor
           value={theme.customCSS ?? ''}
-          onChange={(e) => updateTheme({ customCSS: e.target.value })}
-          placeholder="/* Add your custom CSS here */\n.hero-section {\n  padding: 4rem 0;\n}"
-          className="font-mono text-xs min-h-[120px] resize-y"
-          rows={6}
-          aria-label="Custom CSS styles"
+          onChange={(value) => updateTheme({ customCSS: value })}
         />
-        <p className="text-[10px] text-muted-foreground">
-          Advanced: Override storefront styles. Max 10,000 characters.
-        </p>
       </SettingsGroup>
     </div>
   );

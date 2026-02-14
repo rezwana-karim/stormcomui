@@ -45,6 +45,8 @@ import {
   Upload,
   MoreVertical,
   Trash2,
+  Download,
+  FileUp,
 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -63,6 +65,7 @@ export function EditorToolbar({
   sidebarOpen,
 }: EditorToolbarProps) {
   const {
+    config,
     isDirty,
     isSaving,
     lastSaved,
@@ -74,6 +77,7 @@ export function EditorToolbar({
     redo,
     save,
     toggleInspector,
+    updateConfig,
   } = useAppearanceEditor();
 
   const [isPublishing, setIsPublishing] = useState(false);
@@ -138,6 +142,60 @@ export function EditorToolbar({
       setIsDiscarding(false);
       setShowDiscardDialog(false);
     }
+  };
+
+  const handleExportTheme = () => {
+    try {
+      const json = JSON.stringify(config, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${storeName.toLowerCase().replace(/\s+/g, '-')}-theme-${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success('Theme exported successfully');
+    } catch (err) {
+      toast.error('Failed to export theme');
+      console.error(err);
+    }
+  };
+
+  const handleImportTheme = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json,.json';
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const imported = JSON.parse(text);
+        
+        // Basic validation - check if it has the required structure
+        if (!imported || typeof imported !== 'object') {
+          throw new Error('Invalid theme file: Must be a JSON object');
+        }
+        if (!imported.version || !imported.theme || !imported.hero) {
+          throw new Error('Invalid theme file: Missing required fields (version, theme, hero)');
+        }
+        
+        // Update config with imported data
+        updateConfig(imported as typeof config);
+        toast.success('Theme imported successfully');
+      } catch (err) {
+        if (err instanceof Error) {
+          toast.error(`Failed to import theme: ${err.message}`);
+        } else {
+          toast.error('Failed to import theme: Invalid JSON format');
+        }
+        console.error(err);
+      }
+    };
+    input.click();
   };
 
   return (
@@ -297,6 +355,14 @@ export function EditorToolbar({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={handleExportTheme}>
+              <Download className="h-4 w-4 mr-2" />
+              Export Theme
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleImportTheme}>
+              <FileUp className="h-4 w-4 mr-2" />
+              Import Theme
+            </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => setShowDiscardDialog(true)}
               className="text-destructive"
