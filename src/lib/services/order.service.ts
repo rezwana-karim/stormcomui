@@ -67,6 +67,12 @@ export type OrderWithDetails = Prisma.OrderGetPayload<{
         email: true;
       };
     };
+    facebookOrder: {
+      select: {
+        id: true;
+        facebookOrderId: true;
+      };
+    };
   };
 }>;
 
@@ -265,7 +271,7 @@ export class OrderService {
    * Get order by ID
    * @param storeId - Optional storeId for additional filtering (required for admin users)
    */
-  async getOrderById(orderId: string, storeId?: string) {
+  async getOrderById(orderId: string, storeId: string) {
     return prisma.order.findFirst({
       where: {
         id: orderId,
@@ -304,9 +310,12 @@ export class OrderService {
             email: true,
           },
         },
-      },
-    });
-  }
+        facebookOrder: {
+          select: {
+            id: true,
+            facebookOrderId: true,
+          },
+        },
 
   /**
    * Create a new order

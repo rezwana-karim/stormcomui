@@ -66,13 +66,26 @@ export async function GET(
       );
     }
 
-    return NextResponse.json(order);
-  } catch (error) {
-    console.error('GET /api/orders/[id] error:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch order' },
-      { status: 500 }
-    );
+    // Transform OrderItem to items for client compatibility
+    const transformedOrder = {
+      ...order,
+      items: order.items?.map((item) => ({
+        id: item.id,
+        productName: item.productName,
+        variantName: item.variantName,
+        sku: item.sku,
+        price: item.price,
+        quantity: item.quantity,
+        subtotal: item.subtotal,
+        taxAmount: item.taxAmount,
+        discountAmount: item.discountAmount,
+        totalAmount: item.totalAmount,
+        Product: item.product,
+        ProductVariant: item.variant,
+      })) || [],
+    };
+
+    return createSuccessResponse(transformedOrder);
   }
 }
 
@@ -153,8 +166,27 @@ export async function PATCH(
       adminNote: body.adminNote,
     });
 
+    // Transform OrderItem to items for client compatibility
+    const transformedOrder = {
+      ...order,
+      items: order.items?.map((item) => ({
+        id: item.id,
+        productName: item.productName,
+        variantName: item.variantName,
+        sku: item.sku,
+        price: item.price,
+        quantity: item.quantity,
+        subtotal: item.subtotal,
+        taxAmount: item.taxAmount,
+        discountAmount: item.discountAmount,
+        totalAmount: item.totalAmount,
+        Product: item.product,
+        ProductVariant: item.variant,
+      })) || [],
+    };
+
     console.log('[PATCH Order] Update successful, order ID:', order.id);
-    return NextResponse.json(order);
+    return NextResponse.json(transformedOrder);
   } catch (error) {
     console.error('PATCH /api/orders/[id] error:', error);
     

@@ -91,8 +91,8 @@ export async function GET(request: NextRequest) {
       ...order,
       customerName: order.customer
         ? `${order.customer.firstName} ${order.customer.lastName}`.trim()
-        : 'Guest',
-      customerEmail: order.customer?.email || 'N/A',
+        : order.customerName || 'Guest',
+      customerEmail: order.customer?.email || order.customerEmail || 'N/A',
     }));
 
     return NextResponse.json({

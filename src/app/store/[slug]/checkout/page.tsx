@@ -116,9 +116,9 @@ export default function CheckoutPage() {
   const clearCart = useCart((state) => state.clearCart);
   const removeItem = useCart((state) => state.removeItem);
   const getSubtotal = useCart((state) => state.getSubtotal);
-  const getEstimatedTax = useCart((state) => state.getEstimatedTax);
-  const getEstimatedShipping = useCart((state) => state.getEstimatedShipping);
-  const getTotal = useCart((state) => state.getTotal);
+  const getCourierTotal = useCart((state) => state.getCourierTotal);
+  const deliveryLocation = useCart((state) => state.deliveryLocation);
+  const setDeliveryLocation = useCart((state) => state.setDeliveryLocation);
   
   const [isProcessing, setIsProcessing] = useState(false);
   const [isValidating, setIsValidating] = useState(true);

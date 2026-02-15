@@ -95,6 +95,7 @@ function formatCurrency(amount: number, currency: string = 'USD'): string {
  * Rate limited to prevent checkout abuse:
  * - Anonymous: 10 requests per minute
  * - Authenticated: Uses role-based limits
+ * - Idempotency-Key header supported to prevent duplicate orders
  */
 async function createOrderHandler(
   request: NextRequest,
@@ -102,6 +103,27 @@ async function createOrderHandler(
 ) {
   try {
     const { slug } = await params;
+
+    // --- Idempotency Key Handling ---
+    const idempotencyKey = request.headers.get('idempotency-key');
+    if (idempotencyKey) {
+      const existing = await prisma.idempotencyKey.findUnique({
+        where: { key: idempotencyKey },
+        include: { order: true },
+      });
+      if (existing && existing.order) {
+        return NextResponse.json({
+          success: true,
+          order: {
+            id: existing.order.id,
+            orderNumber: existing.order.orderNumber,
+            status: existing.order.status,
+            totalAmount: existing.order.totalAmount,
+          },
+          idempotent: true,
+        }, { status: 201 });
+      }
+    }
 
     // Parse and validate request body
     const body = await request.json();
@@ -359,6 +381,13 @@ async function createOrderHandler(
               request.headers.get('x-forwarded-for') ||
               request.headers.get('x-real-ip') ||
               undefined,
+            // Customer info for quick access (also linked via customerId)
+            customerName: `${validatedData.customer.firstName} ${validatedData.customer.lastName}`,
+            customerEmail: normalizedCustomerEmail,
+            customerPhone: validatedData.customer.phone,
+            // Shipping method - set to PATHAO if Pathao location is selected
+            shippingMethod: validatedData.shippingAddress.pathao_area_id ? 'PATHAO' : null,
+            // Note: pathao* fields will be added via migration later
             items: {
               create: validatedData.items.map((item) => {
                 const product = productMap.get(item.productId)!;
@@ -494,7 +523,27 @@ async function createOrderHandler(
       }
     );
 
-    // Step 9: Increment discount code usage (if used)
+    // Step 9: Store idempotency key (if provided)
+    if (idempotencyKey) {
+      // Idempotency keys expire after 24 hours
+      const expiresAt = new Date();
+      expiresAt.setHours(expiresAt.getHours() + 24);
+
+      await prisma.idempotencyKey.create({
+        data: {
+          id: createId(),
+          key: idempotencyKey,
+          orderId: order.id,
+          expiresAt,
+        },
+      }).catch((error: unknown) => {
+        // Idempotency key creation failure should not fail the order
+        // as the order was already successfully created
+        console.error('Failed to create idempotency key:', error);
+      });
+    }
+
+    // Step 10: Increment discount code usage (if used)
     if (validatedData.discountCode) {
       discountService.incrementUsage(store.id, validatedData.discountCode).catch((error) => {
         console.error('Failed to increment discount code usage:', error);
