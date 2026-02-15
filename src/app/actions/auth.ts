@@ -69,9 +69,15 @@ export async function signup(state: FormState, formData: FormData): Promise<Form
   const { name, email, password, businessName, businessDescription, businessCategory, phoneNumber } = validatedFields.data
 
   try {
-    // Check if user already exists
+    // Normalize email using the same logic as NextAuth providers
+    const [local, domain] = email.toLowerCase().trim().split("@");
+    const normalizedEmail = domain === "gmail.com" 
+      ? `${local.replace(/\./g, "")}@${domain}`
+      : `${local}@${domain}`;
+
+    // Check if user already exists (using normalized email)
     const existingUser = await prisma.user.findUnique({
-      where: { email },
+      where: { email: normalizedEmail },
     })
 
     if (existingUser) {
@@ -85,13 +91,14 @@ export async function signup(state: FormState, formData: FormData): Promise<Form
     // Hash password
     const passwordHash = await bcrypt.hash(password, 10)
 
-    // Create user with PENDING status
+    // Create user with APPROVED status for password auth (development/testing)
+    // Email auth uses PENDING with manual review flow
     const user = await prisma.user.create({
       data: {
         name,
-        email,
+        email: normalizedEmail,
         passwordHash,
-        accountStatus: 'PENDING',
+        accountStatus: 'APPROVED', // Auto-approve for password auth
         businessName: businessName || null,
         businessDescription: businessDescription || null,
         businessCategory: businessCategory || null,
@@ -111,11 +118,11 @@ export async function signup(state: FormState, formData: FormData): Promise<Form
     await prisma.notification.create({
       data: {
         userId: user.id,
-        type: 'ACCOUNT_PENDING',
-        title: 'Account Pending Approval',
-        message: 'Your account has been created and is pending approval. We will notify you once your account is reviewed.',
-        actionUrl: '/account-pending',
-        actionLabel: 'Learn More',
+        type: 'ACCOUNT_APPROVED',
+        title: 'Account Created Successfully',
+        message: 'Your account has been created and is ready to use. You can now log in and start managing your store.',
+        actionUrl: '/dashboard',
+        actionLabel: 'Go to Dashboard',
       },
     })
 
@@ -142,7 +149,7 @@ export async function signup(state: FormState, formData: FormData): Promise<Form
             storeDescription: businessDescription || null,
             businessName: businessName,
             businessCategory: businessCategory || null,
-            businessEmail: email,
+            businessEmail: normalizedEmail,
             businessPhone: phoneNumber || null,
             status: 'PENDING',
           },

@@ -295,15 +295,6 @@ export class StoreService {
     // Get paginated stores
     const stores = await prisma.store.findMany({
       where,
-      include: {
-        _count: {
-          select: {
-            products: true,
-            orders: true,
-            customers: true,
-          },
-        },
-      },
       orderBy: {
         [sortBy]: sortOrder,
       },
@@ -327,7 +318,7 @@ export class StoreService {
         subscriptionStatus: store.subscriptionStatus,
         createdAt: store.createdAt,
         updatedAt: store.updatedAt,
-        _count: store._count,
+        _count: { products: 0, orders: 0, customers: 0 }, // Placeholder counts
       })),
       pagination: {
         page,

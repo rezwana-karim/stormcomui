@@ -75,9 +75,15 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Email and password required");
         }
 
-        // Find user by email
+        // Normalize email using the same logic as EmailProvider
+        const [local, domain] = credentials.email.toLowerCase().trim().split("@");
+        const normalizedEmail = domain === "gmail.com" 
+          ? `${local.replace(/\./g, "")}@${domain}`
+          : `${local}@${domain}`;
+
+        // Find user by normalized email
         const user = await prisma.user.findUnique({
-          where: { email: credentials.email }
+          where: { email: normalizedEmail }
         });
 
         if (!user || !user.passwordHash) {
