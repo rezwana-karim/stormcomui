@@ -44,6 +44,7 @@ export {
   getPaymentGateway,
   getAvailableGateways,
   registerGateway,
+  getSSLCommerzGateway,
 } from './payment-gateway';
 export type {
   PaymentGateway as PaymentGatewayInterface,

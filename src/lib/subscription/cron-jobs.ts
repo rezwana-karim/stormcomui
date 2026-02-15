@@ -399,18 +399,59 @@ export async function processAutoRenewals(): Promise<{ renewed: number; failed: 
       ]);
       renewed++;
     } else {
-      // Paid plans: create pending payment
-      await prisma.subPayment.create({
-        data: {
-          subscriptionId: sub.id,
-          amount: sub.priceOverride ?? price,
-          currency: 'BDT',
-          status: 'PENDING',
-          gateway: 'manual',
-          idempotencyKey: `renew_${sub.id}_${now.getTime()}`,
-        },
-      });
-      renewed++;
+      // Paid plans: initiate SSLCommerz auto-renewal payment
+      try {
+        const { processPaymentCheckout } = await import('./billing-service');
+
+        const checkoutResult = await processPaymentCheckout(sub.storeId, {
+          planId: sub.planId,
+          billingCycle: sub.billingCycle,
+          gateway: 'sslcommerz',
+        });
+
+        if (checkoutResult.success) {
+          await prisma.subscriptionLog.create({
+            data: {
+              subscriptionId: sub.id,
+              changeType: 'RENEWED',
+              fromStatus: 'ACTIVE',
+              toStatus: 'ACTIVE',
+              reason: `Auto-renewal payment initiated via SSLCommerz (txn: ${checkoutResult.transactionId})`,
+              performedByRole: 'system',
+            },
+          });
+          renewed++;
+        } else {
+          // SSLCommerz payment init failed — create pending manual payment as fallback
+          await prisma.subPayment.create({
+            data: {
+              subscriptionId: sub.id,
+              amount: sub.priceOverride ?? price,
+              currency: 'BDT',
+              status: 'PENDING',
+              gateway: 'sslcommerz',
+              idempotencyKey: `renew_${sub.id}_${now.getTime()}`,
+              lastError: checkoutResult.error || 'Auto-renewal payment init failed',
+            },
+          });
+          failed++;
+        }
+      } catch (error) {
+        console.error(`[cron] Auto-renewal failed for subscription ${sub.id}:`, error);
+        // Fallback: create pending payment record
+        await prisma.subPayment.create({
+          data: {
+            subscriptionId: sub.id,
+            amount: sub.priceOverride ?? price,
+            currency: 'BDT',
+            status: 'PENDING',
+            gateway: 'sslcommerz',
+            idempotencyKey: `renew_${sub.id}_${now.getTime()}`,
+            lastError: error instanceof Error ? error.message : 'Unknown error',
+          },
+        });
+        failed++;
+      }
     }
   }
 

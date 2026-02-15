@@ -335,16 +335,45 @@ export async function processPaymentCheckout(
 ): Promise<PaymentGatewayResult> {
   const subscription = await prisma.subscription.findUniqueOrThrow({
     where: { storeId },
-    include: SUBSCRIPTION_INCLUDE,
+    include: {
+      ...SUBSCRIPTION_INCLUDE,
+      store: {
+        include: {
+          organization: {
+            include: {
+              memberships: {
+                include: { user: { select: { name: true, email: true } } },
+                where: { role: 'OWNER' },
+                take: 1,
+              },
+            },
+          },
+        },
+      },
+    },
   });
 
   const plan = await prisma.subscriptionPlanModel.findUniqueOrThrow({
     where: { id: request.planId },
   });
 
+  // Prevent "upgrading" to the same plan
+  if (subscription.planId === request.planId && subscription.status === 'ACTIVE') {
+    return { success: false, error: 'Already on this plan' };
+  }
+
   const price = request.billingCycle === 'MONTHLY' ? plan.monthlyPrice : plan.yearlyPrice;
+
+  // Free plans don't require payment
+  if (price === 0) {
+    return { success: true, metadata: { freeUpgrade: true } };
+  }
+
   const gateway = getPaymentGateway(request.gateway);
-  const idempotencyKey = `sub_${storeId}_${request.planId}_${Date.now()}`;
+  const idempotencyKey = `sub_${storeId}_${request.planId}_${request.billingCycle}_${Date.now()}`;
+
+  const owner = subscription.store?.organization?.memberships?.[0]?.user;
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
   const result = await gateway.createPayment({
     amount: price,
@@ -355,8 +384,14 @@ export async function processPaymentCheckout(
       planId: request.planId,
       subscriptionId: subscription.id,
       billingCycle: request.billingCycle,
+      type: 'subscription_upgrade',
     },
-    returnUrl: request.returnUrl,
+    returnUrl: `${appUrl}/api/subscriptions/sslcommerz/success`,
+    failUrl: `${appUrl}/api/subscriptions/sslcommerz/fail`,
+    cancelUrl: `${appUrl}/api/subscriptions/sslcommerz/cancel`,
+    ipnUrl: `${appUrl}/api/subscriptions/sslcommerz/ipn`,
+    customerName: owner?.name ?? 'Store Owner',
+    customerEmail: owner?.email ?? 'owner@store.com',
   });
 
   if (result.success && result.transactionId) {
@@ -369,7 +404,11 @@ export async function processPaymentCheckout(
         gateway: request.gateway,
         gatewayTransactionId: result.transactionId,
         idempotencyKey,
-        gatewayResponse: JSON.stringify(result.rawResponse),
+        gatewayResponse: JSON.stringify({
+          ...result.rawResponse,
+          targetPlanId: request.planId,
+          targetBillingCycle: request.billingCycle,
+        }),
       },
     });
   }
@@ -404,10 +443,43 @@ export async function handlePaymentWebhook(
 
   if (status === 'SUCCESS') {
     const subscription = payment.subscription;
+
+    // Extract target plan and billing cycle from the stored gateway response
+    let targetPlanId = subscription.planId;
+    let targetBillingCycle = subscription.billingCycle;
+
+    if (payment.gatewayResponse) {
+      try {
+        const resp = typeof payment.gatewayResponse === 'string'
+          ? JSON.parse(payment.gatewayResponse)
+          : payment.gatewayResponse;
+        if (resp.targetPlanId) targetPlanId = resp.targetPlanId;
+        if (resp.targetBillingCycle) targetBillingCycle = resp.targetBillingCycle;
+      } catch {
+        // Use current plan if metadata can't be parsed
+      }
+    }
+
     const periodEnd = new Date(
       now.getTime() +
-        (subscription.billingCycle === 'MONTHLY' ? 30 : 365) * 24 * 60 * 60 * 1000
+        (targetBillingCycle === 'MONTHLY' ? 30 : 365) * 24 * 60 * 60 * 1000
     );
+
+    const isUpgrade = targetPlanId !== subscription.planId;
+
+    // Get plan name for logging
+    let newPlanName = subscription.plan.name;
+    if (isUpgrade) {
+      const newPlan = await prisma.subscriptionPlanModel.findUnique({
+        where: { id: targetPlanId },
+        select: { name: true, monthlyPrice: true, yearlyPrice: true },
+      });
+      newPlanName = newPlan?.name ?? 'Unknown';
+    }
+
+    const newPrice = isUpgrade
+      ? payment.amount
+      : subscription.currentPrice;
 
     await prisma.$transaction([
       prisma.subPayment.update({
@@ -417,25 +489,37 @@ export async function handlePaymentWebhook(
       prisma.subscription.update({
         where: { id: subscription.id },
         data: {
+          planId: targetPlanId,
+          billingCycle: targetBillingCycle,
+          currentPrice: newPrice,
           status: 'ACTIVE',
           currentPeriodStart: now,
           currentPeriodEnd: periodEnd,
           lastPaymentAt: now,
           nextPaymentAt: periodEnd,
           failedPaymentCount: 0,
+          autoRenew: true,
+          cancelAtPeriodEnd: false,
+          scheduledDowngradePlanId: null,
+          scheduledDowngradeAt: null,
         },
       }),
     ]);
 
+    const changeType: SubscriptionChangeType = isUpgrade ? 'UPGRADED' : 'PAYMENT_SUCCESS';
+
     await logSubscriptionChange(subscription.id, {
-      changeType: 'PAYMENT_SUCCESS',
+      changeType,
       fromStatus: subscription.status,
       toStatus: 'ACTIVE',
-      reason: `Payment succeeded via ${gateway}: ${transactionId}`,
+      fromPlanId: isUpgrade ? subscription.planId : undefined,
+      toPlanId: isUpgrade ? targetPlanId : undefined,
+      reason: isUpgrade
+        ? `Upgraded from ${subscription.plan.name} to ${newPlanName} via ${gateway} payment: ${transactionId}`
+        : `Payment succeeded via ${gateway}: ${transactionId}`,
       performedByRole: 'system',
     });
 
-    // Create invoice
     await createInvoiceForPayment(subscription.id, payment.amount, now, periodEnd);
   } else if (status === 'FAILED') {
     const newFailCount = payment.subscription.failedPaymentCount + 1;

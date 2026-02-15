@@ -1,6 +1,14 @@
 /**
  * POST /api/subscriptions/webhook
- * Handle payment gateway webhooks for subscription payments
+ * Handle payment gateway webhooks for subscription payments.
+ * 
+ * SSLCommerz subscription-specific callbacks are at:
+ * - /api/subscriptions/sslcommerz/success (success redirect)
+ * - /api/subscriptions/sslcommerz/fail (failure redirect)
+ * - /api/subscriptions/sslcommerz/cancel (cancel redirect)
+ * - /api/subscriptions/sslcommerz/ipn (server-to-server IPN)
+ * 
+ * This generic webhook route handles other gateways or direct API calls.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
