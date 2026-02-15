@@ -21,7 +21,7 @@ export const GET = apiHandler(
       : {};
 
     const [stores, total] = await Promise.all([
-      prisma.Store.findMany({
+      prisma.store.findMany({
         where,
         skip: (page - 1) * perPage,
         take: perPage,
@@ -37,7 +37,7 @@ export const GET = apiHandler(
           organizationId: true,
         },
       }),
-      prisma.Store.count({ where }),
+      prisma.store.count({ where }),
     ]);
 
     return createSuccessResponse({

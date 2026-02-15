@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -46,13 +46,7 @@ export function CreateCouponDialog({
   const [isLoadingStore, setIsLoadingStore] = useState(!providedStoreId);
 
   // Fetch first available store if not provided
-  useEffect(() => {
-    if (open && !providedStoreId && !storeId) {
-      fetchFirstStore();
-    }
-  }, [open, providedStoreId, storeId]);
-
-  const fetchFirstStore = async () => {
+  const fetchFirstStore = useCallback(async () => {
     setIsLoadingStore(true);
     try {
       const response = await fetch('/api/stores?perPage=1');
@@ -74,7 +68,13 @@ export function CreateCouponDialog({
     } finally {
       setIsLoadingStore(false);
     }
-  };
+  }, [onOpenChange]);
+
+  useEffect(() => {
+    if (open && !providedStoreId && !storeId) {
+      fetchFirstStore();
+    }
+  }, [open, providedStoreId, storeId, fetchFirstStore]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

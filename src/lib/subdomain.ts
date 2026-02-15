@@ -157,7 +157,7 @@ export async function getStoreBySubdomainOrDomain(
 
   try {
     // Query database for store
-    const store = await prisma.Store.findFirst({
+    const store = await prisma.store.findFirst({
       where: {
         OR: [
           { subdomain: subdomain },

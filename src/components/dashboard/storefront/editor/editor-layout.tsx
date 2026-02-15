@@ -88,6 +88,17 @@ function EditorInner({
   // Autosave after 3 seconds of inactivity
   useAutosave(isDirty, save, 3000);
 
+  // Warn before navigating away with unsaved changes
+  useEffect(() => {
+    const handler = (e: BeforeUnloadEvent) => {
+      if (isDirty) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [isDirty]);
+
   // ─── Mobile layout: overlay sidebar ─────────────────────────────────
   if (isMobile) {
     return (
@@ -176,6 +187,7 @@ interface EditorLayoutProps {
   storeName: string;
   storeSlug: string;
   initialConfig: StorefrontConfig;
+  hasDraft?: boolean;
 }
 
 export function EditorLayout({
@@ -183,12 +195,14 @@ export function EditorLayout({
   storeName,
   storeSlug,
   initialConfig,
+  hasDraft,
 }: EditorLayoutProps) {
   return (
     <AppearanceEditorProvider
       storeId={storeId}
       storeSlug={storeSlug}
       initialConfig={initialConfig}
+      hasDraft={hasDraft}
     >
       <EditorInner storeName={storeName} storeId={storeId} />
     </AppearanceEditorProvider>

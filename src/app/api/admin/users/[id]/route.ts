@@ -34,20 +34,20 @@ export const GET = apiHandler(
     const params = await (context as RouteContext).params;
     const { userId } = userIdSchema.parse({ userId: params.id });
 
-    const user = await prisma.User.findUnique({
+    const user = await prisma.user.findUnique({
       where: { id: userId },
       include: {
-        StoreStaff: {
+        storeStaff: {
           where: { isActive: true },
           include: {
-            Store: {
+            store: {
               select: { id: true, name: true, slug: true },
             },
           },
         },
-        Membership: {
+        memberships: {
           include: {
-            Organization: {
+            organization: {
               select: { id: true, name: true, slug: true },
             },
           },
@@ -84,7 +84,7 @@ export const PATCH = apiHandler(
       return createErrorResponse('Cannot modify your own super admin status', 400);
     }
 
-    const updatedUser = await prisma.User.update({
+    const updatedUser = await prisma.user.update({
       where: { id: userId },
       data: {
         ...data,
@@ -125,7 +125,7 @@ export const DELETE = apiHandler(
       return createErrorResponse('Cannot delete your own account', 400);
     }
 
-    const user = await prisma.User.findUnique({
+    const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { name: true, email: true, isSuperAdmin: true },
     });
@@ -140,7 +140,7 @@ export const DELETE = apiHandler(
     }
 
     // Soft delete - set status to DELETED
-    await prisma.User.update({
+    await prisma.user.update({
       where: { id: userId },
       data: {
         accountStatus: 'DELETED',

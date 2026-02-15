@@ -128,7 +128,7 @@ export class ProductSyncService {
   async syncProduct(productId: string): Promise<SyncResult> {
     try {
       // Get product from database
-      const product = await prisma.Product.findUnique({
+      const product = await prisma.product.findUnique({
         where: { id: productId },
         include: {
           store: true,
@@ -460,7 +460,7 @@ export class ProductSyncService {
    * Sync all products for a store
    */
   async syncAllProducts(storeId: string): Promise<BatchSyncResult> {
-    const products = await prisma.Product.findMany({
+    const products = await prisma.product.findMany({
       where: { storeId },
       select: { id: true },
     });

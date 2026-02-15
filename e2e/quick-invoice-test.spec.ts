@@ -1,5 +1,6 @@
 // Quick Invoice Download Test - Direct API and Button Check
 import { test, expect } from '@playwright/test';
+import * as fs from 'fs';
 
 test.use({ storageState: '.auth/user.json' });
 
@@ -72,7 +73,6 @@ test.describe('Quick Invoice Download Test', () => {
     console.log(`💾 Saved to: ${filePath}\n`);
 
     // Verify file
-    const fs = require('fs');
     const stats = fs.statSync(filePath);
     console.log(`📊 File size: ${stats.size} bytes`);
     

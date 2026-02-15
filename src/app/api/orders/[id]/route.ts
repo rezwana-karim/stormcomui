@@ -86,6 +86,12 @@ export async function GET(
     };
 
     return createSuccessResponse(transformedOrder);
+  } catch (error) {
+    console.error('GET /api/orders/[id] error:', error);
+    return NextResponse.json(
+      { error: 'Failed to fetch order' },
+      { status: 500 }
+    );
   }
 }
 

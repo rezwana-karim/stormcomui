@@ -14,15 +14,15 @@ export const GET = apiHandler(
     const { authOptions } = await import('@/lib/auth');
     const session = await getServerSession(authOptions);
     
-    const user = await prisma.User.findUnique({
+    const user = await prisma.user.findUnique({
       where: { id: session!.user!.id },
       select: {
         isSuperAdmin: true,
-        StoreStaff: {
+        storeStaff: {
           where: { isActive: true, role: { in: ['STORE_ADMIN', 'OWNER'] } },
           select: { storeId: true },
         },
-        Membership: {
+        memberships: {
           where: { role: { in: ['OWNER', 'ADMIN'] } },
           select: { organizationId: true },
         },
@@ -34,8 +34,8 @@ export const GET = apiHandler(
     }
     
     const hasAdminAccess = user.isSuperAdmin || 
-      user.StoreStaff.length > 0 || 
-      user.Membership.length > 0;
+      user.storeStaff.length > 0 || 
+      user.memberships.length > 0;
     
     if (!hasAdminAccess) {
       return createErrorResponse('Admin access required', 403);

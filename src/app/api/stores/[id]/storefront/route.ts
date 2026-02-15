@@ -72,7 +72,7 @@ const discountBannerSchema = z.object({
 // Valid section IDs for ordering
 const sectionIdSchema = z.enum([
   'hero', 'trustBadges', 'categories', 'featuredProducts',
-  'testimonials', 'brands', 'newsletter', 'discountBanners',
+  'testimonials', 'brands', 'newsletter', 'discountBanners', 'content',
 ]);
 
 // Color scheme for theme presets
@@ -202,27 +202,141 @@ const storefrontConfigSchema = z.object({
     grayscale: z.boolean().optional(),
     autoplay: z.boolean().optional(),
   }).optional(),
+  // Content section with blocks
+  content: z.object({
+    enabled: z.boolean(),
+    title: z.string().max(200).optional(),
+    subtitle: z.string().max(500).optional(),
+    blocks: z.array(z.discriminatedUnion('type', [
+      // Text block
+      z.object({
+        id: z.string(),
+        type: z.literal('text'),
+        enabled: z.boolean(),
+        order: z.number(),
+        content: z.string().max(10000),
+        alignment: z.enum(['left', 'center', 'right']),
+        fontSize: z.enum(['sm', 'base', 'lg', 'xl']),
+      }),
+      // Image block
+      z.object({
+        id: z.string(),
+        type: z.literal('image'),
+        enabled: z.boolean(),
+        order: z.number(),
+        imageUrl: z.string().max(2000),
+        altText: z.string().max(200),
+        caption: z.string().max(200).optional(),
+        link: z.string().max(500).optional(),
+        aspectRatio: z.enum(['16:9', '4:3', '1:1', 'auto']),
+      }),
+      // Image with text block
+      z.object({
+        id: z.string(),
+        type: z.literal('image-with-text'),
+        enabled: z.boolean(),
+        order: z.number(),
+        imageUrl: z.string().max(2000),
+        altText: z.string().max(200),
+        imagePosition: z.enum(['left', 'right']),
+        title: z.string().max(200),
+        content: z.string().max(2000),
+        ctaText: z.string().max(50).optional(),
+        ctaLink: z.string().max(500).optional(),
+      }),
+      // Video block
+      z.object({
+        id: z.string(),
+        type: z.literal('video'),
+        enabled: z.boolean(),
+        order: z.number(),
+        videoUrl: z.string().max(500),
+        title: z.string().max(200).optional(),
+        aspectRatio: z.enum(['16:9', '4:3', '1:1']),
+        autoplay: z.boolean().optional(),
+      }),
+      // CTA Button block
+      z.object({
+        id: z.string(),
+        type: z.literal('cta-button'),
+        enabled: z.boolean(),
+        order: z.number(),
+        text: z.string().max(100),
+        link: z.string().max(500),
+        variant: z.enum(['primary', 'secondary', 'outline']),
+        alignment: z.enum(['left', 'center', 'right']),
+        size: z.enum(['sm', 'md', 'lg']),
+      }),
+      // Spacer block
+      z.object({
+        id: z.string(),
+        type: z.literal('spacer'),
+        enabled: z.boolean(),
+        order: z.number(),
+        height: z.number().min(0).max(500),
+      }),
+      // Divider block
+      z.object({
+        id: z.string(),
+        type: z.literal('divider'),
+        enabled: z.boolean(),
+        order: z.number(),
+        style: z.enum(['solid', 'dashed', 'dotted']),
+        thickness: z.number().min(1).max(10),
+        color: hexColorSchema.optional(),
+      }),
+      // Feature grid block
+      z.object({
+        id: z.string(),
+        type: z.literal('feature-grid'),
+        enabled: z.boolean(),
+        order: z.number(),
+        columns: z.union([z.literal(2), z.literal(3), z.literal(4)]),
+        features: z.array(z.object({
+          id: z.string(),
+          icon: z.enum(['truck', 'shield', 'star', 'clock', 'heart', 'check', 'refresh', 'award']),
+          title: z.string().max(100),
+          description: z.string().max(200),
+        })).max(12),
+      }),
+      // Icon list block
+      z.object({
+        id: z.string(),
+        type: z.literal('icon-list'),
+        enabled: z.boolean(),
+        order: z.number(),
+        items: z.array(z.object({
+          id: z.string(),
+          icon: z.enum(['truck', 'shield', 'star', 'clock', 'heart', 'check', 'refresh', 'award']),
+          text: z.string().max(200),
+        })).max(20),
+      }),
+    ])).max(50),
+    backgroundColor: hexColorSchema.optional(),
+    padding: z.enum(['none', 'sm', 'md', 'lg']).optional(),
+    maxWidth: z.enum(['full', 'xl', '2xl', '4xl', '6xl']).optional(),
+  }).optional(),
 });
 
 /**
  * Check if user has permission to manage store
  */
 async function checkStorePermission(userId: string, storeId: string): Promise<boolean> {
-  // Check if user is owner via organization membership
-  const ownerMembership = await prisma.Membership.findFirst({
+  // Check if user is owner or admin via organization membership
+  const orgMembership = await prisma.membership.findFirst({
     where: {
       userId,
-      role: 'OWNER',
+      role: { in: ['OWNER', 'ADMIN'] },
       organization: {
         store: { id: storeId }
       }
     },
   });
   
-  if (ownerMembership) return true;
+  if (orgMembership) return true;
   
   // Check if user is store admin
-  const storeStaff = await prisma.StoreStaff.findFirst({
+  const storeStaff = await prisma.storeStaff.findFirst({
     where: {
       userId,
       storeId,
@@ -262,7 +376,7 @@ export async function GET(
     }
 
     // Get store with storefront config
-    const store = await prisma.Store.findUnique({
+    const store = await prisma.store.findUnique({
       where: { id: params.id },
       select: {
         id: true,
@@ -323,7 +437,7 @@ export async function PATCH(
     }
 
     // Get current store config
-    const store = await prisma.Store.findUnique({
+    const store = await prisma.store.findUnique({
       where: { id: params.id },
       select: {
         id: true,
@@ -411,10 +525,19 @@ export async function PATCH(
         ...validation.data.brands,
         brands: validation.data.brands.brands ?? currentConfig.brands?.brands ?? [],
       } : currentConfig.brands,
+      content: validation.data.content ? {
+        enabled: validation.data.content.enabled ?? currentConfig.content?.enabled ?? false,
+        title: validation.data.content.title ?? currentConfig.content?.title,
+        subtitle: validation.data.content.subtitle ?? currentConfig.content?.subtitle,
+        blocks: validation.data.content.blocks ?? currentConfig.content?.blocks ?? [],
+        backgroundColor: validation.data.content.backgroundColor ?? currentConfig.content?.backgroundColor,
+        padding: validation.data.content.padding ?? currentConfig.content?.padding ?? 'md',
+        maxWidth: validation.data.content.maxWidth ?? currentConfig.content?.maxWidth ?? '6xl',
+      } : currentConfig.content,
     };
 
     // Save to database
-    await prisma.Store.update({
+    await prisma.store.update({
       where: { id: params.id },
       data: {
         storefrontConfig: stringifyStorefrontConfig(updatedConfig),
@@ -462,7 +585,7 @@ export async function PUT(
     }
 
     // Get store
-    const store = await prisma.Store.findUnique({
+    const store = await prisma.store.findUnique({
       where: { id: params.id },
       select: { id: true, name: true },
     });
@@ -479,7 +602,7 @@ export async function PUT(
     // Check if this is a reset request
     if (body.reset === true) {
       const defaultConfig = getDefaultStorefrontConfig(store.name);
-      await prisma.Store.update({
+      await prisma.store.update({
         where: { id: params.id },
         data: {
           storefrontConfig: stringifyStorefrontConfig(defaultConfig),
@@ -566,10 +689,19 @@ export async function PUT(
         ...validation.data.brands,
         brands: validation.data.brands.brands ?? defaultConfig.brands?.brands ?? [],
       } : defaultConfig.brands,
+      content: validation.data.content ? {
+        enabled: validation.data.content.enabled ?? defaultConfig.content?.enabled ?? false,
+        title: validation.data.content.title ?? defaultConfig.content?.title,
+        subtitle: validation.data.content.subtitle ?? defaultConfig.content?.subtitle,
+        blocks: validation.data.content.blocks ?? defaultConfig.content?.blocks ?? [],
+        backgroundColor: validation.data.content.backgroundColor ?? defaultConfig.content?.backgroundColor,
+        padding: validation.data.content.padding ?? defaultConfig.content?.padding ?? 'md',
+        maxWidth: validation.data.content.maxWidth ?? defaultConfig.content?.maxWidth ?? '6xl',
+      } : defaultConfig.content,
     };
 
     // Save to database
-    await prisma.Store.update({
+    await prisma.store.update({
       where: { id: params.id },
       data: {
         storefrontConfig: stringifyStorefrontConfig(newConfig),

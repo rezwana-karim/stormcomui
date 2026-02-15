@@ -1,93 +1,19 @@
 ﻿{
     "summary":  {
-                    "totalErrors":  7,
-                    "exitCode":  2,
-                    "timestamp":  "2026-02-10T17:25:16Z",
+                    "totalErrors":  0,
+                    "exitCode":  0,
+                    "timestamp":  "2026-02-10T20:19:53Z",
                     "command":  "npm run type-check",
                     "totalWarnings":  0,
-                    "totalLines":  16
+                    "totalLines":  4
                 },
     "rawOutput":  [
                       "",
                       "\u003e stormcom@0.1.0 type-check",
                       "\u003e tsc --noEmit --incremental",
-                      "",
-                      "src/app/api/coupons/route.ts(58,33): error TS2339: Property \u0027user\u0027 does not exist on type \u0027{}\u0027.",
-                      "src/app/dashboard/brands/[slug]/page.tsx(58,19): error TS2322: Type \u0027{ brand: BrandWithRelations; _storeId: string; }\u0027 is not assignable to type \u0027IntrinsicAttributes \u0026 BrandFormClientProps\u0027.",
-                      "  Property \u0027_storeId\u0027 does not exist on type \u0027IntrinsicAttributes \u0026 BrandFormClientProps\u0027.",
-                      "src/app/dashboard/brands/new/page.tsx(49,34): error TS2322: Type \u0027{ _storeId: string; }\u0027 is not assignable to type \u0027IntrinsicAttributes \u0026 BrandFormClientProps\u0027.",
-                      "  Property \u0027_storeId\u0027 does not exist on type \u0027IntrinsicAttributes \u0026 BrandFormClientProps\u0027.",
-                      "src/app/dashboard/categories/[slug]/page.tsx(67,19): error TS2322: Type \u0027{ category: CategoryWithRelations; allCategories: CategoryWithRelations[]; _storeId: string; }\u0027 is not assignable to type \u0027IntrinsicAttributes \u0026 CategoryFormClientProps\u0027.",
-                      "  Property \u0027_storeId\u0027 does not exist on type \u0027IntrinsicAttributes \u0026 CategoryFormClientProps\u0027.",
-                      "src/app/dashboard/categories/new/page.tsx(60,19): error TS2322: Type \u0027{ allCategories: CategoryWithRelations[]; _storeId: string; }\u0027 is not assignable to type \u0027IntrinsicAttributes \u0026 CategoryFormClientProps\u0027.",
-                      "  Property \u0027_storeId\u0027 does not exist on type \u0027IntrinsicAttributes \u0026 CategoryFormClientProps\u0027.",
-                      "src/app/dashboard/categories/page.tsx(65,41): error TS2322: Type \u0027{ storeId: string; }\u0027 is not assignable to type \u0027IntrinsicAttributes\u0027.",
-                      "  Property \u0027storeId\u0027 does not exist on type \u0027IntrinsicAttributes\u0027.",
-                      "src/components/brand-form-client.tsx(29,8): error TS2304: Cannot find name \u0027_storeId\u0027."
+                      ""
                   ],
     "errors":  [
-                   {
-                       "message":  "Property \u0027user\u0027 does not exist on type \u0027{}\u0027.",
-                       "column":  33,
-                       "line":  58,
-                       "fullText":  "src/app/api/coupons/route.ts(58,33): error TS2339: Property \u0027user\u0027 does not exist on type \u0027{}\u0027.",
-                       "code":  "TS2339",
-                       "severity":  "error",
-                       "file":  "src/app/api/coupons/route.ts"
-                   },
-                   {
-                       "fullText":  "src/app/dashboard/brands/[slug]/page.tsx(58,19): error TS2322: Type \u0027{ brand: BrandWithRelations; _storeId: string; }\u0027 is not assignable to type \u0027IntrinsicAttributes \u0026 BrandFormClientProps\u0027.",
-                       "file":  "src/app/dashboard/brands/[slug]/page.tsx",
-                       "code":  "TS2322",
-                       "line":  58,
-                       "severity":  "error",
-                       "message":  "Type \u0027{ brand: BrandWithRelations; _storeId: string; }\u0027 is not assignable to type \u0027IntrinsicAttributes \u0026 BrandFormClientProps\u0027. Property \u0027_storeId\u0027 does not exist on type \u0027IntrinsicAttributes \u0026 BrandFormClientProps\u0027.",
-                       "column":  19
-                   },
-                   {
-                       "fullText":  "src/app/dashboard/brands/new/page.tsx(49,34): error TS2322: Type \u0027{ _storeId: string; }\u0027 is not assignable to type \u0027IntrinsicAttributes \u0026 BrandFormClientProps\u0027.",
-                       "file":  "src/app/dashboard/brands/new/page.tsx",
-                       "code":  "TS2322",
-                       "line":  49,
-                       "severity":  "error",
-                       "message":  "Type \u0027{ _storeId: string; }\u0027 is not assignable to type \u0027IntrinsicAttributes \u0026 BrandFormClientProps\u0027. Property \u0027_storeId\u0027 does not exist on type \u0027IntrinsicAttributes \u0026 BrandFormClientProps\u0027.",
-                       "column":  34
-                   },
-                   {
-                       "fullText":  "src/app/dashboard/categories/[slug]/page.tsx(67,19): error TS2322: Type \u0027{ category: CategoryWithRelations; allCategories: CategoryWithRelations[]; _storeId: string; }\u0027 is not assignable to type \u0027IntrinsicAttributes \u0026 CategoryFormClientProps\u0027.",
-                       "file":  "src/app/dashboard/categories/[slug]/page.tsx",
-                       "code":  "TS2322",
-                       "line":  67,
-                       "severity":  "error",
-                       "message":  "Type \u0027{ category: CategoryWithRelations; allCategories: CategoryWithRelations[]; _storeId: string; }\u0027 is not assignable to type \u0027IntrinsicAttributes \u0026 CategoryFormClientProps\u0027. Property \u0027_storeId\u0027 does not exist on type \u0027IntrinsicAttributes \u0026 CategoryFormClientProps\u0027.",
-                       "column":  19
-                   },
-                   {
-                       "fullText":  "src/app/dashboard/categories/new/page.tsx(60,19): error TS2322: Type \u0027{ allCategories: CategoryWithRelations[]; _storeId: string; }\u0027 is not assignable to type \u0027IntrinsicAttributes \u0026 CategoryFormClientProps\u0027.",
-                       "file":  "src/app/dashboard/categories/new/page.tsx",
-                       "code":  "TS2322",
-                       "line":  60,
-                       "severity":  "error",
-                       "message":  "Type \u0027{ allCategories: CategoryWithRelations[]; _storeId: string; }\u0027 is not assignable to type \u0027IntrinsicAttributes \u0026 CategoryFormClientProps\u0027. Property \u0027_storeId\u0027 does not exist on type \u0027IntrinsicAttributes \u0026 CategoryFormClientProps\u0027.",
-                       "column":  19
-                   },
-                   {
-                       "fullText":  "src/app/dashboard/categories/page.tsx(65,41): error TS2322: Type \u0027{ storeId: string; }\u0027 is not assignable to type \u0027IntrinsicAttributes\u0027.",
-                       "file":  "src/app/dashboard/categories/page.tsx",
-                       "code":  "TS2322",
-                       "line":  65,
-                       "severity":  "error",
-                       "message":  "Type \u0027{ storeId: string; }\u0027 is not assignable to type \u0027IntrinsicAttributes\u0027. Property \u0027storeId\u0027 does not exist on type \u0027IntrinsicAttributes\u0027.",
-                       "column":  41
-                   },
-                   {
-                       "message":  "Cannot find name \u0027_storeId\u0027.",
-                       "column":  8,
-                       "line":  29,
-                       "fullText":  "src/components/brand-form-client.tsx(29,8): error TS2304: Cannot find name \u0027_storeId\u0027.",
-                       "code":  "TS2304",
-                       "severity":  "error",
-                       "file":  "src/components/brand-form-client.tsx"
-                   }
+
                ]
 }

@@ -12,7 +12,7 @@
  * via SectionSettingsPanel with a back button.
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   DndContext,
   closestCenter,
@@ -21,6 +21,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragStartEvent,
 } from '@dnd-kit/core';
 import {
   SortableContext,
@@ -28,12 +29,21 @@ import {
   arrayMove,
 } from '@dnd-kit/sortable';
 import { SortableSection } from './sortable-section';
+import { AddSectionModal } from './add-section-modal';
+import { RemoveSectionDialog } from './remove-section-dialog';
 import { useAppearanceEditor } from './appearance-editor-context';
 import { ThemeSettingsPanel } from './theme-settings-panel';
 import { SectionSettingsPanel } from './section-settings-panel';
+import { VersionHistoryPanel } from './version-history-panel';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   Sparkles,
   Shield,
@@ -46,6 +56,10 @@ import {
   ArrowLeft,
   Palette,
   Settings2,
+  Plus,
+  MoreVertical,
+  Trash2,
+  History,
 } from 'lucide-react';
 import type { SectionId, StorefrontConfig } from '@/lib/storefront/types';
 import { DEFAULT_SECTION_ORDER } from '@/lib/storefront/defaults';
@@ -87,6 +101,10 @@ const SECTION_META: Record<
     label: 'Discount Banners',
     icon: <Megaphone className="h-4 w-4" />,
   },
+  content: {
+    label: 'Custom Content',
+    icon: <LayoutGrid className="h-4 w-4" />,
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -111,7 +129,7 @@ function isSectionEnabled(
 // Component
 // ---------------------------------------------------------------------------
 
-type SidebarView = 'sections' | 'theme';
+type SidebarView = 'sections' | 'theme' | 'history';
 
 export function EditorSidebar() {
   const {
@@ -123,6 +141,13 @@ export function EditorSidebar() {
   } = useAppearanceEditor();
 
   const [view, setView] = useState<SidebarView>('sections');
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
+  const [sectionToRemove, setSectionToRemove] = useState<{
+    id: SectionId;
+    label: string;
+  } | null>(null);
+  const [dragAnnouncement, setDragAnnouncement] = useState('');
 
   // ─── DnD sensors ────────────────────────────────────────────────────
   const sensors = useSensors(
@@ -133,14 +158,42 @@ export function EditorSidebar() {
   // Defensive fallback for sectionOrder in case config hasn't been hydrated yet
   const sectionOrder = config.sectionOrder ?? DEFAULT_SECTION_ORDER;
 
+  const handleDragStart = (event: DragStartEvent) => {
+    const { active } = event;
+    const meta = SECTION_META[active.id as SectionId];
+    if (meta) {
+      setDragAnnouncement(`Picked up ${meta.label}. Use arrow keys to reorder.`);
+    }
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
-    if (!over || active.id === over.id) return;
+    if (!over || active.id === over.id) {
+      setDragAnnouncement('');
+      return;
+    }
 
     const oldIndex = sectionOrder.indexOf(active.id as SectionId);
     const newIndex = sectionOrder.indexOf(over.id as SectionId);
-    reorderSections(arrayMove(sectionOrder, oldIndex, newIndex));
+    const newOrder = arrayMove(sectionOrder, oldIndex, newIndex);
+    reorderSections(newOrder);
+
+    // Announce the new position
+    const meta = SECTION_META[active.id as SectionId];
+    if (meta) {
+      setDragAnnouncement(
+        `${meta.label} moved to position ${newIndex + 1} of ${sectionOrder.length}`,
+      );
+    }
   };
+
+  // Clear announcements after they've been read
+  useEffect(() => {
+    if (dragAnnouncement) {
+      const timer = setTimeout(() => setDragAnnouncement(''), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [dragAnnouncement]);
 
   // ─── Toggle section enable/disable ──────────────────────────────────
   const toggleSection = (sectionId: SectionId, enabled: boolean) => {
@@ -154,6 +207,43 @@ export function EditorSidebar() {
         [sectionId]: { ...section, enabled },
       } as Partial<StorefrontConfig>);
     }
+  };
+
+  // ─── Add section to end of order ────────────────────────────────────
+  const handleAddSection = (sectionId: SectionId) => {
+    const newOrder = [...sectionOrder, sectionId];
+    reorderSections(newOrder);
+    
+    // Enable the section by default when adding
+    const section = config[sectionId];
+    if (section && typeof section === 'object' && 'enabled' in section) {
+      updateConfig({
+        [sectionId]: { ...section, enabled: true },
+      } as Partial<StorefrontConfig>);
+    }
+  };
+
+  // ─── Remove section from order ──────────────────────────────────────
+  const handleRemoveSection = (sectionId: SectionId) => {
+    const meta = SECTION_META[sectionId];
+    if (!meta) return;
+    
+    setSectionToRemove({ id: sectionId, label: meta.label });
+    setRemoveDialogOpen(true);
+  };
+
+  const confirmRemoveSection = () => {
+    if (!sectionToRemove) return;
+    
+    const newOrder = sectionOrder.filter((id) => id !== sectionToRemove.id);
+    reorderSections(newOrder);
+    
+    // If this section was selected, clear selection
+    if (selectedSection === sectionToRemove.id) {
+      selectSection(null);
+    }
+    
+    setSectionToRemove(null);
   };
 
   // ─── Section detail view (drill-down) ───────────────────────────────
@@ -186,9 +276,20 @@ export function EditorSidebar() {
 
   // ─── Section list view ──────────────────────────────────────────────
   return (
-    <div className="flex h-full flex-col overflow-hidden border-r bg-background">
-      {/* View switcher header */}
-      <div className="flex items-center gap-1 border-b px-3 py-2">
+    <>
+      {/* ARIA live region for drag-and-drop announcements */}
+      <div
+        role="status"
+        aria-live="assertive"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {dragAnnouncement}
+      </div>
+
+      <div className="flex h-full flex-col overflow-hidden border-r bg-background">
+        {/* View switcher header */}
+        <div className="flex items-center gap-1 border-b px-3 py-2">
         <Button
           variant={view === 'sections' ? 'secondary' : 'ghost'}
           size="sm"
@@ -207,6 +308,15 @@ export function EditorSidebar() {
           <Palette className="h-3.5 w-3.5" />
           Theme
         </Button>
+        <Button
+          variant={view === 'history' ? 'secondary' : 'ghost'}
+          size="sm"
+          onClick={() => setView('history')}
+          className="gap-1.5 text-xs"
+        >
+          <History className="h-3.5 w-3.5" />
+          History
+        </Button>
       </div>
 
       <ScrollArea className="min-h-0 flex-1">
@@ -215,6 +325,7 @@ export function EditorSidebar() {
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
+              onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
             >
               <SortableContext
@@ -225,44 +336,108 @@ export function EditorSidebar() {
                   const meta = SECTION_META[sectionId];
                   if (!meta) return null;
                   return (
-                    <SortableSection
-                      key={sectionId}
-                      id={sectionId}
-                      label={meta.label}
-                      icon={meta.icon}
-                      enabled={isSectionEnabled(config, sectionId)}
-                      isSelected={selectedSection === sectionId}
-                      onSelect={() => selectSection(sectionId)}
-                      onToggle={(enabled) =>
-                        toggleSection(sectionId, enabled)
-                      }
-                    />
+                    <div key={sectionId} className="group relative">
+                      <SortableSection
+                        id={sectionId}
+                        label={meta.label}
+                        icon={meta.icon}
+                        enabled={isSectionEnabled(config, sectionId)}
+                        isSelected={selectedSection === sectionId}
+                        onSelect={() => selectSection(sectionId)}
+                        onToggle={(enabled) =>
+                          toggleSection(sectionId, enabled)
+                        }
+                      />
+                      {/* Section actions dropdown */}
+                      <div className="absolute right-2 top-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 w-7 p-0"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <MoreVertical className="h-3.5 w-3.5" />
+                              <span className="sr-only">Section actions</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRemoveSection(sectionId);
+                              }}
+                              className="text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Remove Section
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </div>
                   );
                 })}
               </SortableContext>
             </DndContext>
 
-            <Separator className="my-3" />
+              <Separator className="my-3" />
 
-            {/* Footer is always at the bottom — not draggable */}
-            <button
-              className="flex w-full items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors hover:bg-accent/50"
-              onClick={() => {
-                // TODO: open footer editor in future phase
-              }}
-            >
-              <ImageIcon className="h-4 w-4 text-muted-foreground" />
-              Footer
-            </button>
-          </div>
-        )}
+              {/* Add section button */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setAddModalOpen(true)}
+                className="w-full justify-start gap-2 text-sm font-medium"
+              >
+                <Plus className="h-4 w-4" />
+                Add Section
+              </Button>
 
-        {view === 'theme' && (
-          <div className="p-4">
-            <ThemeSettingsPanel />
-          </div>
-        )}
-      </ScrollArea>
-    </div>
+              <Separator className="my-3" />
+
+              {/* Footer is always at the bottom — not draggable */}
+              <button
+                className="flex w-full items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors opacity-50 cursor-not-allowed"
+                disabled
+                aria-disabled="true"
+                aria-label="Footer editor (coming soon)"
+              >
+                <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                Footer
+                <span className="ml-auto text-[10px] text-muted-foreground">Soon</span>
+              </button>
+            </div>
+          )}
+
+          {view === 'theme' && (
+            <div className="p-4">
+              <ThemeSettingsPanel />
+            </div>
+          )}
+
+          {view === 'history' && (
+            <VersionHistoryPanel />
+          )}
+        </ScrollArea>
+      </div>
+
+      {/* Add Section Modal */}
+      <AddSectionModal
+        open={addModalOpen}
+        onOpenChange={setAddModalOpen}
+        currentSections={sectionOrder}
+        onAddSection={handleAddSection}
+      />
+
+      {/* Remove Section Dialog */}
+      <RemoveSectionDialog
+        open={removeDialogOpen}
+        onOpenChange={setRemoveDialogOpen}
+        section={sectionToRemove}
+        onConfirm={confirmRemoveSection}
+      />
+    </>
   );
 }

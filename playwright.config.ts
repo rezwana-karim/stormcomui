@@ -27,27 +27,6 @@ export default defineConfig({
     ...(process.env.CI ? [["github", {}] as ["github", object]] : []),
   ],
 
-  // Shared settings for all tests
-  use: {
-    // Base URL for all page.goto() calls
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000",
-
-    // Collect trace when retrying the failed test
-    trace: "on-first-retry",
-
-    // Screenshot on failure
-    screenshot: "only-on-failure",
-
-    // Video recording
-    video: process.env.CI ? "off" : "retain-on-failure",
-
-    // Default timeout for actions
-    actionTimeout: 10000,
-
-    // Default navigation timeout
-    navigationTimeout: 30000,
-  },
-
   // Global timeout for each test
   timeout: 120000,
 

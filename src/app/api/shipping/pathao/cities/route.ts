@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
       isSuperAdmin = currentUser?.isSuperAdmin ?? false;
 
       // Verify user has access to this store
-      const store = await prisma.Store.findUnique({
+      const store = await prisma.store.findUnique({
         where: { id: storeId },
         select: { organizationId: true },
       });
@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
       }
 
       if (!isSuperAdmin) {
-        const membership = await prisma.Membership.findFirst({
+        const membership = await prisma.membership.findFirst({
           where: {
             userId: session.user.id,
             organizationId: store.organizationId,
@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
 
       try {
         pathaoService = await getPathaoServiceByStoreId(storeId);
-      } catch (e) {
+      } catch (_e) {
         // Pathao not enabled for this store
         pathaoService = null;
       }
@@ -95,7 +95,7 @@ export async function GET(req: NextRequest) {
 
       try {
         pathaoService = await getPathaoService(organizationId);
-      } catch (e) {
+      } catch (_e) {
         // Pathao not enabled for this organization
         pathaoService = null;
       }

@@ -15,7 +15,7 @@ export interface OrganizationWithMemberships {
   name: string;
   slug: string;
   image: string | null;
-  Membership: {
+  memberships: {
     role: Role;
     userId: string;
   }[];
@@ -38,10 +38,10 @@ export async function requireAuth() {
  * Get organization by slug with user membership validation
  */
 export async function getOrganizationBySlug(slug: string, userId: string) {
-  const organization = await prisma.Organization.findUnique({
+  const organization = await prisma.organization.findUnique({
     where: { slug },
     include: {
-      Membership: {
+      memberships: {
         where: { userId },
         select: { role: true, userId: true },
       },
@@ -53,7 +53,7 @@ export async function getOrganizationBySlug(slug: string, userId: string) {
   }
 
   // Check if user is a member
-  if (organization.Membership.length === 0) {
+  if (organization.memberships.length === 0) {
     return null;
   }
 
@@ -68,7 +68,7 @@ export function hasRole(
   userId: string,
   requiredRole: Role | Role[]
 ): boolean {
-  const membership = organization.Membership.find((m) => m.userId === userId);
+  const membership = organization.memberships.find((m) => m.userId === userId);
   if (!membership) return false;
 
   const roles = Array.isArray(requiredRole) ? requiredRole : [requiredRole];
@@ -82,7 +82,7 @@ export function getUserRole(
   organization: OrganizationWithMemberships,
   userId: string
 ): Role | null {
-  const membership = organization.Membership.find((m) => m.userId === userId);
+  const membership = organization.memberships.find((m) => m.userId === userId);
   return membership?.role ?? null;
 }
 
@@ -110,14 +110,14 @@ export function isAdminOrOwner(
  * Get all organizations for a user
  */
 export async function getUserOrganizations(userId: string) {
-  return prisma.Organization.findMany({
+  return prisma.organization.findMany({
     where: {
-      Membership: {
+      memberships: {
         some: { userId },
       },
     },
     include: {
-      Membership: {
+      memberships: {
         where: { userId },
         select: { role: true },
       },
@@ -145,7 +145,7 @@ export async function ensureUniqueSlug(baseSlug: string): Promise<string> {
   let slug = baseSlug;
   let counter = 1;
 
-  while (await prisma.Organization.findUnique({ where: { slug } })) {
+  while (await prisma.organization.findUnique({ where: { slug } })) {
     slug = `${baseSlug}-${counter}`;
     counter++;
   }

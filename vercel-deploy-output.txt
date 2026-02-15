@@ -1,0 +1,344 @@
+Vercel CLI 50.0.1
+Retrieving projectÔÇª
+Deploying codestormhub/stormcom
+Uploading [--------------------] (0.0B/78B)
+Uploading [====================] (78.0B/78B)
+Inspect: https://vercel.com/codestormhub/stormcom/5uFSysffzyeJioqdthT8fJJeHJ4Y [7s]
+Production: https://stormcom-cd5c2yvb5-codestormhub.vercel.app [7s]
+Building...
+Building: Running build in Portland, USA (West) ÔÇô pdx1
+Building: Build machine configuration: 2 cores, 8 GB
+Building: Retrieving list of deployment files...
+Building: Previous build caches not available.
+Building: Downloading 1869 deployment files...
+Building: Downloading 1869 deployment files...
+Building: Running "vercel build"
+Building: Vercel CLI 50.14.1
+Building: Installing dependencies...
+Building: > stormcom@0.1.0 postinstall
+Building: > node scripts/postinstall.js
+Building: ­ƒöä Running postinstall...
+Building: ­ƒÉÿ Using PostgreSQL schema
+Building: ­ƒôª Generating Prisma Client from prisma/schema.prisma...
+Building: warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+Building: For more information, see: https://pris.ly/prisma-config
+Building: Environment variables loaded from .env
+Building: Prisma schema loaded from prisma/schema.prisma
+Building: ÔöîÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÉ
+Building: Ôöé  Update available 6.19.0 -> 7.3.0                       Ôöé
+Building: Ôöé                                                         Ôöé
+Building: Ôöé  This is a major update - please follow the guide at    Ôöé
+Building: Ôöé  https://pris.ly/d/major-version-upgrade                Ôöé
+Building: Ôöé                                                         Ôöé
+Building: Ôöé  Run the following to update                            Ôöé
+Building: Ôöé    npm i --save-dev prisma@latest                       Ôöé
+Building: Ôöé    npm i @prisma/client@latest                          Ôöé
+Building: ÔööÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÿ
+Building: Ô£ö Generated Prisma Client (v6.19.0) to ./node_modules/@prisma/client in 457ms
+Building: Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+Building: Tip: Interested in query caching in just a few lines of code? Try Accelerate today! https://pris.ly/tip-3-accelerate
+Building: Ô£à Prisma Client generated successfully
+Building: added 823 packages in 33s
+Building: 199 packages are looking for funding
+Building: run `npm fund` for details
+Building: Detected Next.js version: 16.1.6
+Building: Running "npm run vercel-build"
+Building: > stormcom@0.1.0 vercel-build
+Building: > npm run prisma:generate && npm run prisma:migrate:deploy && next build
+Building: > stormcom@0.1.0 prisma:generate
+Building: > prisma generate --schema=prisma/schema.prisma
+Building: warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+Building: For more information, see: https://pris.ly/prisma-config
+Building: Environment variables loaded from .env
+Building: Prisma schema loaded from prisma/schema.prisma
+Building: Ô£ö Generated Prisma Client (v6.19.0) to ./node_modules/@prisma/client in 442ms
+Building: Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+Building: Tip: Need your database queries to be 1000x faster? Accelerate offers you that and more: https://pris.ly/tip-2-accelerate
+Building: > stormcom@0.1.0 prisma:migrate:deploy
+Building: > prisma migrate deploy --schema=prisma/schema.prisma
+Building: warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+Building: For more information, see: https://pris.ly/prisma-config
+Building: Environment variables loaded from .env
+Building: Prisma schema loaded from prisma/schema.prisma
+Building: Datasource "db": PostgreSQL database "postgres", schema "public" at "db.prisma.io:5432"
+Building: 16 migrations found in prisma/migrations
+Building: No pending migrations to apply.
+Building: Ôû▓ Next.js 16.1.6 (Turbopack)
+Building: - Environments: .env
+Building: Creating an optimized production build ...
+Building: Ô£ô Compiled successfully in 68s
+Building: Skipping validation of types
+Building: Collecting page data using 1 worker ...
+Building: Generating static pages using 1 worker (0/154) ...
+Building: Generating static pages using 1 worker (38/154)
+Building: Generating static pages using 1 worker (76/154)
+Building: Generating static pages using 1 worker (115/154)
+Building: Ô£ô Generating static pages using 1 worker (154/154) in 3.4s
+Building: Finalizing page optimization ...
+Building: Route (app)
+Building: Ôöî Ôùï /
+Building: Ôö£ Ôùï /_not-found
+Building: Ôö£ ãÆ /admin
+Building: Ôö£ ãÆ /admin/activity
+Building: Ôö£ ãÆ /admin/analytics
+Building: Ôö£ ãÆ /admin/notifications
+Building: Ôö£ ãÆ /admin/organizations
+Building: Ôö£ ãÆ /admin/roles/requests
+Building: Ôö£ ãÆ /admin/roles/requests/[id]
+Building: Ôö£ ãÆ /admin/settings
+Building: Ôö£ ãÆ /admin/stores
+Building: Ôö£ ãÆ /admin/stores/[id]
+Building: Ôö£ ãÆ /admin/stores/create
+Building: Ôö£ ãÆ /admin/stores/requests
+Building: Ôö£ ãÆ /admin/users
+Building: Ôö£ ãÆ /admin/users/[id]
+Building: Ôö£ ãÆ /admin/users/pending
+Building: Ôö£ ãÆ /api/admin/activity
+Building: Ôö£ ãÆ /api/admin/activity/export
+Building: Ôö£ ãÆ /api/admin/activity/platform
+Building: Ôö£ ãÆ /api/admin/analytics
+Building: Ôö£ ãÆ /api/admin/reports
+Building: Ôö£ ãÆ /api/admin/role-requests
+Building: Ôö£ ãÆ /api/admin/role-requests/[id]
+Building: Ôö£ ãÆ /api/admin/role-requests/[id]/approve
+Building: Ôö£ ãÆ /api/admin/role-requests/[id]/reject
+Building: Ôö£ ãÆ /api/admin/role-requests/[id]/request-modification
+Building: Ôö£ ãÆ /api/admin/stats
+Building: Ôö£ ãÆ /api/admin/store-requests
+Building: Ôö£ ãÆ /api/admin/store-requests/[id]/approve
+Building: Ôö£ ãÆ /api/admin/store-requests/[id]/reject
+Building: Ôö£ ãÆ /api/admin/stores
+Building: Ôö£ ãÆ /api/admin/stores/[storeId]/pathao/configure
+Building: Ôö£ ãÆ /api/admin/stores/[storeId]/pathao/test
+Building: Ôö£ ãÆ /api/admin/system
+Building: Ôö£ ãÆ /api/admin/users
+Building: Ôö£ ãÆ /api/admin/users/[id]
+Building: Ôö£ ãÆ /api/admin/users/[id]/approve
+Building: Ôö£ ãÆ /api/admin/users/[id]/reject
+Building: Ôö£ ãÆ /api/admin/users/[id]/suspend
+Building: Ôö£ ãÆ /api/admin/users/pending
+Building: Ôö£ ãÆ /api/analytics/customers
+Building: Ôö£ ãÆ /api/analytics/dashboard
+Building: Ôö£ ãÆ /api/analytics/products/top
+Building: Ôö£ ãÆ /api/analytics/revenue
+Building: Ôö£ ãÆ /api/analytics/sales
+Building: Ôö£ ãÆ /api/attributes
+Building: Ôö£ ãÆ /api/attributes/[id]
+Building: Ôö£ ãÆ /api/audit-logs
+Building: Ôö£ ãÆ /api/auth/[...nextauth]
+Building: Ôö£ ãÆ /api/auth/signup
+Building: Ôö£ ãÆ /api/brands
+Building: Ôö£ ãÆ /api/brands/[slug]
+Building: Ôö£ ãÆ /api/cart
+Building: Ôö£ ãÆ /api/cart/[id]
+Building: Ôö£ ãÆ /api/cart/count
+Building: Ôö£ ãÆ /api/cart/validate
+Building: Ôö£ ãÆ /api/categories
+Building: Ôö£ ãÆ /api/categories/[slug]
+Building: Ôö£ ãÆ /api/categories/tree
+Building: Ôö£ ãÆ /api/checkout/complete
+Building: Ôö£ ãÆ /api/checkout/payment-intent
+Building: Ôö£ ãÆ /api/checkout/shipping
+Building: Ôö£ ãÆ /api/checkout/validate
+Building: Ôö£ ãÆ /api/coupons
+Building: Ôö£ ãÆ /api/coupons/[id]
+Building: Ôö£ ãÆ /api/coupons/validate
+Building: Ôö£ ãÆ /api/csrf-token
+Building: Ôö£ ãÆ /api/customers
+Building: Ôö£ ãÆ /api/customers/[id]
+Building: Ôö£ ãÆ /api/customers/export
+Building: Ôö£ ãÆ /api/emails/send
+Building: Ôö£ ãÆ /api/emails/templates
+Building: Ôö£ ãÆ /api/fulfillments/[fulfillmentId]
+Building: Ôö£ ãÆ /api/gdpr/delete
+Building: Ôö£ ãÆ /api/gdpr/export
+Building: Ôö£ ãÆ /api/health
+Building: Ôö£ ãÆ /api/integrations
+Building: Ôö£ ãÆ /api/integrations/[id]
+Building: Ôö£ ãÆ /api/integrations/facebook/analytics
+Building: Ôö£ ãÆ /api/integrations/facebook/catalog
+Building: Ôö£ ãÆ /api/integrations/facebook/checkout
+Building: Ôö£ ãÆ /api/integrations/facebook/conversions
+Building: Ôö£ ãÆ /api/integrations/facebook/conversions/retry
+Building: Ôö£ ãÆ /api/integrations/facebook/disconnect
+Building: Ôö£ ãÆ /api/integrations/facebook/feed
+Building: Ôö£ ãÆ /api/integrations/facebook/messages
+Building: Ôö£ ãÆ /api/integrations/facebook/messages/[conversationId]
+Building: Ôö£ ãÆ /api/integrations/facebook/messages/[conversationId]/read
+Building: Ôö£ ãÆ /api/integrations/facebook/oauth/callback
+Building: Ôö£ ãÆ /api/integrations/facebook/oauth/connect
+Building: Ôö£ ´┐¢´┐¢ /api/integrations/facebook/orders
+Building: Ôö£ ãÆ /api/integrations/facebook/orders/[orderId]/sync-cancellation
+Building: Ôö£ ãÆ /api/integrations/facebook/orders/[orderId]/sync-refund
+Building: Ôö£ ãÆ /api/integrations/facebook/orders/[orderId]/sync-shipment
+Building: Ôö£ ãÆ /api/integrations/facebook/orders/[orderId]/sync-status
+Building: Ôö£ ãÆ /api/integrations/facebook/orders/poll
+Building: Ôö£ ãÆ /api/integrations/facebook/orders/sync
+Building: Ôö£ ãÆ /api/integrations/facebook/products/batch-status
+Building: Ôö£ ãÆ /api/integrations/facebook/products/sync
+Building: Ôö£ ãÆ /api/integrations/facebook/settings
+Building: Ôö£ ãÆ /api/integrations/facebook/status
+Building: Ôö£ ãÆ /api/integrations/facebook/webhooks/subscribe
+Building: Ôö£ ãÆ /api/inventory
+Building: Ôö£ ãÆ /api/inventory/adjust
+Building: Ôö£ ãÆ /api/inventory/bulk
+Building: Ôö£ ãÆ /api/inventory/history
+Building: Ôö£ ãÆ /api/inventory/low-stock
+Building: Ôö£ ãÆ /api/notifications
+Building: Ôö£ ãÆ /api/notifications/[id]
+Building: Ôö£ ãÆ /api/notifications/[id]/read
+Building: Ôö£ ãÆ /api/notifications/mark-all-read
+Building: Ôö£ ãÆ /api/notifications/read
+Building: Ôö£ ãÆ /api/orders
+Building: Ôö£ ãÆ /api/orders/[id]
+Building: Ôö£ ãÆ /api/orders/[id]/cancel
+Building: Ôö£ ãÆ /api/orders/[id]/fulfillments
+Building: Ôö£ ãÆ /api/orders/[id]/invoice
+Building: Ôö£ ãÆ /api/orders/[id]/refund
+Building: Ôö£ ãÆ /api/orders/[id]/status
+Building: Ôö£ ãÆ /api/orders/check-updates
+Building: Ôö£ ãÆ /api/orders/stream
+Building: Ôö£ ãÆ /api/orders/track
+Building: Ôö£ ãÆ /api/organizations
+Building: Ôö£ ãÆ /api/organizations/[slug]/invite
+Building: Ôö£ ãÆ /api/permissions
+Building: Ôö£ ãÆ /api/product-attributes
+Building: Ôö£ ãÆ /api/products
+Building: Ôö£ ãÆ /api/products/[id]
+Building: Ôö£ ãÆ /api/products/[id]/reviews
+Building: Ôö£ ãÆ /api/products/[id]/store
+Building: Ôö£ ãÆ /api/products/import
+Building: Ôö£ ãÆ /api/products/upload
+Building: Ôö£ ãÆ /api/reviews
+Building: Ôö£ ãÆ /api/reviews/[id]
+Building: Ôö£ ãÆ /api/reviews/[id]/approve
+Building: Ôö£ ãÆ /api/search
+Building: Ôö£ ãÆ /api/shipping/pathao/areas/[zoneId]
+Building: Ôö£ ãÆ /api/shipping/pathao/auth
+Building: Ôö£ ãÆ /api/shipping/pathao/calculate-price
+Building: Ôö£ ãÆ /api/shipping/pathao/cities
+Building: Ôö£ ãÆ /api/shipping/pathao/create
+Building: Ôö£ ãÆ /api/shipping/pathao/label/[consignmentId]
+Building: Ôö£ ãÆ /api/shipping/pathao/price
+Building: Ôö£ ãÆ /api/shipping/pathao/shipments
+Building: Ôö£ ãÆ /api/shipping/pathao/stores
+Building: Ôö£ ãÆ /api/shipping/pathao/track
+Building: Ôö£ ãÆ /api/shipping/pathao/track/[consignmentId]
+Building: Ôö£ ãÆ /api/shipping/pathao/zones/[cityId]
+Building: Ôö£ ãÆ /api/shipping/rates
+Building: Ôö£ ãÆ /api/store-requests
+Building: Ôö£ ãÆ /api/store-staff
+Building: Ôö£ ãÆ /api/store-staff/[id]
+Building: Ôö£ ãÆ /api/store/[slug]
+Building: Ôö£ ãÆ /api/store/[slug]/orders
+Building: Ôö£ ãÆ /api/store/[slug]/orders/[id]/invoice
+Building: Ôö£ ãÆ /api/store/[slug]/orders/track
+Building: Ôö£ ãÆ /api/stores
+Building: Ôö£ ãÆ /api/stores/[id]
+Building: Ôö£ ãÆ /api/stores/[id]/custom-roles
+Building: Ôö£ ãÆ /api/stores/[id]/domain
+Building: Ôö£ ãÆ /api/stores/[id]/domain/verify
+Building: Ôö£ ãÆ /api/stores/[id]/pathao/settings
+Building: Ôö£ ãÆ /api/stores/[id]/role-requests
+Building: Ôö£ ãÆ /api/stores/[id]/role-requests/[requestId]
+Building: Ôö£ ãÆ /api/stores/[id]/settings
+Building: Ôö£ ãÆ /api/stores/[id]/staff
+Building: Ôö£ ãÆ /api/stores/[id]/staff/[staffId]
+Building: Ôö£ ãÆ /api/stores/[id]/staff/accept-invite
+Building: Ôö£ ãÆ /api/stores/[id]/stats
+Building: Ôö£ ãÆ /api/stores/[id]/storefront
+Building: Ôö£ ãÆ /api/stores/[id]/theme
+Building: Ôö£ ãÆ /api/stores/current/pathao-config
+Building: Ôö£ ãÆ /api/stores/lookup
+Building: Ôö£ ãÆ /api/subscriptions
+Building: Ôö£ ãÆ /api/subscriptions/[id]
+Building: Ôö£ ãÆ /api/subscriptions/cancel
+Building: Ôö£ ãÆ /api/subscriptions/status
+Building: Ôö£ ãÆ /api/subscriptions/subscribe
+Building: Ôö£ ãÆ /api/themes
+Building: Ôö£ ãÆ /api/tracking
+Building: Ôö£ ãÆ /api/users/[id]/profile
+Building: Ôö£ ãÆ /api/webhooks
+Building: Ôö£ ãÆ /api/webhooks/[id]
+Building: Ôö£ ãÆ /api/webhooks/facebook
+Building: Ôö£ ãÆ /api/webhooks/pathao
+Building: Ôö£ ãÆ /api/wishlist
+Building: Ôö£ ãÆ /api/wishlist/[id]
+Building: Ôö£ Ôùï /checkout
+Building: Ôö£ Ôùï /checkout/confirmation
+Building: Ôö£ ãÆ /dashboard
+Building: Ôö£ ãÆ /dashboard/admin
+Building: Ôö£ ãÆ /dashboard/analytics
+Building: Ôö£ ãÆ /dashboard/attributes
+Building: Ôö£ ãÆ /dashboard/attributes/[id]
+Building: Ôö£ ãÆ /dashboard/attributes/new
+Building: Ôö£ ãÆ /dashboard/brands
+Building: Ôö£ ãÆ /dashboard/brands/[slug]
+Building: Ôö£ ãÆ /dashboard/brands/new
+Building: Ôö£ ãÆ /dashboard/cart
+Building: Ôö£ ãÆ /dashboard/categories
+Building: Ôö£ ãÆ /dashboard/categories/[slug]
+Building: Ôö£ ãÆ /dashboard/categories/new
+Building: Ôö£ ãÆ /dashboard/coupons
+Building: Ôö£ ãÆ /dashboard/customers
+Building: Ôö£ ãÆ /dashboard/emails
+Building: Ôö£ ãÆ /dashboard/integrations
+Building: Ôö£ ãÆ /dashboard/integrations/facebook
+Building: Ôö£ ãÆ /dashboard/integrations/facebook/messages
+Building: Ôö£ Ôùï /dashboard/integrations/pathao
+Building: Ôö£ ãÆ /dashboard/inventory
+Building: Ôö£ ãÆ /dashboard/notifications
+Building: Ôö£ ãÆ /dashboard/orders
+Building: Ôö£ ãÆ /dashboard/orders/[id]
+Building: Ôö£ ãÆ /dashboard/products
+Building: Ôö£ ãÆ /dashboard/products/[id]
+Building: Ôö£ ãÆ /dashboard/products/new
+Building: Ôö£ ãÆ /dashboard/reviews
+Building: Ôö£ ãÆ /dashboard/store-request
+Building: Ôö£ ãÆ /dashboard/stores
+Building: Ôö£ ãÆ /dashboard/stores/[storeId]/appearance
+Building: Ôö£ ãÆ /dashboard/stores/[storeId]/appearance/editor
+Building: Ôö£ ãÆ /dashboard/stores/[storeId]/roles
+Building: Ôö£ ãÆ /dashboard/stores/[storeId]/roles/request
+Building: Ôö£ ãÆ /dashboard/stores/[storeId]/settings
+Building: Ôö£ ãÆ /dashboard/stores/[storeId]/shipping
+Building: Ôö£ ãÆ /dashboard/stores/[storeId]/shipping/shipments
+Building: Ôö£ ãÆ /dashboard/stores/[storeId]/staff
+Building: Ôö£ ãÆ /dashboard/subscriptions
+Building: Ôö£ ãÆ /dashboard/webhooks
+Building: Ôö£ Ôùï /login
+Building: Ôö£ Ôùï /onboarding
+Building: Ôö£ Ôùï /pending-approval
+Building: Ôö£ ãÆ /projects
+Building: Ôö£ ãÆ /settings
+Building: Ôö£ Ôùï /settings/billing
+Building: Ôö£ ãÆ /settings/integrations/facebook
+Building: Ôö£ Ôùï /signup
+Building: Ôö£ Ôùï /store-not-found
+Building: Ôö£ ãÆ /store/[slug]
+Building: Ôö£ ãÆ /store/[slug]/cart
+Building: Ôö£ ãÆ /store/[slug]/categories
+Building: Ôö£ ãÆ /store/[slug]/categories/[categorySlug]
+Building: Ôö£ ãÆ /store/[slug]/checkout
+Building: Ôö£ ãÆ /store/[slug]/checkout/success
+Building: Ôö£ ãÆ /store/[slug]/orders/track
+Building: Ôö£ ãÆ /store/[slug]/orders/view
+Building: Ôö£ ãÆ /store/[slug]/products
+Building: Ôö£ ãÆ /store/[slug]/products/[productSlug]
+Building: Ôö£ ãÆ /team
+Building: Ôö£ Ôùï /track
+Building: Ôö£ ãÆ /track/[consignmentId]
+Building: Ôö£ ãÆ /track/order/[orderId]
+Building: Ôöö Ôùï /verify-email
+Building: Ôùï  (Static)   prerendered as static content
+Building: ãÆ  (Dynamic)  server-rendered on demand
+Building: Traced Next.js server files in: 83.14ms
+Building: Created all serverless functions in: 1.894s
+Building: Collected static files (public/, static/, .next/static): 11.361ms
+Building: Build Completed in /vercel/output [2m]
+Building: Deploying outputs...
+Building: Deployment completed
+Building: Creating build cache...
+[2K[1A[2K[GProduction: https://stormcom-cd5c2yvb5-codestormhub.vercel.app [4m]
+Completing...
+https://stormcom-cd5c2yvb5-codestormhub.vercel.app

@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
 
-const TEST_BASE_URL = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+const _TEST_BASE_URL = process.env.NEXTAUTH_URL || 'http://localhost:3000';
 
 test.describe('Invoice Download Tests', () => {
   test('should verify invoice files exist', async () => {

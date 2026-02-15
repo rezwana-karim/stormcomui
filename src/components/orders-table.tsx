@@ -751,7 +751,7 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
         },
       },
     ],
-    [storeId, handleDownloadInvoice, downloadingInvoiceId]
+    [handleDownloadInvoice, downloadingInvoiceId]
   );
 
   // TanStack Table instance

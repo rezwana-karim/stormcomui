@@ -33,7 +33,7 @@ async function getNotifications() {
   const unreadCount = notifications.filter(n => !n.read).length;
 
   // Get platform stats for context
-  const pendingUsersCount = await prisma.User.count({
+  const pendingUsersCount = await prisma.user.count({
     where: { accountStatus: 'PENDING' },
   });
 

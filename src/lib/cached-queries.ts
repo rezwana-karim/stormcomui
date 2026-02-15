@@ -37,7 +37,7 @@ import {
 export const getStoreBySlug = cache(async (slug: string) => {
   return unstable_cache(
     async () => {
-      return prisma.Store.findUnique({
+      return prisma.store.findUnique({
         where: { slug },
         select: {
           id: true,
@@ -66,7 +66,7 @@ export const getStoreBySlug = cache(async (slug: string) => {
  */
 export const getStoreCachedSettings = async (storeId: string) => {
   return cachedStoreSettings(storeId, async () => {
-    return prisma.Store.findUnique({
+    return prisma.store.findUnique({
       where: { id: storeId },
       select: {
         id: true,
@@ -115,23 +115,23 @@ export const getDashboardStatsCached = async (storeId: string): Promise<Dashboar
       todayOrders,
       todayRevenueResult,
     ] = await prisma.$transaction([
-      prisma.Order.count({
+      prisma.order.count({
         where: { storeId },
       }),
-      prisma.Order.aggregate({
+      prisma.order.aggregate({
         where: { storeId, status: { not: OrderStatus.CANCELED } },
         _sum: { totalAmount: true },
       }),
-      prisma.Customer.count({
+      prisma.customer.count({
         where: { storeId, deletedAt: null },
       }),
-      prisma.Product.count({
+      prisma.product.count({
         where: { storeId, deletedAt: null, status: 'ACTIVE' },
       }),
-      prisma.Order.count({
+      prisma.order.count({
         where: { storeId, status: OrderStatus.PENDING },
       }),
-      prisma.Product.count({
+      prisma.product.count({
         where: {
           storeId,
           deletedAt: null,
@@ -139,10 +139,10 @@ export const getDashboardStatsCached = async (storeId: string): Promise<Dashboar
           trackInventory: true,
         },
       }),
-      prisma.Order.count({
+      prisma.order.count({
         where: { storeId, createdAt: { gte: today } },
       }),
-      prisma.Order.aggregate({
+      prisma.order.aggregate({
         where: {
           storeId,
           createdAt: { gte: today },
@@ -216,7 +216,7 @@ export const getProductsWithCursor = async (
     ];
   }
   
-  const products = await prisma.Product.findMany({
+  const products = await prisma.product.findMany({
     where,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     take: take + 1,
@@ -270,7 +270,7 @@ export const getCachedStorefrontProducts = async (
     if (categoryId) where.categoryId = categoryId;
     
     const [products, total] = await Promise.all([
-      prisma.Product.findMany({
+      prisma.product.findMany({
         where,
         skip: (page - 1) * perPage,
         take: perPage,
@@ -288,7 +288,7 @@ export const getCachedStorefrontProducts = async (
           },
         },
       }),
-      prisma.Product.count({ where }),
+      prisma.product.count({ where }),
     ]);
     
     return {
@@ -317,7 +317,7 @@ export const getCachedStorefrontProducts = async (
  */
 export const getCachedCategoryTree = async (storeId: string) => {
   return cachedCategoryTree(storeId, async () => {
-    const categories = await prisma.Category.findMany({
+    const categories = await prisma.category.findMany({
       where: {
         storeId,
         deletedAt: null,
@@ -374,13 +374,13 @@ export const getCachedCategoryTree = async (storeId: string) => {
 export const getCachedOrderStats = async (storeId: string) => {
   return cachedOrderStats(storeId, async () => {
     const [statusCounts, recentOrders] = await prisma.$transaction([
-      prisma.Order.groupBy({
+      prisma.order.groupBy({
         by: ['status'],
         where: { storeId },
         orderBy: { status: 'asc' },
         _count: { id: true },
       }),
-      prisma.Order.findMany({
+      prisma.order.findMany({
         where: { storeId },
         take: 5,
         orderBy: { createdAt: 'desc' },
@@ -430,7 +430,7 @@ export const getOrdersWithCursor = async (params: {
   if (status) where.status = status;
   if (customerId) where.customerId = customerId;
   
-  const orders = await prisma.Order.findMany({
+  const orders = await prisma.order.findMany({
     where,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     take: take + 1,
@@ -490,7 +490,7 @@ export const getCustomersWithCursor = async (params: {
     ];
   }
   
-  const customers = await prisma.Customer.findMany({
+  const customers = await prisma.customer.findMany({
     where,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     take: take + 1,

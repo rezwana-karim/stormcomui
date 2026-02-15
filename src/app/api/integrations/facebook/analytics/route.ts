@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Get user's store and Facebook integration
-    const membership = await prisma.Membership.findFirst({
+    const membership = await prisma.membership.findFirst({
       where: {
         userId: session.user.id,
         role: { in: ['OWNER', 'ADMIN'] },
@@ -108,14 +108,14 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    if (!membership?.Organization?.Store) {
+    if (!membership?.organization?.store) {
       return NextResponse.json(
         { error: 'Store not found' },
         { status: 404 }
       );
     }
 
-    const integration = membership.Organization.Store.facebookIntegration;
+    const integration = membership.organization.store.facebookIntegration;
 
     if (!integration) {
       return NextResponse.json(
@@ -154,7 +154,7 @@ export async function GET(request: NextRequest) {
     // Get checkout sessions for conversion metrics
     const checkoutSessions = await prisma.facebookCheckoutSession.findMany({
       where: {
-        storeId: membership.Organization.Store.id,
+        storeId: membership.organization.store.id,
         redirectedAt: { gte: startDate },
       },
     });
@@ -162,9 +162,9 @@ export async function GET(request: NextRequest) {
     const completedCheckouts = checkoutSessions.filter(s => s.completedAt);
     
     // Get Facebook orders for revenue calculation (orders with facebookOrder relation)
-    const orders = await prisma.Order.findMany({
+    const orders = await prisma.order.findMany({
       where: {
-        storeId: membership.Organization.Store.id,
+        storeId: membership.organization.store.id,
         facebookOrder: {
           isNot: null,
         },

@@ -6,7 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { apiHandler, createErrorResponse } from '@/lib/api-middleware';
+import { apiHandler } from '@/lib/api-middleware';
 import prisma from '@/lib/prisma';
 
 const validateCouponSchema = z.object({

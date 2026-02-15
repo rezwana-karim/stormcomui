@@ -36,7 +36,7 @@ export const POST = apiHandler({}, async (request: NextRequest) => {
   }
 
   // Verify email matches
-  const user = await prisma.User.findUnique({
+  const user = await prisma.user.findUnique({
     where: { id: targetUserId },
   });
 

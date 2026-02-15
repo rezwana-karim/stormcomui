@@ -40,13 +40,13 @@ async function getAnalytics() {
     rejectedUsers,
     suspendedUsers,
   ] = await Promise.all([
-    prisma.User.count(),
-    prisma.User.count({ where: { createdAt: { gte: last7Days } } }),
-    prisma.User.count({ where: { createdAt: { gte: last30Days } } }),
-    prisma.User.count({ where: { accountStatus: 'PENDING' } }),
-    prisma.User.count({ where: { accountStatus: 'APPROVED' } }),
-    prisma.User.count({ where: { accountStatus: 'REJECTED' } }),
-    prisma.User.count({ where: { accountStatus: 'SUSPENDED' } }),
+    prisma.user.count(),
+    prisma.user.count({ where: { createdAt: { gte: last7Days } } }),
+    prisma.user.count({ where: { createdAt: { gte: last30Days } } }),
+    prisma.user.count({ where: { accountStatus: 'PENDING' } }),
+    prisma.user.count({ where: { accountStatus: 'APPROVED' } }),
+    prisma.user.count({ where: { accountStatus: 'REJECTED' } }),
+    prisma.user.count({ where: { accountStatus: 'SUSPENDED' } }),
   ]);
 
   // Store stats
@@ -55,9 +55,9 @@ async function getAnalytics() {
     activeStores,
     newStoresLast30Days,
   ] = await Promise.all([
-    prisma.Store.count(),
-    prisma.Store.count({ where: { subscriptionStatus: 'ACTIVE' } }),
-    prisma.Store.count({ where: { createdAt: { gte: last30Days } } }),
+    prisma.store.count(),
+    prisma.store.count({ where: { subscriptionStatus: 'ACTIVE' } }),
+    prisma.store.count({ where: { createdAt: { gte: last30Days } } }),
   ]);
 
   // Order stats
@@ -94,8 +94,8 @@ async function getAnalytics() {
 
   // Product stats
   const [totalProducts, activeProducts] = await Promise.all([
-    prisma.Product.count(),
-    prisma.Product.count({ where: { status: 'ACTIVE' } }),
+    prisma.product.count(),
+    prisma.product.count({ where: { status: 'ACTIVE' } }),
   ]);
 
   // Recent activity
@@ -109,7 +109,7 @@ async function getAnalytics() {
   });
 
   // Top stores by orders
-  const topStores = await prisma.Store.findMany({
+  const topStores = await prisma.store.findMany({
     take: 5,
     include: {
       _count: { select: { orders: true, products: true } },

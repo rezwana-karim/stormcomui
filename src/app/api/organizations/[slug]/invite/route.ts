@@ -53,7 +53,7 @@ export const POST = apiHandler({}, async (
   const { email, role } = inviteSchema.parse(body);
 
   // Check if user exists
-  const invitedUser = await prisma.User.findUnique({
+  const invitedUser = await prisma.user.findUnique({
     where: { email },
   });
 
@@ -65,7 +65,7 @@ export const POST = apiHandler({}, async (
   }
 
   // Check if already a member
-  const existingMembership = await prisma.Membership.findUnique({
+  const existingMembership = await prisma.membership.findUnique({
     where: {
       userId_organizationId: {
         userId: invitedUser.id,
@@ -85,7 +85,7 @@ export const POST = apiHandler({}, async (
   // The inviteSchema only allows: ["ADMIN", "MEMBER", "VIEWER"]
 
   // Create membership
-  const membership = await prisma.Membership.create({
+  const membership = await prisma.membership.create({
     data: {
       userId: invitedUser.id,
       organizationId: organization.id,

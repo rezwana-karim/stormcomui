@@ -24,7 +24,7 @@ export default async function AdminLayout({
   }
 
   // Check if user is super admin
-  const user = await prisma.User.findUnique({
+  const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: { isSuperAdmin: true },
   });

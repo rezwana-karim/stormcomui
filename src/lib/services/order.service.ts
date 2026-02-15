@@ -316,6 +316,9 @@ export class OrderService {
             facebookOrderId: true,
           },
         },
+      },
+    });
+  }
 
   /**
    * Create a new order

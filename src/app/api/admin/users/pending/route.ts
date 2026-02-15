@@ -28,14 +28,14 @@ export const GET = apiHandler(
         }
       : {};
 
-    const total = await prisma.User.count({
+    const total = await prisma.user.count({
       where: {
         accountStatus: 'PENDING',
         ...searchCondition,
       },
     });
 
-    const pendingUsers = await prisma.User.findMany({
+    const pendingUsers = await prisma.user.findMany({
       where: {
         accountStatus: 'PENDING',
         ...searchCondition,

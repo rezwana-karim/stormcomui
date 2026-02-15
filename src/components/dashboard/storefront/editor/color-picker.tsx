@@ -90,10 +90,12 @@ export function ColorPicker({
           <Button
             variant="outline"
             className="w-full justify-start gap-2 text-left font-normal h-9"
+            aria-label={`${label ?? 'Color picker'}: ${value}`}
           >
             <div
               className="h-5 w-5 rounded border shrink-0"
               style={{ backgroundColor: value }}
+              aria-hidden="true"
             />
             <span className="text-xs font-mono">{value}</span>
           </Button>
@@ -111,6 +113,7 @@ export function ColorPicker({
               onChange={(e) => handleInputChange(e.target.value)}
               placeholder="#000000"
               className="font-mono text-xs h-8"
+              aria-label="Hex color value"
             />
 
             <div className="grid grid-cols-8 gap-1">
@@ -121,6 +124,7 @@ export function ColorPicker({
                   style={{ backgroundColor: preset }}
                   onClick={() => handleColorChange(preset)}
                   title={preset}
+                  aria-label={`Select color ${preset}`}
                   type="button"
                 />
               ))}

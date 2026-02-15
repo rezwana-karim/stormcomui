@@ -105,7 +105,13 @@ export function PreviewPane() {
         </ToggleGroup>
 
         <Button variant="ghost" size="icon" className="h-7 w-7 ml-auto" asChild>
-          <Link href={`/store/${storeSlug}`} target="_blank" title="Open store in new tab">
+          <Link
+            href={`/store/${storeSlug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open store preview in new tab"
+            title="Open store in new tab"
+          >
             <ExternalLink className="h-3.5 w-3.5" />
           </Link>
         </Button>

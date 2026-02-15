@@ -34,7 +34,7 @@ export const POST = apiHandler(
     cuidSchema.parse(storeId);
     
     // Find pending invitation for this user
-    const invitation = await prisma.StoreStaff.findFirst({
+    const invitation = await prisma.storeStaff.findFirst({
       where: {
         userId: session.user.id,
         storeId,
@@ -52,7 +52,7 @@ export const POST = apiHandler(
     }
     
     // Accept the invitation
-    const acceptedStaff = await prisma.StoreStaff.update({
+    const acceptedStaff = await prisma.storeStaff.update({
       where: { id: invitation.id },
       data: { acceptedAt: new Date() },
       include: {
@@ -64,7 +64,7 @@ export const POST = apiHandler(
     const roleName = invitation.customRole?.name || invitation.role || 'staff';
     
     // Notify the store owner
-    const ownerMembership = await prisma.Membership.findFirst({
+    const ownerMembership = await prisma.membership.findFirst({
       where: {
         role: 'OWNER',
         organization: { store: { id: storeId } },
@@ -140,7 +140,7 @@ export const DELETE = apiHandler(
     cuidSchema.parse(storeId);
     
     // Find pending invitation
-    const invitation = await prisma.StoreStaff.findFirst({
+    const invitation = await prisma.storeStaff.findFirst({
       where: {
         userId: session.user.id,
         storeId,
@@ -157,12 +157,12 @@ export const DELETE = apiHandler(
     }
     
     // Delete the invitation
-    await prisma.StoreStaff.delete({
+    await prisma.storeStaff.delete({
       where: { id: invitation.id },
     });
     
     // Notify the store owner
-    const ownerMembership = await prisma.Membership.findFirst({
+    const ownerMembership = await prisma.membership.findFirst({
       where: {
         role: 'OWNER',
         organization: { store: { id: storeId } },

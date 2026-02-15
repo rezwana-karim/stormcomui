@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,8 +24,8 @@ interface OrderDetails {
   paymentStatus: string;
   shippingMethod: string;
   trackingNumber: string | null;
-  shippingAddress: any;
-  billingAddress: any;
+  shippingAddress: Record<string, string> | null;
+  billingAddress: Record<string, string> | null;
   createdAt: string;
   customer: {
     firstName: string;
@@ -62,16 +62,7 @@ export function OrderViewClient({ storeSlug }: OrderViewClientProps) {
   const orderNumber = searchParams.get('orderNumber');
   const email = searchParams.get('email');
 
-  useEffect(() => {
-    if (!orderNumber || !email) {
-      router.push(`/store/${storeSlug}/orders/track`);
-      return;
-    }
-
-    fetchOrder();
-  }, [orderNumber, email]);
-
-  const fetchOrder = async () => {
+  const fetchOrder = useCallback(async () => {
     try {
       const response = await fetch(
         `/api/store/${storeSlug}/orders/track?orderNumber=${encodeURIComponent(orderNumber!)}&email=${encodeURIComponent(email!)}`
@@ -91,7 +82,16 @@ export function OrderViewClient({ storeSlug }: OrderViewClientProps) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [orderNumber, email, storeSlug, router]);
+
+  useEffect(() => {
+    if (!orderNumber || !email) {
+      router.push(`/store/${storeSlug}/orders/track`);
+      return;
+    }
+
+    fetchOrder();
+  }, [orderNumber, email, router, storeSlug, fetchOrder]);
 
   const handleDownloadInvoice = async () => {
     if (!order) return;

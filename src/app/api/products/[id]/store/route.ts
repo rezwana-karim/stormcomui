@@ -19,7 +19,7 @@ export const GET = apiHandler(
     const { id } = z.object({ id: cuidSchema }).parse(params);
 
     // Get minimal product info - just the storeId
-    const product = await prisma.Product.findFirst({
+    const product = await prisma.product.findFirst({
       where: {
         id,
         deletedAt: null,

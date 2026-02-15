@@ -159,7 +159,7 @@ export function ProductFilters({
           )}
           {selectedCategory && (
             <Badge variant="secondary" className="pr-1">
-              Category: {categories.find((c) => c.slug === selectedCategory)?.name}
+              category: {categories.find((c) => c.slug === selectedCategory)?.name}
               <Button
                 variant="ghost"
                 size="sm"
@@ -172,7 +172,7 @@ export function ProductFilters({
           )}
           {selectedBrand && (
             <Badge variant="secondary" className="pr-1">
-              Brand: {brands.find((b) => b.slug === selectedBrand)?.name}
+              brand: {brands.find((b) => b.slug === selectedBrand)?.name}
               <Button
                 variant="ghost"
                 size="sm"
