@@ -30,8 +30,8 @@ ADD COLUMN     "pathaoStatus" TEXT,
 ADD COLUMN     "pathaoTrackingCode" TEXT,
 ADD COLUMN     "pathaoZoneId" INTEGER;
 
--- AlterTable
-ALTER TABLE "PaymentAttempt" ALTER COLUMN "provider" SET DEFAULT 'MANUAL';
+-- AlterTable (REMOVED: provider column was dropped in 20251219200234_add_sslcommerz_payment_support)
+-- ALTER TABLE "PaymentAttempt" ALTER COLUMN "provider" SET DEFAULT 'MANUAL';
 
 -- AlterTable
 ALTER TABLE "Product" ALTER COLUMN "courierPriceInsideDhaka" DROP NOT NULL,

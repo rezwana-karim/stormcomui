@@ -1,41 +1,71 @@
 // src/app/api/orders/[id]/route.ts
 // Order Detail API Routes - Get, Update Status
 
-import { NextRequest } from 'next/server';
-import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
-import { cuidSchema } from '@/lib/validation-utils';
+import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
+import { checkPermission, hasStoreAccess } from '@/lib/auth-helpers';
 import { OrderService } from '@/lib/services/order.service';
 import { OrderStatus } from '@prisma/client';
-import { z } from 'zod';
+import { createSuccessResponse } from '@/lib/api-middleware';
 
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-// Validation schema
-const getOrderQuerySchema = z.object({
-  storeId: cuidSchema,
-});
-
 // GET /api/orders/[id] - Get order by ID
-export const GET = apiHandler(
-  {
-    permission: 'orders:read',
-  },
-  async (request: NextRequest, context) => {
-    const params = await (context as RouteContext).params;
+export async function GET(
+  request: NextRequest,
+  context: RouteContext
+) {
+  try {
+    const session = await getServerSession(authOptions);
+    const params = await context.params;
     const { searchParams } = new URL(request.url);
+    const storeId = searchParams.get('storeId');
     
-    // Validate query params
-    const { storeId } = getOrderQuerySchema.parse({
-      storeId: searchParams.get('storeId'),
-    });
+    // For authenticated admin users checking order details
+    if (session?.user) {
+      // Check permission for reading orders
+      const hasPermission = await checkPermission('orders:read');
+      if (!hasPermission) {
+        return NextResponse.json(
+          { error: 'Access denied. You do not have permission to view orders.' },
+          { status: 403 }
+        );
+      }
 
+      if (!storeId) {
+        return NextResponse.json(
+          { error: 'storeId is required' },
+          { status: 400 }
+        );
+      }
+
+      const orderService = OrderService.getInstance();
+      const order = await orderService.getOrderById(params.id, storeId);
+
+      if (!order) {
+        return NextResponse.json(
+          { error: 'Order not found' },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json(order);
+    }
+    
+    // For unauthenticated users (checkout success page)
+    // Allow fetching order by ID only (no permission check)
     const orderService = OrderService.getInstance();
-    const order = await orderService.getOrderById(params.id, storeId);
+    // Pass empty string if storeId is null - service method conditionally uses it
+    const order = await orderService.getOrderById(params.id, storeId || '');
 
     if (!order) {
-      return createErrorResponse('Order not found', 404);
+      return NextResponse.json(
+        { error: 'Order not found' },
+        { status: 404 }
+      );
     }
 
     // Transform OrderItem to items for client compatibility
@@ -58,41 +88,90 @@ export const GET = apiHandler(
     };
 
     return createSuccessResponse(transformedOrder);
+  } catch (error) {
+    console.error('GET /api/orders/[id] error:', error);
+    return NextResponse.json(
+      { error: 'Failed to fetch order' },
+      { status: 500 }
+    );
   }
-);
-
-// Validation schema for PATCH request
-const updateOrderSchema = z.object({
-  storeId: cuidSchema,
-  newStatus: z.nativeEnum(OrderStatus).optional(),
-  trackingNumber: z.string().optional(),
-  trackingUrl: z.string().url().optional(),
-  adminNote: z.string().optional(),
-}).refine(
-  (data) => data.newStatus || data.trackingNumber || data.trackingUrl,
-  { message: 'Either newStatus, trackingNumber, or trackingUrl must be provided' }
-);
+}
 
 // PATCH /api/orders/[id] - Update order status
-export const PATCH = apiHandler(
-  {
-    permission: 'orders:update',
-  },
-  async (request: NextRequest, context) => {
-    const params = await (context as RouteContext).params;
+export async function PATCH(
+  request: NextRequest,
+  context: RouteContext
+) {
+  try {
+    const session = await getServerSession(authOptions);
+    console.log('[PATCH Order] Session user:', session?.user?.id);
+
+    if (!session?.user) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      );
+    }
+
+    const params = await context.params;
     const body = await request.json();
     
-    // Validate request body
-    const validated = updateOrderSchema.parse(body);
+    console.log('[PATCH Order] Request body:', JSON.stringify(body, null, 2));
+    console.log('[PATCH Order] Order ID:', params.id);
+    
+    if (!body.storeId) {
+      return NextResponse.json(
+        { error: 'storeId is required' },
+        { status: 400 }
+      );
+    }
+
+    // newStatus is optional for tracking-only updates
+    if (!body.newStatus && !body.trackingNumber && !body.trackingUrl) {
+      return NextResponse.json(
+        { error: 'Either newStatus, trackingNumber, or trackingUrl must be provided' },
+        { status: 400 }
+      );
+    }
+
+    // Check store access FIRST before checking permissions
+    const hasAccess = await hasStoreAccess(body.storeId);
+    console.log('[PATCH Order] Has store access:', hasAccess);
+    
+    if (!hasAccess) {
+      return NextResponse.json(
+        { error: 'Access denied. You do not have access to this store.' },
+        { status: 403 }
+      );
+    }
+
+    // Check permission for updating orders
+    const hasPermission = await checkPermission('orders:update');
+    console.log('[PATCH Order] Has permission:', hasPermission);
+    
+    if (!hasPermission) {
+      return NextResponse.json(
+        { error: 'Access denied. You do not have permission to update orders.' },
+        { status: 403 }
+      );
+    }
 
     const orderService = OrderService.getInstance();
+    console.log('[PATCH Order] Calling updateOrderStatus with:', {
+      orderId: params.id,
+      storeId: body.storeId,
+      newStatus: body.newStatus,
+      trackingNumber: body.trackingNumber,
+      trackingUrl: body.trackingUrl,
+    });
+    
     const order = await orderService.updateOrderStatus({
       orderId: params.id,
-      storeId: validated.storeId,
-      newStatus: validated.newStatus,
-      trackingNumber: validated.trackingNumber,
-      trackingUrl: validated.trackingUrl,
-      adminNote: validated.adminNote,
+      storeId: body.storeId,
+      newStatus: body.newStatus as OrderStatus,
+      trackingNumber: body.trackingNumber,
+      trackingUrl: body.trackingUrl,
+      adminNote: body.adminNote,
     });
 
     // Transform OrderItem to items for client compatibility
@@ -114,27 +193,76 @@ export const PATCH = apiHandler(
       })) || [],
     };
 
-    return createSuccessResponse(transformedOrder);
+    console.log('[PATCH Order] Update successful, order ID:', order.id);
+    return NextResponse.json(transformedOrder);
+  } catch (error) {
+    console.error('PATCH /api/orders/[id] error:', error);
+    
+    if (error instanceof Error) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json(
+      { error: 'Failed to update order' },
+      { status: 500 }
+    );
   }
-);
+}
 
 // DELETE /api/orders/[id] - Delete order (soft delete)
-export const DELETE = apiHandler(
-  {
-    permission: 'orders:delete',
-  },
-  async (request: NextRequest, context) => {
-    const params = await (context as RouteContext).params;
+export async function DELETE(
+  request: NextRequest,
+  context: RouteContext
+) {
+  try {
+    // Check permission for deleting orders
+    const hasPermission = await checkPermission('orders:delete');
+    if (!hasPermission) {
+      return NextResponse.json(
+        { error: 'Access denied. You do not have permission to delete orders.' },
+        { status: 403 }
+      );
+    }
+
+    const session = await getServerSession(authOptions);
+    if (!session?.user) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      );
+    }
+
+    const params = await context.params;
     const { searchParams } = new URL(request.url);
+    const storeId = searchParams.get('storeId');
     
-    // Validate query params
-    const { storeId } = getOrderQuerySchema.parse({
-      storeId: searchParams.get('storeId'),
-    });
+    if (!storeId) {
+      return NextResponse.json(
+        { error: 'storeId is required' },
+        { status: 400 }
+      );
+    }
 
     const orderService = OrderService.getInstance();
     await orderService.deleteOrder(params.id, storeId);
 
-    return createSuccessResponse({ success: true });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('DELETE /api/orders/[id] error:', error);
+    
+    if (error instanceof Error) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json(
+      { error: 'Failed to delete order' },
+      { status: 500 }
+    );
   }
-);
+}

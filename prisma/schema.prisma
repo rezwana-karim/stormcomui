@@ -88,6 +88,7 @@ model Organization {
   memberships Membership[]
   projects    Project[]
   store       Store?
+  paymentConfigurations PaymentConfiguration[]
 }
 
 model Membership {
@@ -203,6 +204,7 @@ model Store {
   facebookIntegration FacebookIntegration?
   facebookCheckoutSessions FacebookCheckoutSession[] @relation("StoreCheckoutSessions")
   facebookBatchJobs FacebookBatchJob[]
+  paymentConfigurations PaymentConfiguration[]
   
   @@index([slug])
   @@index([subdomain])
@@ -635,22 +637,67 @@ model OrderItem {
 }
 
 model PaymentAttempt {
-  id                    String               @id @default(cuid())
-  orderId               String
-  status                PaymentAttemptStatus @default(PENDING)
-  amount                Float
-  currency              String               @default("BDT")
-  stripePaymentIntentId String?              @unique
-  bkashPaymentId        String?              @unique
-  nagadPaymentId        String?              @unique
-  createdAt             DateTime             @default(now())
-  updatedAt             DateTime             @updatedAt
-  metadata              String?
-  provider              PaymentGateway       @default(MANUAL)
-  order                 Order                @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  id                      String               @id @default(cuid())
+  orderId                 String
+  order                   Order                @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  gateway                 PaymentGateway
+  method                  PaymentMethod        @default(CREDIT_CARD)
+  status                  PaymentAttemptStatus @default(PENDING)
+  
+  amount                  Int // Amount in smallest currency unit (cents/paisa)
+  currency                String               @default("BDT")
+  
+  // External payment gateway IDs
+  stripePaymentIntentId   String?              @unique
+  bkashPaymentId          String?              @unique
+  nagadPaymentId          String?              @unique
+  sslcommerzTransactionId String?              @unique
+  
+  // Payment timestamps
+  paidAt                  DateTime?
+  
+  // Error tracking
+  errorMessage            String?
+  
+  // Metadata for debugging (JSON)
+  metadata                Json?                @default("{}")
+  
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
 
   @@index([orderId, status])
   @@index([stripePaymentIntentId])
+  @@index([sslcommerzTransactionId])
+}
+
+// Payment gateway configuration per organization/store
+model PaymentConfiguration {
+  id             String         @id @default(cuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Store-level payment config for multi-tenant isolation
+  storeId        String?
+  store          Store?         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  gateway        PaymentGateway
+  isActive       Boolean        @default(false)
+  isTestMode     Boolean        @default(true)
+  
+  // Encrypted configuration (JSON with API keys, etc.)
+  config         Json           @default("{}")
+  
+  // Platform fee configuration
+  platformFeePercent Float      @default(0.03) // 3%
+  platformFeeFixed   Int        @default(0)    // Fixed fee in cents
+  
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  
+  @@unique([organizationId, gateway])
+  @@index([organizationId, isActive])
+  @@index([storeId, gateway, isActive])
 }
 
 model InventoryReservation {
