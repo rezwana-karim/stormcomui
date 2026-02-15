@@ -13,12 +13,17 @@
 - [x] Security fixes applied (XSS, postMessage, session tokens)
 
 ### ✅ Configuration Files
-- [x] `next.config.ts`: Production optimized
-- [x] `vercel.json`: Multi-region deployment configured
+- [x] `next.config.ts`: Production optimized (primary configuration)
+- [x] `vercel.json`: Platform-specific settings (caching only)
 - [x] `.env.example`: Updated with production template
-- [x] Security headers configured
+- [x] Security headers configured in `next.config.ts`
 - [x] Compression enabled
 - [x] Image optimization configured
+
+**Note on Configuration**:
+- Security headers are configured in `next.config.ts` for portability across platforms
+- `vercel.json` contains only Vercel-specific settings (caching, regions, function limits)
+- This avoids duplication and ensures single source of truth for security configuration
 
 ## Vercel Deployment Steps
 
