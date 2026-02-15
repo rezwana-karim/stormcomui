@@ -129,6 +129,48 @@ export function SubscriptionBanner() {
   const StatusIcon = statusConfig.icon;
   const showWarning = data.isExpiringSoon || data.status === 'GRACE_PERIOD' || data.status === 'PAST_DUE';
 
+  /**
+   * Get color coding for days remaining indicator.
+   * - Green: More than 14 days (healthy)
+   * - Yellow: 5-14 days (upcoming renewal)
+   * - Red: Less than 5 days (urgent)
+   */
+  const getDaysRemainingColor = (days: number) => {
+    if (data.status === 'ACTIVE' || data.status === 'TRIAL') {
+      if (days > 14) return 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800';
+      if (days > 5) return 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800';
+      return 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800';
+    }
+    return 'bg-gray-50 dark:bg-gray-900/20 border-gray-200 dark:border-gray-800';
+  };
+
+  /**
+   * Get color for the text indicator.
+   */
+  const getDaysTextColor = (days: number) => {
+    if (data.status === 'ACTIVE' || data.status === 'TRIAL') {
+      if (days > 14) return 'text-green-700 dark:text-green-400';
+      if (days > 5) return 'text-yellow-700 dark:text-yellow-400';
+      return 'text-red-700 dark:text-red-400';
+    }
+    return 'text-gray-700 dark:text-gray-400';
+  };
+
+  /**
+   * Get a user-friendly description of days remaining.
+   */
+  const getDaysRemainingText = (days: number) => {
+    if (days === 0) return 'Renews today';
+    if (days === 1) return '1 day remaining';
+    if (days <= 7) return `${days} days remaining`;
+    const weeks = Math.floor(days / 7);
+    const remainingDays = days % 7;
+    if (remainingDays === 0) {
+      return `${weeks} ${weeks === 1 ? 'week' : 'weeks'} remaining`;
+    }
+    return `${weeks} ${weeks === 1 ? 'week' : 'weeks'}, ${remainingDays} day${remainingDays === 1 ? '' : 's'} remaining`;
+  };
+
   return (
     <Card className={showWarning ? 'border-yellow-500/50' : undefined}>
       <CardHeader className="pb-3">
@@ -166,6 +208,29 @@ export function SubscriptionBanner() {
           <div className="rounded-md bg-red-50 dark:bg-red-950/30 p-3 text-sm text-red-800 dark:text-red-200" role="alert">
             <ShieldAlert className="inline h-4 w-4 mr-1" aria-hidden="true" />
             Your store has been suspended. Contact support to resolve this.
+          </div>
+        )}
+
+        {/* Days Remaining Display */}
+        {(data.status === 'ACTIVE' || data.status === 'TRIAL') && data.remainingDays !== undefined && (
+          <div className={`rounded-lg border-2 p-4 ${getDaysRemainingColor(data.remainingDays)}`}>
+            <div className="flex items-start justify-between">
+              <div>
+                <div className={`text-xs font-semibold uppercase opacity-75 ${getDaysTextColor(data.remainingDays)}`}>
+                  {data.status === 'TRIAL' ? 'Trial' : 'Subscription'} expires in
+                </div>
+                <div className={`text-3xl font-bold mt-2 ${getDaysTextColor(data.remainingDays)}`}>
+                  {data.remainingDays}
+                </div>
+                <div className={`text-sm mt-1 opacity-75 ${getDaysTextColor(data.remainingDays)}`}>
+                  {getDaysRemainingText(data.remainingDays)}
+                </div>
+              </div>
+              {data.status === 'TRIAL' && <Clock className={`h-8 w-8 ${getDaysTextColor(data.remainingDays)}`} aria-hidden="true" />}
+              {data.status === 'ACTIVE' && (
+                <CreditCard className={`h-8 w-8 ${getDaysTextColor(data.remainingDays)}`} aria-hidden="true" />
+              )}
+            </div>
           </div>
         )}
 
