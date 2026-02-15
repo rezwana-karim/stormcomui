@@ -40,8 +40,21 @@ export function InspectorOverlay() {
   });
   const overlayRef = useRef<HTMLDivElement>(null);
 
+  // Allowed origins for postMessage security
+  const ALLOWED_ORIGINS = [
+    'http://localhost:3000',
+    'https://localhost:3000',
+    typeof window !== 'undefined' ? window.location.origin : '',
+  ].filter(Boolean);
+
   useEffect(() => {
     function handleMessage(e: MessageEvent) {
+      // Validate origin to prevent cross-origin message injection
+      if (!ALLOWED_ORIGINS.includes(e.origin)) {
+        console.warn('[InspectorOverlay] Rejected message from unauthorized origin:', e.origin);
+        return;
+      }
+
       if (e.data?.type === 'STORMCOM_SET_INSPECTOR') {
         setState((prev) => ({
           ...prev,
@@ -59,15 +72,18 @@ export function InspectorOverlay() {
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, []);
+  }, [ALLOWED_ORIGINS]);
 
   const handleSectionClick = useCallback(
     (sectionId: SectionId) => {
       if (!state.active) return;
       setState((prev) => ({ ...prev, selectedSection: sectionId }));
+      
+      // Use explicit targetOrigin instead of '*' for security
+      const targetOrigin = window.location.origin;
       window.parent.postMessage(
         { type: 'STORMCOM_SECTION_CLICKED', sectionId },
-        '*',
+        targetOrigin,
       );
     },
     [state.active],
