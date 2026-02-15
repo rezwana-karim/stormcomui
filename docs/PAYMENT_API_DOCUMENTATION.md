@@ -2,7 +2,7 @@
 ## StormComUI External API for Payment Processing
 
 **Version**: 1.0  
-**Base URL**: `https://api.stormcom.app/v1`  
+**Base URL**: `https://api.codestormhub.live/v1`  
 **Authentication**: API Key (Header: `X-API-Key`)
 
 ---
@@ -173,7 +173,7 @@ Confirm a payment (used for manual confirmation flows).
     "paymentId": "pi_3ABC123",
     "status": "succeeded",
     "receipt": {
-      "url": "https://api.stormcom.app/receipts/rec_123456.pdf",
+      "url": "https://api.codestormhub.live/receipts/rec_123456.pdf",
       "number": "REC-2025-001234"
     }
   }
@@ -527,9 +527,9 @@ console.log(payment.clientSecret); // Use in Stripe.js
 
 ## 📞 Support
 
-- **Documentation**: https://docs.stormcom.app
-- **API Status**: https://status.stormcom.app
-- **Email**: api-support@stormcom.app
+- **Documentation**: https://docs.codestormhub.live
+- **API Status**: https://status.codestormhub.live
+- **Email**: api-support@codestormhub.live
 - **Discord**: https://discord.gg/stormcom
 
 ---

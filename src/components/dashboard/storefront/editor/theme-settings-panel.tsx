@@ -17,11 +17,13 @@
 
 import { useAppearanceEditor } from './appearance-editor-context';
 import { ColorPicker } from './color-picker';
+import { ColorSchemeSelector } from './color-scheme-selector';
+import { TypographyPresetSelector } from './typography-preset-selector';
+import { InlineCustomCSSEditor } from './custom-css-editor';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -35,23 +37,19 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import {
   Palette,
   Type,
   Layout,
   Code2,
   ChevronDown,
-  Check,
 } from 'lucide-react';
-import { DEFAULT_COLOR_SCHEMES } from '@/lib/storefront/defaults';
 import { getThemeTemplate } from '@/lib/storefront/theme-templates';
 import type {
   ThemeSettings,
   ThemeColors,
   FontFamily,
   LayoutVariant,
-  ColorScheme,
 } from '@/lib/storefront/types';
 
 // ---------------------------------------------------------------------------
@@ -80,7 +78,7 @@ function SettingsGroup({
             {icon}
             {title}
           </span>
-          <ChevronDown className="h-4 w-4 transition-transform [[data-state=open]_&]:rotate-180" />
+          <ChevronDown className="h-4 w-4 transition-transform in-data-[state=open]:rotate-180" />
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent>
@@ -150,20 +148,8 @@ export function ThemeSettingsPanel() {
   };
 
   // Apply a preset color scheme
-  const applyScheme = (scheme: ColorScheme) => {
-    updateTheme({
-      colors: {
-        ...theme.colors,
-        ...scheme.colors,
-      },
-    });
-  };
-
-  // Check if colors match a scheme
-  const isSchemeActive = (scheme: ColorScheme): boolean => {
-    return (Object.keys(scheme.colors) as (keyof typeof scheme.colors)[]).every(
-      (k) => theme.colors[k] === scheme.colors[k],
-    );
+  const applyScheme = (colors: ThemeColors) => {
+    updateTheme({ colors: { ...theme.colors, ...colors } });
   };
 
   // ─── Render ───────────────────────────────────────────────────────────
@@ -174,45 +160,10 @@ export function ThemeSettingsPanel() {
         title="Color Schemes"
         icon={<Palette className="h-4 w-4" />}
       >
-        <div className="grid grid-cols-3 gap-2">
-          {DEFAULT_COLOR_SCHEMES.map((scheme) => {
-            const active = isSchemeActive(scheme);
-            return (
-              <button
-                key={scheme.id}
-                type="button"
-                onClick={() => applyScheme(scheme)}
-                className={cn(
-                  'relative flex flex-col items-center gap-1.5 rounded-lg border-2 p-2 transition-all hover:border-primary/50',
-                  active
-                    ? 'border-primary bg-primary/5'
-                    : 'border-muted hover:bg-muted/30',
-                )}
-              >
-                {active && (
-                  <div className="absolute -top-1.5 -right-1.5 rounded-full bg-primary p-0.5">
-                    <Check className="h-3 w-3 text-primary-foreground" />
-                  </div>
-                )}
-                {/* Swatch row */}
-                <div className="flex w-full gap-0.5 overflow-hidden rounded-md">
-                  {[
-                    scheme.colors.primary,
-                    scheme.colors.secondary,
-                    scheme.colors.accent,
-                  ].map((color, i) => (
-                    <div
-                      key={i}
-                      className="h-5 flex-1"
-                      style={{ backgroundColor: color }}
-                    />
-                  ))}
-                </div>
-                <span className="text-[10px] font-medium">{scheme.name}</span>
-              </button>
-            );
-          })}
-        </div>
+        <ColorSchemeSelector
+          currentColors={theme.colors}
+          onSelect={applyScheme}
+        />
 
         <Separator className="my-2" />
 
@@ -238,6 +189,14 @@ export function ThemeSettingsPanel() {
         title="Typography"
         icon={<Type className="h-4 w-4" />}
       >
+        {/* Preset quick-switch */}
+        <TypographyPresetSelector
+          currentTypography={theme.typography}
+          onSelect={(settings) => updateTheme({ typography: { ...theme.typography, ...settings } })}
+        />
+
+        <Separator className="my-2" />
+
         {/* Body font */}
         <div className="space-y-1.5">
           <Label className="text-xs">Body Font</Label>
@@ -396,17 +355,10 @@ export function ThemeSettingsPanel() {
         icon={<Code2 className="h-4 w-4" />}
         defaultOpen={false}
       >
-        <Textarea
+        <InlineCustomCSSEditor
           value={theme.customCSS ?? ''}
-          onChange={(e) => updateTheme({ customCSS: e.target.value })}
-          placeholder="/* Add your custom CSS here */\n.hero-section {\n  padding: 4rem 0;\n}"
-          className="font-mono text-xs min-h-[120px] resize-y"
-          rows={6}
-          aria-label="Custom CSS styles"
+          onChange={(value) => updateTheme({ customCSS: value })}
         />
-        <p className="text-[10px] text-muted-foreground">
-          Advanced: Override storefront styles. Max 10,000 characters.
-        </p>
       </SettingsGroup>
     </div>
   );

@@ -4,8 +4,8 @@
  * Editor Layout
  *
  * Top-level split-pane layout for the visual theme editor.
- * - Left panel (40%): Settings sidebar with section list + drill-down editors
- * - Right panel (60%): Live iframe preview with viewport switching
+ * - Left panel (30%): Settings sidebar with section list + drill-down editors
+ * - Right panel (70%): Live iframe preview with viewport switching
  * - Top bar: Editor toolbar with undo/redo, save, inspector toggle
  *
  * Wraps everything in <AppearanceEditorProvider> for shared state.
@@ -17,9 +17,7 @@ import {
   ResizablePanel,
   ResizableHandle,
 } from '@/components/ui/resizable';
-import {
-  AppearanceEditorProvider,
-} from './appearance-editor-context';
+import { AppearanceEditorProvider } from './appearance-editor-context';
 import { EditorSidebar } from './editor-sidebar';
 import { PreviewPane } from './preview-pane';
 import { EditorToolbar } from './editor-toolbar';
@@ -28,6 +26,11 @@ import { useAutosave } from '@/hooks/use-autosave';
 import { useAppearanceEditor } from './appearance-editor-context';
 import { Button } from '@/components/ui/button';
 import { X } from 'lucide-react';
+import {
+  EditorSkipLink,
+  KeyboardShortcutsDialog,
+  useEditorAnnouncer,
+} from './accessibility-enhancements';
 import type { StorefrontConfig } from '@/lib/storefront/types';
 
 // ---------------------------------------------------------------------------
@@ -36,7 +39,8 @@ import type { StorefrontConfig } from '@/lib/storefront/types';
 
 function useResponsiveLayout(breakpoint = 768) {
   const [state, setState] = useState(() => {
-    if (typeof window === 'undefined') return { isMobile: false, sidebarOpen: true };
+    if (typeof window === 'undefined')
+      return { isMobile: false, sidebarOpen: true };
     const matches = window.matchMedia(
       `(max-width: ${breakpoint - 1}px)`,
     ).matches;
@@ -77,12 +81,22 @@ function EditorInner({
   const { save, undo, redo, isDirty } = useAppearanceEditor();
   const { isMobile, sidebarOpen, toggleSidebar, closeSidebar } =
     useResponsiveLayout();
+  const { announce, AnnouncerRegion } = useEditorAnnouncer();
 
   // Keyboard shortcuts: Ctrl+S, Ctrl+Z, Ctrl+Shift+Z
   useKeyboardShortcuts({
-    onSave: save,
-    onUndo: undo,
-    onRedo: redo,
+    onSave: () => {
+      save();
+      announce('Draft saved');
+    },
+    onUndo: () => {
+      undo();
+      announce('Undo');
+    },
+    onRedo: () => {
+      redo();
+      announce('Redo');
+    },
   });
 
   // Autosave after 3 seconds of inactivity
@@ -103,6 +117,9 @@ function EditorInner({
   if (isMobile) {
     return (
       <div className="flex h-dvh flex-col overflow-hidden">
+        <EditorSkipLink />
+        <AnnouncerRegion />
+        <KeyboardShortcutsDialog />
         <EditorToolbar
           storeName={storeName}
           storeId={storeId}
@@ -112,7 +129,9 @@ function EditorInner({
         <div className="relative flex-1 overflow-hidden">
           {/* Preview always visible */}
           <div className="h-full w-full">
-            <PreviewPane />
+            <main id="editor-main">
+              <PreviewPane />
+            </main>
           </div>
           {/* Sidebar as overlay drawer */}
           {sidebarOpen && (
@@ -120,6 +139,7 @@ function EditorInner({
               <div
                 className="absolute inset-0 z-30 bg-black/40 transition-opacity"
                 onClick={closeSidebar}
+                role="presentation"
               />
               <div className="absolute inset-y-0 left-0 z-40 w-[85vw] max-w-sm animate-in slide-in-from-left duration-200 shadow-xl">
                 <div className="relative h-full">
@@ -128,8 +148,9 @@ function EditorInner({
                     size="icon"
                     className="absolute right-2 top-2 z-50 h-7 w-7"
                     onClick={closeSidebar}
+                    aria-label="Close sidebar"
                   >
-                    <X className="h-4 w-4" />
+                    <X className="h-4 w-4" aria-hidden="true" />
                   </Button>
                   <EditorSidebar />
                 </div>
@@ -144,16 +165,16 @@ function EditorInner({
   // ─── Desktop/tablet layout: resizable split pane ────────────────────
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
+      <EditorSkipLink />
+      <AnnouncerRegion />
+      <KeyboardShortcutsDialog />
       <EditorToolbar
         storeName={storeName}
         storeId={storeId}
         onToggleSidebar={toggleSidebar}
         sidebarOpen={sidebarOpen}
       />
-      <ResizablePanelGroup
-        orientation="horizontal"
-        className="flex-1"
-      >
+      <ResizablePanelGroup orientation="horizontal" className="flex-1">
         {sidebarOpen && (
           <>
             <ResizablePanel
@@ -171,7 +192,9 @@ function EditorInner({
           defaultSize={sidebarOpen ? '70%' : '100%'}
           id="editor-preview"
         >
-          <PreviewPane />
+          <main id="editor-main">
+            <PreviewPane />
+          </main>
         </ResizablePanel>
       </ResizablePanelGroup>
     </div>

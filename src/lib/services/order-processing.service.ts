@@ -607,7 +607,7 @@ export class OrderProcessingService {
       }
 
       const resend = new Resend(resendApiKey);
-      const emailFrom = process.env.EMAIL_FROM || 'orders@stormcom.app';
+      const emailFrom = process.env.EMAIL_FROM || 'orders@codestormhub.live';
 
       await resend.emails.send({
         from: emailFrom,

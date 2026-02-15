@@ -162,7 +162,7 @@ This audit reviews PR #127 and the entire StormComUI codebase covering Database 
 **Current Implementation:**
 
 1. **Subdomain Routing:**
-   - Extracts subdomain from hostname (e.g., `vendor1.stormcom.app`)
+   - Extracts subdomain from hostname (e.g., `vendor1.codestormhub.live`)
    - Rewrites to `/store/[slug]` routes
    - Passes store data via headers (`x-store-id`, `x-store-slug`, `x-store-name`)
 

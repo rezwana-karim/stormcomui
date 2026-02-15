@@ -56,7 +56,7 @@ interface StoreCreatedEmailProps extends EmailTemplateProps {
 /**
  * Welcome email sent when user signs up
  */
-export function welcomeEmail({ userName, appUrl = 'https://stormcom.app' }: EmailTemplateProps): string {
+export function welcomeEmail({ userName, appUrl = 'https://codestormhub.live' }: EmailTemplateProps): string {
   return `
 <!DOCTYPE html>
 <html>
@@ -103,7 +103,7 @@ export function welcomeEmail({ userName, appUrl = 'https://stormcom.app' }: Emai
 /**
  * Email sent when user is approved
  */
-export function approvalEmail({ userName, storeName, appUrl = 'https://stormcom.app' }: ApprovalEmailProps): string {
+export function approvalEmail({ userName, storeName, appUrl = 'https://codestormhub.live' }: ApprovalEmailProps): string {
   return `
 <!DOCTYPE html>
 <html>
@@ -142,7 +142,7 @@ export function approvalEmail({ userName, storeName, appUrl = 'https://stormcom.
     </div>
     <div class="footer">
       <p>© ${new Date().getFullYear()} StormCom. All rights reserved.</p>
-      <p>Need help? Contact our support team at support@stormcom.app</p>
+      <p>Need help? Contact our support team at support@codestormhub.live</p>
     </div>
   </div>
 </body>
@@ -153,7 +153,7 @@ export function approvalEmail({ userName, storeName, appUrl = 'https://stormcom.
 /**
  * Email sent when user is rejected
  */
-export function rejectionEmail({ userName, reason, appUrl: _appUrl = 'https://stormcom.app' }: RejectionEmailProps): string {
+export function rejectionEmail({ userName, reason, appUrl: _appUrl = 'https://codestormhub.live' }: RejectionEmailProps): string {
   return `
 <!DOCTYPE html>
 <html>
@@ -183,12 +183,12 @@ export function rejectionEmail({ userName, reason, appUrl: _appUrl = 'https://st
       <p>You're welcome to reapply in the future with updated information.</p>
       
       <p style="text-align: center; margin-top: 30px;">
-        <a href="mailto:support@stormcom.app" class="button">Contact Support</a>
+        <a href="mailto:support@codestormhub.live" class="button">Contact Support</a>
       </p>
     </div>
     <div class="footer">
       <p>© ${new Date().getFullYear()} StormCom. All rights reserved.</p>
-      <p>If you have questions, please contact support@stormcom.app</p>
+      <p>If you have questions, please contact support@codestormhub.live</p>
     </div>
   </div>
 </body>
@@ -199,7 +199,7 @@ export function rejectionEmail({ userName, reason, appUrl: _appUrl = 'https://st
 /**
  * Email sent when store is created for user
  */
-export function storeCreatedEmail({ userName, storeName, storeSlug, appUrl = 'https://stormcom.app' }: StoreCreatedEmailProps): string {
+export function storeCreatedEmail({ userName, storeName, storeSlug, appUrl = 'https://codestormhub.live' }: StoreCreatedEmailProps): string {
   return `
 <!DOCTYPE html>
 <html>
@@ -251,7 +251,7 @@ export function storeCreatedEmail({ userName, storeName, storeSlug, appUrl = 'ht
 /**
  * Email sent when account is suspended
  */
-export function suspensionEmail({ userName, reason, appUrl: _appUrl = 'https://stormcom.app' }: RejectionEmailProps): string {
+export function suspensionEmail({ userName, reason, appUrl: _appUrl = 'https://codestormhub.live' }: RejectionEmailProps): string {
   return `
 <!DOCTYPE html>
 <html>
@@ -279,7 +279,7 @@ export function suspensionEmail({ userName, reason, appUrl: _appUrl = 'https://s
       <p>If you believe this is a mistake or would like to appeal this decision, please contact our support team.</p>
       
       <p style="text-align: center; margin-top: 30px;">
-        <a href="mailto:support@stormcom.app" class="button">Contact Support</a>
+        <a href="mailto:support@codestormhub.live" class="button">Contact Support</a>
       </p>
     </div>
     <div class="footer">
@@ -299,7 +299,7 @@ export function staffInvitationEmail({
   storeName, 
   roleName, 
   inviterName,
-  appUrl = 'https://stormcom.app' 
+  appUrl = 'https://codestormhub.live' 
 }: {
   userName: string;
   storeName: string;
@@ -361,7 +361,7 @@ export function staffAcceptedEmail({
   staffName,
   storeName, 
   roleName, 
-  appUrl = 'https://stormcom.app' 
+  appUrl = 'https://codestormhub.live' 
 }: {
   ownerName: string;
   staffName: string;
@@ -418,7 +418,7 @@ export function roleRequestSubmittedEmail({
   roleName, 
   requestedBy,
   permissions,
-  appUrl = 'https://stormcom.app' 
+  appUrl = 'https://codestormhub.live' 
 }: {
   adminName: string;
   storeName: string;
@@ -476,7 +476,7 @@ export function roleApprovedEmail({
   userName, 
   storeName, 
   roleName, 
-  appUrl = 'https://stormcom.app' 
+  appUrl = 'https://codestormhub.live' 
 }: {
   userName: string;
   storeName: string;
@@ -530,7 +530,7 @@ export function roleRejectedEmail({
   storeName, 
   roleName, 
   reason,
-  appUrl = 'https://stormcom.app' 
+  appUrl = 'https://codestormhub.live' 
 }: {
   userName: string;
   storeName: string;
@@ -585,7 +585,7 @@ export function roleModificationRequestedEmail({
   storeName, 
   roleName, 
   feedback,
-  appUrl = 'https://stormcom.app' 
+  appUrl = 'https://codestormhub.live' 
 }: {
   userName: string;
   storeName: string;
@@ -668,7 +668,7 @@ export function adminNewUserEmail({ userName, userEmail, businessName, businessC
       </div>
       
       <p style="text-align: center; margin-top: 30px;">
-        <a href="https://stormcom.app/admin/users/pending" class="button">Review Application</a>
+        <a href="https://codestormhub.live/admin/users/pending" class="button">Review Application</a>
       </p>
     </div>
     <div class="footer">
@@ -690,7 +690,7 @@ export function orderConfirmationEmail({
   orderItems,
   shippingAddress,
   storeName,
-  appUrl = 'https://stormcom.app',
+  appUrl = 'https://codestormhub.live',
 }: {
   customerName: string;
   orderNumber: string;

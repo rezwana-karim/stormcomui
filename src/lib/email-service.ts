@@ -25,9 +25,9 @@ import {
 // Initialize Resend only if API key is provided (avoid build-time errors)
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
-const FROM_EMAIL = process.env.EMAIL_FROM || 'StormCom <noreply@stormcom.app>';
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@stormcom.app';
-const APP_URL = process.env.NEXTAUTH_URL || 'https://stormcom.app';
+const FROM_EMAIL = process.env.EMAIL_FROM || 'StormCom <noreply@codestormhub.live>';
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@codestormhub.live';
+const APP_URL = process.env.NEXTAUTH_URL || 'https://codestormhub.live';
 
 interface SendEmailResult {
   success: boolean;

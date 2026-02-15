@@ -1675,15 +1675,15 @@ Benchmarks (Bangladesh e-commerce):
 ## Appendix C: Support & Resources
 
 **Documentation**:
-- StormCom Docs: https://docs.stormcom.io
-- Marketing API Reference: https://docs.stormcom.io/api/marketing
+- StormCom Docs: https://docs.codestormhub.live
+- Marketing API Reference: https://docs.codestormhub.live/api/marketing
 - Video Tutorials: https://www.youtube.com/@stormcom
 
 **Support Channels**:
-- Email: support@stormcom.io
+- Email: support@codestormhub.live
 - WhatsApp: +880 1XXX-XXXXXX
 - Live Chat: Dashboard → Help & Support
-- Community Forum: https://community.stormcom.io
+- Community Forum: https://community.codestormhub.live
 
 **Response Times**:
 - Critical Issues: 1 hour
@@ -1692,7 +1692,7 @@ Benchmarks (Bangladesh e-commerce):
 - Low Priority: 48 hours
 
 **Service Status**:
-- Status Page: https://status.stormcom.io
+- Status Page: https://status.codestormhub.live
 - Uptime Guarantee: 99.9%
 - Maintenance Window: Sundays 2-4 AM BDT
 
@@ -1702,4 +1702,4 @@ Benchmarks (Bangladesh e-commerce):
 **Last Updated**: January 12, 2025  
 **Next Review**: April 12, 2025
 
-For questions or feedback about this documentation, contact: docs@stormcom.io
+For questions or feedback about this documentation, contact: docs@codestormhub.live
