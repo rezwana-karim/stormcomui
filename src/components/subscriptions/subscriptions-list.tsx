@@ -179,7 +179,34 @@ export function SubscriptionsList() {
    */
   const getDaysUntilRenewal = (endDate: string) => {
     const days = Math.ceil((new Date(endDate).getTime() - currentTimestamp) / (1000 * 60 * 60 * 24));
-    return days;
+    return Math.max(0, days); // Return 0 if negative (already expired)
+  };
+
+  /**
+   * Get color coding for days remaining indicator.
+   * - Green: More than 14 days (healthy)
+   * - Yellow: 5-14 days (upcoming renewal)
+   * - Red: Less than 5 days (urgent)
+   */
+  const getDaysRemainingColor = (days: number) => {
+    if (days > 14) return 'text-green-600 bg-green-50 dark:bg-green-900/20';
+    if (days > 5) return 'text-yellow-600 bg-yellow-50 dark:bg-yellow-900/20';
+    return 'text-red-600 bg-red-50 dark:bg-red-900/20';
+  };
+
+  /**
+   * Get a user-friendly description of days remaining.
+   */
+  const getDaysRemainingText = (days: number) => {
+    if (days === 0) return 'Renews today';
+    if (days === 1) return '1 day remaining';
+    if (days <= 7) return `${days} days remaining`;
+    const weeks = Math.floor(days / 7);
+    const remainingDays = days % 7;
+    if (remainingDays === 0) {
+      return `${weeks} ${weeks === 1 ? 'week' : 'weeks'} remaining`;
+    }
+    return `${weeks} ${weeks === 1 ? 'week' : 'weeks'}, ${remainingDays} day${remainingDays === 1 ? '' : 's'} remaining`;
   };
 
   if (loading) {
@@ -213,6 +240,40 @@ export function SubscriptionsList() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex-1 space-y-4">
+                <div className="space-y-3">
+                  {/* Days Remaining Display */}
+                  {sub.status !== 'canceled' && !sub.cancelAtPeriodEnd ? (
+                    <div className={`rounded-lg p-3 ${getDaysRemainingColor(getDaysUntilRenewal(sub.currentPeriodEnd))}`}>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="text-xs font-semibold uppercase opacity-75">Days remaining</div>
+                          <div className="text-2xl font-bold mt-1">{getDaysUntilRenewal(sub.currentPeriodEnd)}</div>
+                          <div className="text-xs mt-1 opacity-75">
+                            {getDaysRemainingText(getDaysUntilRenewal(sub.currentPeriodEnd))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : sub.cancelAtPeriodEnd ? (
+                    <div className="rounded-lg bg-orange-50 dark:bg-orange-900/20 p-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <div className="text-xs font-semibold uppercase opacity-75 text-orange-700 dark:text-orange-400">Cancellation Scheduled</div>
+                          <div className="text-2xl font-bold mt-1 text-orange-700 dark:text-orange-400">{getDaysUntilRenewal(sub.currentPeriodEnd)}</div>
+                          <div className="text-xs mt-1 opacity-75 text-orange-600 dark:text-orange-300">
+                            Days until ending
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-lg bg-gray-100 dark:bg-gray-800 p-3">
+                      <div className="text-xs font-semibold uppercase opacity-75">Subscription</div>
+                      <div className="text-sm mt-1 font-medium">Canceled</div>
+                    </div>
+                  )}
+                </div>
+
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center text-muted-foreground">
                     <Calendar className="h-4 w-4 mr-2" />
@@ -220,15 +281,10 @@ export function SubscriptionsList() {
                       <span>Trial ends {formatDate(sub.trialEnd)}</span>
                     ) : (
                       <span>
-                        {sub.cancelAtPeriodEnd ? 'Ends' : 'Renews'} {formatDate(sub.currentPeriodEnd)}
+                        Period: {formatDate(sub.currentPeriodStart)} → {formatDate(sub.currentPeriodEnd)}
                       </span>
                     )}
                   </div>
-                  {!sub.cancelAtPeriodEnd && sub.status !== 'canceled' && (
-                    <div className="text-xs text-muted-foreground">
-                      {getDaysUntilRenewal(sub.currentPeriodEnd)} days remaining
-                    </div>
-                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -297,10 +353,26 @@ export function SubscriptionsList() {
                 </div>
               </div>
 
+              {/* Days Remaining in Details */}
+              {selectedSub.status !== 'canceled' && (
+                <div className={`rounded-lg p-4 ${getDaysRemainingColor(getDaysUntilRenewal(selectedSub.currentPeriodEnd))}`}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-sm font-semibold uppercase opacity-75">Days until next payment</div>
+                      <div className="text-3xl font-bold mt-2">{getDaysUntilRenewal(selectedSub.currentPeriodEnd)}</div>
+                      <div className="text-sm mt-2 opacity-75">
+                        {getDaysRemainingText(getDaysUntilRenewal(selectedSub.currentPeriodEnd))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {selectedSub.cancelAtPeriodEnd && (
                 <div className="rounded-lg bg-yellow-50 p-4 text-sm text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400">
                   <AlertTriangle className="h-4 w-4 inline mr-2" />
-                  This subscription is canceled and will end on {formatDate(selectedSub.currentPeriodEnd)}
+                  This subscription is canceled and will end on {formatDate(selectedSub.currentPeriodEnd)}.
+                  You have <span className="font-semibold">{getDaysUntilRenewal(selectedSub.currentPeriodEnd)} days</span> of access remaining.
                 </div>
               )}
 
