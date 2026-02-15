@@ -172,7 +172,7 @@ Each issue should include:
 - **Estimate**: 4 days
 - **Description**:
   - Implement middleware for subdomain detection
-  - Load store by subdomain (vendor.stormcom.app)
+  - Load store by subdomain (vendor.codestormhub.live)
   - Custom domain support (vendor.com)
   - 404 for invalid subdomains
 - **Acceptance Criteria**:

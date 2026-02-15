@@ -70,7 +70,7 @@ export default function StoreNotFoundPage() {
           <p className="text-sm text-muted-foreground">
             Need help?{" "}
             <a 
-              href="mailto:support@stormcom.app" 
+              href="mailto:support@codestormhub.live" 
               className="text-primary hover:underline font-medium"
             >
               Contact Support

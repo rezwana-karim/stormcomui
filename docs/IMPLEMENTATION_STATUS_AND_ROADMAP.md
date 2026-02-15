@@ -116,7 +116,7 @@ enum Role {
 - ✅ Basic team management UI
 
 #### ❌ Missing
-- ❌ Subdomain routing (`vendor1.stormcom.app`)
+- ❌ Subdomain routing (`vendor1.codestormhub.live`)
 - ❌ Custom domain support
 - ❌ Organization-level settings/preferences
 - ❌ Domain verification system
@@ -1402,7 +1402,7 @@ src/components/checkout/checkout-form.tsx             (Create)
 ### Contact Information
 - **GitHub Repository**: [CodeStorm-Hub/stormcomui](https://github.com/CodeStorm-Hub/stormcomui)
 - **Issues**: [GitHub Issues](https://github.com/CodeStorm-Hub/stormcomui/issues)
-- **Email**: dev@stormcom.app
+- **Email**: dev@codestormhub.live
 - **Discord**: #stormcom-dev (if available)
 
 ### Weekly Sync Schedule

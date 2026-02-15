@@ -22,7 +22,7 @@ This document outlines the complete plan for allowing vendors to:
 **Solution**: Use StormCom pre-built templates
 - Choose from 5-10 professional templates
 - Customize colors, logo, fonts via dashboard
-- Hosted on `vendor-name.stormcom.app` subdomain
+- Hosted on `vendor-name.codestormhub.live` subdomain
 - Optional: Connect custom domain `vendor.com`
 
 ### Use Case 2: Vendor with Existing Website
@@ -89,7 +89,7 @@ This document outlines the complete plan for allowing vendors to:
 Dashboard → Store Settings → Choose Template
          → Customize (Logo, Colors, Fonts)
          → Preview
-         → Publish to vendor-name.stormcom.app
+         → Publish to vendor-name.codestormhub.live
          → Optional: Connect custom domain
 ```
 
@@ -196,7 +196,7 @@ Dashboard → Integrations → Shopify
 #### StormCom Public API Endpoints
 
 ```typescript
-// Base URL: https://api.stormcom.app/v1
+// Base URL: https://api.codestormhub.live/v1
 
 // Authentication
 POST /auth/api-keys
@@ -253,7 +253,7 @@ async function createOrderOnExternalSite(orderData) {
   const localOrder = await processLocalOrder(orderData);
   
   // 2. Send to StormCom
-  const response = await fetch(`https://api.stormcom.app/v1/stores/${STORE_ID}/orders`, {
+  const response = await fetch(`https://api.codestormhub.live/v1/stores/${STORE_ID}/orders`, {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${STORMCOM_API_KEY}`,
@@ -499,7 +499,7 @@ Dashboard (/)
 │   │   ├── WooCommerce
 │   │   └── Custom API
 │   ├── Domain Management
-│   │   ├── Subdomain (vendor.stormcom.app)
+│   │   ├── Subdomain (vendor.codestormhub.live)
 │   │   └── Custom Domain (vendor.com)
 │   ├── Sync Settings
 │   │   ├── Product Sync Rules
@@ -1513,11 +1513,11 @@ async function handleOrderCreated(integration, payload) {
 <?php
 /**
  * Plugin Name: StormCom Sync
- * Plugin URI: https://stormcom.app/wordpress-plugin
+ * Plugin URI: https://codestormhub.live/wordpress-plugin
  * Description: Sync products, orders, and inventory with StormCom platform
  * Version: 1.0.0
  * Author: StormCom
- * Author URI: https://stormcom.app
+ * Author URI: https://codestormhub.live
  * Text Domain: stormcom-sync
  * Domain Path: /languages
  */
@@ -1536,7 +1536,7 @@ define('STORMCOM_PLUGIN_URL', plugin_dir_url(__FILE__));
 class StormCom_Sync {
     private $api_key;
     private $api_secret;
-    private $api_url = 'https://api.stormcom.app/v1';
+    private $api_url = 'https://api.codestormhub.live/v1';
 
     public function __construct() {
         $this->api_key = get_option('stormcom_api_key');

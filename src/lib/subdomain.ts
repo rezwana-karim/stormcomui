@@ -62,11 +62,11 @@ export interface StoreData {
  * Extract subdomain from hostname
  * 
  * @example
- * - vendor1.stormcom.app → vendor1
+ * - vendor1.codestormhub.live → vendor1
  * - vendor1.localhost → vendor1
  * - vendor.com → null (custom domain - handled by customDomain lookup)
- * - www.stormcom.app → null (www is ignored)
- * - stormcom.app → null (root domain)
+ * - www.codestormhub.live → null (www is ignored)
+ * - codestormhub.live → null (root domain)
  */
 export function extractSubdomain(hostname: string): string | null {
   // Remove port if present (e.g., localhost:3000)
@@ -78,16 +78,16 @@ export function extractSubdomain(hostname: string): string | null {
     return subdomain || null;
   }
 
-  // Production: vendor1.stormcom.app or vendor1.example.com
+  // Production: vendor1.codestormhub.live or vendor1.example.com
   const parts = host.split(".");
   
   if (parts.length >= 3) {
-    // vendor1.stormcom.app → vendor1
-    // vendor1.staging.stormcom.app → vendor1
+    // vendor1.codestormhub.live → vendor1
+    // vendor1.staging.codestormhub.live → vendor1
     return parts[0];
   }
 
-  // Custom domain (vendor.com) or root domain (stormcom.app)
+  // Custom domain (vendor.com) or root domain (codestormhub.live)
   // These should be looked up by customDomain, not subdomain
   // Return null so the lookup falls through to customDomain check
   return null;

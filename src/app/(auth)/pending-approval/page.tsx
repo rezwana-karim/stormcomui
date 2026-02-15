@@ -27,7 +27,7 @@ export default function PendingApprovalPage() {
             <h3 className="font-medium">What happens next?</h3>
             <div className="space-y-3">
               <div className="flex items-start gap-3">
-                <div className="size-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <div className="size-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
                   <span className="text-xs font-medium text-primary">1</span>
                 </div>
                 <div>
@@ -38,7 +38,7 @@ export default function PendingApprovalPage() {
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <div className="size-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <div className="size-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
                   <span className="text-xs font-medium text-primary">2</span>
                 </div>
                 <div>
@@ -49,7 +49,7 @@ export default function PendingApprovalPage() {
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <div className="size-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <div className="size-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
                   <span className="text-xs font-medium text-primary">3</span>
                 </div>
                 <div>
@@ -73,7 +73,7 @@ export default function PendingApprovalPage() {
             </p>
             <div className="flex flex-col sm:flex-row gap-2">
               <Button variant="outline" className="flex-1" asChild>
-                <a href="mailto:support@stormcom.app">
+                <a href="mailto:support@codestormhub.live">
                   Contact Support
                 </a>
               </Button>

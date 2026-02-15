@@ -81,7 +81,7 @@ if (currentSlug !== slug || currentItems.length !== items.length) {
 - **Benefit**: Clean store switching without data leakage
 
 ### Subdomain Routing (proxy.ts)
-- **Pattern**: `store-name.stormcom.app` → `demo-store` (slug extraction)
+- **Pattern**: `store-name.codestormhub.live` → `demo-store` (slug extraction)
 - **Caching**: In-memory EdgeCache with 10-minute TTL (~95% DB query reduction)
 - **Production**: Replace with Redis/Vercel KV for distributed caching
 

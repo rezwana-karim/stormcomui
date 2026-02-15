@@ -201,7 +201,7 @@ export function ThemeMarketplacePanel({ currentTheme, onApplyTheme }: ThemeMarke
                   )}
                 >
                   {/* Preview Image */}
-                  <div className="aspect-video bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900 relative overflow-hidden">
+                  <div className="aspect-video bg-linear-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900 relative overflow-hidden">
                     {/* Theme color swatches as preview */}
                     <div className="absolute inset-0 flex items-center justify-center p-8">
                       <div className="grid grid-cols-3 gap-2 w-full max-w-xs">

@@ -813,7 +813,7 @@ Example (manual alternative):
 
 ```
 # Use registrar web UI (Cloudflare, Namecheap) or CLI (whois) to confirm availability
-whois stormcom.app
+whois codestormhub.live
 ```
 
 4) Shadcn audit checklist
