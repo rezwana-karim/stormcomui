@@ -324,9 +324,10 @@ class ManualGateway implements PaymentGateway {
   }
 }
 
+// Production: Only SSLCommerz gateway is allowed
+// Manual gateway removed to enforce strict payment requirement
 const gatewayRegistry: Record<string, () => PaymentGateway> = {
   sslcommerz: () => new SSLCommerzGateway(),
-  manual: () => new ManualGateway(),
 };
 
 export function getPaymentGateway(name: string): PaymentGateway {
