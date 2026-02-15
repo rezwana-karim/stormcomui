@@ -11,7 +11,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { sslcommerzService } from '@/lib/payments/providers/sslcommerz.service';
+import { SSLCommerzService } from '@/lib/payments/providers/sslcommerz.service';
 
 // Amount tolerance for floating point comparison (0.01 = 1 cent/paisa)
 const AMOUNT_TOLERANCE = 0.01;
@@ -55,9 +55,19 @@ export async function POST(req: NextRequest) {
       contentType,
     });
 
-    // Step 1: Verify hash signature for security (skip in sandbox for testing)
+    // Step 1: Resolve store-specific SSLCommerz credentials from the transaction
     const isSandbox = process.env.SSLCOMMERZ_IS_SANDBOX === 'true';
-    const isValidHash = sslcommerzService.verifyHash(data);
+    let sslService: SSLCommerzService;
+    
+    try {
+      sslService = await SSLCommerzService.createFromTransactionId(data.tran_id);
+    } catch {
+      console.error('SSLCommerz Success: Could not load store credentials for tran_id:', data.tran_id);
+      // Fallback to env vars for backward compatibility
+      sslService = new SSLCommerzService();
+    }
+    
+    const isValidHash = sslService.verifyHash(data);
     
     console.log('Hash verification:', { isSandbox, isValidHash, hasVerifySign: !!data.verify_sign });
     
@@ -75,7 +85,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Validate payment with SSLCommerz API
-    const validation = await sslcommerzService.validatePayment(data.val_id);
+    const validation = await sslService.validatePayment(data.val_id);
 
     if (validation.status === 'VALID' || validation.status === 'VALIDATED') {
       // Extract order details from value_a, value_b, value_c
@@ -271,7 +281,15 @@ export async function GET(req: NextRequest) {
     if (data.val_id) {
       // We have validation data - process it
       const isSandbox = process.env.SSLCOMMERZ_IS_SANDBOX === 'true';
-      const isValidHash = sslcommerzService.verifyHash(data);
+      
+      let sslService: SSLCommerzService;
+      try {
+        sslService = await SSLCommerzService.createFromTransactionId(data.tran_id);
+      } catch {
+        sslService = new SSLCommerzService();
+      }
+      
+      const isValidHash = sslService.verifyHash(data);
       
       if (!isValidHash && !isSandbox) {
         console.error('SSLCommerz Success GET: Invalid hash signature');
@@ -281,7 +299,7 @@ export async function GET(req: NextRequest) {
       }
 
       // Validate with SSLCommerz
-      const validation = await sslcommerzService.validatePayment(data.val_id);
+      const validation = await sslService.validatePayment(data.val_id);
       
       if (validation.status === 'VALID' || validation.status === 'VALIDATED') {
         const orderId = data.value_a;

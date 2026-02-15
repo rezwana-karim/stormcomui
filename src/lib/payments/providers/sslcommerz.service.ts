@@ -63,18 +63,97 @@ export class SSLCommerzService {
   private config: SSLCommerzConfig;
 
   constructor(config?: Partial<SSLCommerzConfig>) {
+    const isSandbox = config?.isSandbox ?? (process.env.SSLCOMMERZ_IS_SANDBOX === 'true');
+    const baseUrl = isSandbox
+      ? 'https://sandbox.sslcommerz.com'
+      : 'https://securepay.sslcommerz.com';
+
     this.config = {
       storeId: config?.storeId || process.env.SSLCOMMERZ_STORE_ID || '',
       storePassword: config?.storePassword || process.env.SSLCOMMERZ_STORE_PASSWORD || '',
-      isSandbox: config?.isSandbox ?? (process.env.SSLCOMMERZ_IS_SANDBOX === 'true'),
-      // Use API v4 (latest version per SSLCommerz documentation)
-      sessionAPI: config?.sessionAPI || process.env.SSLCOMMERZ_SESSION_API || 'https://sandbox.sslcommerz.com/gwprocess/v4/api.php',
-      validationAPI: config?.validationAPI || process.env.SSLCOMMERZ_VALIDATION_API || 'https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php',
+      isSandbox,
+      sessionAPI: config?.sessionAPI || process.env.SSLCOMMERZ_SESSION_API || `${baseUrl}/gwprocess/v4/api.php`,
+      validationAPI: config?.validationAPI || process.env.SSLCOMMERZ_VALIDATION_API || `${baseUrl}/validator/api/validationserverAPI.php`,
     };
+  }
 
+  /**
+   * Validate that credentials are configured before performing operations
+   */
+  private ensureCredentials(): void {
     if (!this.config.storeId || !this.config.storePassword) {
-      throw new Error('SSLCommerz credentials not configured');
+      throw new Error('SSLCommerz credentials not configured. Provide storeId and storePassword.');
     }
+  }
+
+  /**
+   * Create an SSLCommerzService instance for a specific store.
+   * Loads payment configuration from the database.
+   */
+  static async createForStore(storeId: string): Promise<SSLCommerzService> {
+    const config = await prisma.paymentConfiguration.findFirst({
+      where: {
+        OR: [
+          { storeId, gateway: 'SSLCOMMERZ', isActive: true },
+          {
+            organization: { store: { id: storeId } },
+            gateway: 'SSLCOMMERZ',
+            isActive: true,
+          },
+        ],
+      },
+    });
+
+    if (!config?.config) {
+      throw new Error(`No active SSLCommerz configuration found for store ${storeId}`);
+    }
+
+    const sslConfig = typeof config.config === 'string'
+      ? (JSON.parse(config.config) as { storeId: string; storePassword: string })
+      : (config.config as unknown as { storeId: string; storePassword: string });
+
+    return new SSLCommerzService({
+      storeId: sslConfig.storeId,
+      storePassword: sslConfig.storePassword,
+      isSandbox: config.isTestMode,
+    });
+  }
+
+  /**
+   * Create an SSLCommerzService instance by resolving the store from a transaction ID.
+   * Used in webhook handlers where only the SSLCommerz tran_id is available.
+   */
+  static async createFromTransactionId(tranId: string): Promise<SSLCommerzService> {
+    const paymentAttempt = await prisma.paymentAttempt.findFirst({
+      where: { sslcommerzTransactionId: tranId },
+      include: {
+        order: {
+          select: { storeId: true },
+        },
+      },
+    });
+
+    if (!paymentAttempt?.order?.storeId) {
+      throw new Error(`Cannot resolve store from transaction ${tranId}`);
+    }
+
+    return SSLCommerzService.createForStore(paymentAttempt.order.storeId);
+  }
+
+  /**
+   * Create an SSLCommerzService instance by resolving the store from an order ID.
+   */
+  static async createFromOrderId(orderId: string): Promise<SSLCommerzService> {
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      select: { storeId: true },
+    });
+
+    if (!order?.storeId) {
+      throw new Error(`Cannot resolve store from order ${orderId}`);
+    }
+
+    return SSLCommerzService.createForStore(order.storeId);
   }
 
   /**
@@ -82,6 +161,8 @@ export class SSLCommerzService {
    */
   async createPayment(params: CreatePaymentParams): Promise<SSLCommerzPaymentResult> {
     try {
+      this.ensureCredentials();
+      
       console.log('🔍 SSLCommerzService.createPayment called');
       console.log('🔍 Order ID:', params.orderId);
       console.log('🔍 Amount:', params.amount);
@@ -235,6 +316,7 @@ export class SSLCommerzService {
    */
   async validatePayment(valId: string): Promise<SSLCommerzValidationResponse> {
     try {
+      this.ensureCredentials();
       const validationParams = {
         val_id: valId,
         store_id: this.config.storeId,
@@ -262,6 +344,8 @@ export class SSLCommerzService {
    */
   verifyHash(postData: Record<string, unknown>): boolean {
     try {
+      this.ensureCredentials();
+      
       const {
         verify_sign,
         verify_key: _verify_key,
@@ -296,6 +380,8 @@ export class SSLCommerzService {
    */
   async refundPayment(params: RefundParams): Promise<RefundResult> {
     try {
+      this.ensureCredentials();
+      
       // Find payment attempt
       const paymentAttempt = await prisma.paymentAttempt.findFirst({
         where: {
@@ -379,6 +465,7 @@ export class SSLCommerzService {
    */
   async getTransactionStatus(tranId: string): Promise<Record<string, unknown>> {
     try {
+      this.ensureCredentials();
       const params = {
         tran_id: tranId,
         store_id: this.config.storeId,
@@ -406,6 +493,8 @@ export class SSLCommerzService {
    */
   async queryTransactionBySessionKey(sessionKey: string): Promise<Record<string, unknown>> {
     try {
+      this.ensureCredentials();
+      
       console.log('🔍 Querying SSLCommerz by session key:', sessionKey);
       
       const baseUrl = this.config.isSandbox 
@@ -442,6 +531,8 @@ export class SSLCommerzService {
    */
   async queryTransactionByTranId(tranId: string): Promise<Record<string, unknown>> {
     try {
+      this.ensureCredentials();
+      
       console.log('🔍 Querying SSLCommerz by transaction ID:', tranId);
       
       const baseUrl = this.config.isSandbox 
@@ -472,6 +563,3 @@ export class SSLCommerzService {
     }
   }
 }
-
-// Export singleton instance
-export const sslcommerzService = new SSLCommerzService();

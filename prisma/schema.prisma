@@ -204,6 +204,7 @@ model Store {
   facebookIntegration FacebookIntegration?
   facebookCheckoutSessions FacebookCheckoutSession[] @relation("StoreCheckoutSessions")
   facebookBatchJobs FacebookBatchJob[]
+  paymentConfigurations PaymentConfiguration[]
   
   @@index([slug])
   @@index([subdomain])
@@ -676,6 +677,10 @@ model PaymentConfiguration {
   organizationId String
   organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   
+  // Store-level payment config for multi-tenant isolation
+  storeId        String?
+  store          Store?         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
   gateway        PaymentGateway
   isActive       Boolean        @default(false)
   isTestMode     Boolean        @default(true)
@@ -692,6 +697,7 @@ model PaymentConfiguration {
   
   @@unique([organizationId, gateway])
   @@index([organizationId, isActive])
+  @@index([storeId, gateway, isActive])
 }
 
 model InventoryReservation {

@@ -7,7 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { sslcommerzService } from '@/lib/payments/providers/sslcommerz.service';
+import { SSLCommerzService } from '@/lib/payments/providers/sslcommerz.service';
 
 export async function POST(
   req: NextRequest,
@@ -107,7 +107,9 @@ export async function POST(
 
     // Query SSLCommerz for transaction status by session key
     try {
-      const queryResult = await sslcommerzService.queryTransactionBySessionKey(sessionKey);
+      // Load store-specific SSLCommerz credentials
+      const sslService = await SSLCommerzService.createFromOrderId(orderId);
+      const queryResult = await sslService.queryTransactionBySessionKey(sessionKey);
       
       console.log('SSLCommerz query result:', queryResult);
 

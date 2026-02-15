@@ -4,7 +4,7 @@
  */
 
 import { prisma } from '@/lib/prisma';
-import { sslcommerzService } from './providers/sslcommerz.service';
+import { SSLCommerzService } from './providers/sslcommerz.service';
 import type { PaymentConfiguration } from '@prisma/client';
 import type {
   CreatePaymentParams,
@@ -159,7 +159,7 @@ export class PaymentOrchestrator {
       ? (JSON.parse(config.config) as unknown as SSLCommerzConfig)
       : (config.config as unknown as SSLCommerzConfig);
 
-    const service = new (await import('./providers/sslcommerz.service')).SSLCommerzService({
+    const service = new SSLCommerzService({
       storeId: sslConfig.storeId,
       storePassword: sslConfig.storePassword,
       isSandbox: config.isTestMode,
@@ -235,8 +235,10 @@ export class PaymentOrchestrator {
 
       // Route to appropriate gateway
       switch (paymentAttempt.gateway) {
-        case 'SSLCOMMERZ':
-          return await sslcommerzService.refundPayment(params);
+        case 'SSLCOMMERZ': {
+          const service = await SSLCommerzService.createFromOrderId(params.orderId);
+          return await service.refundPayment(params);
+        }
 
         case 'STRIPE':
           // TODO: Implement Stripe refund

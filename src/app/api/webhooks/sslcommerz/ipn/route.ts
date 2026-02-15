@@ -13,7 +13,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { sslcommerzService } from '@/lib/payments/providers/sslcommerz.service';
+import { SSLCommerzService } from '@/lib/payments/providers/sslcommerz.service';
 
 // Amount tolerance for floating point comparison (0.01 = 1 cent/paisa)
 const AMOUNT_TOLERANCE = 0.01;
@@ -35,8 +35,16 @@ export async function POST(req: NextRequest) {
       risk_level: data.risk_level,
     });
 
-    // Step 1: Verify hash signature
-    const isValid = sslcommerzService.verifyHash(data);
+    // Step 1: Load store-specific SSLCommerz credentials and verify hash
+    let sslService: SSLCommerzService;
+    try {
+      sslService = await SSLCommerzService.createFromTransactionId(data.tran_id);
+    } catch {
+      console.error('SSLCommerz IPN: Could not load store credentials for tran_id:', data.tran_id);
+      sslService = new SSLCommerzService();
+    }
+
+    const isValid = sslService.verifyHash(data);
     
     if (!isValid) {
       console.error('SSLCommerz IPN: Invalid hash signature');
@@ -44,7 +52,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Step 2: Validate with SSLCommerz API
-    const validation = await sslcommerzService.validatePayment(data.val_id);
+    const validation = await sslService.validatePayment(data.val_id);
 
     if (validation.status === 'VALID' || validation.status === 'VALIDATED') {
       const orderId = data.value_a;
