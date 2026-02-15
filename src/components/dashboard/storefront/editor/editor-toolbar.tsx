@@ -418,17 +418,6 @@ export function EditorToolbar({
         aria-hidden="true"
         tabIndex={-1}
       />
-
-      {/* Hidden file input for theme import */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="application/json,.json"
-        className="hidden"
-        onChange={onImportFileChange}
-        aria-hidden="true"
-        tabIndex={-1}
-      />
     </div>
   );
 }

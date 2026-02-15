@@ -14,7 +14,7 @@
 import { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+
 import { Badge } from '@/components/ui/badge';
 import {
   Card,
@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { getAllThemeTemplates } from '@/lib/storefront/theme-templates';
 import type { ThemeSettings, ThemeTemplateId } from '@/lib/storefront/types';
@@ -40,10 +40,7 @@ import {
   Download, 
   Star, 
   Check, 
-  Package, 
-  Palette,
-  Layout,
-  Sparkles
+  Package,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -55,25 +52,37 @@ interface ThemeMarketplacePanelProps {
 
 type ThemeCategory = 'all' | 'popular' | 'modern' | 'classic' | 'minimal';
 
+// Deterministic mock marketplace metadata keyed by template ID
+const MOCK_STATS: Record<string, { downloads: number; rating: number }> = {
+  modern: { downloads: 850, rating: 4.8 },
+  classic: { downloads: 720, rating: 4.6 },
+  bold: { downloads: 540, rating: 4.7 },
+  elegant: { downloads: 980, rating: 4.9 },
+  minimal: { downloads: 630, rating: 4.5 },
+  boutique: { downloads: 410, rating: 4.7 },
+};
+
 export function ThemeMarketplacePanel({ currentTheme, onApplyTheme }: ThemeMarketplacePanelProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ThemeCategory>('all');
   const [sortBy, setSortBy] = useState<'name' | 'popular' | 'recent'>('popular');
   
   const templates = getAllThemeTemplates();
-  
-  // Enhanced theme data with marketplace metadata
+
   const enhancedThemes = useMemo(() => {
-    return templates.map((template) => ({
-      ...template,
-      author: 'StormCom',
-      version: '1.0.0',
-      downloads: Math.floor(Math.random() * 1000) + 100, // Mock data
-      rating: 4.5 + Math.random() * 0.5,
-      category: getCategoryForTheme(template.id),
-      tags: getTagsForTheme(template.id),
-      previewImage: `/theme-previews/${template.id}.png`, // Mock preview images
-    }));
+    return templates.map((template) => {
+      const stats = MOCK_STATS[template.id] ?? { downloads: 100, rating: 4.5 };
+      return {
+        ...template,
+        author: 'StormCom',
+        version: '1.0.0',
+        downloads: stats.downloads,
+        rating: stats.rating,
+        category: getCategoryForTheme(template.id),
+        tags: getTagsForTheme(template.id),
+        previewImage: `/theme-previews/${template.id}.png`,
+      };
+    });
   }, [templates]);
   
   // Filter themes based on search and category

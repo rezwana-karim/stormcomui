@@ -29,7 +29,7 @@ import {
   arrayMove,
 } from '@dnd-kit/sortable';
 import { SortableSection } from './sortable-section';
-import { AddSectionModal } from './add-section-modal';
+import { AddSectionModalEnhanced } from './add-section-modal-enhanced';
 import { RemoveSectionDialog } from './remove-section-dialog';
 import { useAppearanceEditor } from './appearance-editor-context';
 import { ThemeSettingsPanel } from './theme-settings-panel';
@@ -48,14 +48,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  Sparkles,
-  Shield,
-  LayoutGrid,
-  Megaphone,
-  Mail,
-  Star,
-  TrendingUp,
-  Image as ImageIcon,
   ArrowLeft,
   Palette,
   Settings2,
@@ -66,52 +58,22 @@ import {
   Store,
   Wand2,
   Puzzle,
+  Image as ImageIcon,
 } from 'lucide-react';
 import type { SectionId, StorefrontConfig } from '@/lib/storefront/types';
 import { DEFAULT_SECTION_ORDER } from '@/lib/storefront/defaults';
+import { getSectionEntry } from '@/lib/storefront/section-registry';
 
 // ---------------------------------------------------------------------------
-// Section metadata
+// Helper: get section label/icon from central registry
 // ---------------------------------------------------------------------------
 
-const SECTION_META: Record<
-  SectionId,
-  { label: string; icon: React.ReactNode }
-> = {
-  hero: { label: 'Hero Section', icon: <Sparkles className="h-4 w-4" /> },
-  trustBadges: {
-    label: 'Trust Badges',
-    icon: <Shield className="h-4 w-4" />,
-  },
-  categories: {
-    label: 'Product Categories',
-    icon: <LayoutGrid className="h-4 w-4" />,
-  },
-  featuredProducts: {
-    label: 'Featured Products',
-    icon: <Star className="h-4 w-4" />,
-  },
-  testimonials: {
-    label: 'Testimonials',
-    icon: <TrendingUp className="h-4 w-4" />,
-  },
-  brands: {
-    label: 'Brands & Partners',
-    icon: <ImageIcon className="h-4 w-4" />,
-  },
-  newsletter: {
-    label: 'Newsletter Signup',
-    icon: <Mail className="h-4 w-4" />,
-  },
-  discountBanners: {
-    label: 'Discount Banners',
-    icon: <Megaphone className="h-4 w-4" />,
-  },
-  content: {
-    label: 'Custom Content',
-    icon: <LayoutGrid className="h-4 w-4" />,
-  },
-};
+function getSectionDisplay(sectionId: SectionId) {
+  const entry = getSectionEntry(sectionId);
+  if (!entry) return null;
+  const Icon = entry.icon;
+  return { label: entry.label, icon: <Icon className="h-4 w-4" /> };
+}
 
 // ---------------------------------------------------------------------------
 // Helper: check if section is enabled (handles both object and array sections)
@@ -166,7 +128,7 @@ export function EditorSidebar() {
 
   const handleDragStart = (event: DragStartEvent) => {
     const { active } = event;
-    const meta = SECTION_META[active.id as SectionId];
+    const meta = getSectionDisplay(active.id as SectionId);
     if (meta) {
       setDragAnnouncement(`Picked up ${meta.label}. Use arrow keys to reorder.`);
     }
@@ -185,7 +147,7 @@ export function EditorSidebar() {
     reorderSections(newOrder);
 
     // Announce the new position
-    const meta = SECTION_META[active.id as SectionId];
+    const meta = getSectionDisplay(active.id as SectionId);
     if (meta) {
       setDragAnnouncement(
         `${meta.label} moved to position ${newIndex + 1} of ${sectionOrder.length}`,
@@ -231,7 +193,7 @@ export function EditorSidebar() {
 
   // ─── Remove section from order ──────────────────────────────────────
   const handleRemoveSection = (sectionId: SectionId) => {
-    const meta = SECTION_META[sectionId];
+    const meta = getSectionDisplay(sectionId);
     if (!meta) return;
     
     setSectionToRemove({ id: sectionId, label: meta.label });
@@ -254,7 +216,7 @@ export function EditorSidebar() {
 
   // ─── Section detail view (drill-down) ───────────────────────────────
   if (selectedSection) {
-    const meta = SECTION_META[selectedSection];
+    const meta = getSectionDisplay(selectedSection);
     return (
       <div className="flex h-full flex-col overflow-hidden border-r bg-background">
         <div className="flex items-center gap-2 border-b px-4 py-3">
@@ -366,7 +328,7 @@ export function EditorSidebar() {
                 strategy={verticalListSortingStrategy}
               >
                 {sectionOrder.map((sectionId) => {
-                  const meta = SECTION_META[sectionId];
+                  const meta = getSectionDisplay(sectionId);
                   if (!meta) return null;
                   return (
                     <div key={sectionId} className="group relative">
@@ -483,12 +445,12 @@ export function EditorSidebar() {
         </ScrollArea>
       </div>
 
-      {/* Add Section Modal */}
-      <AddSectionModal
+      {/* Add Section Modal (enhanced with search & categories) */}
+      <AddSectionModalEnhanced
         open={addModalOpen}
         onOpenChange={setAddModalOpen}
-        currentSections={sectionOrder}
-        onAddSection={handleAddSection}
+        activeSections={sectionOrder}
+        onAdd={handleAddSection}
       />
 
       {/* Remove Section Dialog */}

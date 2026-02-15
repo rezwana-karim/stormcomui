@@ -346,7 +346,6 @@ test.describe('Theme Editor P2 - Custom CSS Runtime', () => {
     
     // Find and add custom CSS
     // Note: Monaco editor needs special handling
-    const customCSS = `.hero-title { color: red !important; }`;
     
     // This would need to be tested with actual user interaction
     // For now, we verify the editor exists and is functional

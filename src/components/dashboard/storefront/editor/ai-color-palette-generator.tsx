@@ -14,7 +14,6 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -245,7 +244,7 @@ export function AIColorPaletteGenerator({ currentTheme, onApplyColors }: AIColor
               className="resize-none"
             />
             <p className="text-xs text-muted-foreground">
-              Be specific about your brand's personality, values, and aesthetic preferences
+              Be specific about your brand&apos;s personality, values, and aesthetic preferences
             </p>
           </div>
           
@@ -457,7 +456,7 @@ export function AIColorPaletteGenerator({ currentTheme, onApplyColors }: AIColor
       <div className="rounded-lg bg-muted p-4 space-y-2">
         <h4 className="text-sm font-semibold">Tips for Better Results</h4>
         <ul className="text-xs text-muted-foreground space-y-1 list-disc list-inside">
-          <li>Be specific about your brand's personality and values</li>
+          <li>Be specific about your brand&apos;s personality and values</li>
           <li>Mention your industry and target audience</li>
           <li>Describe the emotions you want to evoke</li>
           <li>Try different harmony rules for varied options</li>

@@ -27,7 +27,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Search, 
   Puzzle, 
@@ -207,7 +207,6 @@ export function AppEmbedsPanel({ onInstallApp, onUninstallApp }: AppEmbedsPanelP
   });
   
   const installedApps = apps.filter((app) => app.isInstalled);
-  const availableApps = apps.filter((app) => !app.isInstalled);
   
   const handleToggleInstall = (appId: string) => {
     const app = apps.find((a) => a.id === appId);
@@ -226,18 +225,6 @@ export function AppEmbedsPanel({ onInstallApp, onUninstallApp }: AppEmbedsPanelP
       onInstallApp?.(appId);
       toast.success(`${app.name} installed successfully`);
     }
-  };
-  
-  const getCategoryIcon = (category: AppEmbed['category']) => {
-    const icons = {
-      marketing: Mail,
-      sales: ShoppingCart,
-      analytics: BarChart3,
-      support: MessageSquare,
-      social: Star,
-      utilities: Puzzle,
-    };
-    return icons[category];
   };
   
   return (
