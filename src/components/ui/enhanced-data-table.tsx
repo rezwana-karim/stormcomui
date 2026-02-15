@@ -1,4 +1,5 @@
 "use client";
+"use no memo";
 
 /**
  * Enhanced Data Table Component

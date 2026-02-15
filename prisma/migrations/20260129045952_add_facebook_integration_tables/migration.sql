@@ -1,5 +1,11 @@
--- DropForeignKey
-ALTER TABLE "WebhookDelivery" DROP CONSTRAINT "WebhookDelivery_webhookId_fkey";
+-- DropForeignKey (conditional - only drop if exists)
+DO $$ BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'WebhookDelivery_webhookId_fkey'
+    ) THEN
+        ALTER TABLE "WebhookDelivery" DROP CONSTRAINT "WebhookDelivery_webhookId_fkey";
+    END IF;
+END $$;
 
 -- CreateTable
 CREATE TABLE "facebook_integrations" (

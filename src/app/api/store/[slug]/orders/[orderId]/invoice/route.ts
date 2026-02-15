@@ -1,6 +1,6 @@
 /**
  * Storefront Invoice PDF Generation API Route  
- * GET /api/store/:slug/orders/:id/invoice
+ * GET /api/store/:slug/orders/:orderId/invoice
  * 
  * @description Public endpoint for customers to download invoices after checkout
  * @access Public (no authentication required, validates order belongs to store)
@@ -16,7 +16,7 @@ import React from 'react';
 import { prisma } from '@/lib/prisma'; // FIX: Named import, not default
 
 type RouteContext = {
-  params: Promise<{ slug: string; id: string }>;
+  params: Promise<{ slug: string; orderId: string }>;
 };
 
 export async function GET(
@@ -25,7 +25,7 @@ export async function GET(
 ) {
   try {
     const params = await context.params;
-    const { slug, id: orderId } = params;
+    const { slug, orderId } = params;
 
     // Get store by slug
     const store = await prisma.store.findUnique({

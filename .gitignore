@@ -26,6 +26,15 @@
 /.playwright-artifacts*/
 /.auth/
 
+# Playwright Images
+/.playwright-mcp/*
+
+# Playwright test artifacts (DO NOT COMMIT)
+/playwright-report/
+/test-results/
+/.playwright-artifacts*/
+/.auth/
+
 # production
 /build
 
@@ -40,6 +49,21 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # debug scripts (temporary development utilities)
+# Agent work directory (temporary files, debug scripts, logs)
+.agent_work/
+analyze-*.js
+check-*.js
+check-*.mjs
+fix-*.js
+get-*.js
+get-*.mjs
+list-*.js
+list-*.mjs
+test-create-*.js
+test-pathao-*.js
+trigger-*.mjs
+explore-*.mjs
+find-*.mjs
 # Agent work directory (temporary files, debug scripts, logs)
 .agent_work/
 analyze-*.js

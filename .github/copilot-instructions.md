@@ -79,7 +79,7 @@
 /.github
   copilot-instructions.md       # This file
   /agents                       # Custom agent definitions
-middleware.ts                   # NextAuth middleware (route protection)
+middleware.ts                   # Subdomain routing + auth protection
 next.config.ts                  # React Compiler enabled
 tsconfig.json                   # TypeScript config (paths: @/*)
 components.json                 # shadcn-ui config
@@ -90,9 +90,9 @@ components.json                 # shadcn-ui config
 - **Session**: JWT strategy, `session.user.id` added in callback (NEVER remove)
 - **Config**: `src/lib/auth.ts` exports `authOptions`
 - **Handler**: `src/app/api/auth/[...nextauth]/route.ts` (5 lines)
-- **Protection**: `middleware.ts` (re-export from `next-auth/middleware`)
-  - **Matcher**: `/dashboard/:path*`, `/settings/:path*`, `/team/:path*`, `/projects/:path*`
-  - **To Protect New Route**: Add to matcher array (e.g., `"/reports/:path*"`)
+- **Protection**: `middleware.ts` (handles subdomain routing + auth protection)
+  - **Protected Routes**: `/dashboard/:path*`, `/settings/:path*`, `/team/:path*`, `/projects/:path*`, `/products/:path*`
+  - **To Protect New Route**: Add to `protectedPaths` array in middleware.ts
 - **Server Session**: Use `getServerSession(authOptions)` in Server Components
 - **Client Session**: Use `useSession()` hook in Client Components
 
@@ -144,7 +144,7 @@ npx dotenv -e .env.local -- prisma migrate dev --schema=prisma/schema.prisma
 
 ### Adding Protected Routes
 1. Create route folder in `src/app/your-route`
-2. Add to `middleware.ts` matcher: `"/your-route/:path*"`
+2. Add to `protectedPaths` array in `middleware.ts`
 3. Use `getServerSession(authOptions)` to check auth in Server Components
 
 ### Adding shadcn-ui Components
@@ -161,7 +161,7 @@ npx dotenv -e .env.local -- prisma migrate dev --schema=prisma/schema.prisma
 - **eslint.config.mjs**: ESLint 9 flat config, Next.js rules
 - **components.json**: shadcn-ui config (New York style, RSC, Tailwind v4)
 - **postcss.config.mjs**: Tailwind CSS PostCSS plugin
-- **middleware.ts**: NextAuth route protection (5 lines)
+- **middleware.ts**: Subdomain routing + auth protection for multi-tenant stores
 
 ## Common Pitfalls & Workarounds
 
@@ -184,7 +184,6 @@ npx dotenv -e .env.local -- prisma migrate dev --schema=prisma/schema.prisma
 - **Password Auth**: Add `passwordHash` to User model, implement CredentialsProvider (dev only)
 - **OAuth**: Extend `authOptions.providers` (keep environment separation)
 - **Cache Tags**: Use `revalidateTag()` for org-switch or membership updates
-- **Middleware Migration**: Next.js 16 recommends `proxy.ts` over `middleware.ts` (not yet migrated)
 
 ## Validation & Testing
 

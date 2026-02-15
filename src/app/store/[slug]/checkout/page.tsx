@@ -11,11 +11,10 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { ArrowLeft, Check, CreditCard, Loader2, Banknote, Smartphone, Building2, Truck, MapPin } from "lucide-react";
+import { ArrowLeft, Check, CreditCard, Loader2, Banknote, Smartphone, Building2 } from "lucide-react";
 import Link from "next/link";
-import { useCart, type DeliveryLocation } from "@/lib/stores/cart-store";
+import { useCart } from "@/lib/stores/cart-store";
 import { toast } from "sonner";
-import { PathaoAddressSelector } from "@/components/shipping/pathao-address-selector";
 
 // Payment method options
 const PAYMENT_METHODS = [
@@ -29,11 +28,11 @@ const PAYMENT_METHODS = [
   },
   {
     id: "CREDIT_CARD",
-    label: "Credit/Debit Card",
-    description: "Stripe payment gateway",
+    label: "Credit/Debit Card (SSLCommerz)",
+    description: "Visa, Mastercard, Amex, bKash, Nagad",
     icon: CreditCard,
-    available: false, // Placeholder - not yet implemented
-    placeholder: true,
+    available: true, // SSLCommerz enabled
+    placeholder: false,
   },
   {
     id: "MOBILE_BANKING",
@@ -61,23 +60,12 @@ const checkoutSchema = z.object({
   // Phone validation: at least 10 digits, allows +, spaces, dashes, parentheses
   phone: z.string().regex(/^\+?[\d\s\-()]{10,}$/, "Please enter a valid phone number (e.g., +1 555-123-4567)"),
   
-  // Delivery Location (Required for courier pricing)
-  deliveryLocation: z.enum(["inside_dhaka", "outside_dhaka"]).describe("Please select a delivery location"),
-  
   // Shipping Address
   shippingAddress: z.string().min(5, "Address is required"),
   shippingCity: z.string().min(1, "City is required"),
   shippingState: z.string().min(1, "State/Province is required"),
   shippingPostalCode: z.string().min(3, "Postal code is required"),
   shippingCountry: z.string().min(2, "Country is required"),
-  
-  // Pathao delivery location (required for Bangladesh orders)
-  pathaoCityId: z.number().nullable().optional(),
-  pathaoCityName: z.string().optional(),
-  pathaoZoneId: z.number().nullable().optional(),
-  pathaoZoneName: z.string().optional(),
-  pathaoAreaId: z.number().nullable().optional(),
-  pathaoAreaName: z.string().optional(),
   
   // Billing same as shipping
   billingSameAsShipping: z.boolean().default(true),
@@ -126,69 +114,72 @@ export default function CheckoutPage() {
   const items = useCart((state) => state.items);
   const setStoreSlug = useCart((state) => state.setStoreSlug);
   const clearCart = useCart((state) => state.clearCart);
+  const removeItem = useCart((state) => state.removeItem);
   const getSubtotal = useCart((state) => state.getSubtotal);
   const getCourierTotal = useCart((state) => state.getCourierTotal);
-  const deliveryLocation = useCart((state) => state.deliveryLocation);
-  const setDeliveryLocation = useCart((state) => state.setDeliveryLocation);
   
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isOrderCompleted, setIsOrderCompleted] = useState(false);
-  const [storeData, setStoreData] = useState<{ organizationId: string; id: string } | null>(null);
-  const [pathaoAddress, setPathaoAddress] = useState<{
-    cityId: number | null;
-    cityName: string;
-    zoneId: number | null;
-    zoneName: string;
-    areaId: number | null;
-    areaName: string;
-  }>({
-    cityId: null,
-    cityName: '',
-    zoneId: null,
-    zoneName: '',
-    areaId: null,
-    areaName: '',
-  });
-  
-  // Coupon state
-  const [couponCode, setCouponCode] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState<{
-    code: string;
-    name: string;
-    discount: number;
-  } | null>(null);
-  const [isCouponValidating, setIsCouponValidating] = useState(false);
+  const [isValidating, setIsValidating] = useState(true);
 
   // Initialize store slug
   useEffect(() => {
     setStoreSlug(storeSlug);
   }, [storeSlug, setStoreSlug]);
 
-  // Fetch store data for organizationId
+  // Validate cart items against database on mount
   useEffect(() => {
-    const fetchStoreData = async () => {
+    const validateCart = async () => {
+      if (items.length === 0) {
+        setIsValidating(false);
+        return;
+      }
+
       try {
-        const response = await fetch(`/api/store/${storeSlug}`);
+        const response = await fetch(`/api/store/${storeSlug}/cart/validate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: items.map((item) => ({
+              productId: item.productId,
+              variantId: item.variantId || null,
+              quantity: item.quantity,
+            })),
+          }),
+        });
+
         if (response.ok) {
-          const data = await response.json();
-          setStoreData({ 
-            organizationId: data.store.organizationId,
-            id: data.store.id,
-          });
+          const { invalidItems } = await response.json();
+          
+          if (invalidItems && invalidItems.length > 0) {
+            // Remove invalid items from cart
+            for (const invalid of invalidItems) {
+              const key = invalid.variantId
+                ? `variant_${invalid.variantId}`
+                : `product_${invalid.productId}`;
+              removeItem(key);
+            }
+            
+            toast.warning("Some items were removed from your cart", {
+              description: `${invalidItems.length} item(s) are no longer available and have been removed.`,
+            });
+          }
         }
       } catch (error) {
-        console.error('Failed to fetch store data:', error);
+        console.error("Cart validation failed:", error);
+      } finally {
+        setIsValidating(false);
       }
     };
-    fetchStoreData();
-  }, [storeSlug]);
 
-  // Redirect if cart is empty (but not after order completion)
+    validateCart();
+  }, [storeSlug, items, removeItem]);
+
+  // Redirect if cart is empty
   useEffect(() => {
-    if (items.length === 0 && !isOrderCompleted) {
+    if (!isValidating && items.length === 0) {
       router.push(`/store/${storeSlug}/cart`);
     }
-  }, [items.length, router, storeSlug, isOrderCompleted]);
+  }, [items.length, router, storeSlug, isValidating]);
 
   const {
     register,
@@ -203,184 +194,131 @@ export default function CheckoutPage() {
     defaultValues: {
       billingSameAsShipping: true,
       paymentMethod: "CASH_ON_DELIVERY",
-      deliveryLocation: deliveryLocation ?? "inside_dhaka",
     },
   });
 
   const billingSameAsShipping = watch("billingSameAsShipping");
   const selectedPaymentMethod = watch("paymentMethod");
-  const selectedDeliveryLocation = watch("deliveryLocation");
 
-  // Sync delivery location with cart store
-  useEffect(() => {
-    if (selectedDeliveryLocation && selectedDeliveryLocation !== deliveryLocation) {
-      setDeliveryLocation(selectedDeliveryLocation as DeliveryLocation);
-    }
-  }, [selectedDeliveryLocation, deliveryLocation, setDeliveryLocation]);
-
-  // Check if any items have courier pricing
-  const hasCourierPricing = items.some(
-    (item) => (item.courierPriceInsideDhaka ?? 0) > 0 || (item.courierPriceOutsideDhaka ?? 0) > 0
-  );
-
-  // Calculate totals
+  // Calculate totals from cart store
   const subtotal = getSubtotal();
-  const courierTotal = getCourierTotal();
-  const discountAmount = appliedCoupon?.discount || 0;
-  const total = Math.max(0, subtotal + courierTotal - discountAmount);
-  
-  // Apply coupon handler
-  const handleApplyCoupon = async () => {
-    if (!couponCode.trim()) {
-      toast.error('Please enter a coupon code');
-      return;
-    }
-    
-    if (!storeData?.id) {
-      toast.error('Store information not loaded');
-      return;
-    }
-    
-    setIsCouponValidating(true);
-    
-    try {
-      const productIds = items.map(item => item.productId);
-      const response = await fetch('/api/coupons/validate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: couponCode.toUpperCase(),
-          storeId: storeData.id,
-          cartTotal: subtotal, // Only apply coupon to products, not shipping
-          productIds,
-        }),
-      });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || error.error || 'Invalid coupon code');
-      }
-      
-      const result = await response.json();
-      setAppliedCoupon({
-        code: result.code,
-        name: result.name || result.code,
-        discount: result.discount,
-      });
-      toast.success(`Coupon "${result.code}" applied! You saved \u09f3${result.discount.toFixed(2)}`);
-    } catch (error) {
-      console.error('Coupon validation error:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to validate coupon');
-    } finally {
-      setIsCouponValidating(false);
-    }
-  };
-  
-  // Remove coupon handler
-  const handleRemoveCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponCode('');
-    toast.info('Coupon removed');
-  };
+  const tax = 0; // Bangladesh: Most items have 0% VAT
+  const shipping = getCourierTotal();
+  const total = subtotal + tax + shipping;
 
   const onSubmit = async (data: CheckoutFormData) => {
     setIsProcessing(true);
 
     try {
-      // Build request payload
-      const requestPayload = {
-        customer: {
-          email: data.email,
-          firstName: data.firstName,
-          lastName: data.lastName,
-          phone: data.phone,
-        },
-        shippingAddress: {
-          address: data.shippingAddress,
-          city: data.shippingCity,
-          state: data.shippingState,
-          postalCode: data.shippingPostalCode,
-          country: data.shippingCountry,
-          // Only include Pathao zone information if all three IDs are selected
-          ...(pathaoAddress.cityId && pathaoAddress.zoneId && pathaoAddress.areaId ? {
-            pathao_city_id: pathaoAddress.cityId,
-            pathao_city_name: pathaoAddress.cityName,
-            pathao_zone_id: pathaoAddress.zoneId,
-            pathao_zone_name: pathaoAddress.zoneName,
-            pathao_area_id: pathaoAddress.areaId,
-            pathao_area_name: pathaoAddress.areaName,
-          } : {}),
-        },
-        billingAddress: data.billingSameAsShipping
-          ? {
-              address: data.shippingAddress,
-              city: data.shippingCity,
-              state: data.shippingState,
-              postalCode: data.shippingPostalCode,
-              country: data.shippingCountry,
-            }
-          : {
-              address: data.billingAddress || data.shippingAddress,
-              city: data.billingCity || data.shippingCity,
-              state: data.billingState || data.shippingState,
-              postalCode: data.billingPostalCode || data.shippingPostalCode,
-              country: data.billingCountry || data.shippingCountry,
-            },
-        items: items.map((item) => ({
-          productId: item.productId,
-          variantId: item.variantId,
-          quantity: item.quantity,
-          price: item.price,
-          courierPrice: data.deliveryLocation === 'inside_dhaka'
-            ? (item.courierPriceInsideDhaka ?? 0)
-            : (item.courierPriceOutsideDhaka ?? 0),
-        })),
-        subtotal,
-        taxAmount: 0,
-        courierAmount: courierTotal,
-        deliveryLocation: data.deliveryLocation,
-        discountAmount: appliedCoupon?.discount || 0,
-        discountCode: appliedCoupon?.code,
-        totalAmount: total,
-        paymentMethod: data.paymentMethod,
-      };
-
-      // Log detailed request for debugging
-      console.log("Submitting checkout order with payload:", requestPayload);
-
       // Create order via API
       const response = await fetch(`/api/store/${storeSlug}/orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestPayload),
+        body: JSON.stringify({
+          customer: {
+            email: data.email,
+            firstName: data.firstName,
+            lastName: data.lastName,
+            phone: data.phone,
+          },
+          shippingAddress: {
+            address: data.shippingAddress,
+            city: data.shippingCity,
+            state: data.shippingState,
+            postalCode: data.shippingPostalCode,
+            country: data.shippingCountry,
+          },
+          billingAddress: data.billingSameAsShipping
+            ? {
+                address: data.shippingAddress,
+                city: data.shippingCity,
+                state: data.shippingState,
+                postalCode: data.shippingPostalCode,
+                country: data.shippingCountry,
+              }
+            : {
+                address: data.billingAddress || data.shippingAddress,
+                city: data.billingCity || data.shippingCity,
+                state: data.billingState || data.shippingState,
+                postalCode: data.billingPostalCode || data.shippingPostalCode,
+                country: data.billingCountry || data.shippingCountry,
+              },
+          items: items.map((item) => ({
+            productId: item.productId,
+            variantId: item.variantId,
+            quantity: item.quantity,
+            price: item.price,
+          })),
+          subtotal,
+          taxAmount: tax,
+          shippingAmount: shipping,
+          totalAmount: total,
+          paymentMethod: data.paymentMethod,
+          discountCode: data.discountCode,
+        }),
       });
 
       if (!response.ok) {
-        const data = await response.json();
-        let message = data.error || "Failed to create order";
-        
-        // Add detailed validation errors if available
-        if (data.details) {
-          if (Array.isArray(data.details)) {
-            const detailMessages = data.details
-              .map((d: { path: string; message: string }) => `${d.path}: ${d.message}`)
-              .join("; ");
-            message = `${message}: ${detailMessages}`;
-          } else if (typeof data.details === 'string') {
-            message = `${message}: ${data.details}`;
-          }
+        let errorData: Record<string, unknown> | null = null;
+        try {
+          errorData = await response.json();
+        } catch (parseError) {
+          console.error("Failed to parse order error response", parseError);
         }
-        
-        console.error("API Error Response:", data);
+
+        console.error("Order creation failed", response.status, JSON.stringify(errorData, null, 2));
+
+        // Extract error message - handle both string and array details
+        let message = "Failed to create order";
+        if (typeof errorData?.message === "string") {
+          message = errorData.message;
+        } else if (typeof errorData?.error === "string") {
+          message = errorData.error;
+          // Append details if available
+          if (Array.isArray(errorData?.details) && errorData.details.length > 0) {
+            message += ": " + errorData.details.slice(0, 3).join("; ");
+            if (errorData.details.length > 3) {
+              message += ` (and ${errorData.details.length - 3} more)`;
+            }
+          } else if (typeof errorData?.details === "string") {
+            message += ": " + errorData.details;
+          }
+        } else if (typeof errorData?.details === "string") {
+          message = errorData.details;
+        } else if (Array.isArray(errorData?.details) && errorData.details.length > 0) {
+          message = errorData.details.slice(0, 3).join("; ");
+        }
+
         throw new Error(message);
       }
 
       const result = await response.json();
+      
+      // Debug logging
+      console.log("🔍 Order creation response:", result);
+      console.log("🔍 Payment method:", data.paymentMethod);
+      console.log("🔍 Has paymentUrl?", !!result.paymentUrl);
+      console.log("🔍 PaymentUrl value:", result.paymentUrl);
+      console.log("🔍 Has paymentError?", !!result.paymentError);
+      if (result.paymentError) {
+        console.error("❌ Payment error:", result.paymentError);
+      }
 
-      // Mark order as completed BEFORE clearing cart to prevent empty-cart redirect
-      setIsOrderCompleted(true);
+      // Handle SSLCommerz payment redirect
+      if (data.paymentMethod === "CREDIT_CARD" && result.paymentUrl) {
+        console.log("✅ Redirecting to SSLCommerz:", result.paymentUrl);
+        // Redirect to SSLCommerz payment gateway
+        window.location.href = result.paymentUrl;
+        return;
+      }
+      
+      // If CREDIT_CARD but no paymentUrl, show error
+      if (data.paymentMethod === "CREDIT_CARD" && !result.paymentUrl) {
+        console.error("❌ No paymentUrl received for CREDIT_CARD payment");
+        throw new Error(result.paymentError || "Payment gateway initialization failed. Please try again.");
+      }
 
-      // Clear cart on success
+      // Clear cart on success (for COD)
       clearCart();
 
       // Show success message
@@ -388,13 +326,8 @@ export default function CheckoutPage() {
         description: "You will receive a confirmation email shortly.",
       });
 
-      // Redirect to success page with order ID and order number
-      const orderId = result.order?.id || result.id;
-      const orderNumber = result.order?.orderNumber;
-      const successUrl = orderNumber 
-        ? `/store/${storeSlug}/checkout/success?orderId=${orderId}&orderNumber=${encodeURIComponent(orderNumber)}`
-        : `/store/${storeSlug}/checkout/success?orderId=${orderId}`;
-      router.push(successUrl);
+      // Redirect to success page
+      router.push(`/store/${storeSlug}/checkout/success?orderId=${result.order.id}`);
     } catch (error) {
       console.error("Checkout error:", error);
       toast.error("Checkout failed", {
@@ -405,8 +338,20 @@ export default function CheckoutPage() {
     }
   };
 
-  // Don't render if cart is empty (will redirect) - unless order was just completed
-  if (items.length === 0 && !isOrderCompleted) {
+  // Show loading state while validating cart
+  if (isValidating) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Validating cart...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Don't render if cart is empty (will redirect)
+  if (items.length === 0) {
     return null;
   }
 
@@ -511,84 +456,12 @@ export default function CheckoutPage() {
                 </CardContent>
               </Card>
 
-              {/* Delivery Location - Required for courier pricing */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <span className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground text-sm font-bold">
-                      2
-                    </span>
-                    Delivery Location
-                  </CardTitle>
-                  <CardDescription>
-                    Select your delivery area for shipping charges
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <RadioGroup
-                    value={selectedDeliveryLocation}
-                    onValueChange={(value) => setValue("deliveryLocation", value as "inside_dhaka" | "outside_dhaka")}
-                    className="space-y-3"
-                  >
-                    <div className={`flex items-center space-x-3 p-4 rounded-lg border-2 transition-colors cursor-pointer ${
-                      selectedDeliveryLocation === "inside_dhaka" ? "border-primary bg-primary/5" : "border-muted"
-                    }`}>
-                      <RadioGroupItem value="inside_dhaka" id="inside_dhaka" />
-                      <Label htmlFor="inside_dhaka" className="flex-1 cursor-pointer">
-                        <div className="flex items-center gap-3">
-                          <MapPin className="h-5 w-5 text-primary" />
-                          <div>
-                            <p className="font-medium">Inside Dhaka</p>
-                            <p className="text-sm text-muted-foreground">
-                              Delivery within Dhaka city
-                              {hasCourierPricing && items.length > 0 && (
-                                <span className="ml-2 text-primary font-medium">
-                                  (Courier: ৳{Math.max(...items.map(item => item.courierPriceInsideDhaka ?? 0)).toFixed(2)})
-                                </span>
-                              )}
-                            </p>
-                          </div>
-                        </div>
-                      </Label>
-                    </div>
-
-                    <div className={`flex items-center space-x-3 p-4 rounded-lg border-2 transition-colors cursor-pointer ${
-                      selectedDeliveryLocation === "outside_dhaka" ? "border-primary bg-primary/5" : "border-muted"
-                    }`}>
-                      <RadioGroupItem value="outside_dhaka" id="outside_dhaka" />
-                      <Label htmlFor="outside_dhaka" className="flex-1 cursor-pointer">
-                        <div className="flex items-center gap-3">
-                          <Truck className="h-5 w-5 text-primary" />
-                          <div>
-                            <p className="font-medium">Outside Dhaka</p>
-                            <p className="text-sm text-muted-foreground">
-                              Delivery outside Dhaka city
-                              {hasCourierPricing && items.length > 0 && (
-                                <span className="ml-2 text-primary font-medium">
-                                  (Courier: ৳{Math.max(...items.map(item => item.courierPriceOutsideDhaka ?? 0)).toFixed(2)})
-                                </span>
-                              )}
-                            </p>
-                          </div>
-                        </div>
-                      </Label>
-                    </div>
-                  </RadioGroup>
-
-                  {errors.deliveryLocation && (
-                    <p className="text-sm text-destructive">
-                      {errors.deliveryLocation.message}
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
-
               {/* Shipping Address */}
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <span className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground text-sm font-bold">
-                      3
+                      2
                     </span>
                     Shipping Address
                   </CardTitle>
@@ -672,22 +545,6 @@ export default function CheckoutPage() {
                       )}
                     </div>
                   </div>
-
-                  {/* Pathao Delivery Location (for Bangladesh orders) */}
-                  {storeData && (
-                    <div className="mt-6">
-                      <PathaoAddressSelector
-                        organizationId={storeData.organizationId}
-                        value={pathaoAddress}
-                        onChange={setPathaoAddress}
-                        required={false}
-                      />
-                      <p className="text-xs text-muted-foreground mt-2">
-                        Select your Pathao delivery location for accurate shipping via Pathao courier service.
-                        This is optional but recommended for Bangladesh deliveries.
-                      </p>
-                    </div>
-                  )}
 
                   <div className="flex items-center space-x-2">
                     <input
@@ -797,7 +654,7 @@ export default function CheckoutPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <span className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground text-sm font-bold">
-                      4
+                      3
                     </span>
                     Payment Method
                   </CardTitle>
@@ -887,73 +744,14 @@ export default function CheckoutPage() {
                         <div className="flex-1">
                           <p className="font-medium line-clamp-1">{item.productName}</p>
                           <p className="text-muted-foreground text-xs">
-                            Qty: {item.quantity} × ৳{item.price.toFixed(2)}
+                            Qty: {item.quantity} × ${item.price.toFixed(2)}
                           </p>
                         </div>
                         <span className="font-medium">
-                          ৳{(item.price * item.quantity).toFixed(2)}
+                          ${(item.price * item.quantity).toFixed(2)}
                         </span>
                       </div>
                     ))}
-                  </div>
-
-                  <Separator />
-
-                  {/* Coupon Code Section */}
-                  <div className="space-y-3">
-                    <Label htmlFor="couponCode">Have a coupon code?</Label>
-                    {appliedCoupon ? (
-                      <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
-                        <div className="flex-1">
-                          <p className="text-sm font-medium text-green-800 dark:text-green-200">
-                            {appliedCoupon.code}
-                          </p>
-                          <p className="text-xs text-green-600 dark:text-green-300">
-                            {appliedCoupon.name}
-                          </p>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={handleRemoveCoupon}
-                          className="text-green-800 dark:text-green-200 hover:bg-green-100 dark:hover:bg-green-900/40"
-                        >
-                          Remove
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="flex gap-2">
-                        <Input
-                          id="couponCode"
-                          value={couponCode}
-                          onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                          placeholder="SAVE20"
-                          className="font-mono uppercase"
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              handleApplyCoupon();
-                            }
-                          }}
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={handleApplyCoupon}
-                          disabled={isCouponValidating || !couponCode.trim()}
-                        >
-                          {isCouponValidating ? (
-                            <>
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                              Applying...
-                            </>
-                          ) : (
-                            'Apply'
-                          )}
-                        </Button>
-                      </div>
-                    )}
                   </div>
 
                   <Separator />
@@ -962,32 +760,22 @@ export default function CheckoutPage() {
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Subtotal</span>
-                      <span className="font-medium">৳{subtotal.toFixed(2)}</span>
+                      <span className="font-medium">${subtotal.toFixed(2)}</span>
                     </div>
-                    {/* Courier/Delivery Charge */}
-                    {hasCourierPricing && (
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">
-                          Courier ({selectedDeliveryLocation === "inside_dhaka" ? "Inside Dhaka" : selectedDeliveryLocation === "outside_dhaka" ? "Outside Dhaka" : "Select location"})
-                        </span>
-                        <span className="font-medium">
-                          {!selectedDeliveryLocation ? (
-                            <span className="text-amber-600">Select location</span>
-                          ) : courierTotal === 0 ? (
-                            <span className="text-green-600">FREE</span>
-                          ) : (
-                            `৳${courierTotal.toFixed(2)}`
-                          )}
-                        </span>
-                      </div>
-                    )}
-                    {/* Discount from Coupon */}
-                    {appliedCoupon && (
-                      <div className="flex justify-between text-green-600 dark:text-green-400">
-                        <span className="font-medium">Discount ({appliedCoupon.code})</span>
-                        <span className="font-medium">-৳{appliedCoupon.discount.toFixed(2)}</span>
-                      </div>
-                    )}
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Shipping</span>
+                      <span className="font-medium">
+                        {shipping === 0 ? (
+                          <span className="text-green-600">FREE</span>
+                        ) : (
+                          `$${shipping.toFixed(2)}`
+                        )}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Tax (estimated)</span>
+                      <span className="font-medium">${tax.toFixed(2)}</span>
+                    </div>
                   </div>
 
                   <Separator />
@@ -995,7 +783,7 @@ export default function CheckoutPage() {
                   {/* Total */}
                   <div className="flex justify-between text-lg font-bold">
                     <span>Total</span>
-                    <span>৳{total.toFixed(2)}</span>
+                    <span>${total.toFixed(2)}</span>
                   </div>
 
                   {/* Submit Button */}

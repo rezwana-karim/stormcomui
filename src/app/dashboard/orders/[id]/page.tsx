@@ -16,16 +16,21 @@ interface OrderDetailPageProps {
   params: Promise<{
     id: string;
   }>;
+  searchParams: Promise<{
+    storeId?: string;
+  }>;
 }
 
-export default async function OrderDetailPage({ params }: OrderDetailPageProps) {
+export default async function OrderDetailPage({ params, searchParams }: OrderDetailPageProps) {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect('/login');
 
-  const storeId = await getCurrentStoreId();
-  if (!storeId) redirect('/onboarding');
-
   const { id } = await params;
+  const { storeId: urlStoreId } = await searchParams;
+  
+  // Use storeId from URL if provided, otherwise fall back to current store
+  const storeId = urlStoreId || await getCurrentStoreId();
+  if (!storeId) redirect('/onboarding');
 
   return (
     <SidebarProvider>
