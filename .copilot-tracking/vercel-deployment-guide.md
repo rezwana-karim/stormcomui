@@ -1,7 +1,8 @@
 # Vercel Deployment Guide for codestormhub.live
 **Platform**: Next.js 16 Multi-Tenant SaaS E-Commerce  
 **Date**: 2026-02-15  
-**Status**: Production Ready
+**Status**: Production Ready  
+**Vercel Plan**: Hobby (Free Tier)
 
 ## Pre-Deployment Checklist
 
@@ -36,6 +37,36 @@
    - Build Command: `npm run vercel-build` (configured in vercel.json)
    - Output Directory: `.next` (default)
    - Install Command: `npm install` (default)
+
+### Important: Hobby Plan Constraints
+
+This deployment is configured for **Vercel Hobby (Free) Plan** with the following constraints:
+
+#### Region Configuration
+- **Single Region Only**: Hobby plan limited to one region
+- **Configured Region**: `iad1` (US East - Virginia)
+- **Note**: Multi-region deployment requires Pro/Enterprise plan
+- If you need a different region, update `vercel.json`: `"regions": "sfo1"` (US West) or `"fra1"` (Europe)
+
+#### Function Configuration
+- **Memory**: Fixed at 2 GB (1 vCPU) - cannot be customized on Hobby plan
+- **Note**: `memory` setting removed from `vercel.json` (only configurable in dashboard on Pro/Enterprise)
+- **Max Duration**: 60 seconds (configured, default is 10s on Hobby)
+- **Invocations**: 100GB-hours/month included (approx 200k invocations at 2GB memory)
+
+#### Build & Deployment Limits
+- **Build Time**: 45 minutes max
+- **Build Concurrency**: 1 concurrent build at a time
+- **Bandwidth**: 100 GB/month included
+- **Source Files**: 64 MB compressed limit
+
+#### Upgrade Considerations
+If you need any of these features, consider upgrading to Pro plan:
+- Multiple regions for better global performance
+- Configurable function memory (up to 4 GB)
+- Increased invocation limits
+- Multiple concurrent builds
+- Team collaboration features
 
 ### Step 2: Configure Environment Variables
 
