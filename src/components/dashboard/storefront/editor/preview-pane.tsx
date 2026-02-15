@@ -65,7 +65,10 @@ export function PreviewPane() {
   const handleMessage = useCallback(
     (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
-      if (event.data?.type === 'STORMCOM_SELECT_SECTION') {
+      if (
+        event.data?.type === 'STORMCOM_SELECT_SECTION' ||
+        event.data?.type === 'STORMCOM_SECTION_CLICKED'
+      ) {
         selectSection(event.data.sectionId as SectionId);
       }
     },
