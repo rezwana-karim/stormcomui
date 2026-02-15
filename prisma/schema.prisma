@@ -161,7 +161,7 @@ model Store {
   locale         String   @default("bn")
   
   // Subscription (legacy fields kept for backward compat)
-  subscriptionPlan   SubscriptionPlanTier @default(FREE)
+  subscriptionPlan   String @default("FREE") // Using String instead of enum to avoid type mismatch
   subscriptionStatus SubscriptionStatus   @default(TRIAL)
   trialEndsAt        DateTime?
   subscriptionEndsAt DateTime?
