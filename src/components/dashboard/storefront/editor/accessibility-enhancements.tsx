@@ -134,12 +134,13 @@ export function KeyboardShortcutsDialog() {
 
   return (
     <>
+      {/* Fixed position button that doesn't affect layout flow */}
       <Button
         variant="ghost"
         size="icon"
         onClick={() => setOpen(true)}
-        aria-label="Keyboard shortcuts"
-        className="h-8 w-8"
+        aria-label="Keyboard shortcuts (Press ? to open)"
+        className="fixed bottom-4 right-4 z-50 h-10 w-10 rounded-full shadow-lg hover:shadow-xl transition-shadow bg-background border"
       >
         <Keyboard className="h-4 w-4" />
       </Button>

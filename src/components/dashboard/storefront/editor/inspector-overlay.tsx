@@ -32,6 +32,22 @@ const SECTION_LABELS: Record<string, string> = {
   content: 'Custom Content',
 };
 
+/**
+ * Allowed origins for postMessage security.
+ * 
+ * This allowlist prevents malicious iframes from sending messages to the inspector.
+ * Only messages from the parent editor (running on these origins) are accepted.
+ * 
+ * Note: In production, this should be restricted to the actual production domain.
+ * The current setup allows localhost for development.
+ */
+const ALLOWED_ORIGINS = [
+  'http://localhost:3000',
+  'https://localhost:3000',
+  'https://codestormhub.live',
+  'https://www.codestormhub.live',
+];
+
 export function InspectorOverlay() {
   const [state, setState] = useState<InspectorState>({
     active: false,
@@ -42,6 +58,13 @@ export function InspectorOverlay() {
 
   useEffect(() => {
     function handleMessage(e: MessageEvent) {
+      // Validate origin to prevent cross-origin message injection
+      // Only accept messages from the parent editor domain
+      if (!ALLOWED_ORIGINS.includes(e.origin)) {
+        console.warn('[InspectorOverlay] Rejected message from unauthorized origin:', e.origin);
+        return;
+      }
+
       if (e.data?.type === 'STORMCOM_SET_INSPECTOR') {
         setState((prev) => ({
           ...prev,
@@ -59,15 +82,24 @@ export function InspectorOverlay() {
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, []);
+  }, []); // No dependencies - ALLOWED_ORIGINS is now a constant
 
   const handleSectionClick = useCallback(
     (sectionId: SectionId) => {
       if (!state.active) return;
       setState((prev) => ({ ...prev, selectedSection: sectionId }));
+      
+      // Use explicit targetOrigin for security
+      // Send message to the parent editor (assumed to be on the same origin)
+      // In production with multi-tenant stores on subdomains, this ensures
+      // messages only go to the editor origin, not arbitrary domains
+      const targetOrigin = ALLOWED_ORIGINS.find(origin => 
+        origin.includes(window.location.hostname.replace(/^.*?\./, ''))
+      ) || window.location.origin;
+      
       window.parent.postMessage(
         { type: 'STORMCOM_SECTION_CLICKED', sectionId },
-        '*',
+        targetOrigin,
       );
     },
     [state.active],

@@ -250,12 +250,11 @@ export default async function middleware(request: NextRequest) {
   const hostname = request.headers.get("host") || "";
   const pathname = url.pathname;
   
-  // Log every request to verify middleware is running
-  console.log("============================================");
-  console.log("[middleware] Request received");
-  console.log("[middleware] Hostname:", hostname);
-  console.log("[middleware] Pathname:", pathname);
-  console.log("============================================");
+  // Conditional logging: verbose in development, minimal in production
+  const isDevelopment = process.env.NODE_ENV === "development";
+  if (isDevelopment) {
+    console.log("[middleware] Request:", { hostname, pathname });
+  }
   
   // Construct the proper base URL using the Host header
   // This is necessary because url.origin may not reflect the actual host in some scenarios
@@ -282,7 +281,9 @@ export default async function middleware(request: NextRequest) {
     
     // Preserve query parameters
     storeUrl.search = url.search;
-    console.log("[middleware] Rewriting to:", storeUrl.pathname);
+    if (isDevelopment) {
+      console.log("[middleware] Rewriting to:", storeUrl.pathname);
+    }
 
     const response = NextResponse.rewrite(storeUrl);
     

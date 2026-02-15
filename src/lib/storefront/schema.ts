@@ -31,7 +31,12 @@ export {
   MAX_IMPORT_SIZE_BYTES,
 } from './validation';
 
+// Re-export the Zod type for convenience
 export type { z } from 'zod';
-import type { z } from 'zod';
-import type { storefrontConfigSchema } from './validation';
+
+// Import schema as value (not type-only) to allow typeof usage
+import { z } from 'zod';
+import { storefrontConfigSchema } from './validation';
+
+// Export the inferred TypeScript type
 export type StorefrontConfigSchema = z.infer<typeof storefrontConfigSchema>;
