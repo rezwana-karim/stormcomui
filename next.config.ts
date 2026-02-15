@@ -17,6 +17,19 @@ const nextConfig: NextConfig = {
   // Enable persistent file system cache for faster dev rebuilds
   experimental: {
     turbopackFileSystemCacheForDev: true,
+    // Optimize package imports for better tree-shaking (experimental)
+    optimizePackageImports: [
+      '@radix-ui/react-accordion',
+      '@radix-ui/react-alert-dialog',
+      '@radix-ui/react-dialog',
+      '@radix-ui/react-dropdown-menu',
+      '@radix-ui/react-popover',
+      '@radix-ui/react-scroll-area',
+      '@radix-ui/react-select',
+      '@radix-ui/react-tabs',
+      '@radix-ui/react-tooltip',
+      // Note: lucide-react and @tabler/icons-react are already optimized by default
+    ],
   },
   
   // Production compression
@@ -32,21 +45,6 @@ const nextConfig: NextConfig = {
   httpAgentOptions: {
     keepAlive: true,
   },
-  
-  // Optimize package imports for better tree-shaking
-  optimizePackageImports: [
-    '@radix-ui/react-accordion',
-    '@radix-ui/react-alert-dialog',
-    '@radix-ui/react-dialog',
-    '@radix-ui/react-dropdown-menu',
-    '@radix-ui/react-popover',
-    '@radix-ui/react-scroll-area',
-    '@radix-ui/react-select',
-    '@radix-ui/react-tabs',
-    '@radix-ui/react-tooltip',
-    'lucide-react',
-    '@tabler/icons-react',
-  ],
   
   // Comprehensive image optimization for both local and remote images
   images: {
