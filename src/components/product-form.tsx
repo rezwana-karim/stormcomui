@@ -1,4 +1,5 @@
 "use client";
+"use no memo";
 
 // src/components/product-form.tsx
 // Product creation form with variants and image upload

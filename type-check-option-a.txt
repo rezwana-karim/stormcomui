@@ -1,0 +1,15 @@
+
+> stormcom@0.1.0 type-check
+> tsc --noEmit --incremental
+
+src/app/api/orders/[id]/route.ts(60,62): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+src/app/api/orders/[id]/route.ts(88,12): error TS2304: Cannot find name 'createSuccessResponse'.
+src/app/api/store/[slug]/orders/route.ts(389,59): error TS2339: Property 'pathao_area_id' does not exist on type '{ address: string; city: string; postalCode: string; country: string; state?: string | undefined; }'.
+src/app/api/store/[slug]/orders/route.ts(534,15): error TS2304: Cannot find name 'createId'.
+src/app/api/webhooks/sslcommerz/ipn/route.ts(137,46): error TS2339: Property 'platformRevenue' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/app/api/webhooks/sslcommerz/ipn/route.ts(146,24): error TS2339: Property 'platformRevenue' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/app/api/webhooks/sslcommerz/success/route.ts(201,22): error TS2339: Property 'platformRevenue' does not exist on type 'PrismaClient<PrismaClientOptions, never, DefaultArgs>'.
+src/app/store/[slug]/checkout/page.tsx(207,15): error TS2304: Cannot find name 'getEstimatedTax'.
+src/app/store/[slug]/checkout/page.tsx(208,20): error TS2304: Cannot find name 'getEstimatedShipping'.
+src/app/store/[slug]/checkout/page.tsx(209,17): error TS2304: Cannot find name 'getTotal'.
