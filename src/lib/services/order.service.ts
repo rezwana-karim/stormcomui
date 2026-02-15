@@ -235,7 +235,7 @@ export class OrderService {
                 select: {
                   id: true,
                   name: true,
-                  sku: true,
+                  slug: true,
                   thumbnailUrl: true,
                 },
               },
@@ -269,12 +269,13 @@ export class OrderService {
 
   /**
    * Get order by ID
+   * @param storeId - Optional storeId for additional filtering (required for admin users)
    */
   async getOrderById(orderId: string, storeId: string) {
     return prisma.order.findFirst({
       where: {
         id: orderId,
-        storeId,
+        ...(storeId ? { storeId } : {}),
         deletedAt: null,
       },
       include: {
@@ -713,10 +714,6 @@ export class OrderService {
       totalAmount: order.totalAmount,
       trackingNumber: order.trackingNumber,
       trackingUrl: order.trackingUrl,
-      // Pathao courier tracking fields - temporarily disabled until migration
-      // pathaoConsignmentId: order.pathaoConsignmentId,
-      // pathaoTrackingCode: order.pathaoTrackingCode,
-      // pathaoStatus: order.pathaoStatus,
     };
   }
 
@@ -859,5 +856,3 @@ export class OrderService {
     });
   }
 }
-
-
