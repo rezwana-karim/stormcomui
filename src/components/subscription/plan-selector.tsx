@@ -89,13 +89,20 @@ export function PlanSelector({ currentPlanId, billingCycle: initialCycle, onUpgr
   const handleUpgrade = async (planId: string) => {
     setUpgrading(planId);
     try {
+      // Get the selected plan to check if payment is needed
+      const selectedPlan = plans.find(p => p.id === planId);
+      const price = cycle === 'MONTHLY' ? selectedPlan?.monthlyPrice : selectedPlan?.yearlyPrice;
+      
+      // Use SSLCommerz for paid plans, manual for free plans
+      const gateway = price && price > 0 ? 'sslcommerz' : 'manual';
+
       const response = await fetch('/api/subscriptions/upgrade', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           planId,
           billingCycle: cycle,
-          gateway: 'manual',
+          gateway,
         }),
       });
 
@@ -106,14 +113,14 @@ export function PlanSelector({ currentPlanId, billingCycle: initialCycle, onUpgr
         return;
       }
 
-      // If payment requires redirect (Stripe, SSLCommerz, etc.)
+      // If payment requires redirect (SSLCommerz, Stripe, etc.)
       if (result.requiresRedirect && result.checkoutUrl) {
         toast.info('Redirecting to payment gateway...');
         window.location.href = result.checkoutUrl;
         return;
       }
 
-      // If payment completed instantly (manual gateway)
+      // If payment completed instantly (manual gateway for free plans)
       if (result.success) {
         toast.success('Plan upgraded successfully!');
         // Refresh the page to show updated subscription
