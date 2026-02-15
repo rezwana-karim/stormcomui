@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
 function extractTransactionId(data: Record<string, unknown>, gateway: string): string | null {
   switch (gateway) {
     case 'stripe':
-      return (data.data as Record<string, unknown>)?.object?.id as string ?? null;
+      return ((data.data as Record<string, unknown>)?.object as Record<string, unknown>)?.id as string ?? null;
     case 'sslcommerz':
       return data.tran_id as string ?? null;
     case 'bkash':
@@ -66,7 +66,7 @@ function extractTransactionId(data: Record<string, unknown>, gateway: string): s
 function extractPaymentStatus(data: Record<string, unknown>, gateway: string): SubPaymentStatus {
   switch (gateway) {
     case 'stripe': {
-      const status = (data.data as Record<string, unknown>)?.object?.status as string;
+      const status = ((data.data as Record<string, unknown>)?.object as Record<string, unknown>)?.status as string;
       if (status === 'succeeded') return 'SUCCESS';
       if (status === 'failed' || status === 'canceled') return 'FAILED';
       return 'PENDING';

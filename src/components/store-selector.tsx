@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Loader2, RefreshCcw } from 'lucide-react';
+import { Loader2, RefreshCcw, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 // Cookie name - must match the server-side constant
@@ -62,6 +62,7 @@ export function StoreSelector({ onStoreChange }: StoreSelectorProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [creating, setCreating] = useState(false);
   const onStoreChangeRef = useRef(onStoreChange);
   
   // Update ref when callback changes
@@ -177,10 +178,38 @@ export function StoreSelector({ onStoreChange }: StoreSelectorProps) {
   }
 
   if (stores.length === 0) {
+    const handleCreateStore = async () => {
+      setCreating(true);
+      try {
+        const response = await fetch('/api/demo/create-store', { method: 'POST' });
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.error || 'Failed to create store');
+        }
+        // Refresh the stores list
+        setRetryCount(prev => prev + 1);
+      } catch (err) {
+        alert(err instanceof Error ? err.message : 'Failed to create store');
+      } finally {
+        setCreating(false);
+      }
+    };
+
     return (
-      <div className="text-sm text-muted-foreground">
-        No stores available. Create a store to get started.
-      </div>
+      <Button 
+        variant="outline" 
+        size="sm" 
+        onClick={handleCreateStore}
+        disabled={creating}
+        className="gap-2"
+      >
+        {creating ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <Plus className="h-4 w-4" />
+        )}
+        <span>{creating ? 'Creating...' : 'Create Store'}</span>
+      </Button>
     );
   }
 

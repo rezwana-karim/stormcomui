@@ -6,7 +6,7 @@ import { apiHandler, parsePaginationParams, createSuccessResponse, transformPagi
 import { getUserContext } from '@/lib/auth-helpers';
 
 export const GET = apiHandler(
-  { permission: 'stores:read' },
+  {},
   async (request: NextRequest) => {
     const { getServerSession } = await import('next-auth/next');
     const { authOptions } = await import('@/lib/auth');
