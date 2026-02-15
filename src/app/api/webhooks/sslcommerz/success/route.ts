@@ -80,8 +80,8 @@ export async function POST(req: NextRequest) {
     if (validation.status === 'VALID' || validation.status === 'VALIDATED') {
       // Extract order details from value_a, value_b, value_c
       const orderId = data.value_a;
-      const organizationId = data.value_b;
-      const storeId = data.value_c;
+      const _organizationId = data.value_b;
+      const _storeId = data.value_c;
       
       // Step 2: Fetch order and verify amount matches
       const order = await prisma.order.findUnique({
@@ -134,7 +134,7 @@ export async function POST(req: NextRequest) {
           console.log('SSLCommerz Success: Payment already processed, redirecting');
           // Get store slug for proper redirect
           const store = await prisma.store.findFirst({
-            where: { id: storeId },
+            where: { id: order.storeId },
             select: { slug: true },
           });
           const redirectPath = store?.slug 
@@ -190,6 +190,10 @@ export async function POST(req: NextRequest) {
           });
         }
 
+        // TODO (Future): Implement platform revenue tracking
+        // Platform fee calculation deferred until PlatformRevenue model is added to schema
+        // See: Need to add PlatformRevenue model to prisma/schema.prisma
+        /*
         // Step 6: Calculate platform fee (using store_amount for actual received amount)
         const storeAmount = parseFloat(data.store_amount) * 100; // Convert to cents (this is after SSLCommerz fee)
         const grossAmount = parseFloat(data.amount) * 100;
@@ -201,7 +205,7 @@ export async function POST(req: NextRequest) {
         await prisma.platformRevenue.create({
           data: {
             orderId: orderId,
-            organizationId: organizationId,
+            organizationId: _organizationId,
             amount: platformFee,
             feeType: 'TRANSACTION',
             currency: data.currency,
@@ -212,20 +216,20 @@ export async function POST(req: NextRequest) {
             }),
           },
         });
+        */
 
         console.log('Payment processed successfully:', {
           orderId,
           transactionId: data.tran_id,
           amount: data.amount,
           storeAmount: data.store_amount,
-          platformFee,
-          vendorPayout,
+          // platformFee and vendorPayout calculation deferred (see TODO above)
           isRisky: isRiskyTransaction,
         });
 
         // Step 7: Redirect to store-specific success page
         const store = await prisma.store.findFirst({
-          where: { id: storeId },
+          where: { id: order.storeId },
           select: { slug: true },
         });
         

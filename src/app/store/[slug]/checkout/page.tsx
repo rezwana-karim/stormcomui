@@ -117,8 +117,6 @@ export default function CheckoutPage() {
   const removeItem = useCart((state) => state.removeItem);
   const getSubtotal = useCart((state) => state.getSubtotal);
   const getCourierTotal = useCart((state) => state.getCourierTotal);
-  const deliveryLocation = useCart((state) => state.deliveryLocation);
-  const setDeliveryLocation = useCart((state) => state.setDeliveryLocation);
   
   const [isProcessing, setIsProcessing] = useState(false);
   const [isValidating, setIsValidating] = useState(true);
@@ -174,7 +172,7 @@ export default function CheckoutPage() {
     };
 
     validateCart();
-  }, [storeSlug, items.length, removeItem]);
+  }, [storeSlug, items, removeItem]);
 
   // Redirect if cart is empty
   useEffect(() => {
@@ -202,11 +200,11 @@ export default function CheckoutPage() {
   const billingSameAsShipping = watch("billingSameAsShipping");
   const selectedPaymentMethod = watch("paymentMethod");
 
-  // Calculate totals
+  // Calculate totals from cart store
   const subtotal = getSubtotal();
-  const tax = getEstimatedTax();
-  const shipping = getEstimatedShipping();
-  const total = getTotal();
+  const tax = 0; // Bangladesh: Most items have 0% VAT
+  const shipping = getCourierTotal();
+  const total = subtotal + tax + shipping;
 
   const onSubmit = async (data: CheckoutFormData) => {
     setIsProcessing(true);
@@ -261,7 +259,7 @@ export default function CheckoutPage() {
       });
 
       if (!response.ok) {
-        let errorData: any = null;
+        let errorData: Record<string, unknown> | null = null;
         try {
           errorData = await response.json();
         } catch (parseError) {

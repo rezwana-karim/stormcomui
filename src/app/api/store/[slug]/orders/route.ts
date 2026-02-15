@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { PaymentOrchestrator } from '@/lib/payments/payment-orchestrator';
 import { z } from 'zod';
+import { createId } from '@paralleldrive/cuid2';
 import { InventoryStatus, OrderStatus, PaymentStatus, PaymentMethod } from '@prisma/client';
 import { sendOrderConfirmationEmail } from '@/lib/email-service';
 import { randomBytes } from 'crypto';
@@ -385,9 +386,9 @@ async function createOrderHandler(
             customerName: `${validatedData.customer.firstName} ${validatedData.customer.lastName}`,
             customerEmail: normalizedCustomerEmail,
             customerPhone: validatedData.customer.phone,
-            // Shipping method - set to PATHAO if Pathao location is selected
-            shippingMethod: validatedData.shippingAddress.pathao_area_id ? 'PATHAO' : null,
-            // Note: pathao* fields will be added via migration later
+            // Shipping method - TODO: Implement Pathao integration
+            // pathaoAreaId will be added to validation schema when Pathao is ready
+            shippingMethod: null, // TODO: Set to 'PATHAO' when pathaoAreaId is providedoAreaId is provided
             items: {
               create: validatedData.items.map((item) => {
                 const product = productMap.get(item.productId)!;

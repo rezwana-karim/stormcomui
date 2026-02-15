@@ -209,8 +209,8 @@ export async function POST(request: NextRequest) {
         console.log('🔍 Payment result:', JSON.stringify(paymentResult, null, 2));
 
         // Type guard to check if it's an SSLCommerz result
-        const isSSLCommerzResult = (result: any): result is { gatewayPageURL?: string; sessionKey?: string } => {
-          return 'gatewayPageURL' in result || 'sessionKey' in result;
+        const isSSLCommerzResult = (result: unknown): result is { gatewayPageURL?: string; sessionKey?: string } => {
+          return typeof result === 'object' && result !== null && ('gatewayPageURL' in result || 'sessionKey' in result);
         };
 
         if (paymentResult.success && isSSLCommerzResult(paymentResult) && paymentResult.gatewayPageURL) {

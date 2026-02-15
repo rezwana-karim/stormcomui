@@ -3,7 +3,7 @@
  * Shared type definitions for payment processing
  */
 
-import { PaymentGateway, PaymentMethod, PaymentStatus as PrismaPaymentStatus } from '@prisma/client';
+import { PaymentGateway, PaymentMethod, PaymentStatus as _PrismaPaymentStatus } from '@prisma/client';
 
 export type { PaymentGateway, PaymentMethod };
 export type PaymentStatus = 'PENDING' | 'AUTHORIZED' | 'PAID' | 'FAILED' | 'REFUNDED' | 'DISPUTED';
@@ -20,7 +20,7 @@ export interface CreatePaymentParams {
   customerPhone?: string;
   organizationId: string;
   storeId: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 export interface PaymentResult {
@@ -28,7 +28,7 @@ export interface PaymentResult {
   paymentId: string;
   transactionId?: string;
   status: PaymentStatus;
-  data?: any;
+  data?: unknown;
   error?: {
     code: string;
     message: string;
@@ -65,5 +65,5 @@ export interface PaymentConfiguration {
   gateway: PaymentGateway;
   isActive: boolean;
   isTestMode: boolean;
-  config: Record<string, any>;
+  config: Record<string, unknown>;
 }

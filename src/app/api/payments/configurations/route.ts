@@ -8,7 +8,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
-export async function GET(req: NextRequest) {
+export async function GET(_req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     
@@ -42,8 +42,8 @@ export async function GET(req: NextRequest) {
     });
 
     return NextResponse.json({ configurations });
-  } catch (error) {
-    console.error('Payment configurations GET error:', error);
+  } catch (_error) {
+    console.error('Payment configurations GET error:', _error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -98,8 +98,8 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ configuration });
-  } catch (error) {
-    console.error('Payment configurations POST error:', error);
+  } catch (_error) {
+    console.error('Payment configurations POST error:', _error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

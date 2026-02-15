@@ -5,13 +5,19 @@
 
 import { prisma } from '@/lib/prisma';
 import { sslcommerzService } from './providers/sslcommerz.service';
+import type { PaymentConfiguration } from '@prisma/client';
 import type {
   CreatePaymentParams,
   PaymentResult,
   RefundParams,
   RefundResult,
-  PaymentGateway,
+  PaymentGateway as _PaymentGateway,
 } from './types';
+
+interface SSLCommerzConfig {
+  storeId: string;
+  storePassword: string;
+}
 
 export class PaymentOrchestrator {
   /**
@@ -143,11 +149,19 @@ export class PaymentOrchestrator {
    */
   private static async processSSLCommerzPayment(
     params: CreatePaymentParams,
-    config: any
+    config: PaymentConfiguration
   ): Promise<PaymentResult> {
+    if (!config.config) {
+      throw new Error('SSLCommerz configuration is missing');
+    }
+
+    const sslConfig = typeof config.config === 'string' 
+      ? (JSON.parse(config.config) as unknown as SSLCommerzConfig)
+      : (config.config as unknown as SSLCommerzConfig);
+
     const service = new (await import('./providers/sslcommerz.service')).SSLCommerzService({
-      storeId: config.config.storeId,
-      storePassword: config.config.storePassword,
+      storeId: sslConfig.storeId,
+      storePassword: sslConfig.storePassword,
       isSandbox: config.isTestMode,
     });
 
@@ -302,7 +316,7 @@ export class PaymentOrchestrator {
   /**
    * Get payment status
    */
-  static async getPaymentStatus(orderId: string): Promise<any> {
+  static async getPaymentStatus(orderId: string): Promise<Record<string, unknown> | null> {
     const paymentAttempt = await prisma.paymentAttempt.findFirst({
       where: { orderId },
       orderBy: { createdAt: 'desc' },

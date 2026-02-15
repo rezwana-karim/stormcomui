@@ -1,19 +1,170 @@
 ﻿{
     "summary":  {
-                    "totalErrors":  0,
-                    "exitCode":  0,
-                    "timestamp":  "2026-02-10T20:19:53Z",
+                    "totalErrors":  15,
+                    "exitCode":  1,
+                    "timestamp":  "2026-02-15T16:53:32Z",
                     "command":  "npm run type-check",
                     "totalWarnings":  0,
-                    "totalLines":  4
+                    "totalLines":  21
                 },
     "rawOutput":  [
                       "",
                       "\u003e stormcom@0.1.0 type-check",
                       "\u003e tsc --noEmit --incremental",
-                      ""
+                      "",
+                      "src/app/admin/setup-payment/page.tsx(67,23): error TS2339: Property \u0027results\u0027 does not exist on type \u0027{ success: boolean; message: string; setupData?: unknown; }\u0027.",
+                      "src/app/admin/setup-payment/page.tsx(67,41): error TS2339: Property \u0027results\u0027 does not exist on type \u0027{ success: boolean; message: string; setupData?: unknown; }\u0027.",
+                      "src/app/admin/setup-payment/page.tsx(69,27): error TS2339: Property \u0027results\u0027 does not exist on type \u0027{ success: boolean; message: string; setupData?: unknown; }\u0027.",
+                      "src/app/admin/setup-payment/page.tsx(71,31): error TS2322: Type \u0027unknown\u0027 is not assignable to type \u0027ReactNode\u0027.",
+                      "src/app/admin/setup-payment/page.tsx(71,58): error TS2322: Type \u0027unknown\u0027 is not assignable to type \u0027ReactNode\u0027.",
+                      "src/app/admin/setup-payment/page.tsx(72,23): error TS2322: Type \u0027unknown\u0027 is not assignable to type \u0027ReactNode\u0027.",
+                      "src/app/admin/setup-payment/page.tsx(72,45): error TS2339: Property \u0027length\u0027 does not exist on type \u0027{}\u0027.",
+                      "src/app/admin/setup-payment/page.tsx(73,69): error TS2339: Property \u0027join\u0027 does not exist on type \u0027{}\u0027.",
+                      "src/app/api/payments/configurations/route.ts(59,24): error TS2552: Cannot find name \u0027req\u0027. Did you mean \u0027_req\u0027?",
+                      "src/app/api/webhooks/sslcommerz/success/route.ts(137,26): error TS2552: Cannot find name \u0027storeId\u0027. Did you mean \u0027store\u0027?",
+                      "src/app/api/webhooks/sslcommerz/success/route.ts(232,24): error TS2552: Cannot find name \u0027storeId\u0027. Did you mean \u0027store\u0027?",
+                      "src/app/checkout/success/page.tsx(88,49): error TS2322: Type \u0027unknown\u0027 is not assignable to type \u0027ReactNode\u0027.",
+                      "src/app/checkout/success/page.tsx(99,79): error TS2339: Property \u0027toFixed\u0027 does not exist on type \u0027{}\u0027.",
+                      "src/lib/payments/payment-orchestrator.ts(146,13): error TS2552: Cannot find name \u0027PaymentConfiguration\u0027. Did you mean \u0027MediaConfiguration\u0027?",
+                      "src/lib/payments/providers/sslcommerz.service.ts(161,35): error TS2352: Conversion of type \u0027{ store_id: string; store_passwd: string; total_amount: string; currency: string; tran_id: string; success_url: string; fail_url: string; cancel_url: string; ipn_url: string; cus_name: string; ... 15 more ...; value_d: string; }\u0027 to type \u0027Record\u003cstring, string\u003e\u0027 may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to \u0027unknown\u0027 first.",
+                      "  Property \u0027cus_add1\u0027 is incompatible with index signature.",
+                      "    Type \u0027{}\u0027 is not comparable to type \u0027string\u0027."
                   ],
     "errors":  [
-
+                   {
+                       "message":  "Property \u0027results\u0027 does not exist on type \u0027{ success: boolean; message: string; setupData?: unknown; }\u0027.",
+                       "column":  23,
+                       "line":  67,
+                       "fullText":  "src/app/admin/setup-payment/page.tsx(67,23): error TS2339: Property \u0027results\u0027 does not exist on type \u0027{ success: boolean; message: string; setupData?: unknown; }\u0027.",
+                       "code":  "TS2339",
+                       "severity":  "error",
+                       "file":  "src/app/admin/setup-payment/page.tsx"
+                   },
+                   {
+                       "message":  "Property \u0027results\u0027 does not exist on type \u0027{ success: boolean; message: string; setupData?: unknown; }\u0027.",
+                       "column":  41,
+                       "line":  67,
+                       "fullText":  "src/app/admin/setup-payment/page.tsx(67,41): error TS2339: Property \u0027results\u0027 does not exist on type \u0027{ success: boolean; message: string; setupData?: unknown; }\u0027.",
+                       "code":  "TS2339",
+                       "severity":  "error",
+                       "file":  "src/app/admin/setup-payment/page.tsx"
+                   },
+                   {
+                       "message":  "Property \u0027results\u0027 does not exist on type \u0027{ success: boolean; message: string; setupData?: unknown; }\u0027.",
+                       "column":  27,
+                       "line":  69,
+                       "fullText":  "src/app/admin/setup-payment/page.tsx(69,27): error TS2339: Property \u0027results\u0027 does not exist on type \u0027{ success: boolean; message: string; setupData?: unknown; }\u0027.",
+                       "code":  "TS2339",
+                       "severity":  "error",
+                       "file":  "src/app/admin/setup-payment/page.tsx"
+                   },
+                   {
+                       "message":  "Type \u0027unknown\u0027 is not assignable to type \u0027ReactNode\u0027.",
+                       "column":  31,
+                       "line":  71,
+                       "fullText":  "src/app/admin/setup-payment/page.tsx(71,31): error TS2322: Type \u0027unknown\u0027 is not assignable to type \u0027ReactNode\u0027.",
+                       "code":  "TS2322",
+                       "severity":  "error",
+                       "file":  "src/app/admin/setup-payment/page.tsx"
+                   },
+                   {
+                       "message":  "Type \u0027unknown\u0027 is not assignable to type \u0027ReactNode\u0027.",
+                       "column":  58,
+                       "line":  71,
+                       "fullText":  "src/app/admin/setup-payment/page.tsx(71,58): error TS2322: Type \u0027unknown\u0027 is not assignable to type \u0027ReactNode\u0027.",
+                       "code":  "TS2322",
+                       "severity":  "error",
+                       "file":  "src/app/admin/setup-payment/page.tsx"
+                   },
+                   {
+                       "message":  "Type \u0027unknown\u0027 is not assignable to type \u0027ReactNode\u0027.",
+                       "column":  23,
+                       "line":  72,
+                       "fullText":  "src/app/admin/setup-payment/page.tsx(72,23): error TS2322: Type \u0027unknown\u0027 is not assignable to type \u0027ReactNode\u0027.",
+                       "code":  "TS2322",
+                       "severity":  "error",
+                       "file":  "src/app/admin/setup-payment/page.tsx"
+                   },
+                   {
+                       "message":  "Property \u0027length\u0027 does not exist on type \u0027{}\u0027.",
+                       "column":  45,
+                       "line":  72,
+                       "fullText":  "src/app/admin/setup-payment/page.tsx(72,45): error TS2339: Property \u0027length\u0027 does not exist on type \u0027{}\u0027.",
+                       "code":  "TS2339",
+                       "severity":  "error",
+                       "file":  "src/app/admin/setup-payment/page.tsx"
+                   },
+                   {
+                       "message":  "Property \u0027join\u0027 does not exist on type \u0027{}\u0027.",
+                       "column":  69,
+                       "line":  73,
+                       "fullText":  "src/app/admin/setup-payment/page.tsx(73,69): error TS2339: Property \u0027join\u0027 does not exist on type \u0027{}\u0027.",
+                       "code":  "TS2339",
+                       "severity":  "error",
+                       "file":  "src/app/admin/setup-payment/page.tsx"
+                   },
+                   {
+                       "message":  "Cannot find name \u0027req\u0027. Did you mean \u0027_req\u0027?",
+                       "column":  24,
+                       "line":  59,
+                       "fullText":  "src/app/api/payments/configurations/route.ts(59,24): error TS2552: Cannot find name \u0027req\u0027. Did you mean \u0027_req\u0027?",
+                       "code":  "TS2552",
+                       "severity":  "error",
+                       "file":  "src/app/api/payments/configurations/route.ts"
+                   },
+                   {
+                       "message":  "Cannot find name \u0027storeId\u0027. Did you mean \u0027store\u0027?",
+                       "column":  26,
+                       "line":  137,
+                       "fullText":  "src/app/api/webhooks/sslcommerz/success/route.ts(137,26): error TS2552: Cannot find name \u0027storeId\u0027. Did you mean \u0027store\u0027?",
+                       "code":  "TS2552",
+                       "severity":  "error",
+                       "file":  "src/app/api/webhooks/sslcommerz/success/route.ts"
+                   },
+                   {
+                       "message":  "Cannot find name \u0027storeId\u0027. Did you mean \u0027store\u0027?",
+                       "column":  24,
+                       "line":  232,
+                       "fullText":  "src/app/api/webhooks/sslcommerz/success/route.ts(232,24): error TS2552: Cannot find name \u0027storeId\u0027. Did you mean \u0027store\u0027?",
+                       "code":  "TS2552",
+                       "severity":  "error",
+                       "file":  "src/app/api/webhooks/sslcommerz/success/route.ts"
+                   },
+                   {
+                       "message":  "Type \u0027unknown\u0027 is not assignable to type \u0027ReactNode\u0027.",
+                       "column":  49,
+                       "line":  88,
+                       "fullText":  "src/app/checkout/success/page.tsx(88,49): error TS2322: Type \u0027unknown\u0027 is not assignable to type \u0027ReactNode\u0027.",
+                       "code":  "TS2322",
+                       "severity":  "error",
+                       "file":  "src/app/checkout/success/page.tsx"
+                   },
+                   {
+                       "message":  "Property \u0027toFixed\u0027 does not exist on type \u0027{}\u0027.",
+                       "column":  79,
+                       "line":  99,
+                       "fullText":  "src/app/checkout/success/page.tsx(99,79): error TS2339: Property \u0027toFixed\u0027 does not exist on type \u0027{}\u0027.",
+                       "code":  "TS2339",
+                       "severity":  "error",
+                       "file":  "src/app/checkout/success/page.tsx"
+                   },
+                   {
+                       "message":  "Cannot find name \u0027PaymentConfiguration\u0027. Did you mean \u0027MediaConfiguration\u0027?",
+                       "column":  13,
+                       "line":  146,
+                       "fullText":  "src/lib/payments/payment-orchestrator.ts(146,13): error TS2552: Cannot find name \u0027PaymentConfiguration\u0027. Did you mean \u0027MediaConfiguration\u0027?",
+                       "code":  "TS2552",
+                       "severity":  "error",
+                       "file":  "src/lib/payments/payment-orchestrator.ts"
+                   },
+                   {
+                       "fullText":  "src/lib/payments/providers/sslcommerz.service.ts(161,35): error TS2352: Conversion of type \u0027{ store_id: string; store_passwd: string; total_amount: string; currency: string; tran_id: string; success_url: string; fail_url: string; cancel_url: string; ipn_url: string; cus_name: string; ... 15 more ...; value_d: string; }\u0027 to type \u0027Record\u003cstring, string\u003e\u0027 may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to \u0027unknown\u0027 first.",
+                       "file":  "src/lib/payments/providers/sslcommerz.service.ts",
+                       "code":  "TS2352",
+                       "line":  161,
+                       "severity":  "error",
+                       "message":  "Conversion of type \u0027{ store_id: string; store_passwd: string; total_amount: string; currency: string; tran_id: string; success_url: string; fail_url: string; cancel_url: string; ipn_url: string; cus_name: string; ... 15 more ...; value_d: string; }\u0027 to type \u0027Record\u003cstring, string\u003e\u0027 may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to \u0027unknown\u0027 first. Property \u0027cus_add1\u0027 is incompatible with index signature. Type \u0027{}\u0027 is not comparable to type \u0027string\u0027.",
+                       "column":  35
+                   }
                ]
 }

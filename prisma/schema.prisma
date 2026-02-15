@@ -1,5 +1,3 @@
-// Prisma schema supporting for both PostgreSQL (local andproduction)
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -9,67 +7,41 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// NextAuth core models (Prisma Adapter)
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String?   @unique
-  emailVerified DateTime?
-  image         String?
-  passwordHash  String? // For email/password authentication
-  isSuperAdmin  Boolean   @default(false) // Platform-level administrator
-
-  // Account status for approval workflow
-  accountStatus   AccountStatus @default(PENDING)
-  statusChangedAt DateTime?
-  statusChangedBy String? // SuperAdmin userId who changed status
-  rejectionReason String?
-
-  // Store request information (filled during registration)
-  businessName        String?
-  businessDescription String?
-  businessCategory    String?
-  phoneNumber         String?
-
-  // Approval tracking
-  approvedAt DateTime?
-  approvedBy String? // SuperAdmin userId who approved
-
-  // Multi-tenancy relations
-  memberships    Membership[]
-  projectMembers ProjectMember[]
-  storeStaff     StoreStaff[] // Store-level role assignments
-  customer       Customer? // E-commerce customer profile
-  inventoryLogs  InventoryLog[]  @relation("InventoryUserLogs")
-  auditLogs      AuditLog[]      @relation("AuditUserLogs")
-  notifications  Notification[]  @relation("UserNotifications")
-
-  // Platform activity relations
-  activitiesPerformed PlatformActivity[] @relation("PlatformActivityActor")
-  activitiesReceived  PlatformActivity[] @relation("PlatformActivityTarget")
-
-  // Store request relations
-  storeRequests         StoreRequest[] @relation("UserStoreRequests")
-  reviewedStoreRequests StoreRequest[] @relation("StoreRequestReviewer")
-
-  // Custom role request relations
-  customRoleRequests         CustomRoleRequest[] @relation("UserCustomRoleRequests")
+  id                         String              @id @default(cuid())
+  name                       String?
+  email                      String?             @unique
+  emailVerified              DateTime?
+  image                      String?
+  passwordHash               String?
+  isSuperAdmin               Boolean             @default(false)
+  accountStatus              AccountStatus       @default(PENDING)
+  statusChangedAt            DateTime?
+  statusChangedBy            String?
+  rejectionReason            String?
+  businessName               String?
+  businessDescription        String?
+  businessCategory           String?
+  phoneNumber                String?
+  approvedAt                 DateTime?
+  approvedBy                 String?
+  createdAt                  DateTime            @default(now())
+  updatedAt                  DateTime            @updatedAt
+  accounts                   Account[]
+  customer                   Customer?
+  inventoryLogs              InventoryLog[]      @relation("InventoryUserLogs")
+  memberships                Membership[]
+  projectMembers             ProjectMember[]
+  sessions                   Session[]
+  storeStaff                 StoreStaff[]
+  auditLogs                  AuditLog[]          @relation("AuditUserLogs")
   reviewedCustomRoleRequests CustomRoleRequest[] @relation("CustomRoleRequestReviewer")
-
-  accounts Account[]
-  sessions Session[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-// Account status for user approval workflow
-enum AccountStatus {
-  PENDING // Awaiting Super Admin review
-  APPROVED // Can have store created
-  REJECTED // Application denied
-  SUSPENDED // Temporarily disabled
-  DELETED // Soft deleted
+  customRoleRequests         CustomRoleRequest[] @relation("UserCustomRoleRequests")
+  notifications              Notification[]      @relation("UserNotifications")
+  activitiesPerformed        PlatformActivity[]  @relation("PlatformActivityActor")
+  activitiesReceived         PlatformActivity[]  @relation("PlatformActivityTarget")
+  reviewedStoreRequests      StoreRequest[]      @relation("StoreRequestReviewer")
+  storeRequests              StoreRequest[]      @relation("UserStoreRequests")
 }
 
 model Account {
@@ -85,8 +57,7 @@ model Account {
   scope             String?
   id_token          String?
   session_state     String?
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
 }
@@ -96,8 +67,7 @@ model Session {
   sessionToken String   @unique
   userId       String
   expires      DateTime
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model VerificationToken {
@@ -108,51 +78,881 @@ model VerificationToken {
   @@unique([identifier, token])
 }
 
-// Multi-tenant models
 model Organization {
-  id    String  @id @default(cuid())
-  name  String
-  slug  String  @unique
-  image String?
-
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  image       String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
   memberships Membership[]
   projects    Project[]
-  store       Store? // E-commerce store for this organization
-
-  // Payment relations
+  store       Store?
   paymentConfigurations PaymentConfiguration[]
-  platformRevenue       PlatformRevenue[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 }
 
 model Membership {
-  id             String @id @default(cuid())
+  id             String       @id @default(cuid())
   userId         String
   organizationId String
-  role           Role   @default(MEMBER)
-
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  role           Role         @default(MEMBER)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, organizationId])
 }
 
-enum Role {
-  // Platform level
-  SUPER_ADMIN
+model Project {
+  id             String          @id @default(cuid())
+  name           String
+  description    String?
+  slug           String          @unique
+  status         String          @default("planning")
+  organizationId String
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  members        ProjectMember[]
 
-  // Organization level
+  @@index([organizationId])
+  @@index([slug])
+}
+
+model ProjectMember {
+  id        String   @id @default(cuid())
+  projectId String
+  userId    String
+  role      String   @default("member")
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId])
+}
+
+model Store {
+  id             String   @id @default(cuid())
+  organizationId String   @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  name           String
+  slug           String   @unique
+  subdomain      String?  @unique  // Subdomain for multi-tenant routing (e.g., vendor1, vendor2)
+  customDomain   String?  @unique  // Custom domain for CNAME routing (e.g., vendor.com)
+  description    String?
+  logo           String?
+  email          String
+  phone          String?
+  website        String?
+  
+  // Address
+  address        String?
+  city           String?
+  state          String?
+  postalCode     String?
+  country        String   @default("BD")
+  
+  // Settings
+  currency       String   @default("BDT")
+  timezone       String   @default("Asia/Dhaka")
+  locale         String   @default("bn")
+  
+  // Subscription
+  subscriptionPlan   SubscriptionPlan   @default(FREE)
+  subscriptionStatus SubscriptionStatus @default(TRIAL)
+  trialEndsAt        DateTime?
+  subscriptionEndsAt DateTime?
+  productLimit       Int                 @default(10)
+  orderLimit         Int                 @default(100)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  deletedAt          DateTime?
+  storefrontConfig   String?
+  storefrontConfigDraft String?          // Draft version of storefront config
+  storefrontConfigVersions String?       // JSON array of version snapshots
+  pathaoClientId     String?
+  pathaoClientSecret String?
+  pathaoRefreshToken String?
+  pathaoStoreId      Int?
+  pathaoMode         String?             @default("sandbox")
+  pathaoAccessToken  String?
+  pathaoEnabled      Boolean             @default(false)
+  pathaoPassword     String?
+  pathaoStoreName    String?
+  pathaoTokenExpiry  DateTime?
+  pathaoUsername     String?
+  brands             Brand[]
+  categories         Category[]
+  customers          Customer[]
+  discountCodes      DiscountCode[]
+  inventoryLogs      InventoryLog[]      @relation("StoreInventoryLogs")
+  orders             Order[]
+  products           Product[]
+  attributes         ProductAttribute[]
+  staff              StoreStaff[]
+  webhooks           Webhook[]
+  auditLogs          AuditLog[]
+  customRoleRequests CustomRoleRequest[]
+  customRoles        CustomRole[]
+  platformActivities PlatformActivity[]
+  createdFromRequest StoreRequest? @relation("CreatedFromRequest")
+  
+  // Integrations
+  facebookIntegration FacebookIntegration?
+  facebookCheckoutSessions FacebookCheckoutSession[] @relation("StoreCheckoutSessions")
+  facebookBatchJobs FacebookBatchJob[]
+  
+  @@index([slug])
+  @@index([subdomain])
+  @@index([customDomain])
+  @@index([subscriptionPlan])
+  @@index([subscriptionStatus])
+}
+
+model StoreStaff {
+  id           String      @id @default(cuid())
+  userId       String
+  storeId      String
+  role         Role?
+  customRoleId String?
+  isActive     Boolean     @default(true)
+  invitedBy    String?
+  invitedAt    DateTime    @default(now())
+  acceptedAt   DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  customRole   CustomRole? @relation(fields: [customRoleId], references: [id])
+  store        Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, storeId])
+  @@index([storeId, isActive])
+  @@index([userId, isActive])
+  @@index([storeId, role])
+  @@index([customRoleId])
+}
+
+model CustomRoleRequest {
+  id                  String        @id @default(cuid())
+  userId              String
+  storeId             String
+  roleName            String
+  roleDescription     String?
+  permissions         String
+  justification       String?
+  status              RequestStatus @default(PENDING)
+  reviewedBy          String?
+  reviewedAt          DateTime?
+  rejectionReason     String?
+  adminNotes          String?
+  modifiedPermissions String?
+  customRoleId        String?       @unique
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  customRole          CustomRole?   @relation(fields: [customRoleId], references: [id])
+  reviewer            User?         @relation("CustomRoleRequestReviewer", fields: [reviewedBy], references: [id])
+  store               Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  user                User          @relation("UserCustomRoleRequests", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([storeId, status])
+  @@index([status, createdAt])
+  @@index([reviewedBy])
+  @@map("custom_role_requests")
+}
+
+model CustomRole {
+  id               String             @id @default(cuid())
+  storeId          String
+  name             String
+  description      String?
+  permissions      String
+  isActive         Boolean            @default(true)
+  approvedBy       String?
+  approvedAt       DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  staffAssignments StoreStaff[]
+  request          CustomRoleRequest?
+  store            Store              @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, name])
+  @@index([storeId, isActive])
+  @@map("custom_roles")
+}
+
+model Product {
+  id          String        @id @default(cuid())
+  storeId     String
+  store       Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  name        String
+  slug        String
+  description String?
+  shortDescription String?
+  
+  price       Float
+  compareAtPrice Float?
+  costPrice   Float?
+  
+  sku         String
+  barcode     String?
+  trackInventory Boolean @default(true)
+  inventoryQty   Int     @default(0)
+  lowStockThreshold Int  @default(5)
+  inventoryStatus InventoryStatus @default(IN_STOCK)
+  
+  weight      Float?
+  length      Float?
+  width       Float?
+  height      Float?
+  
+  // Courier/Shipping Price (Vendor-defined per product)
+  courierPriceInsideDhaka  Float? @default(0) // Delivery charge for inside Dhaka
+  courierPriceOutsideDhaka Float? @default(0) // Delivery charge for outside Dhaka
+  
+  // Product-level discount fields
+  discountType               DiscountType                @default(NONE)
+  discountValue              Float?
+  discountStartDate          DateTime?
+  discountEndDate            DateTime?
+  
+  categoryId  String?
+  category    Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  brandId     String?
+  brand       Brand?        @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  
+  images      String        // JSON array of image URLs
+  thumbnailUrl String?
+  
+  metaTitle       String?
+  metaDescription String?
+  metaKeywords    String?
+  seoTitle        String? // Additional SEO title field
+  seoDescription  String? // Additional SEO description field
+  
+  status      ProductStatus @default(DRAFT)
+  publishedAt DateTime?
+  archivedAt  DateTime? // Soft archiving timestamp
+  isFeatured  Boolean       @default(false)
+  
+  variants    ProductVariant[]
+  orderItems  OrderItem[]
+  attributes  ProductAttributeValue[]
+  reviews     Review[]
+  inventoryLogs InventoryLog[] @relation("InventoryLogs")
+  inventoryReservations InventoryReservation[]
+  
+  // Facebook integration
+  facebookProducts          FacebookProduct[]
+  facebookInventorySnapshots FacebookInventorySnapshot[]
+  
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  deletedAt   DateTime?
+  
+  @@unique([storeId, sku])
+  @@unique([storeId, slug])
+  @@index([storeId, status])
+  @@index([storeId, categoryId])
+  @@index([storeId, brandId])
+  @@index([categoryId, status])
+  @@index([brandId, status])
+  @@index([storeId, categoryId, status])
+  @@index([storeId, createdAt])
+}
+
+model ProductVariant {
+  id                    String                 @id @default(cuid())
+  productId             String
+  name                  String
+  sku                   String                 @unique
+  barcode               String?
+  price                 Float?
+  compareAtPrice        Float?
+  inventoryQty          Int                    @default(0)
+  lowStockThreshold     Int                    @default(5)
+  weight                Float?
+  image                 String?
+  options               String
+  isDefault             Boolean                @default(false)
+  
+  // Variant-level discount fields
+  discountType          DiscountType           @default(NONE)
+  discountValue         Float?
+  discountStartDate     DateTime?
+  discountEndDate       DateTime?
+  
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  inventoryLogs         InventoryLog[]         @relation("VariantInventoryLogs")
+  inventoryReservations InventoryReservation[]
+  orderItems            OrderItem[]
+  product               Product                @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([productId, isDefault])
+}
+
+model Category {
+  id              String     @id @default(cuid())
+  storeId         String
+  name            String
+  slug            String
+  description     String?
+  image           String?
+  parentId        String?
+  metaTitle       String?
+  metaDescription String?
+  isPublished     Boolean    @default(true)
+  sortOrder       Int        @default(0)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  deletedAt       DateTime?
+  parent          Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children        Category[] @relation("CategoryTree")
+  store           Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  products        Product[]
+
+  @@unique([storeId, slug])
+  @@index([storeId, parentId])
+  @@index([storeId, isPublished])
+  @@index([parentId, sortOrder])
+}
+
+model Brand {
+  id              String    @id @default(cuid())
+  storeId         String
+  name            String
+  slug            String
+  description     String?
+  logo            String?
+  website         String?
+  metaTitle       String?
+  metaDescription String?
+  isPublished     Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  store           Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  products        Product[]
+
+  @@unique([storeId, slug])
+  @@index([storeId, isPublished])
+}
+
+model ProductAttribute {
+  id            String                  @id @default(cuid())
+  storeId       String
+  name          String
+  values        String
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+  store         Store                   @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  productValues ProductAttributeValue[]
+
+  @@unique([storeId, name])
+  @@index([storeId])
+}
+
+model ProductAttributeValue {
+  id          String           @id @default(cuid())
+  productId   String
+  attributeId String
+  value       String
+  createdAt   DateTime         @default(now())
+  attribute   ProductAttribute @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+  product     Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, attributeId])
+}
+
+model Customer {
+  id                String    @id @default(cuid())
+  storeId           String
+  userId            String?   @unique
+  email             String
+  firstName         String
+  lastName          String
+  phone             String?
+  acceptsMarketing  Boolean   @default(false)
+  marketingOptInAt  DateTime?
+  totalOrders       Int       @default(0)
+  totalSpent        Float     @default(0)
+  averageOrderValue Float     @default(0)
+  lastOrderAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
+  store             Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  user              User?     @relation(fields: [userId], references: [id])
+  orders            Order[]
+  reviews           Review[]
+
+  @@unique([storeId, email])
+  @@index([storeId, userId])
+}
+
+model DiscountCode {
+  id                   String       @id @default(cuid())
+  storeId              String
+  code                 String
+  name                 String
+  description          String?
+  type                 DiscountType @default(PERCENTAGE)
+  value                Float
+  minOrderAmount       Float?
+  maxDiscountAmount    Float?
+  maxUses              Int?
+  maxUsesPerCustomer   Int          @default(1)
+  currentUses          Int          @default(0)
+  startsAt             DateTime     @default(now())
+  expiresAt            DateTime?
+  applicableCategories String?
+  applicableProducts   String?
+  customerEmails       String?
+  isActive             Boolean      @default(true)
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+  deletedAt            DateTime?
+  store                Store        @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, code])
+  @@index([storeId, isActive])
+  @@index([storeId, expiresAt])
+}
+
+model Order {
+  id                    String                 @id @default(cuid())
+  storeId               String
+  customerId            String?
+  orderNumber           String
+  status                OrderStatus            @default(PENDING)
+  subtotal              Float
+  taxAmount             Float                  @default(0)
+  shippingAmount        Float                  @default(0)
+  discountAmount        Float                  @default(0)
+  totalAmount           Float
+  discountCode          String?
+  paymentMethod         PaymentMethod?
+  paymentGateway        PaymentGateway?
+  paymentStatus         PaymentStatus          @default(PENDING)
+  shippingMethod        String?
+  trackingNumber        String?
+  trackingUrl           String?
+  estimatedDelivery     DateTime?
+  shippingAddress       String?
+  billingAddress        String?
+  fulfilledAt           DateTime?
+  canceledAt            DateTime?
+  cancelReason          String?
+  customerNote          String?
+  adminNote             String?
+  notes                 String?
+  ipAddress             String?
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  deletedAt             DateTime?
+  customerEmail         String?
+  customerName          String?
+  customerPhone         String?
+  idempotencyKey        String?
+  stripePaymentIntentId String?
+  deliveredAt           DateTime?
+  refundedAmount        Float?
+  refundReason          String?
+  correlationId         String?
+  refundableBalance     Float?
+  shippingStatus        ShippingStatus         @default(PENDING)
+  shippedAt             DateTime?
+  // Pathao courier integration fields
+  pathaoConsignmentId   String?                // Pathao shipment consignment ID
+  pathaoTrackingCode    String?                // Pathao tracking code  
+  pathaoStatus          String?                // Pathao delivery status
+  pathaoCityId          Int?                   // Pathao city ID for delivery
+  pathaoZoneId          Int?                   // Pathao zone ID for delivery
+  pathaoAreaId          Int?                   // Pathao area ID for delivery
+  fulfillments          Fulfillment[]
+  inventoryReservations InventoryReservation[]
+  customer              Customer?              @relation(fields: [customerId], references: [id])
+  store                 Store                  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  items                 OrderItem[]
+  paymentAttempts       PaymentAttempt[]
+  idempotentOrder       IdempotencyKey?
+  
+  // Facebook integration
+  facebookOrder     FacebookOrder?
+  facebookCheckoutSession FacebookCheckoutSession? @relation("FacebookCheckoutOrder")
+  
+  @@unique([storeId, orderNumber])
+  @@unique([storeId, idempotencyKey])
+  @@index([storeId, customerId])
+  @@index([storeId, status])
+  @@index([storeId, createdAt])
+  @@index([storeId, customerEmail])
+  @@index([storeId, customerId, createdAt])
+  @@index([storeId, status, createdAt])
+}
+
+model IdempotencyKey {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime // Idempotency keys should expire after a certain period
+  
+  @@index([key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+model OrderItem {
+  id             String          @id @default(cuid())
+  orderId        String
+  productId      String?
+  variantId      String?
+  productName    String
+  variantName    String?
+  sku            String
+  image          String?
+  price          Float
+  quantity       Int
+  subtotal       Float
+  taxAmount      Float           @default(0)
+  discountAmount Float           @default(0)
+  totalAmount    Float
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product        Product?        @relation(fields: [productId], references: [id])
+  variant        ProductVariant? @relation(fields: [variantId], references: [id])
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model PaymentAttempt {
+  id                      String               @id @default(cuid())
+  orderId                 String
+  order                   Order                @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  gateway                 PaymentGateway
+  method                  PaymentMethod        @default(CREDIT_CARD)
+  status                  PaymentAttemptStatus @default(PENDING)
+  
+  amount                  Int // Amount in smallest currency unit (cents/paisa)
+  currency                String               @default("BDT")
+  
+  // External payment gateway IDs
+  stripePaymentIntentId   String?              @unique
+  bkashPaymentId          String?              @unique
+  nagadPaymentId          String?              @unique
+  sslcommerzTransactionId String?              @unique
+  
+  // Payment timestamps
+  paidAt                  DateTime?
+  
+  // Error tracking
+  errorMessage            String?
+  
+  // Metadata for debugging (JSON)
+  metadata                Json?                @default("{}")
+  
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+
+  @@index([orderId, status])
+  @@index([stripePaymentIntentId])
+  @@index([sslcommerzTransactionId])
+}
+
+// Payment gateway configuration per organization/store
+model PaymentConfiguration {
+  id             String         @id @default(cuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  gateway        PaymentGateway
+  isActive       Boolean        @default(false)
+  isTestMode     Boolean        @default(true)
+  
+  // Encrypted configuration (JSON with API keys, etc.)
+  config         Json           @default("{}")
+  
+  // Platform fee configuration
+  platformFeePercent Float      @default(0.03) // 3%
+  platformFeeFixed   Int        @default(0)    // Fixed fee in cents
+  
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  
+  @@unique([organizationId, gateway])
+  @@index([organizationId, isActive])
+}
+
+model InventoryReservation {
+  id            String            @id @default(cuid())
+  orderId       String?
+  productId     String
+  variantId     String?
+  quantity      Int
+  status        ReservationStatus @default(PENDING)
+  expiresAt     DateTime
+  reservedBy    String?
+  releasedAt    DateTime?
+  releaseReason String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  order         Order?            @relation(fields: [orderId], references: [id])
+  product       Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant       ProductVariant?   @relation(fields: [variantId], references: [id])
+
+  @@index([orderId])
+  @@index([productId, variantId, status])
+  @@index([expiresAt, status])
+}
+
+model Fulfillment {
+  id             String            @id @default(cuid())
+  orderId        String
+  trackingNumber String?
+  trackingUrl    String?
+  carrier        String?
+  status         FulfillmentStatus @default(PENDING)
+  items          String?
+  shippedAt      DateTime?
+  deliveredAt    DateTime?
+  notes          String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  order          Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, status])
+  @@index([trackingNumber])
+}
+
+model Webhook {
+  id              String    @id @default(cuid())
+  storeId         String
+  name            String
+  url             String
+  secret          String?
+  events          String
+  isActive        Boolean   @default(true)
+  lastTriggeredAt DateTime?
+  lastSuccessAt   DateTime?
+  lastErrorAt     DateTime?
+  lastError       String?
+  failureCount    Int       @default(0)
+  customHeaders   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+  store           Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, isActive])
+}
+
+model WebhookDelivery {
+  id           String   @id @default(cuid())
+  webhookId    String
+  event        String
+  payload      String
+  statusCode   Int?
+  responseBody String?
+  responseTime Int?
+  success      Boolean
+  error        String?
+  createdAt    DateTime @default(now())
+
+  @@index([webhookId, createdAt])
+  @@index([webhookId, success])
+}
+
+model Review {
+  id                 String    @id @default(cuid())
+  storeId            String
+  productId          String
+  customerId         String?
+  rating             Int
+  title              String?
+  comment            String
+  images             String?
+  isApproved         Boolean   @default(false)
+  approvedAt         DateTime?
+  isVerifiedPurchase Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  deletedAt          DateTime?
+  customer           Customer? @relation(fields: [customerId], references: [id])
+  product            Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, productId])
+  @@index([productId, isApproved, createdAt])
+  @@index([customerId, createdAt])
+}
+
+model InventoryLog {
+  id          String          @id @default(cuid())
+  storeId     String
+  productId   String
+  variantId   String?
+  orderId     String?
+  previousQty Int
+  newQty      Int
+  changeQty   Int
+  reason      String
+  note        String?
+  userId      String?
+  createdAt   DateTime        @default(now())
+  product     Product         @relation("InventoryLogs", fields: [productId], references: [id], onDelete: Cascade)
+  store       Store           @relation("StoreInventoryLogs", fields: [storeId], references: [id], onDelete: Cascade)
+  user        User?           @relation("InventoryUserLogs", fields: [userId], references: [id])
+  variant     ProductVariant? @relation("VariantInventoryLogs", fields: [variantId], references: [id])
+
+  @@index([storeId, productId, createdAt])
+  @@index([productId, createdAt])
+  @@index([variantId, createdAt])
+  @@index([orderId])
+  @@index([userId, createdAt])
+  @@index([reason])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  storeId    String?
+  userId     String?
+  action     String
+  entityType String
+  entityId   String
+  permission String?
+  role       String?
+  allowed    Int?
+  endpoint   String?
+  method     String?
+  ipAddress  String?
+  userAgent  String?
+  changes    String?
+  createdAt  DateTime @default(now())
+  store      Store?   @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  user       User?    @relation("AuditUserLogs", fields: [userId], references: [id])
+
+  @@index([storeId, createdAt])
+  @@index([userId, createdAt])
+  @@index([entityType, entityId, createdAt])
+  @@index([permission, allowed, createdAt])
+  @@index([userId, action, createdAt])
+  @@map("audit_logs")
+}
+
+model RateLimit {
+  id           String   @id @default(cuid())
+  identifier   String
+  endpoint     String
+  role         String?
+  requestCount Int      @default(1)
+  windowStart  DateTime @default(now())
+  lastRequest  DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([identifier, endpoint, windowStart])
+  @@index([identifier, endpoint, windowStart])
+  @@index([windowStart])
+  @@map("rate_limits")
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  userId      String
+  type        NotificationType
+  title       String
+  message     String
+  data        String?
+  read        Boolean          @default(false)
+  readAt      DateTime?
+  actionUrl   String?
+  actionLabel String?
+  createdAt   DateTime         @default(now())
+  user        User             @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, createdAt])
+  @@index([userId, type, createdAt])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model PlatformActivity {
+  id           String   @id @default(cuid())
+  actorId      String?
+  targetUserId String?
+  storeId      String?
+  action       String
+  entityType   String
+  entityId     String?
+  description  String
+  metadata     String?
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+  actor        User?    @relation("PlatformActivityActor", fields: [actorId], references: [id])
+  store        Store?   @relation(fields: [storeId], references: [id])
+  targetUser   User?    @relation("PlatformActivityTarget", fields: [targetUserId], references: [id])
+
+  @@index([actorId, createdAt])
+  @@index([targetUserId, createdAt])
+  @@index([storeId, createdAt])
+  @@index([action, createdAt])
+  @@index([createdAt])
+  @@map("platform_activities")
+}
+
+model StoreRequest {
+  id               String    @id @default(cuid())
+  userId           String
+  storeName        String
+  storeSlug        String?
+  storeDescription String?
+  businessName     String?
+  businessCategory String?
+  businessAddress  String?
+  businessPhone    String?
+  businessEmail    String?
+  status           String    @default("PENDING")
+  reviewedBy       String?
+  reviewedAt       DateTime?
+  rejectionReason  String?
+  createdStoreId   String?   @unique
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  createdStore     Store?    @relation("CreatedFromRequest", fields: [createdStoreId], references: [id])
+  reviewer         User?     @relation("StoreRequestReviewer", fields: [reviewedBy], references: [id])
+  user             User      @relation("UserStoreRequests", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@index([reviewedBy])
+  @@map("store_requests")
+}
+
+enum AccountStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+  DELETED
+}
+
+enum Role {
+  SUPER_ADMIN
   OWNER
   ADMIN
   MEMBER
   VIEWER
-
-  // Store level
   STORE_ADMIN
   SALES_MANAGER
   INVENTORY_MANAGER
@@ -160,50 +960,9 @@ enum Role {
   CONTENT_MANAGER
   MARKETING_MANAGER
   DELIVERY_BOY
-
-  // Customer level
   CUSTOMER
 }
 
-// Project management models
-model Project {
-  id             String  @id @default(cuid())
-  name           String
-  description    String?
-  slug           String  @unique
-  status         String  @default("planning") // planning, active, archived
-  organizationId String
-
-  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  members      ProjectMember[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([organizationId])
-  @@index([slug])
-}
-
-model ProjectMember {
-  id        String @id @default(cuid())
-  projectId String
-  userId    String
-  role      String @default("member") // owner, admin, member, viewer
-
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now())
-
-  @@unique([projectId, userId])
-  @@index([userId])
-}
-
-// ============================================================================
-// E-COMMERCE MODELS
-// ============================================================================
-
-// E-commerce enums
 enum ProductStatus {
   DRAFT
   ACTIVE
@@ -241,9 +1000,21 @@ enum PaymentMethod {
 enum PaymentGateway {
   STRIPE
   SSLCOMMERZ
+  MANUAL
   BKASH
   NAGAD
-  MANUAL
+}
+
+enum ShippingStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  RETURNED
+  CANCELLED
 }
 
 enum InventoryStatus {
@@ -254,8 +1025,10 @@ enum InventoryStatus {
 }
 
 enum DiscountType {
+  NONE
   PERCENTAGE
   FIXED
+  FIXED_AMOUNT
   FREE_SHIPPING
 }
 
@@ -274,111 +1047,6 @@ enum SubscriptionStatus {
   PAUSED
 }
 
-// Store model (E-commerce tenant - extends Organization)
-model Store {
-  id             String       @id @default(cuid())
-  organizationId String       @unique
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-
-  name         String
-  slug         String  @unique
-  subdomain    String? @unique // Subdomain for multi-tenant routing (e.g., vendor1, vendor2)
-  customDomain String? @unique // Custom domain for CNAME routing (e.g., vendor.com)
-  description  String?
-  logo         String?
-  email        String
-  phone        String?
-  website      String?
-
-  // Address
-  address    String?
-  city       String?
-  state      String?
-  postalCode String?
-  country    String  @default("US")
-
-  // Settings
-  currency String @default("USD")
-  timezone String @default("UTC")
-  locale   String @default("en")
-
-  // Subscription
-  subscriptionPlan   SubscriptionPlan   @default(FREE)
-  subscriptionStatus SubscriptionStatus @default(TRIAL)
-  trialEndsAt        DateTime?
-  subscriptionEndsAt DateTime?
-
-  // Limits
-  productLimit Int @default(10)
-  orderLimit   Int @default(100)
-
-  products      Product[]
-  categories    Category[]
-  brands        Brand[]
-  orders        Order[]
-  customers     Customer[]
-  attributes    ProductAttribute[]
-  auditLogs     AuditLog[]
-  inventoryLogs InventoryLog[]     @relation("StoreInventoryLogs")
-  staff         StoreStaff[] // Store staff assignments
-  discountCodes DiscountCode[] // Discount/coupon codes
-  webhooks      Webhook[] // External integrations
-
-  // Custom role management
-  customRoles        CustomRole[]
-  customRoleRequests CustomRoleRequest[]
-
-  // Platform management
-  platformActivities PlatformActivity[]
-  createdFromRequest StoreRequest?      @relation("CreatedFromRequest")
-
-  // Storefront customization settings (JSON)
-  storefrontConfig String? // JSON field for all storefront settings
-
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-
-  @@index([slug])
-  @@index([subdomain])
-  @@index([customDomain])
-  @@index([subscriptionPlan])
-  @@index([subscriptionStatus])
-}
-
-// Store staff role assignments (store-level permissions)
-model StoreStaff {
-  id           String  @id @default(cuid())
-  userId       String
-  storeId      String
-  role         Role? // Predefined role (null if using custom role)
-  customRoleId String? // Custom role reference (null if using predefined role)
-  isActive     Boolean @default(true)
-
-  // Invitation tracking
-  invitedBy  String?
-  invitedAt  DateTime  @default(now())
-  acceptedAt DateTime?
-
-  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  store      Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  customRole CustomRole? @relation(fields: [customRoleId], references: [id], onDelete: SetNull)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([userId, storeId])
-  @@index([storeId, isActive])
-  @@index([userId, isActive])
-  @@index([storeId, role])
-  @@index([customRoleId])
-}
-
-// ============================================================================
-// CUSTOM ROLE SYSTEM
-// ============================================================================
-
-// Request status for approval workflows
 enum RequestStatus {
   PENDING
   APPROVED
@@ -387,461 +1055,6 @@ enum RequestStatus {
   INFO_REQUESTED
 }
 
-// Custom role request (submitted by store owner, approved by super admin)
-model CustomRoleRequest {
-  id String @id @default(cuid())
-
-  // Requester
-  userId String
-  user   User   @relation("UserCustomRoleRequests", fields: [userId], references: [id], onDelete: Cascade)
-
-  // Store this role is for
-  storeId String
-  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
-
-  // Role details
-  roleName        String
-  roleDescription String?
-  permissions     String // JSON array of permission strings
-  justification   String? // Why this role is needed
-
-  // Request status
-  status RequestStatus @default(PENDING)
-
-  // Admin response
-  reviewedBy          String?
-  reviewer            User?     @relation("CustomRoleRequestReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
-  reviewedAt          DateTime?
-  rejectionReason     String?
-  adminNotes          String?
-  modifiedPermissions String? // JSON array if admin modified permissions
-
-  // Created role (after approval)
-  customRoleId String?     @unique
-  customRole   CustomRole? @relation(fields: [customRoleId], references: [id], onDelete: SetNull)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([userId, status])
-  @@index([storeId, status])
-  @@index([status, createdAt])
-  @@index([reviewedBy])
-  @@map("custom_role_requests")
-}
-
-// Custom role (created when request is approved)
-model CustomRole {
-  id String @id @default(cuid())
-
-  // Store this role belongs to
-  storeId String
-  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
-
-  // Role details
-  name        String
-  description String?
-  permissions String // JSON array of permission strings
-
-  // Status
-  isActive Boolean @default(true)
-
-  // Approval info
-  approvedBy String?
-  approvedAt DateTime?
-
-  // Source request
-  request CustomRoleRequest?
-
-  // Staff assigned to this role
-  staffAssignments StoreStaff[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([storeId, name])
-  @@index([storeId, isActive])
-  @@map("custom_roles")
-}
-
-// Product models
-model Product {
-  id      String @id @default(cuid())
-  storeId String
-  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
-
-  name             String
-  slug             String
-  description      String?
-  shortDescription String?
-
-  price          Float
-  compareAtPrice Float?
-  costPrice      Float?
-
-  sku               String
-  barcode           String?
-  trackInventory    Boolean         @default(true)
-  inventoryQty      Int             @default(0)
-  lowStockThreshold Int             @default(5)
-  inventoryStatus   InventoryStatus @default(IN_STOCK)
-
-  weight Float?
-  length Float?
-  width  Float?
-  height Float?
-
-  categoryId String?
-  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  brandId    String?
-  brand      Brand?    @relation(fields: [brandId], references: [id], onDelete: SetNull)
-
-  images       String // JSON array of image URLs
-  thumbnailUrl String?
-
-  metaTitle       String?
-  metaDescription String?
-  metaKeywords    String?
-  seoTitle        String? // Additional SEO title field
-  seoDescription  String? // Additional SEO description field
-
-  status      ProductStatus @default(DRAFT)
-  publishedAt DateTime?
-  archivedAt  DateTime? // Soft archiving timestamp
-  isFeatured  Boolean       @default(false)
-
-  variants              ProductVariant[]
-  orderItems            OrderItem[]
-  attributes            ProductAttributeValue[]
-  reviews               Review[]
-  inventoryLogs         InventoryLog[]          @relation("InventoryLogs")
-  inventoryReservations InventoryReservation[]
-
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-
-  @@unique([storeId, sku])
-  @@unique([storeId, slug])
-  @@index([storeId, status])
-  @@index([storeId, categoryId])
-  @@index([storeId, brandId])
-  @@index([categoryId, status])
-  @@index([brandId, status])
-  @@index([storeId, categoryId, status]) // Filtered product lists
-  @@index([storeId, createdAt]) // Sorted product lists (newest first)
-}
-
-model ProductVariant {
-  id        String  @id @default(cuid())
-  productId String
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  name    String
-  sku     String  @unique
-  barcode String?
-
-  price          Float?
-  compareAtPrice Float?
-
-  inventoryQty      Int @default(0)
-  lowStockThreshold Int @default(5)
-
-  weight  Float?
-  image   String?
-  options String // JSON object of variant options (e.g., {"size": "L", "color": "Red"})
-
-  isDefault Boolean @default(false)
-
-  orderItems            OrderItem[]
-  inventoryLogs         InventoryLog[]         @relation("VariantInventoryLogs")
-  inventoryReservations InventoryReservation[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([productId])
-  @@index([productId, isDefault])
-}
-
-model Category {
-  id      String @id @default(cuid())
-  storeId String
-  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
-
-  name        String
-  slug        String
-  description String?
-  image       String?
-
-  parentId String?
-  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
-  children Category[] @relation("CategoryTree")
-
-  metaTitle       String?
-  metaDescription String?
-
-  isPublished Boolean @default(true)
-  sortOrder   Int     @default(0)
-
-  products Product[]
-
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-  // Note: @@unique([storeId, slug]) already creates an implicit index for lookups
-
-  @@unique([storeId, slug])
-  @@index([storeId, parentId])
-  @@index([storeId, isPublished])
-  @@index([parentId, sortOrder])
-}
-
-model Brand {
-  id      String @id @default(cuid())
-  storeId String
-  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
-
-  name        String
-  slug        String
-  description String?
-  logo        String?
-  website     String?
-
-  metaTitle       String?
-  metaDescription String?
-
-  isPublished Boolean @default(true)
-
-  products Product[]
-
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-
-  @@unique([storeId, slug])
-  @@index([storeId, isPublished])
-}
-
-model ProductAttribute {
-  id      String @id @default(cuid())
-  storeId String
-  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
-
-  name   String
-  values String // JSON array of possible values
-
-  productValues ProductAttributeValue[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  // Note: Removed @@index([name]) to prevent cross-tenant queries without storeId
-
-  @@unique([storeId, name])
-  @@index([storeId])
-}
-
-model ProductAttributeValue {
-  id          String           @id @default(cuid())
-  productId   String
-  product     Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
-  attributeId String
-  attribute   ProductAttribute @relation(fields: [attributeId], references: [id], onDelete: Cascade)
-  value       String
-
-  createdAt DateTime @default(now())
-
-  @@index([productId, attributeId])
-}
-
-// Customer model
-model Customer {
-  id      String @id @default(cuid())
-  storeId String
-  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
-
-  userId String? @unique
-  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
-
-  email     String
-  firstName String
-  lastName  String
-  phone     String?
-
-  acceptsMarketing Boolean   @default(false)
-  marketingOptInAt DateTime?
-
-  totalOrders       Int       @default(0)
-  totalSpent        Float     @default(0)
-  averageOrderValue Float     @default(0)
-  lastOrderAt       DateTime?
-
-  orders  Order[]
-  reviews Review[]
-
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-  // Note: @@unique([storeId, email]) already creates an implicit index
-  // Removed redundant @@index([storeId, email]) and @@index([email, storeId])
-
-  @@unique([storeId, email])
-  @@index([storeId, userId])
-}
-
-// Discount/Coupon codes
-model DiscountCode {
-  id      String @id @default(cuid())
-  storeId String
-  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
-
-  code        String // The actual coupon code (e.g., "SAVE10", "FREESHIP")
-  name        String // Friendly name for admin display
-  description String?
-
-  type  DiscountType @default(PERCENTAGE)
-  value Float // Discount value (percentage or fixed amount)
-
-  // Usage limits
-  minOrderAmount     Float? // Minimum order amount to use this code
-  maxDiscountAmount  Float? // Maximum discount cap (for percentage discounts)
-  maxUses            Int? // Total uses allowed (null = unlimited)
-  maxUsesPerCustomer Int    @default(1) // Uses per customer
-  currentUses        Int    @default(0) // Track usage count
-
-  // Validity period
-  startsAt  DateTime  @default(now())
-  expiresAt DateTime?
-
-  // Targeting
-  applicableCategories String? // JSON array of category IDs (null = all)
-  applicableProducts   String? // JSON array of product IDs (null = all)
-  customerEmails       String? // JSON array of specific customer emails (null = all)
-
-  // Status
-  isActive Boolean @default(true)
-
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-
-  @@unique([storeId, code])
-  @@index([storeId, isActive])
-  @@index([storeId, expiresAt])
-}
-
-// Order models
-model Order {
-  id      String @id @default(cuid())
-  storeId String
-  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
-
-  customerId String?
-  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
-
-  // Guest checkout fields (optional if customerId is null)
-  customerEmail String?
-  customerName  String?
-  customerPhone String?
-
-  orderNumber String
-  status      OrderStatus @default(PENDING)
-
-  // Idempotency support for duplicate prevention
-  idempotencyKey String?
-
-  subtotal       Float
-  taxAmount      Float @default(0)
-  shippingAmount Float @default(0)
-  discountAmount Float @default(0)
-  totalAmount    Float
-
-  discountCode String?
-
-  paymentMethod         PaymentMethod?
-  paymentGateway        PaymentGateway?
-  paymentStatus         PaymentStatus   @default(PENDING)
-  stripePaymentIntentId String? // For Stripe refunds
-
-  shippingMethod    String? // Pathao, manual, pickup, etc.
-  trackingNumber    String?
-  trackingUrl       String?
-  estimatedDelivery DateTime? // Estimated delivery date
-
-  shippingAddress String? // JSON object
-  billingAddress  String? // JSON object
-
-  fulfilledAt  DateTime?
-  deliveredAt  DateTime? // Delivered timestamp
-  canceledAt   DateTime?
-  cancelReason String?
-
-  // Refund tracking
-  refundedAmount Float?
-  refundReason   String?
-
-  customerNote String?
-  adminNote    String? // Internal notes for staff
-  notes        String? // Additional order notes
-
-  ipAddress String?
-
-  // Observability and financial tracking
-  correlationId     String?
-  refundableBalance Float?
-
-  items                 OrderItem[]
-  paymentAttempts       PaymentAttempt[]
-  platformRevenue       PlatformRevenue[]
-  inventoryReservations InventoryReservation[]
-  fulfillments          Fulfillment[]
-
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-
-  @@unique([storeId, orderNumber])
-  @@unique([storeId, idempotencyKey])
-  @@index([storeId, customerId])
-  @@index([storeId, status])
-  @@index([storeId, createdAt])
-  @@index([storeId, customerEmail]) // Search by email for guest orders
-  // Note: Removed @@index([orderNumber]) to prevent cross-tenant queries
-  // Note: Removed @@index([paymentStatus]) to prevent cross-tenant queries
-  @@index([storeId, customerId, createdAt]) // Customer order history (tenant-isolated)
-  @@index([storeId, status, createdAt]) // Admin dashboard filters
-}
-
-model OrderItem {
-  id      String @id @default(cuid())
-  orderId String
-  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-
-  productId String?
-  product   Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
-  variantId String?
-  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
-
-  productName String
-  variantName String?
-  sku         String
-  image       String?
-
-  price          Float
-  quantity       Int
-  subtotal       Float
-  taxAmount      Float @default(0)
-  discountAmount Float @default(0)
-  totalAmount    Float
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([orderId])
-  @@index([productId])
-}
-
-// Payment attempt tracking for financial integrity
 enum PaymentAttemptStatus {
   PENDING
   SUCCEEDED
@@ -850,93 +1063,6 @@ enum PaymentAttemptStatus {
   PARTIALLY_REFUNDED
 }
 
-model PaymentAttempt {
-  id      String @id @default(cuid())
-  orderId String
-  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-
-  gateway PaymentGateway
-  method  PaymentMethod        @default(CREDIT_CARD)
-  status  PaymentAttemptStatus @default(PENDING)
-
-  amount   Int // Amount in smallest currency unit (cents/paisa)
-  currency String @default("BDT")
-
-  // External payment gateway IDs for idempotency and reconciliation
-  stripePaymentIntentId   String? @unique
-  bkashPaymentId          String? @unique
-  nagadPaymentId          String? @unique
-  sslcommerzTransactionId String? @unique
-
-  // Payment timestamps
-  paidAt DateTime?
-
-  // Error tracking
-  errorMessage String?
-
-  // Metadata for debugging and audit trail (JSON)
-  metadata Json? @default("{}")
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([orderId, status])
-  @@index([stripePaymentIntentId])
-  @@index([sslcommerzTransactionId])
-}
-
-// Payment gateway configuration per organization/store
-model PaymentConfiguration {
-  id             String       @id @default(cuid())
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-
-  gateway    PaymentGateway
-  isActive   Boolean        @default(false)
-  isTestMode Boolean        @default(true)
-
-  // Encrypted configuration (JSON with API keys, etc.)
-  config Json @default("{}")
-
-  // Platform fee configuration
-  platformFeePercent Float @default(0.03) // 3%
-  platformFeeFixed   Int   @default(0) // Fixed fee in cents
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([organizationId, gateway])
-  @@index([organizationId, isActive])
-  @@map("payment_configurations")
-}
-
-// Platform revenue tracking
-model PlatformRevenue {
-  id      String @id @default(cuid())
-  orderId String
-  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-
-  amount   Int // Fee amount in cents/paisa
-  feeType  String @default("TRANSACTION") // TRANSACTION, SUBSCRIPTION, OTHER
-  currency String @default("BDT")
-  status   String @default("COLLECTED") // PENDING, COLLECTED, REFUNDED
-
-  // Metadata (JSON)
-  metadata Json? @default("{}")
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([organizationId, createdAt])
-  @@index([orderId])
-  @@index([status])
-  @@map("platform_revenue")
-}
-
-// Inventory reservation for oversell prevention
 enum ReservationStatus {
   PENDING
   CONFIRMED
@@ -944,37 +1070,6 @@ enum ReservationStatus {
   RELEASED
 }
 
-model InventoryReservation {
-  id      String  @id @default(cuid())
-  orderId String?
-  order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
-
-  productId String
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  variantId String?
-  variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
-
-  quantity Int
-  status   ReservationStatus @default(PENDING)
-
-  // 15-minute hold for checkout completion
-  expiresAt DateTime
-
-  // Tracking
-  reservedBy    String? // User ID who created the reservation
-  releasedAt    DateTime?
-  releaseReason String? // "expired", "order_completed", "order_cancelled", "manual"
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([orderId])
-  @@index([productId, variantId, status])
-  @@index([expiresAt, status]) // For cleanup job
-}
-
-// Fulfillment tracking for shipments
 enum FulfillmentStatus {
   PENDING
   PROCESSING
@@ -987,340 +1082,423 @@ enum FulfillmentStatus {
   CANCELLED
 }
 
-model Fulfillment {
-  id      String @id @default(cuid())
-  orderId String
-  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-
-  // Tracking information
-  trackingNumber String?
-  trackingUrl    String?
-  carrier        String? // "Pathao", "Steadfast", "DHL", "Manual", etc.
-
-  status FulfillmentStatus @default(PENDING)
-
-  // Items included in this fulfillment (JSON array of {orderItemId, quantity})
-  // Supports partial shipments
-  items String? // JSON: [{orderItemId: "xxx", quantity: 2}]
-
-  // Timestamps
-  shippedAt   DateTime?
-  deliveredAt DateTime?
-
-  // Notes
-  notes String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([orderId, status])
-  @@index([trackingNumber])
-}
-
-// Webhook configuration for external integrations
-model Webhook {
-  id      String @id @default(cuid())
-  storeId String
-  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
-
-  name   String // Friendly name (e.g., "Order notifications")
-  url    String // Endpoint URL to send events to
-  secret String? // Optional secret for signing payloads (HMAC-SHA256)
-
-  // Events to trigger
-  events String // JSON array of event types (e.g., ["order.created", "order.shipped"])
-
-  // Health & monitoring
-  isActive        Boolean   @default(true)
-  lastTriggeredAt DateTime?
-  lastSuccessAt   DateTime?
-  lastErrorAt     DateTime?
-  lastError       String? // Last error message
-  failureCount    Int       @default(0) // Consecutive failures
-
-  // Headers (JSON object for custom headers)
-  customHeaders String?
-
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-
-  @@index([storeId, isActive])
-}
-
-// Webhook delivery log for debugging
-model WebhookDelivery {
-  id        String @id @default(cuid())
-  webhookId String
-
-  event   String // Event type (e.g., "order.created")
-  payload String // JSON payload sent
-
-  // Response details
-  statusCode   Int?
-  responseBody String? // Response (truncated if too large)
-  responseTime Int? // Response time in ms
-
-  success Boolean
-  error   String?
-
-  createdAt DateTime @default(now())
-
-  @@index([webhookId, createdAt])
-  @@index([webhookId, success])
-}
-
-// Review model
-model Review {
-  id         String    @id @default(cuid())
-  storeId    String
-  productId  String
-  product    Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
-  customerId String?
-  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
-
-  rating  Int
-  title   String?
-  comment String
-  images  String? // JSON array of image URLs
-
-  isApproved         Boolean   @default(false)
-  approvedAt         DateTime?
-  isVerifiedPurchase Boolean   @default(false)
-
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
-
-  @@index([storeId, productId])
-  @@index([productId, isApproved, createdAt])
-  @@index([customerId, createdAt])
-}
-
-// Inventory log model (for audit trail)
-model InventoryLog {
-  id        String          @id @default(cuid())
-  storeId   String
-  store     Store           @relation("StoreInventoryLogs", fields: [storeId], references: [id], onDelete: Cascade)
-  productId String
-  product   Product         @relation("InventoryLogs", fields: [productId], references: [id], onDelete: Cascade)
-  variantId String?
-  variant   ProductVariant? @relation("VariantInventoryLogs", fields: [variantId], references: [id], onDelete: SetNull)
-  orderId   String?
-
-  previousQty Int
-  newQty      Int
-  changeQty   Int
-  reason      String // String value from InventoryAdjustmentReason enum (stored as raw string, not TypeScript enum)
-  note        String?
-
-  userId String?
-  user   User?   @relation("InventoryUserLogs", fields: [userId], references: [id], onDelete: SetNull)
-
-  createdAt DateTime @default(now())
-
-  @@index([storeId, productId, createdAt])
-  @@index([productId, createdAt])
-  @@index([variantId, createdAt])
-  @@index([orderId])
-  @@index([userId, createdAt])
-  @@index([reason])
-}
-
-// Audit log model (for tracking all system actions)
-model AuditLog {
-  id      String  @id @default(cuid())
-  storeId String?
-  store   Store?  @relation(fields: [storeId], references: [id], onDelete: Cascade)
-
-  userId String?
-  user   User?   @relation("AuditUserLogs", fields: [userId], references: [id], onDelete: SetNull)
-
-  action     String // e.g., "CREATE", "UPDATE", "DELETE"
-  entityType String // e.g., "Product", "Order", "User"
-  entityId   String
-
-  // Permission tracking
-  permission String? // Permission being checked (e.g., "products:create")
-  role       String? // User's role at time of action
-  allowed    Int? // Permission check result (1 = allowed, 0 = denied)
-
-  // Request metadata
-  endpoint  String? // API endpoint called
-  method    String? // HTTP method (GET, POST, etc.)
-  ipAddress String?
-  userAgent String?
-
-  // Change tracking
-  changes String? // JSON { "field": { "old": "value", "new": "value" } }
-
-  createdAt DateTime @default(now())
-
-  @@index([storeId, createdAt])
-  @@index([userId, createdAt])
-  @@index([entityType, entityId, createdAt])
-  @@index([permission, allowed, createdAt])
-  @@index([userId, action, createdAt])
-  @@map("audit_logs")
-}
-
-// Rate limiting tracking
-model RateLimit {
-  id         String  @id @default(cuid())
-  identifier String // userId or IP address
-  endpoint   String // API endpoint pattern
-  role       String? // User's role (for role-based limits)
-
-  // Counters
-  requestCount Int      @default(1)
-  windowStart  DateTime @default(now())
-
-  // Metadata
-  lastRequest DateTime @default(now())
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([identifier, endpoint, windowStart])
-  @@index([identifier, endpoint, windowStart])
-  @@index([windowStart])
-  @@map("rate_limits")
-}
-
-// ============================================================================
-// NOTIFICATION & PLATFORM MANAGEMENT MODELS
-// ============================================================================
-
-// Notification types enum
 enum NotificationType {
-  ACCOUNT_PENDING // Account awaiting approval
-  ACCOUNT_APPROVED // Account approved by admin
-  ACCOUNT_REJECTED // Account rejected by admin
-  ACCOUNT_SUSPENDED // Account suspended
-  STORE_CREATED // Store created for user
-  STORE_ASSIGNED // User assigned to store
-  STORE_REQUEST_PENDING // Admin notification: new store request
-  STORE_REQUEST_APPROVED // Store request approved
-  STORE_REQUEST_REJECTED // Store request rejected
-  PASSWORD_RESET // Password reset requested
-  SECURITY_ALERT // Security-related notification
-  SYSTEM_ANNOUNCEMENT // Platform-wide announcement
-  NEW_USER_REGISTERED // Admin notification: new user signup
-  STORE_REQUEST // Admin notification: store request
-
-  // Custom Role Request notifications
-  ROLE_REQUEST_PENDING // Admin notification: new role request
-  ROLE_REQUEST_APPROVED // Role request approved
-  ROLE_REQUEST_REJECTED // Role request rejected
-  ROLE_REQUEST_MODIFIED // Role approved with modifications
-
-  // Staff notifications
-  STAFF_INVITED // Staff member invited
-  STAFF_ROLE_CHANGED // Staff role changed
-  STAFF_ROLE_UPDATED // Staff role updated (alias for role changed)
-  STAFF_DEACTIVATED // Staff member deactivated
-  STAFF_REMOVED // Staff member removed from store
-  STAFF_JOINED // Staff member accepted invitation
-  STAFF_DECLINED // Staff member declined invitation
+  ACCOUNT_PENDING
+  ACCOUNT_APPROVED
+  ACCOUNT_REJECTED
+  ACCOUNT_SUSPENDED
+  STORE_CREATED
+  STORE_ASSIGNED
+  STORE_REQUEST_PENDING
+  STORE_REQUEST_APPROVED
+  STORE_REQUEST_REJECTED
+  PASSWORD_RESET
+  SECURITY_ALERT
+  SYSTEM_ANNOUNCEMENT
+  NEW_USER_REGISTERED
+  STORE_REQUEST
+  ROLE_REQUEST_PENDING
+  ROLE_REQUEST_APPROVED
+  ROLE_REQUEST_REJECTED
+  ROLE_REQUEST_MODIFIED
+  STAFF_INVITED
+  STAFF_ROLE_CHANGED
+  STAFF_ROLE_UPDATED
+  STAFF_DEACTIVATED
+  STAFF_REMOVED
+  STAFF_JOINED
+  STAFF_DECLINED
 }
+// ============================================================================
+// FACEBOOK/META SHOP INTEGRATION MODELS
+// ============================================================================
 
-// User notifications
-model Notification {
-  id String @id @default(cuid())
-
-  userId String
-  user   User   @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
-
-  type    NotificationType
-  title   String
-  message String
-  data    String? // JSON data for additional context
-
-  read   Boolean   @default(false)
-  readAt DateTime?
-
-  // Action tracking
-  actionUrl   String? // URL to navigate when clicked
-  actionLabel String? // Button label for action
-
-  createdAt DateTime @default(now())
-
-  @@index([userId, read, createdAt])
-  @@index([userId, type, createdAt])
-  @@index([createdAt])
-  @@map("notifications")
-}
-
-// Platform activity log (Super Admin monitoring)
-model PlatformActivity {
-  id String @id @default(cuid())
-
-  actorId String? // User who performed the action (null for system)
-  actor   User?   @relation("PlatformActivityActor", fields: [actorId], references: [id], onDelete: SetNull)
-
-  targetUserId String? // User affected by the action
-  targetUser   User?   @relation("PlatformActivityTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
-
-  storeId String? // Store involved (if any)
-  store   Store?  @relation(fields: [storeId], references: [id], onDelete: SetNull)
-
-  action     String // e.g., "USER_REGISTERED", "USER_APPROVED", "STORE_CREATED"
-  entityType String // e.g., "User", "Store", "StoreUser"
-  entityId   String?
-
-  description String // Human-readable description
-  metadata    String? // JSON additional data
-
-  ipAddress String?
-  userAgent String?
-
-  createdAt DateTime @default(now())
-
-  @@index([actorId, createdAt])
-  @@index([targetUserId, createdAt])
-  @@index([storeId, createdAt])
-  @@index([action, createdAt])
-  @@index([createdAt])
-  @@map("platform_activities")
-}
-
-// Store creation requests (user-initiated)
-model StoreRequest {
-  id String @id @default(cuid())
-
-  userId String
-  user   User   @relation("UserStoreRequests", fields: [userId], references: [id], onDelete: Cascade)
-
-  // Requested store details
-  storeName        String
-  storeSlug        String?
-  storeDescription String?
-
-  // Business information
-  businessName     String?
-  businessCategory String?
-  businessAddress  String?
-  businessPhone    String?
-  businessEmail    String?
-
-  // Request status
-  status String @default("PENDING") // PENDING, APPROVED, REJECTED
-
-  // Admin response
-  reviewedBy      String?
-  reviewer        User?     @relation("StoreRequestReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
-  reviewedAt      DateTime?
-  rejectionReason String?
-
-  // If approved, link to created store
-  createdStoreId String? @unique
-  createdStore   Store?  @relation("CreatedFromRequest", fields: [createdStoreId], references: [id], onDelete: SetNull)
-
+// Facebook Shop integration configuration
+model FacebookIntegration {
+  id          String   @id @default(cuid())
+  storeId     String   @unique
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  // OAuth tokens (encrypted)
+  accessToken       String  // Page access token (encrypted)
+  tokenExpiresAt    DateTime?
+  refreshToken      String? // If available (encrypted)
+  appSecret         String? // App secret for appsecret_proof (encrypted)
+  
+  // Page information
+  pageId            String
+  pageName          String
+  pageCategory      String?
+  
+  // Catalog information
+  catalogId         String?
+  catalogName       String?
+  businessId        String? // Facebook Business Manager ID
+  commerceAccountId String? // Commerce Manager account ID for orders
+  
+  // Integration status
+  isActive          Boolean @default(true)
+  lastSyncAt        DateTime?
+  lastError         String?
+  errorCount        Int     @default(0)
+  
+  // Sync settings
+  autoSyncEnabled   Boolean @default(true)
+  syncInterval      Int     @default(15) // Minutes
+  
+  // Webhook configuration
+  webhookSecret     String? // For signature validation (encrypted)
+  webhookVerifyToken String? // For webhook verification (encrypted)
+  
+  // Feature flags
+  orderImportEnabled    Boolean @default(true)
+  inventorySyncEnabled  Boolean @default(true)
+  messengerEnabled      Boolean @default(false)
+  
+  // Products and inventory tracking
+  facebookProducts      FacebookProduct[]
+  inventorySnapshots    FacebookInventorySnapshot[]
+  orders                FacebookOrder[]
+  conversations         FacebookConversation[]
+  conversionEvents      ConversionEvent[]
+  
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  
+  @@index([storeId, isActive])
+  @@index([pageId])
+  @@index([catalogId])
+  @@index([commerceAccountId])
+  @@map("facebook_integrations")
+}
 
-  @@index([userId, status])
-  @@index([status, createdAt])
-  @@index([reviewedBy])
-  @@map("store_requests")
+// Facebook product mapping (StormCom product <-> Facebook catalog product)
+model FacebookProduct {
+  id            String   @id @default(cuid())
+  integrationId String
+  integration   FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // StormCom product reference
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  // Facebook catalog reference
+  facebookProductId String? // retailer_id in Facebook catalog (nullable until first sync)
+  catalogId         String
+  
+  // Sync status
+  syncStatus        String   @default("pending") // pending, syncing, synced, error
+  lastSyncAt        DateTime?
+  lastSyncError     String?
+  syncAttempts      Int      @default(0)
+  
+  // Product data snapshot (for change detection)
+  lastSyncedData    String?  // JSON snapshot of product data
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([integrationId, productId])
+  @@index([integrationId, syncStatus])
+  @@index([productId])
+  @@index([facebookProductId])
+  @@map("facebook_products")
+}
+
+// Real-time inventory snapshot for Facebook sync
+model FacebookInventorySnapshot {
+  id            String   @id @default(cuid())
+  integrationId String
+  integration   FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // Product reference
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  // Facebook product reference
+  facebookProductId String
+  
+  // Inventory data
+  quantity          Int
+  lastSyncedQty     Int?     // Last quantity synced to Facebook
+  pendingSync       Boolean  @default(false)
+  
+  // Sync tracking
+  lastSyncAt        DateTime?
+  lastSyncError     String?
+  syncAttempts      Int      @default(0)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([integrationId, productId])
+  @@index([integrationId, pendingSync])
+  @@index([productId])
+  @@index([facebookProductId])
+  @@map("facebook_inventory_snapshots")
+}
+
+// Facebook orders imported from Facebook Shop
+model FacebookOrder {
+  id            String   @id @default(cuid())
+  integrationId String
+  integration   FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // StormCom order reference (after import)
+  orderId       String?  @unique
+  order         Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  
+  // Facebook order reference
+  facebookOrderId   String  @unique
+  facebookOrderNumber String?
+  
+  // Order metadata
+  channel           String  @default("facebook") // facebook, instagram, meta_shops
+  orderStatus       String  // CREATED, PROCESSING, SHIPPED, DELIVERED, CANCELLED
+  paymentStatus     String? // PENDING, PAID, REFUNDED
+  
+  // Shipping information
+  shippingCarrier        String? // Carrier code (e.g., USPS, FEDEX)
+  shippingTrackingNumber String? // Tracking number
+  shippingMethodName     String? // Shipping method display name
+  shippedAt              DateTime? // When the order was shipped
+  
+  // Order data (JSON)
+  orderData         String  // Full order payload from Facebook
+  
+  // Import status
+  importStatus      String  @default("pending") // pending, importing, imported, error
+  importedAt        DateTime?
+  importError       String?
+  importAttempts    Int     @default(0)
+  
+  // Idempotency
+  webhookEventId    String? // For deduplication
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([integrationId, facebookOrderId])
+  @@index([integrationId, importStatus])
+  @@index([integrationId, orderStatus])
+  @@index([facebookOrderId])
+  @@index([orderId])
+  @@map("facebook_orders")
+}
+
+// Facebook Messenger conversations
+model FacebookConversation {
+  id              String   @id @default(cuid())
+  integrationId   String
+  integration     FacebookIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  // Facebook conversation reference
+  conversationId  String
+  
+  // Participant information
+  customerId      String?  // Facebook user ID
+  customerName    String?
+  customerEmail   String?
+  
+  // Conversation metadata
+  messageCount    Int      @default(0)
+  unreadCount     Int      @default(0)
+  snippet         String?  // Last message preview
+  
+  // Status
+  isArchived      Boolean  @default(false)
+  lastMessageAt   DateTime?
+  
+  // Messages
+  messages        FacebookMessage[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([integrationId, conversationId])
+  @@index([integrationId, isArchived])
+  @@index([integrationId, lastMessageAt])
+  @@index([conversationId])
+  @@map("facebook_conversations")
+}
+
+// Facebook Messenger messages
+model FacebookMessage {
+  id              String   @id @default(cuid())
+  conversationId  String
+  conversation    FacebookConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  
+  // Facebook message reference
+  facebookMessageId String @unique
+  
+  // Message content
+  text            String?
+  attachments     String?  // JSON array of attachment objects
+  
+  // Sender information
+  fromUserId      String   // Facebook user ID or page ID
+  fromUserName    String?
+  toUserId        String?  // Recipient ID
+  
+  // Direction
+  isFromCustomer  Boolean  // true if from customer, false if from page
+  
+  // Status
+  isRead          Boolean  @default(false)
+  deliveredAt     DateTime?
+  readAt          DateTime?
+  
+  createdAt DateTime @default(now())
+  
+  @@index([conversationId, createdAt])
+  @@index([facebookMessageId])
+  @@index([fromUserId])
+  @@map("facebook_messages")
+}
+
+// Facebook webhook delivery log
+model FacebookWebhookLog {
+  id          String   @id @default(cuid())
+  
+  // Webhook metadata
+  eventType   String   // order.created, messages, feed, etc.
+  objectType  String   // commerce_order, page, etc.
+  
+  // Request data
+  payload     String   // Full webhook payload (JSON)
+  signature   String?  // X-Hub-Signature-256 header
+  
+  // Processing status
+  status      String   @default("pending") // pending, processing, processed, error
+  processedAt DateTime?
+  error       String?
+  
+  // Deduplication
+  eventId     String?  @unique
+  
+  createdAt DateTime @default(now())
+  
+  @@index([eventType, status])
+  @@index([createdAt])
+  @@map("facebook_webhook_logs")
+}
+
+// Facebook OAuth state storage for CSRF protection
+model FacebookOAuthState {
+  id        String   @id @default(cuid())
+  stateToken String  @unique
+  storeId    String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  
+  @@index([stateToken])
+  @@index([expiresAt])
+  @@map("facebook_oauth_states")
+}
+
+// Facebook Checkout Session - Tracks checkout URL redirects from Facebook/Instagram
+model FacebookCheckoutSession {
+  id           String    @id @default(cuid())
+  storeId      String
+  store        Store     @relation(fields: [storeId], references: [id], onDelete: Cascade, name: "StoreCheckoutSessions")
+  sessionId    String    @unique
+  products     String    // JSON array of {productId, quantity}
+  coupon       String?
+  cartOrigin   String    // 'facebook' | 'instagram' | 'meta_shops'
+  utmParams    String?   // JSON object with UTM parameters
+  redirectedAt DateTime  @default(now())
+  completedAt  DateTime?
+  orderId      String?   @unique
+  order        Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull, name: "FacebookCheckoutOrder")
+  
+  @@index([storeId, sessionId])
+  @@index([orderId])
+  @@index([redirectedAt])
+  @@map("facebook_checkout_sessions")
+}
+
+// Facebook Batch Job - Tracks batch product sync operations
+model FacebookBatchJob {
+  id           String    @id @default(cuid())
+  storeId      String
+  store        Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  // Batch tracking
+  batchHandle  String?   // Facebook batch handle for async operations
+  status       String    @default("pending") // pending, in_progress, completed, failed
+  
+  // Progress tracking
+  totalItems   Int
+  successCount Int       @default(0)
+  errorCount   Int       @default(0)
+  errors       String?   // JSON array of error details
+  
+  // Timestamps
+  startedAt    DateTime  @default(now())
+  completedAt  DateTime?
+  
+  @@index([storeId])
+  @@index([batchHandle])
+  @@index([status])
+  @@index([startedAt])
+  @@map("facebook_batch_jobs")
+}
+
+// ============================================================================
+// CONVERSIONS API PERSISTENCE & DEDUPLICATION
+// ============================================================================
+
+// Conversion event status for tracking send state and retry queue
+enum ConversionEventStatus {
+  PENDING    // Created, not yet sent to Meta
+  SENT       // Successfully sent to Meta Conversions API
+  FAILED     // Failed to send (eligible for retry)
+  DUPLICATE  // Detected as duplicate eventId
+  EXHAUSTED  // Max retries reached, will not retry
+}
+
+// Facebook Conversions API Event - Persists server events for auditing, dedup, and retry
+model ConversionEvent {
+  id              String    @id @default(cuid())
+  
+  // Multi-tenancy
+  organizationId  String?   // Organization for tenant isolation
+  integrationId   String?   // FK to FacebookIntegration
+  integration     FacebookIntegration? @relation(fields: [integrationId], references: [id], onDelete: SetNull)
+  
+  // Event identification (from Meta Conversions API)
+  eventName       String    // Purchase, AddToCart, ViewContent, etc.
+  eventTime       Int       // Unix timestamp in seconds
+  eventId         String    @unique // Unique ID for deduplication with Pixel
+  eventSourceUrl  String?   // URL where event occurred
+  actionSource    String    @default("website") // website, app, email, etc.
+  
+  // Event data (JSON serialized)
+  userData        String    // JSON - hashed PII (email, phone, etc.)
+  customData      String?   // JSON - event-specific data (value, currency, orderId, etc.)
+  
+  // Send status tracking
+  status          ConversionEventStatus @default(PENDING)
+  response        String?   // JSON - Meta API response
+  errorMessage    String?   // Error details if failed
+  errorCode       Int?      // Meta API error code
+  fbtraceId       String?   // Meta trace ID for debugging
+  
+  // Retry queue
+  retryCount      Int       @default(0)
+  maxRetries      Int       @default(3)
+  lastRetryAt     DateTime?
+  nextRetryAt     DateTime? // Calculated using exponential backoff
+  
+  // Audit timestamps
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  sentAt          DateTime? // When successfully sent to Meta
+  
+  @@index([integrationId, status])
+  @@index([organizationId, status])
+  @@index([status, nextRetryAt]) // For retry queue processing
+  @@index([eventName, createdAt]) // Analytics queries
+  @@index([createdAt]) // Audit log queries
+  @@map("facebook_conversion_events")
 }

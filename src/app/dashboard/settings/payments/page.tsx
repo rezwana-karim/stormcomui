@@ -22,15 +22,32 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { CreditCard, Wallet, DollarSign, CheckCircle2, XCircle, Loader2, ArrowRight, History } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { CreditCard, Wallet, DollarSign, CheckCircle2, XCircle, Loader2, History } from 'lucide-react';
 import Link from 'next/link';
+
+interface PaymentGatewayField {
+  name: string;
+  label: string;
+  type: string;
+  required: boolean;
+}
 
 interface PaymentGatewayConfig {
   id?: string;
   gateway: string;
   isActive: boolean;
   isTestMode: boolean;
-  config: Record<string, any>;
+  config: Record<string, unknown>;
+}
+
+interface PaymentGatewayDef {
+  id: string;
+  name: string;
+  description: string;
+  icon: LucideIcon;
+  color: string;
+  fields: PaymentGatewayField[];
 }
 
 const paymentGateways = [
@@ -73,14 +90,14 @@ const paymentGateways = [
 ];
 
 export default function PaymentSettingsPage() {
-  const { data: session } = useSession();
+  const { data: _session } = useSession();
   const { toast } = useToast();
   const [configurations, setConfigurations] = useState<PaymentGatewayConfig[]>([]);
   const [loading, setLoading] = useState(true);
-  const [configDialog, setConfigDialog] = useState<{ open: boolean; gateway?: any }>({
+  const [configDialog, setConfigDialog] = useState<{ open: boolean; gateway?: PaymentGatewayDef }>({
     open: false,
   });
-  const [formData, setFormData] = useState<Record<string, any>>({});
+  const [formData, setFormData] = useState<Record<string, unknown>>({});
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -94,14 +111,14 @@ export default function PaymentSettingsPage() {
         const data = await response.json();
         setConfigurations(data.configurations || []);
       }
-    } catch (error) {
-      console.error('Failed to fetch configurations:', error);
+    } catch (_error) {
+      console.error('Failed to fetch configurations:', _error);
     } finally {
       setLoading(false);
     }
   };
 
-  const openConfigDialog = (gateway: any) => {
+  const openConfigDialog = (gateway: PaymentGatewayDef) => {
     const existingConfig = configurations.find((c) => c.gateway === gateway.id);
     setFormData(existingConfig?.config || {});
     setConfigDialog({ open: true, gateway });
@@ -134,10 +151,10 @@ export default function PaymentSettingsPage() {
       } else {
         throw new Error('Failed to save configuration');
       }
-    } catch (error) {
+    } catch (_error) {
       toast({
         title: 'Error',
-        description: error instanceof Error ? error.message : 'Failed to save configuration',
+        description: _error instanceof Error ? _error.message : 'Failed to save configuration',
         variant: 'destructive',
       });
     } finally {
@@ -160,7 +177,7 @@ export default function PaymentSettingsPage() {
         });
         await fetchConfigurations();
       }
-    } catch (error) {
+    } catch (_error) {
       toast({
         title: 'Error',
         description: 'Failed to toggle gateway',
@@ -277,7 +294,7 @@ export default function PaymentSettingsPage() {
           </DialogHeader>
 
           <div className="space-y-4 py-4">
-            {configDialog.gateway?.fields.map((field: any) => (
+            {configDialog.gateway?.fields.map((field: PaymentGatewayField) => (
               <div key={field.name} className="space-y-2">
                 <Label htmlFor={field.name}>
                   {field.label}
@@ -287,7 +304,7 @@ export default function PaymentSettingsPage() {
                   <textarea
                     id={field.name}
                     className="w-full min-h-[100px] px-3 py-2 border rounded-md"
-                    value={formData[field.name] || ''}
+                    value={(formData[field.name] as string) || ''}
                     onChange={(e) => setFormData({ ...formData, [field.name]: e.target.value })}
                     required={field.required}
                   />
@@ -295,7 +312,7 @@ export default function PaymentSettingsPage() {
                   <Input
                     id={field.name}
                     type={field.type}
-                    value={formData[field.name] || ''}
+                    value={(formData[field.name] as string) || ''}
                     onChange={(e) => setFormData({ ...formData, [field.name]: e.target.value })}
                     required={field.required}
                   />

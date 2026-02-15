@@ -5,8 +5,8 @@
 
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useCallback, Suspense, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CheckCircle, Package, ArrowRight, Loader2 } from 'lucide-react';
@@ -14,20 +14,13 @@ import Link from 'next/link';
 
 function SuccessContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [orderDetails, setOrderDetails] = useState<any>(null);
+  const [orderDetails, setOrderDetails] = useState<Record<string, unknown> | null>(null);
 
   const orderId = searchParams.get('orderId');
   const tranId = searchParams.get('tranId');
 
-  useEffect(() => {
-    if (orderId) {
-      fetchOrderDetails();
-    }
-  }, [orderId]);
-
-  const fetchOrderDetails = async () => {
+  const fetchOrderDetails = useCallback(async () => {
     try {
       if (!orderId) {
         setLoading(false);
@@ -55,7 +48,13 @@ function SuccessContent() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [orderId]);
+
+  useEffect(() => {
+    if (orderId) {
+      fetchOrderDetails();
+    }
+  }, [orderId, fetchOrderDetails]);
 
   if (loading) {
     return (
@@ -86,7 +85,7 @@ function SuccessContent() {
             <div className="bg-muted/50 rounded-lg p-6 space-y-3">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Order Number</span>
-                <span className="font-semibold">{orderDetails.orderNumber}</span>
+                <span className="font-semibold">{orderDetails.orderNumber as string}</span>
               </div>
               {tranId && (
                 <div className="flex justify-between">
@@ -97,7 +96,7 @@ function SuccessContent() {
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Total Amount</span>
                 <span className="font-semibold">
-                  {orderDetails.currency || 'BDT'} {orderDetails.totalAmount?.toFixed(2)}
+                  {(orderDetails.currency as string) || 'BDT'} {(orderDetails.totalAmount as number)?.toFixed(2)}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -111,9 +110,9 @@ function SuccessContent() {
           )}
 
           <div className="space-y-2 text-sm text-muted-foreground">
-            <p>✓ Order confirmation email has been sent</p>
-            <p>✓ You can track your order status in your account</p>
-            <p>✓ We'll notify you when your order ships</p>
+            <p>&check; Order confirmation email has been sent</p>
+            <p>&check; You can track your order status in your account</p>
+            <p>&check; We&apos;ll notify you when your order ships</p>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3 pt-4">

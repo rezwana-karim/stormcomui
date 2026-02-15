@@ -7,6 +7,7 @@ import { authOptions } from '@/lib/auth';
 import { checkPermission, hasStoreAccess } from '@/lib/auth-helpers';
 import { OrderService } from '@/lib/services/order.service';
 import { OrderStatus } from '@prisma/client';
+import { createSuccessResponse } from '@/lib/api-middleware';
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -57,7 +58,8 @@ export async function GET(
     // For unauthenticated users (checkout success page)
     // Allow fetching order by ID only (no permission check)
     const orderService = OrderService.getInstance();
-    const order = await orderService.getOrderById(params.id, storeId || undefined);
+    // Pass empty string if storeId is null - service method conditionally uses it
+    const order = await orderService.getOrderById(params.id, storeId || '');
 
     if (!order) {
       return NextResponse.json(

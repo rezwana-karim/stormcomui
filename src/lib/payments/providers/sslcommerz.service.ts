@@ -158,7 +158,7 @@ export class SSLCommerzService {
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
         },
-        body: new URLSearchParams(paymentData as any).toString(),
+        body: new URLSearchParams(paymentData as unknown as Record<string, string>).toString(),
       });
 
       console.log('🔍 SSLCommerz response status:', response.status);
@@ -260,11 +260,11 @@ export class SSLCommerzService {
   /**
    * Verify SSLCommerz webhook signature
    */
-  verifyHash(postData: any): boolean {
+  verifyHash(postData: Record<string, unknown>): boolean {
     try {
       const {
         verify_sign,
-        verify_key,
+        verify_key: _verify_key,
         ...dataToHash
       } = postData;
 
@@ -377,7 +377,7 @@ export class SSLCommerzService {
   /**
    * Get transaction status by transaction ID
    */
-  async getTransactionStatus(tranId: string): Promise<any> {
+  async getTransactionStatus(tranId: string): Promise<Record<string, unknown>> {
     try {
       const params = {
         tran_id: tranId,
@@ -404,7 +404,7 @@ export class SSLCommerzService {
    * Query transaction status by session key
    * Used for polling payment status when callbacks can't reach localhost
    */
-  async queryTransactionBySessionKey(sessionKey: string): Promise<any> {
+  async queryTransactionBySessionKey(sessionKey: string): Promise<Record<string, unknown>> {
     try {
       console.log('🔍 Querying SSLCommerz by session key:', sessionKey);
       
@@ -440,7 +440,7 @@ export class SSLCommerzService {
    * Query transaction status by transaction ID
    * Returns array of all transactions with this ID
    */
-  async queryTransactionByTranId(tranId: string): Promise<any> {
+  async queryTransactionByTranId(tranId: string): Promise<Record<string, unknown>> {
     try {
       console.log('🔍 Querying SSLCommerz by transaction ID:', tranId);
       

@@ -4,9 +4,21 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
+interface SetupResult {
+  organization: string;
+  status: string;
+  store?: string | null;
+  configId?: string;
+  stores?: string[];
+}
+
 export default function SetupPaymentConfigsPage() {
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<any>(null);
+  const [result, setResult] = useState<{
+    success: boolean;
+    message: string;
+    results?: SetupResult[];
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleSetup = async () => {
@@ -62,7 +74,7 @@ export default function SetupPaymentConfigsPage() {
               
               {result.results && result.results.length > 0 && (
                 <div className="space-y-2">
-                  {result.results.map((r: any, i: number) => (
+                  {result.results.map((r, i) => (
                     <div key={i} className="text-sm">
                       <strong>{r.organization}:</strong> {r.status}
                       {r.stores && r.stores.length > 0 && (

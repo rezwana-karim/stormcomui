@@ -48,8 +48,8 @@ export async function POST(req: NextRequest) {
 
     if (validation.status === 'VALID' || validation.status === 'VALIDATED') {
       const orderId = data.value_a;
-      const organizationId = data.value_b;
-      const storeId = data.value_c;
+      const _organizationId = data.value_b;
+      const _storeId = data.value_c;
       
       // Step 3: Fetch order and verify amount
       const order = await prisma.order.findUnique({
@@ -133,6 +133,10 @@ export async function POST(req: NextRequest) {
           });
         }
         
+        // TODO (Future): Implement platform revenue tracking
+        // Platform fee calculation deferred until PlatformRevenue model is added to schema
+        // See: Need to add PlatformRevenue model to prisma/schema.prisma
+        /*
         // Step 7: Create platform revenue record if not exists
         const existingRevenue = await prisma.platformRevenue.findFirst({
           where: { orderId: orderId },
@@ -159,6 +163,7 @@ export async function POST(req: NextRequest) {
             },
           });
         }
+        */
 
         console.log('IPN: Payment confirmed', {
           orderId,
