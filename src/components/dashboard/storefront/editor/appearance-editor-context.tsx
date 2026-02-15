@@ -63,6 +63,9 @@ interface EditorContextValue {
   // Persistence
   save: () => Promise<void>;
 
+  // Draft state
+  hasDraft: boolean;
+
   // Metadata
   storeId: string;
   storeSlug: string;
@@ -97,6 +100,7 @@ interface AppearanceEditorProviderProps {
   storeId: string;
   storeSlug: string;
   initialConfig: StorefrontConfig;
+  hasDraft?: boolean;
 }
 
 export function AppearanceEditorProvider({
@@ -104,6 +108,7 @@ export function AppearanceEditorProvider({
   storeId,
   storeSlug,
   initialConfig,
+  hasDraft: initialHasDraft,
 }: AppearanceEditorProviderProps) {
   // Zustand store selectors ─ reactive updates
   const config = useEditorStore((s) => s.config);
@@ -121,6 +126,8 @@ export function AppearanceEditorProvider({
   const toggleInspector = useEditorStore((s) => s.toggleInspector);
   const saveConfig = useEditorStore((s) => s.saveConfig);
   const resetConfig = useEditorStore((s) => s.resetConfig);
+  const hasDraft = useEditorStore((s) => s.hasDraft);
+  const setHasDraft = useEditorStore((s) => s.setHasDraft);
 
   // Temporal (undo/redo) — derive canUndo/canRedo reactively
   // Use useStore() with the temporal StoreApi for reactive subscriptions
@@ -137,10 +144,11 @@ export function AppearanceEditorProvider({
   useLayoutEffect(() => {
     if (!initialized.current) {
       resetConfig(initialConfig);
+      setHasDraft(!!initialHasDraft);
       editorTemporalActions().clear();
       initialized.current = true;
     }
-  }, [initialConfig, resetConfig]);
+  }, [initialConfig, resetConfig, setHasDraft, initialHasDraft]);
 
   // Re-initialize if initialConfig changes (e.g., hot reload)
   useEffect(() => {
@@ -178,6 +186,7 @@ export function AppearanceEditorProvider({
     canUndo,
     canRedo,
     save,
+    hasDraft,
     storeId,
     storeSlug,
   };

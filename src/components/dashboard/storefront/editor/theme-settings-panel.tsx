@@ -310,6 +310,8 @@ export function ThemeSettingsPanel() {
                 typography: { ...theme.typography, baseFontSize: v },
               })
             }
+            aria-label="Base font size"
+            aria-valuetext={`${theme.typography.baseFontSize} pixels`}
           />
         </div>
 
@@ -331,6 +333,8 @@ export function ThemeSettingsPanel() {
                 typography: { ...theme.typography, headingScale: v },
               })
             }
+            aria-label="Heading scale"
+            aria-valuetext={`${theme.typography.headingScale.toFixed(3)} ratio`}
           />
         </div>
       </SettingsGroup>
@@ -398,6 +402,7 @@ export function ThemeSettingsPanel() {
           placeholder="/* Add your custom CSS here */\n.hero-section {\n  padding: 4rem 0;\n}"
           className="font-mono text-xs min-h-[120px] resize-y"
           rows={6}
+          aria-label="Custom CSS styles"
         />
         <p className="text-[10px] text-muted-foreground">
           Advanced: Override storefront styles. Max 10,000 characters.

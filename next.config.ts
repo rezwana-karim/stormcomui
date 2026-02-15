@@ -20,7 +20,9 @@ const nextConfig: NextConfig = {
   images: {
     // Local patterns for images in /public
     localPatterns: [
-      /^\/(?:assets|icons|images)\/.*$/,
+      { pathname: "/assets/**" },
+      { pathname: "/icons/**" },
+      { pathname: "/images/**" },
     ],
     
     // Remote patterns for CDN and external services
