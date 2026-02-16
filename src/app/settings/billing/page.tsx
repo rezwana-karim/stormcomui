@@ -234,13 +234,22 @@ function BillingContent() {
         }),
       });
 
-      const data = await res.json();
-
       if (!res.ok) {
-        setError(data.error || "Upgrade failed");
+        const errorText = await res.text();
+        let errorMessage = "Upgrade failed";
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.error || errorMessage;
+        } catch {
+          console.error('Non-JSON error response:', errorText);
+          errorMessage = "Server error. Please try again.";
+        }
+        setError(errorMessage);
         setUpgrading(false);
         return;
       }
+
+      const data = await res.json();
 
       // SSLCommerz redirect for payment
       if (data.requiresRedirect && data.checkoutUrl) {
