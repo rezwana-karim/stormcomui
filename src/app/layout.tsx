@@ -26,7 +26,13 @@ export const metadata: Metadata = {
   keywords: ["Next.js", "React", "TypeScript", "SaaS", "Multi-tenant", "Authentication"],
   authors: [{ name: "StormCom Team" }],
   creator: "StormCom",
-  ...(process.env.NEXTAUTH_URL && { metadataBase: new URL(process.env.NEXTAUTH_URL) }),
+  ...((() => {
+    try {
+      const url = process.env.NEXTAUTH_URL?.trim();
+      if (url) return { metadataBase: new URL(url) };
+    } catch { /* ignore invalid URL */ }
+    return {};
+  })()),
   openGraph: {
     type: "website",
     locale: "en_US",

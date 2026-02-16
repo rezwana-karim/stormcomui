@@ -326,7 +326,17 @@ export default async function middleware(request: NextRequest) {
 
   if (isProtectedPath) {
     // Check for valid session token
-    const token = await getToken({ req: request });
+    // In development (HTTP), use non-secure cookie name
+    const useSecureCookies = request.url.startsWith("https://");
+    const cookieName = useSecureCookies 
+      ? "__Secure-next-auth.session-token" 
+      : "next-auth.session-token";
+    
+    const token = await getToken({ 
+      req: request,
+      secret: process.env.NEXTAUTH_SECRET,
+      cookieName,
+    });
 
     if (!token) {
       // Redirect to login with callback URL
