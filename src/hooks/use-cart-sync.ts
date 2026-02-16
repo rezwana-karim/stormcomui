@@ -41,8 +41,8 @@ export function useCartSync(
   } = options;
 
   const items = useCart((state) => state.items);
-  const syncTimeoutRef = useRef<NodeJS.Timeout>();
-  const intervalRef = useRef<NodeJS.Timeout>();
+  const syncTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const intervalRef = useRef<NodeJS.Timeout | undefined>(undefined);
   const lastSyncRef = useRef<string>('');
 
   // Sync function

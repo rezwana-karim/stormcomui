@@ -165,15 +165,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           productId: item.productId,
           variantId: item.variantId || null,
           storeId: product?.storeId || store.id,
-          productName: product?.name || item.name || 'Unknown Product',
-          variantName: item.variantName || null,
-          sku: product?.sku || item.sku || 'N/A',
-          image: imageUrl,
+          productName: product?.name || item.productName || 'Unknown Product',
+          variantName: item.variantSku || null,
+          sku: product?.sku || item.variantSku || 'N/A',
+          image: imageUrl || item.thumbnailUrl || null,
           price: item.price,
-          compareAtPrice: item.compareAtPrice || null,
+          compareAtPrice: null,
           quantity: item.quantity,
           subtotal: item.price * item.quantity,
-          options: item.variant ? JSON.stringify(item.variant) : null,
+          options: item.variantId ? JSON.stringify({ variantId: item.variantId }) : null,
         };
       });
 
