@@ -8,6 +8,8 @@ const {
   PaymentGateway,
   InventoryStatus,
   Role,
+  DiscountType,
+  SubscriptionStatus,
 } = pkg;
 import bcrypt from "bcryptjs";
 
@@ -181,6 +183,8 @@ async function main() {
         currency: "BDT",
         timezone: "Asia/Dhaka",
         locale: "bn",
+        // subscriptionPlan will use default value
+        subscriptionStatus: SubscriptionStatus.ACTIVE,
         productLimit: 1000,
         orderLimit: 10000,
       },
@@ -204,6 +208,9 @@ async function main() {
         currency: "BDT",
         timezone: "Asia/Dhaka",
         locale: "bn",
+        // subscriptionPlan will use default value
+        subscriptionStatus: SubscriptionStatus.TRIAL,
+        trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), // 14 days from now
         productLimit: 500,
         orderLimit: 5000,
       },
@@ -385,6 +392,96 @@ async function main() {
     }),
   ]);
   console.log(`✅ Created ${subscriptions.length} store subscriptions`);
+
+  // Create discount codes
+  console.log("🎫 Creating discount codes...");
+  const discountCodes = await Promise.all([
+    prisma.discountCode.create({
+      data: {
+        storeId: stores[0].id,
+        code: "WELCOME10",
+        name: "Welcome 10% Off",
+        description: "Get 10% off your first order",
+        type: DiscountType.PERCENTAGE,
+        value: 10,
+        minOrderAmount: 50,
+        maxUses: 100,
+        maxUsesPerCustomer: 1,
+        currentUses: 0,
+        startsAt: new Date(),
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
+        isActive: true,
+      },
+    }),
+    prisma.discountCode.create({
+      data: {
+        storeId: stores[0].id,
+        code: "SAVE20",
+        name: "Save BDT 20",
+        description: "Get BDT 20 off orders over BDT 100",
+        type: DiscountType.FIXED_AMOUNT,
+        value: 20,
+        minOrderAmount: 100,
+        maxUses: 50,
+        maxUsesPerCustomer: 2,
+        currentUses: 0,
+        startsAt: new Date(),
+        expiresAt: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000), // 60 days
+        isActive: true,
+      },
+    }),
+    prisma.discountCode.create({
+      data: {
+        storeId: stores[0].id,
+        code: "FREESHIP",
+        name: "Free Shipping",
+        description: "Get free shipping on all orders",
+        type: DiscountType.FREE_SHIPPING,
+        value: 0,
+        minOrderAmount: 75,
+        maxUses: 200,
+        maxUsesPerCustomer: 5,
+        currentUses: 0,
+        startsAt: new Date(),
+        expiresAt: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000), // 90 days
+        isActive: true,
+      },
+    }),
+  ]);
+  console.log(`✅ Created ${discountCodes.length} discount codes`);
+
+  // Create store staff assignments
+  console.log("👔 Creating store staff assignments...");
+  const staffAssignments = await Promise.all([
+    prisma.storeStaff.create({
+      data: {
+        userId: users[0].id,
+        storeId: stores[0].id,
+        role: Role.STORE_ADMIN,
+        isActive: true,
+        acceptedAt: new Date(),
+      },
+    }),
+    prisma.storeStaff.create({
+      data: {
+        userId: users[1].id,
+        storeId: stores[0].id,
+        role: Role.INVENTORY_MANAGER,
+        isActive: true,
+        acceptedAt: new Date(),
+      },
+    }),
+    prisma.storeStaff.create({
+      data: {
+        userId: users[2].id,
+        storeId: stores[0].id,
+        role: Role.CUSTOMER_SERVICE,
+        isActive: true,
+        acceptedAt: new Date(),
+      },
+    }),
+  ]);
+  console.log(`✅ Created ${staffAssignments.length} staff assignments`);
 
   // Create 5 categories
   console.log("📂 Creating categories...");
@@ -895,13 +992,13 @@ async function main() {
   const paymentMethods = [
     PaymentMethod.CREDIT_CARD,
     PaymentMethod.DEBIT_CARD,
-    PaymentMethod.PAYPAL,
+    PaymentMethod.MOBILE_BANKING,
+    PaymentMethod.CASH_ON_DELIVERY,
   ];
   const paymentStatuses = [
     PaymentStatus.PENDING,
     PaymentStatus.PAID,
     PaymentStatus.FAILED,
-    PaymentStatus.CANCELED,
   ];
 
   const orders = await Promise.all(
@@ -1055,11 +1152,16 @@ async function main() {
   console.log(`   - Users: 4 (including Super Admin)`);
   console.log(`   - Organizations: 2`);
   console.log(`   - Stores: 2 (Demo Store & Acme Store)`);
+  console.log(`   - Subscription Plans: ${subscriptionPlans.length}`);
+  console.log(`   - Active Subscriptions: ${subscriptions.length}`);
+  console.log(`   - Discount Codes: ${discountCodes.length}`);
+  console.log(`   - Staff Assignments: ${staffAssignments.length}`);
   console.log(`   - Categories: 5`);
   console.log(`   - Brands: 4`);
-  console.log(`   - Products: ${products.length}`);
+  console.log(`   - Products: ${products.length} (with variants)`);
   console.log(`   - Customers: ${customers.length}`);
   console.log(`   - Orders: ${orders.length}`);
+  console.log(`   - Reviews: ${reviews.length}`);
   console.log("\n🔑 Super Admin Credentials:");
   console.log(`   Email: superadmin@example.com`);
   console.log(`   Password: SuperAdmin123!@#`);
@@ -1067,8 +1169,15 @@ async function main() {
   console.log(`   Owner: owner@example.com`);
   console.log(`   Admin: admin@example.com`);
   console.log(`   Member: member@example.com`);
-  console.log(`   Primary Store ID: ${stores[0].id}`);
-  console.log(`   Secondary Store ID: ${stores[1].id}`);
+  console.log("\n🏪 Store Information:");
+  console.log(`   Demo Store: http://demo.localhost:3000`);
+  console.log(`   Demo Store ID: ${stores[0].id}`);
+  console.log(`   Acme Store: http://acme.localhost:3000`);
+  console.log(`   Acme Store ID: ${stores[1].id}`);
+  console.log("\n🎫 Active Discount Codes:");
+  console.log(`   - WELCOME10: 10% off (min ৳50)`);
+  console.log(`   - SAVE20: ৳20 off (min ৳100)`);
+  console.log(`   - FREESHIP: Free shipping (min ৳75)`);
 }
 
 main()
