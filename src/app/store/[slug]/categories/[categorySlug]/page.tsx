@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Breadcrumb } from "../../components/breadcrumb";
@@ -92,6 +92,10 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
       thumbnailUrl: true,
       images: true,
       isFeatured: true,
+      discountType: true,
+      discountValue: true,
+      discountStartDate: true,
+      discountEndDate: true,
       category: {
         select: { name: true, slug: true },
       },

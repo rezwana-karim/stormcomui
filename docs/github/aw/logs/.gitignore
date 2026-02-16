@@ -1,0 +1,4 @@
+# Add gitignore for the logs run-21741681759 like this type folder dir name starts with run- and followed by numbers, we can use the pattern run-* to ignore all such folders
+
+# Ignore all folders that start with run- followed by numbers
+run-*/

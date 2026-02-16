@@ -556,3 +556,4 @@ export const getNotificationsWithCursor = async (params: {
     hasPreviousCursor: !!cursor,
   });
 };
+

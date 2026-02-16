@@ -258,9 +258,10 @@ export function VariantManager({
                   onChange={(e) =>
                     setNewVariant({
                       ...newVariant,
-                      price: e.target.value ? parseFloat(e.target.value) : null,
+                      price: e.target.value === '' ? null : parseFloat(e.target.value),
                     })
                   }
+                  onWheel={(e) => (e.target as HTMLInputElement).blur()}
                   placeholder="Override product price"
                   className={newVariantErrors.price ? 'border-destructive' : ''}
                 />
@@ -271,6 +272,7 @@ export function VariantManager({
                 <Input
                   id="new-variant-stock"
                   type="number"
+                  step="1"
                   min="0"
                   value={newVariant.stock}
                   onChange={(e) => {
@@ -281,6 +283,7 @@ export function VariantManager({
                       stock: isNaN(parsed) ? 0 : parsed,
                     });
                   }}
+                  onWheel={(e) => (e.target as HTMLInputElement).blur()}
                   className={newVariantErrors.stock ? 'border-destructive' : ''}
                 />
                 {renderError(newVariantErrors.stock)}
@@ -368,11 +371,12 @@ export function VariantManager({
                               onChange={(e) =>
                                 setEditedVariant({
                                   ...editedVariant!,
-                                  price: e.target.value
-                                    ? parseFloat(e.target.value)
-                                    : null,
+                                  price: e.target.value === ''
+                                    ? null
+                                    : parseFloat(e.target.value),
                                 })
                               }
+                              onWheel={(e) => (e.target as HTMLInputElement).blur()}
                               className={`h-8 w-24 ml-auto ${errors.price ? 'border-destructive' : ''}`}
                             />
                             {renderError(errors.price)}
@@ -382,6 +386,7 @@ export function VariantManager({
                           <div className="space-y-1">
                             <Input
                               type="number"
+                              step="1"
                               min="0"
                               value={editedVariant?.stock || 0}
                               onChange={(e) => {
@@ -392,6 +397,7 @@ export function VariantManager({
                                   stock: isNaN(parsed) ? 0 : parsed,
                                 });
                               }}
+                              onWheel={(e) => (e.target as HTMLInputElement).blur()}
                               className={`h-8 w-20 ml-auto ${errors.stock ? 'border-destructive' : ''}`}
                             />
                             {renderError(errors.stock)}
@@ -431,7 +437,7 @@ export function VariantManager({
                         </TableCell>
                         <TableCell className="text-right">
                           {variant.price !== null
-                            ? `$${variant.price.toFixed(2)}`
+                            ? `৳${variant.price.toFixed(2)}`
                             : '—'}
                         </TableCell>
                         <TableCell className="text-right">

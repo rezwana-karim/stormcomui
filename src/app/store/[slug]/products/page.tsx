@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { Prisma } from "@prisma/client";
@@ -169,6 +169,10 @@ export default async function StoreProductsPage({
         compareAtPrice: true,
         thumbnailUrl: true,
         images: true,
+        discountType: true,
+        discountValue: true,
+        discountStartDate: true,
+        discountEndDate: true,
         category: {
           select: { name: true, slug: true },
         },

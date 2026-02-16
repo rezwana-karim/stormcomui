@@ -13,7 +13,7 @@ import { apiHandler } from '@/lib/api-middleware';
 // ============================================================================
 // POST - Mark all notifications as read
 // ============================================================================
-export const POST = apiHandler({}, async (request: NextRequest) => {
+export const POST = apiHandler({}, async (_request: NextRequest) => {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -36,3 +36,4 @@ export const POST = apiHandler({}, async (request: NextRequest) => {
     count: result.count,
   });
 });
+

@@ -11,5 +11,21 @@
         "editor.defaultFormatter": "Prisma.prisma"
     },
     "prisma.schemaPath": "prisma/schema.prisma",
-    "files.autoSave": "afterDelay"
+    "files.autoSave": "afterDelay",
+    "prisma.pinToPrisma6": true,
+    "github-actions.workflows.pinned.workflows": [
+        ".github/workflows/weekly-research.lock.yml"
+    ],
+    "chat.mcp.serverSampling": {
+        "stormcom/.vscode/mcp.json: shadcn": {
+            "allowedModels": [
+                "copilot/auto"
+            ]
+        },
+        "stormcom/.vscode/mcp.json: github-agentic-workflows": {
+            "allowedModels": [
+                "copilot/auto"
+            ]
+        }
+    }
 }

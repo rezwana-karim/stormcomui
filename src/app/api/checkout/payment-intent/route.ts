@@ -17,7 +17,7 @@ const PaymentIntentSchema = z.object({
   storeId: cuidSchema,
   orderId: cuidSchema,
   amount: z.number().min(0),
-  currency: z.string().default('usd'),
+  currency: z.string().default('bdt'),
 });
 
 export const POST = apiHandler(
@@ -80,3 +80,4 @@ export const POST = apiHandler(
     });
   }
 );
+

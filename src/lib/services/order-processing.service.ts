@@ -23,7 +23,7 @@ export interface CreateOrderInput {
     variantId?: string;
     quantity: number;
   }>;
-  paymentMethod: 'STRIPE' | 'BKASH' | 'CASH_ON_DELIVERY';
+  paymentMethod: 'STRIPE' | 'BKASH' | 'CASH_ON_DELIVERY' | 'CREDIT_CARD';
   shippingMethod?: string;
   notes?: string;
 }
@@ -49,6 +49,9 @@ export class OrderProcessingService {
   /**
    * Create order atomically with inventory decrement
    * Uses Prisma transaction to ensure data consistency
+   * 
+   * Note: Extended timeout (30s) to handle slow database connections,
+   * especially in development with network latency to remote PostgreSQL.
    */
   async createOrder(
     input: CreateOrderInput,
@@ -211,7 +214,7 @@ export class OrderProcessingService {
           },
           paymentAttempts: {
             create: {
-              provider: paymentGateway,
+              gateway: paymentGateway,
               status: PaymentAttemptStatus.PENDING,
               amount: totalAmount,
               currency: 'BDT',
@@ -259,6 +262,10 @@ export class OrderProcessingService {
       );
 
       return order;
+    }, {
+      // Extended timeout for slow database connections (remote PostgreSQL in dev)
+      maxWait: 10000,  // Max wait to acquire connection (10s)
+      timeout: 30000,  // Transaction timeout (30s) - handles slow queries
     });
   }
 
@@ -395,6 +402,9 @@ export class OrderProcessingService {
         where: { id: orderId },
         data: updateData,
       });
+    }, {
+      maxWait: 10000,
+      timeout: 30000,
     });
   }
 
@@ -488,7 +498,7 @@ export class OrderProcessingService {
       await tx.paymentAttempt.create({
         data: {
           orderId,
-          provider: order.paymentGateway || PaymentGateway.MANUAL,
+          gateway: order.paymentGateway || PaymentGateway.MANUAL,
           status: PaymentAttemptStatus.REFUNDED,
           amount: -amount, // Negative amount for refunds
           currency: 'BDT',
@@ -597,7 +607,7 @@ export class OrderProcessingService {
       }
 
       const resend = new Resend(resendApiKey);
-      const emailFrom = process.env.EMAIL_FROM || 'orders@stormcom.app';
+      const emailFrom = process.env.EMAIL_FROM || 'orders@codestormhub.live';
 
       await resend.emails.send({
         from: emailFrom,
@@ -606,7 +616,7 @@ export class OrderProcessingService {
         html: `
           <h1>Thank you for your order!</h1>
           <p>Order Number: <strong>${order.orderNumber}</strong></p>
-          <p>Total: $${order.totalAmount.toFixed(2)}</p>
+          <p>Total: ৳${order.totalAmount.toFixed(2)}</p>
           <p>We'll send you a shipping confirmation when your order ships.</p>
         `,
       });
@@ -640,3 +650,4 @@ export class OrderProcessingService {
     return mapping[method] || PaymentGateway.MANUAL;
   }
 }
+

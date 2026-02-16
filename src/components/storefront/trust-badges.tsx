@@ -109,7 +109,7 @@ export function TrustBadges({ config, className }: TrustBadgesProps) {
   };
 
   return (
-    <section className={cn("border-y border-border/50 bg-muted/30 backdrop-blur-sm", className)}>
+    <section data-section-id="trustBadges" className={cn("border-y border-border/50 bg-muted/30 backdrop-blur-sm", className)}>
       <div className="container mx-auto px-4 py-12 lg:py-16">
         <div className={cn("grid gap-4 lg:gap-6", getGridCols(enabledBadges.length))}>
           {enabledBadges.map((badge, index) => (

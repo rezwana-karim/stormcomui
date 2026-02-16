@@ -54,7 +54,7 @@ export function RefundDialog({
 
   const refundableBalance = totalAmount - refundedAmount;
   const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'BDT' }).format(amount);
 
   const handleRefund = async () => {
     setError('');
@@ -138,6 +138,7 @@ export function RefundDialog({
                 setRefundAmount(e.target.value);
                 setError('');
               }}
+              onWheel={(e) => (e.target as HTMLInputElement).blur()}
             />
             <Button
               variant="outline"

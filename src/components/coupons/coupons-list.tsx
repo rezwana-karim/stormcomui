@@ -27,12 +27,15 @@ import {
 import { Plus, MoreHorizontal, Copy, Edit, Trash2, Percent, DollarSign } from 'lucide-react';
 import { toast } from 'sonner';
 import { CreateCouponDialog } from './create-coupon-dialog';
+import { EditCouponDialog } from './edit-coupon-dialog';
 import { useApiQuery } from '@/hooks/useApiQuery';
 import { useAsyncOperation } from '@/hooks/useAsyncOperation';
 
 interface Coupon {
   id: string;
   code: string;
+  name: string;
+  description?: string;
   type: 'percentage' | 'fixed';
   value: number;
   minPurchase?: number;
@@ -48,6 +51,7 @@ const mockCoupons: Coupon[] = [
   {
     id: 'coup1',
     code: 'SAVE20',
+    name: 'Save 20%',
     type: 'percentage',
     value: 20,
     minPurchase: 50,
@@ -61,6 +65,7 @@ const mockCoupons: Coupon[] = [
   {
     id: 'coup2',
     code: 'FREESHIP',
+    name: 'Free Shipping',
     type: 'fixed',
     value: 10,
     minPurchase: 25,
@@ -73,6 +78,7 @@ const mockCoupons: Coupon[] = [
   {
     id: 'coup3',
     code: 'VIP50',
+    name: 'VIP Discount',
     type: 'percentage',
     value: 50,
     minPurchase: 200,
@@ -87,6 +93,8 @@ const mockCoupons: Coupon[] = [
 
 export function CouponsList() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [selectedCoupon, setSelectedCoupon] = useState<Coupon | null>(null);
   const [localCoupons, setLocalCoupons] = useState<Coupon[] | null>(null);
 
   // Use useApiQuery for data fetching with mock fallback
@@ -94,8 +102,8 @@ export function CouponsList() {
     url: '/api/coupons',
   });
 
-  // Use API data or fall back to mock data on error
-  const coupons = localCoupons ?? (error ? mockCoupons : data?.data ?? data?.coupons ?? []);
+  // Use API data or fall back to mock data on error or empty results
+  const coupons = localCoupons ?? (error || !data?.data?.length ? mockCoupons : data?.data ?? data?.coupons ?? []);
 
   // Delete operation with useAsyncOperation
   const deleteOperation = useAsyncOperation<void>();
@@ -124,6 +132,17 @@ export function CouponsList() {
     } else if (deleteOperation.error) {
       toast.error(deleteOperation.error || 'Failed to delete coupon');
     }
+  };
+
+  const handleEdit = (coupon: Coupon) => {
+    setSelectedCoupon(coupon);
+    setIsEditOpen(true);
+  };
+
+  const handleEditSuccess = () => {
+    setIsEditOpen(false);
+    setSelectedCoupon(null);
+    refetch();
   };
 
   const handleCreateSuccess = () => {
@@ -253,7 +272,7 @@ export function CouponsList() {
                             <Copy className="mr-2 h-4 w-4" />
                             Copy Code
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleEdit(coupon)}>
                             <Edit className="mr-2 h-4 w-4" />
                             Edit
                           </DropdownMenuItem>
@@ -279,6 +298,13 @@ export function CouponsList() {
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
         onSuccess={handleCreateSuccess}
+      />
+
+      <EditCouponDialog
+        coupon={selectedCoupon}
+        open={isEditOpen}
+        onOpenChange={setIsEditOpen}
+        onSuccess={handleEditSuccess}
       />
     </>
   );

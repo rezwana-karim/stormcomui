@@ -1,4 +1,5 @@
 "use client";
+"use no memo";
 
 /**
  * Enhanced Data Table Component
@@ -238,7 +239,7 @@ export function EnhancedDataTable<TData>({
   }, [columns, enableRowSelection]);
 
   // React Compiler note: disable the incompatible-library check for useReactTable
-  // eslint-disable-next-line react-hooks/incompatible-library
+   
   const table = useReactTable({
     data,
     columns: tableColumns,

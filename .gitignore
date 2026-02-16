@@ -17,6 +17,24 @@
 /.next/
 /out/
 
+# Playwright Images
+/.playwright-mcp/*
+
+# Playwright test artifacts (DO NOT COMMIT)
+/playwright-report/
+/test-results/
+/.playwright-artifacts*/
+/.auth/
+
+# Playwright Images
+/.playwright-mcp/*
+
+# Playwright test artifacts (DO NOT COMMIT)
+/playwright-report/
+/test-results/
+/.playwright-artifacts*/
+/.auth/
+
 # production
 /build
 
@@ -31,13 +49,36 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # debug scripts (temporary development utilities)
-list-stores.mjs
-check-order.mjs
-check-store-requests.js
-check-user-roles.js
-fix-user-roles.js
-list-all-users.js
-list-all-users.mjs
+# Agent work directory (temporary files, debug scripts, logs)
+.agent_work/
+analyze-*.js
+check-*.js
+check-*.mjs
+fix-*.js
+get-*.js
+get-*.mjs
+list-*.js
+list-*.mjs
+test-create-*.js
+test-pathao-*.js
+trigger-*.mjs
+explore-*.mjs
+find-*.mjs
+# Agent work directory (temporary files, debug scripts, logs)
+.agent_work/
+analyze-*.js
+check-*.js
+check-*.mjs
+fix-*.js
+get-*.js
+get-*.mjs
+list-*.js
+list-*.mjs
+test-create-*.js
+test-pathao-*.js
+trigger-*.mjs
+explore-*.mjs
+find-*.mjs
 
 # env files (can opt-in for committing if needed)
 .env*
@@ -67,3 +108,26 @@ public/uploads/
 # secrets
 facebook-secrets.md
 prisma.md
+
+# logs
+dev-session-facebook.log
+
+github-secrets.md
+
+docs/gh-aw/gh-aw-main/*
+storefront-theme-editor.md
+
+# Development artifacts (temporary files committed by mistake)
+memory/
+*.context.md
+*CONTEXT*.md
+lint-output.txt
+*.chatreplay.json
+type-check-output.txt
+build-result.txt
+type-check-result.txt
+terminal-logs*.log
+prisma-reset-output.txt
+test-*.txt
+dev-session*.log
+.auth/

@@ -1,0 +1,168 @@
+{
+  "version": "1.0.0",
+  "generated": "2026-02-08T11:54:25Z",
+  "description": "One-time prompts for specific tasks from awesome-copilot",
+  "totalPrompts": 20,
+  "categories": {
+    "testing": [
+      {
+        "name": "Generate Playwright Tests",
+        "file": "playwright-generate-test.prompt.md",
+        "description": "Generate Playwright tests using MCP integration",
+        "relevance": "HIGHLY-RELEVANT",
+        "tags": ["playwright", "testing", "mcp", "e2e"]
+      },
+      {
+        "name": "Explore Website for Testing",
+        "file": "playwright-explore-website.prompt.md",
+        "description": "Website exploration and discovery for E2E testing",
+        "relevance": "HIGHLY-RELEVANT",
+        "tags": ["playwright", "testing", "exploration", "discovery"]
+      },
+      {
+        "name": "AI Prompt Safety Review",
+        "file": "ai-prompt-engineering-safety-review.prompt.md",
+        "description": "AI prompt engineering safety review and improvement",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["ai", "safety", "prompt-engineering", "security"]
+      }
+    ],
+    "database": [
+      {
+        "name": "PostgreSQL Code Review",
+        "file": "postgresql-code-review.prompt.md",
+        "description": "PostgreSQL code review for queries and schema",
+        "relevance": "HIGHLY-RELEVANT",
+        "tags": ["postgresql", "sql", "code-review", "database"]
+      },
+      {
+        "name": "PostgreSQL Optimization",
+        "file": "postgresql-optimization.prompt.md",
+        "description": "PostgreSQL query and performance optimization",
+        "relevance": "HIGHLY-RELEVANT",
+        "tags": ["postgresql", "optimization", "performance", "database"]
+      },
+      {
+        "name": "SQL Code Review",
+        "file": "sql-code-review.prompt.md",
+        "description": "General SQL code review and best practices",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["sql", "code-review", "best-practices"]
+      },
+      {
+        "name": "SQL Optimization",
+        "file": "sql-optimization.prompt.md",
+        "description": "SQL query performance optimization",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["sql", "optimization", "performance"]
+      }
+    ],
+    "devops": [
+      {
+        "name": "Multi-Stage Dockerfile",
+        "file": "multi-stage-dockerfile.prompt.md",
+        "description": "Generate multi-stage Dockerfile for optimized builds",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["docker", "dockerfile", "containerization", "optimization"]
+      }
+    ],
+    "planning": [
+      {
+        "name": "Create GitHub Issues",
+        "file": "create-github-issues-feature-from-implementation-plan.prompt.md",
+        "description": "Convert implementation plan to GitHub issues",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["github", "issues", "planning", "workflow"]
+      },
+      {
+        "name": "Create Implementation Plan",
+        "file": "create-implementation-plan.prompt.md",
+        "description": "Create feature implementation plan",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["planning", "implementation", "features"]
+      },
+      {
+        "name": "Create Technical Spike",
+        "file": "create-technical-spike.prompt.md",
+        "description": "Create technical spike research document",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["research", "spike", "documentation", "planning"]
+      },
+      {
+        "name": "Epic Architecture",
+        "file": "breakdown-epic-arch.prompt.md",
+        "description": "Epic-level architecture specification",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["epic", "architecture", "planning", "design"]
+      },
+      {
+        "name": "Epic PRD",
+        "file": "breakdown-epic-pm.prompt.md",
+        "description": "Epic-level Product Requirements Document",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["epic", "prd", "requirements", "planning"]
+      },
+      {
+        "name": "Feature Implementation",
+        "file": "breakdown-feature-implementation.prompt.md",
+        "description": "Feature-level implementation planning",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["feature", "implementation", "planning"]
+      },
+      {
+        "name": "Feature PRD",
+        "file": "breakdown-feature-prd.prompt.md",
+        "description": "Feature-level Product Requirements Document",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["feature", "prd", "requirements", "planning"]
+      },
+      {
+        "name": "Update Implementation Plan",
+        "file": "update-implementation-plan.prompt.md",
+        "description": "Update existing implementation plan",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["planning", "implementation", "update"]
+      }
+    ],
+    "sdk": [
+      {
+        "name": "Generate TypeScript MCP Server",
+        "file": "typescript-mcp-server-generator.prompt.md",
+        "description": "Generate TypeScript MCP server boilerplate",
+        "relevance": "MODERATELY-RELEVANT",
+        "tags": ["typescript", "mcp", "server", "generator"]
+      }
+    ]
+  },
+  "usage": {
+    "attach": "Attach prompts to chat or reference directly using @filename",
+    "oneTime": "Prompts are designed for one-time use for specific tasks",
+    "vsAgents": "Prompts can trigger agents or be used standalone"
+  },
+  "highPriority": [
+    "playwright-generate-test.prompt.md",
+    "playwright-explore-website.prompt.md",
+    "postgresql-code-review.prompt.md",
+    "postgresql-optimization.prompt.md",
+    "create-implementation-plan.prompt.md"
+  ],
+  "workflows": {
+    "tdd": [
+      "Use @tdd-red agent to write tests",
+      "Use @tdd-green agent to implement",
+      "Use @tdd-refactor agent to improve"
+    ],
+    "planning": [
+      "Use breakdown-epic-pm.prompt.md for epic PRD",
+      "Use breakdown-epic-arch.prompt.md for architecture",
+      "Use breakdown-feature-prd.prompt.md for features",
+      "Use breakdown-feature-implementation.prompt.md for tasks",
+      "Use create-github-issues-feature-from-implementation-plan.prompt.md to create issues"
+    ],
+    "database": [
+      "Use postgresql-code-review.prompt.md for review",
+      "Use postgresql-optimization.prompt.md for performance",
+      "Use @postgresql-dba agent for ongoing work"
+    ]
+  }
+}

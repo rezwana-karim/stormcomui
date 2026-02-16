@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -70,6 +70,10 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       thumbnailUrl: true,
       images: true,
       isFeatured: true,
+      discountType: true,
+      discountValue: true,
+      discountStartDate: true,
+      discountEndDate: true,
       category: {
         select: {
           name: true,
@@ -97,6 +101,10 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       thumbnailUrl: true,
       images: true,
       isFeatured: true,
+      discountType: true,
+      discountValue: true,
+      discountStartDate: true,
+      discountEndDate: true,
       category: {
         select: {
           name: true,
@@ -127,6 +135,10 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       thumbnailUrl: true,
       images: true,
       isFeatured: true,
+      discountType: true,
+      discountValue: true,
+      discountStartDate: true,
+      discountEndDate: true,
       category: {
         select: {
           name: true,
@@ -167,6 +179,13 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
 
   return (
     <div className="min-h-screen">
+      {/* Inject custom CSS from theme editor - rendered as text content for XSS prevention */}
+      {config.theme.customCSS && (
+        <style id="stormcom-custom-css">
+          {config.theme.customCSS}
+        </style>
+      )}
+
       {/* Top Discount Banners */}
       <DiscountBanners 
         banners={config.discountBanners} 
@@ -186,7 +205,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
 
       {/* Categories Section - Enhanced */}
       {config.categories.enabled && categories.length > 0 && (
-        <section className="container mx-auto px-4 py-16 lg:py-24">
+        <section data-section-id="categories" className="container mx-auto px-4 py-16 lg:py-24">
           {/* Section Header */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-10 lg:mb-12 gap-4">
             <div className="space-y-2">
@@ -270,7 +289,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
 
       {/* Featured Products Section */}
       {config.featuredProducts.enabled && (
-        <section className="container mx-auto px-4 py-16 bg-muted/30">
+        <section data-section-id="featuredProducts" className="container mx-auto px-4 py-16 bg-muted/30">
           <div className="flex items-center justify-between mb-8">
             <div>
               <h2 className="text-3xl font-bold mb-2">{config.featuredProducts.title}</h2>

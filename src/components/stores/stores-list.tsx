@@ -36,7 +36,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Plus, Search, MoreVertical, Edit, Trash2, Store as StoreIcon, Palette, Users, ShieldCheck, ExternalLink } from 'lucide-react';
+import { Plus, Search, MoreVertical, Edit, Trash2, Store as StoreIcon, Palette, Users, ShieldCheck, ExternalLink, Truck } from 'lucide-react';
 import { StoreFormDialog } from './store-form-dialog';
 import { DeleteStoreDialog } from './delete-store-dialog';
 import { toast } from 'sonner';
@@ -45,8 +45,8 @@ import { useApiQuery } from '@/hooks/useApiQuery';
 import { usePagination } from '@/hooks/usePagination';
 import Link from 'next/link';
 
-type SubscriptionPlan = 'FREE' | 'STARTER' | 'PRO' | 'ENTERPRISE';
-type SubscriptionStatus = 'TRIALING' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'UNPAID';
+type SubscriptionPlanTier = 'FREE' | 'BASIC' | 'PRO' | 'ENTERPRISE' | 'CUSTOM';
+type SubscriptionStatusType = 'TRIAL' | 'ACTIVE' | 'GRACE_PERIOD' | 'PAST_DUE' | 'EXPIRED' | 'SUSPENDED' | 'CANCELLED';
 
 interface Store {
   id: string;
@@ -54,8 +54,8 @@ interface Store {
   slug: string;
   email: string;
   domain: string | null;
-  subscriptionPlan: SubscriptionPlan;
-  subscriptionStatus: SubscriptionStatus;
+  subscriptionPlan: SubscriptionPlanTier;
+  subscriptionStatus: SubscriptionStatusType;
   subscriptionEndsAt: string | null;
   isActive: boolean;
   createdAt: string;
@@ -120,23 +120,26 @@ export function StoresList() {
     refetch();
   };
 
-  const getPlanBadgeVariant = (plan: SubscriptionPlan) => {
-    const variants: Record<SubscriptionPlan, 'default' | 'secondary' | 'outline'> = {
+  const getPlanBadgeVariant = (plan: SubscriptionPlanTier) => {
+    const variants: Record<SubscriptionPlanTier, 'default' | 'secondary' | 'outline'> = {
       FREE: 'outline',
-      STARTER: 'secondary',
+      BASIC: 'secondary',
       PRO: 'default',
       ENTERPRISE: 'default',
+      CUSTOM: 'default',
     };
     return variants[plan] || 'default';
   };
 
-  const getStatusBadgeVariant = (status: SubscriptionStatus) => {
-    const variants: Record<SubscriptionStatus, 'default' | 'destructive' | 'outline' | 'secondary'> = {
-      TRIALING: 'secondary',
+  const getStatusBadgeVariant = (status: SubscriptionStatusType) => {
+    const variants: Record<SubscriptionStatusType, 'default' | 'destructive' | 'outline' | 'secondary'> = {
+      TRIAL: 'secondary',
       ACTIVE: 'default',
+      GRACE_PERIOD: 'secondary',
       PAST_DUE: 'destructive',
-      CANCELED: 'outline',
-      UNPAID: 'destructive',
+      EXPIRED: 'outline',
+      SUSPENDED: 'destructive',
+      CANCELLED: 'outline',
     };
     return variants[status] || 'default';
   };
@@ -170,7 +173,7 @@ export function StoresList() {
           <SelectContent>
             <SelectItem value="all">All Plans</SelectItem>
             <SelectItem value="FREE">Free</SelectItem>
-            <SelectItem value="STARTER">Starter</SelectItem>
+            <SelectItem value="BASIC">Basic</SelectItem>
             <SelectItem value="PRO">Pro</SelectItem>
             <SelectItem value="ENTERPRISE">Enterprise</SelectItem>
           </SelectContent>
@@ -189,10 +192,12 @@ export function StoresList() {
           <SelectContent>
             <SelectItem value="all">All Statuses</SelectItem>
             <SelectItem value="ACTIVE">Active</SelectItem>
-            <SelectItem value="TRIALING">Trialing</SelectItem>
+            <SelectItem value="TRIAL">Trial</SelectItem>
+            <SelectItem value="GRACE_PERIOD">Grace Period</SelectItem>
             <SelectItem value="PAST_DUE">Past Due</SelectItem>
-            <SelectItem value="CANCELED">Canceled</SelectItem>
-            <SelectItem value="UNPAID">Unpaid</SelectItem>
+            <SelectItem value="EXPIRED">Expired</SelectItem>
+            <SelectItem value="SUSPENDED">Suspended</SelectItem>
+            <SelectItem value="CANCELLED">Cancelled</SelectItem>
           </SelectContent>
         </Select>
 
@@ -302,6 +307,17 @@ export function StoresList() {
                       >
                         <Link href={`/dashboard/stores/${store.id}/roles`}>
                           <ShieldCheck className="h-3.5 w-3.5" />
+                        </Link>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2"
+                        asChild
+                        title="Shipping and courier settings"
+                      >
+                        <Link href={`/dashboard/stores/${store.id}/shipping`}>
+                          <Truck className="h-3.5 w-3.5" />
                         </Link>
                       </Button>
                       {store.domain && (

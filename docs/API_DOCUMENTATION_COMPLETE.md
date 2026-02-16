@@ -2,7 +2,7 @@
 
 **Version:** 1.0.0  
 **Base URL:** `http://localhost:3000/api` (Development)  
-**Base URL:** `https://api.stormcom.io/api` (Production)  
+**Base URL:** `https://api.codestormhub.live/api` (Production)  
 
 ## 📋 Quick Navigation
 
@@ -1621,7 +1621,7 @@ The OpenAPI spec includes:
 ## Support
 
 For issues or questions about the API, contact:
-- **Email:** support@stormcom.io
+- **Email:** support@codestormhub.live
 - **GitHub:** https://github.com/stormcom/stormcom-ui
 - **Documentation Issues:** See [OPENAPI_SPECIFICATION_GUIDE.md](./OPENAPI_SPECIFICATION_GUIDE.md)
 

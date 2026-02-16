@@ -1,0 +1,51 @@
+
+F:\codestorm\codestorm\stormcom-ui\stormcom\e2e\auth.setup.ts
+  1:25  warning  'expect' is defined but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+
+F:\codestorm\codestorm\stormcom-ui\stormcom\e2e\theme-editor-inspector.spec.ts
+   59:9   error    'inspectorMessageReceived' is never reassigned. Use 'const' instead                                  prefer-const
+   59:9   warning  'inspectorMessageReceived' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+   64:22  error    Unexpected any. Specify a different type                                                             @typescript-eslint/no-explicit-any
+  225:11  warning  'messages' is assigned a value but never used. Allowed unused vars must match /^_/u                  @typescript-eslint/no-unused-vars
+  225:21  error    Unexpected any. Specify a different type                                                             @typescript-eslint/no-explicit-any
+  229:22  error    Unexpected any. Specify a different type                                                             @typescript-eslint/no-explicit-any
+
+F:\codestorm\codestorm\stormcom-ui\stormcom\e2e\theme-editor.spec.ts
+    1:24  warning  'TEST_USERS' is defined but never used. Allowed unused vars must match /^_/u         @typescript-eslint/no-unused-vars
+  118:11  warning  'messages' is assigned a value but never used. Allowed unused vars must match /^_/u  @typescript-eslint/no-unused-vars
+  122:18  error    Unexpected any. Specify a different type                                             @typescript-eslint/no-explicit-any
+  122:55  error    Unexpected any. Specify a different type                                             @typescript-eslint/no-explicit-any
+  124:22  error    Unexpected any. Specify a different type                                             @typescript-eslint/no-explicit-any
+  124:56  error    Unexpected any. Specify a different type                                             @typescript-eslint/no-explicit-any
+
+F:\codestorm\codestorm\stormcom-ui\stormcom\src\components\product-form.tsx
+  590:39  warning  Compilation Skipped: Use of incompatible library
+
+This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+
+F:\codestorm\codestorm\stormcom-ui\stormcom\src\components\product-form.tsx:590:39
+  588 |                   <FormItem>
+  589 |                     <FormLabel>
+> 590 |                       Discount Value {form.watch('discountType') === 'PERCENTAGE' ? '(%)' : '(Óº│)'}
+      |                                       ^^^^ React Hook Form's `useForm()` API returns a `watch()` function which cannot be memoized safely.
+  591 |                     </FormLabel>
+  592 |                     <FormControl>
+  593 |                       <div className="relative">  react-hooks/incompatible-library
+
+F:\codestorm\codestorm\stormcom-ui\stormcom\src\components\ui\enhanced-data-table.tsx
+  148:23  warning  Compilation Skipped: Use of incompatible library
+
+This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+
+F:\codestorm\codestorm\stormcom-ui\stormcom\src\components\ui\enhanced-data-table.tsx:148:23
+  146 |   renderRow: (row: Row<TData>, virtualRow: { index: number; start: number; size: number }) => React.ReactNode;
+  147 | }) {
+> 148 |   const virtualizer = useVirtualizer({
+      |                       ^^^^^^^^^^^^^^ TanStack Virtual's `useVirtualizer()` API returns functions that cannot be memoized safely
+  149 |     count: rows.length,
+  150 |     getScrollElement: () => parentRef.current,
+  151 |     estimateSize: () => estimatedRowHeight,  react-hooks/incompatible-library
+
+Ô£û 15 problems (8 errors, 7 warnings)
+  1 error and 0 warnings potentially fixable with the `--fix` option.
+

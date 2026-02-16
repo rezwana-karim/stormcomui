@@ -54,7 +54,7 @@ interface PriceRangeFilterProps {
 /**
  * Format price with currency
  */
-function formatPrice(price: number, currency: string = "$"): string {
+function formatPrice(price: number, currency: string = "৳"): string {
   return `${currency}${price.toLocaleString()}`;
 }
 
@@ -151,7 +151,7 @@ export function PriceRangeFilter({
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const newMin = Math.max(
         minPrice,
-        Math.min(Number(e.target.value) || 0, currentRange.max - step)
+        Math.min(Number(e.target.value ?? 0), currentRange.max - step)
       );
       const newRange = { ...currentRange, min: newMin };
       if (value) {
@@ -168,7 +168,7 @@ export function PriceRangeFilter({
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const newMax = Math.min(
         maxPrice,
-        Math.max(Number(e.target.value) || 0, currentRange.min + step)
+        Math.max(Number(e.target.value ?? 0), currentRange.min + step)
       );
       const newRange = { ...currentRange, max: newMax };
       if (value) {
@@ -269,6 +269,7 @@ export function PriceRangeFilter({
                 step={step}
                 className="w-24 pl-6"
                 aria-label="Minimum price"
+                onWheel={(e) => (e.target as HTMLInputElement).blur()}
               />
             </div>
           </div>
@@ -291,6 +292,7 @@ export function PriceRangeFilter({
                 step={step}
                 className="w-24 pl-6"
                 aria-label="Maximum price"
+                onWheel={(e) => (e.target as HTMLInputElement).blur()}
               />
             </div>
           </div>
@@ -321,11 +323,11 @@ export function PriceRangeFilter({
  * Pre-defined price ranges for quick selection
  */
 export const PRESET_PRICE_RANGES = [
-  { label: "Under $25", range: { min: 0, max: 25 } },
-  { label: "$25 to $50", range: { min: 25, max: 50 } },
-  { label: "$50 to $100", range: { min: 50, max: 100 } },
-  { label: "$100 to $200", range: { min: 100, max: 200 } },
-  { label: "Over $200", range: { min: 200, max: 10000 } },
+  { label: "Under ৳2,500", range: { min: 0, max: 2500 } },
+  { label: "৳2,500 to ৳5,000", range: { min: 2500, max: 5000 } },
+  { label: "৳5,000 to ৳10,000", range: { min: 5000, max: 10000 } },
+  { label: "৳10,000 to ৳20,000", range: { min: 10000, max: 20000 } },
+  { label: "Over ৳20,000", range: { min: 20000, max: 1000000 } },
 ] as const;
 
 /**

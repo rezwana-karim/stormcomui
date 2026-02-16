@@ -10,9 +10,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { prismaMock, createMockCustomer, createMockOrder } from '@/test/mocks/prisma';
 import {
-  mockAdminAuthentication,
   mockStoreOwnerAuthentication,
-  mockUnauthenticatedSession,
   resetAuthMocks,
 } from '@/test/mocks/next-auth';
 
@@ -477,3 +475,4 @@ describe('/api/customers/stats', () => {
     expect(stats.activeCustomers).toBe(450);
   });
 });
+

@@ -398,3 +398,4 @@ export async function getCorrelationId(): Promise<string> {
   const headersList = await headers();
   return headersList.get('x-correlation-id') ?? randomUUID();
 }
+

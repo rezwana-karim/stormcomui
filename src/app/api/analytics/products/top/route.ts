@@ -2,7 +2,7 @@
 // Top Products Analytics Endpoint
 
 import { NextRequest } from 'next/server';
-import { apiHandler, createSuccessResponse, createErrorResponse } from '@/lib/api-middleware';
+import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 import { cuidSchema } from '@/lib/validation-utils';
 import { AnalyticsService } from '@/lib/services/analytics.service';
 import { z } from 'zod';
@@ -28,6 +28,17 @@ export const GET = apiHandler(
     const analyticsService = AnalyticsService.getInstance();
     const topProducts = await analyticsService.getTopProducts(storeId, limit);
 
-    return createSuccessResponse(topProducts);
+    // Transform to match frontend expectations (sales -> unitsSold)
+    const transformedProducts = topProducts.map(product => ({
+      id: product.id,
+      name: product.name,
+      revenue: product.revenue,
+      unitsSold: product.sales, // Map 'sales' to 'unitsSold'
+      category: undefined, // Not available in current service
+    }));
+
+    // Wrap in { data: ... } to match frontend expectations
+    return createSuccessResponse({ data: transformedProducts });
   }
 );
+

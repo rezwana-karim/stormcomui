@@ -9,196 +9,33 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-import { z } from 'zod';
 import { 
   parseStorefrontConfig, 
   stringifyStorefrontConfig,
   getDefaultStorefrontConfig,
-  HEX_COLOR_REGEX,
 } from '@/lib/storefront/defaults';
+import {
+  storefrontConfigSchema,
+  storefrontConfigPartialSchema,
+} from '@/lib/storefront/validation';
 import type { StorefrontConfig } from '@/lib/storefront/types';
-
-// Shared hex color validation
-const hexColorSchema = z.string().regex(HEX_COLOR_REGEX, 'Invalid hex color format');
-
-// Validation schema for storefront config updates
-const ctaButtonSchema = z.object({
-  text: z.string().min(1).max(100),
-  link: z.string().min(1).max(500),
-  variant: z.enum(['primary', 'secondary', 'outline']),
-}).optional();
-
-const heroSectionSchema = z.object({
-  enabled: z.boolean(),
-  style: z.enum(['gradient', 'image', 'minimal', 'split', 'video']),
-  layout: z.enum(['default', 'split-left', 'split-right']).optional(),
-  title: z.string().max(200),
-  subtitle: z.string().max(500).optional(),
-  backgroundImage: z.string().url().optional(),
-  backgroundGradient: z.string().max(200).optional(),
-  overlayOpacity: z.number().min(0).max(100),
-  primaryCTA: ctaButtonSchema,
-  secondaryCTA: ctaButtonSchema,
-  alignment: z.enum(['left', 'center', 'right']),
-  minHeight: z.enum(['sm', 'md', 'lg', 'xl']),
-  // Enhanced hero options
-  videoUrl: z.string().url().optional(),
-  enableParallax: z.boolean().optional(),
-  enableTypingEffect: z.boolean().optional(),
-  typingTexts: z.array(z.string().max(200)).max(5).optional(),
-  splitImage: z.string().url().optional(),
-});
-
-const trustBadgeSchema = z.object({
-  id: z.string(),
-  enabled: z.boolean(),
-  icon: z.enum(['truck', 'shield', 'star', 'clock', 'heart', 'check', 'refresh', 'award']),
-  title: z.string().max(100),
-  description: z.string().max(200),
-});
-
-const discountBannerSchema = z.object({
-  id: z.string(),
-  enabled: z.boolean(),
-  text: z.string().max(200),
-  link: z.string().max(500).optional(),
-  backgroundColor: hexColorSchema,
-  textColor: hexColorSchema,
-  position: z.enum(['top', 'bottom']),
-  dismissible: z.boolean(),
-  expiresAt: z.string().optional(),
-});
-
-const storefrontConfigSchema = z.object({
-  version: z.number().optional(),
-  theme: z.object({
-    templateId: z.enum(['modern', 'classic', 'bold', 'elegant', 'minimal', 'boutique']),
-    colors: z.object({
-      primary: hexColorSchema,
-      secondary: hexColorSchema,
-      accent: hexColorSchema,
-      background: hexColorSchema,
-      foreground: hexColorSchema,
-      muted: hexColorSchema,
-    }),
-    typography: z.object({
-      fontFamily: z.enum(['inter', 'roboto', 'poppins', 'playfair', 'montserrat', 'geist']),
-      headingFontFamily: z.enum(['inter', 'roboto', 'poppins', 'playfair', 'montserrat', 'geist']).optional(),
-      baseFontSize: z.number().min(12).max(20),
-      headingScale: z.number().min(1).max(2),
-    }),
-    layout: z.enum(['full-width', 'boxed', 'centered']),
-    borderRadius: z.enum(['none', 'sm', 'md', 'lg', 'xl']),
-    customCSS: z.string().max(10000).optional(),
-  }).optional(),
-  hero: heroSectionSchema.optional(),
-  featuredProducts: z.object({
-    enabled: z.boolean(),
-    title: z.string().max(100),
-    subtitle: z.string().max(200).optional(),
-    showViewAll: z.boolean(),
-    productsCount: z.number().min(4).max(24),
-    cardStyle: z.enum(['standard', 'overlay', 'minimal', 'detailed']),
-    columns: z.object({
-      mobile: z.number().min(1).max(2),
-      tablet: z.number().min(2).max(4),
-      desktop: z.number().min(3).max(6),
-    }),
-  }).optional(),
-  categories: z.object({
-    enabled: z.boolean(),
-    title: z.string().max(100),
-    subtitle: z.string().max(200).optional(),
-    showViewAll: z.boolean(),
-    maxCategories: z.number().min(4).max(12),
-    displayStyle: z.enum(['grid', 'carousel']),
-  }).optional(),
-  discountBanners: z.array(discountBannerSchema).max(5).optional(),
-  trustBadges: z.object({
-    enabled: z.boolean(),
-    badges: z.array(trustBadgeSchema).max(6),
-  }).optional(),
-  footer: z.object({
-    showDescription: z.boolean(),
-    showContact: z.boolean(),
-    showSocialLinks: z.boolean(),
-    socialLinks: z.object({
-      facebook: z.string().url().optional(),
-      twitter: z.string().url().optional(),
-      instagram: z.string().url().optional(),
-      youtube: z.string().url().optional(),
-      linkedin: z.string().url().optional(),
-    }).optional(),
-    customLinkGroups: z.array(z.object({
-      id: z.string(),
-      title: z.string().max(50),
-      links: z.array(z.object({
-        id: z.string(),
-        text: z.string().max(50),
-        url: z.string().max(500),
-      })).max(10),
-    })).max(4).optional(),
-    copyrightText: z.string().max(200).optional(),
-    showPoweredBy: z.boolean(),
-  }).optional(),
-  // New sections
-  newsletter: z.object({
-    enabled: z.boolean(),
-    title: z.string().max(100),
-    subtitle: z.string().max(200).optional(),
-    placeholder: z.string().max(50),
-    buttonText: z.string().max(30),
-    successMessage: z.string().max(100),
-    backgroundColor: z.string().optional(),
-    showIcon: z.boolean().optional(),
-  }).optional(),
-  testimonials: z.object({
-    enabled: z.boolean(),
-    title: z.string().max(100),
-    subtitle: z.string().max(200).optional(),
-    testimonials: z.array(z.object({
-      id: z.string(),
-      name: z.string().max(100),
-      role: z.string().max(100).optional(),
-      company: z.string().max(100).optional(),
-      avatar: z.string().url().optional(),
-      content: z.string().max(500),
-      rating: z.number().min(1).max(5),
-    })).max(10),
-    displayStyle: z.enum(['carousel', 'grid']),
-    autoplay: z.boolean().optional(),
-  }).optional(),
-  brands: z.object({
-    enabled: z.boolean(),
-    title: z.string().max(100).optional(),
-    subtitle: z.string().max(200).optional(),
-    brands: z.array(z.object({
-      id: z.string(),
-      name: z.string().max(100),
-      logoUrl: z.string().url(),
-      websiteUrl: z.string().url().optional(),
-    })).max(20),
-    grayscale: z.boolean().optional(),
-    autoplay: z.boolean().optional(),
-  }).optional(),
-});
 
 /**
  * Check if user has permission to manage store
  */
 async function checkStorePermission(userId: string, storeId: string): Promise<boolean> {
-  // Check if user is owner via organization membership
-  const ownerMembership = await prisma.membership.findFirst({
+  // Check if user is owner or admin via organization membership
+  const orgMembership = await prisma.membership.findFirst({
     where: {
       userId,
-      role: 'OWNER',
+      role: { in: ['OWNER', 'ADMIN'] },
       organization: {
         store: { id: storeId }
       }
     },
   });
   
-  if (ownerMembership) return true;
+  if (orgMembership) return true;
   
   // Check if user is store admin
   const storeStaff = await prisma.storeStaff.findFirst({
@@ -319,7 +156,7 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const validation = storefrontConfigSchema.partial().safeParse(body);
+    const validation = storefrontConfigPartialSchema.safeParse(body);
 
     if (!validation.success) {
       return NextResponse.json(
@@ -390,6 +227,15 @@ export async function PATCH(
         ...validation.data.brands,
         brands: validation.data.brands.brands ?? currentConfig.brands?.brands ?? [],
       } : currentConfig.brands,
+      content: validation.data.content ? {
+        enabled: validation.data.content.enabled ?? currentConfig.content?.enabled ?? false,
+        title: validation.data.content.title ?? currentConfig.content?.title,
+        subtitle: validation.data.content.subtitle ?? currentConfig.content?.subtitle,
+        blocks: validation.data.content.blocks ?? currentConfig.content?.blocks ?? [],
+        backgroundColor: validation.data.content.backgroundColor ?? currentConfig.content?.backgroundColor,
+        padding: validation.data.content.padding ?? currentConfig.content?.padding ?? 'md',
+        maxWidth: validation.data.content.maxWidth ?? currentConfig.content?.maxWidth ?? '6xl',
+      } : currentConfig.content,
     };
 
     // Save to database
@@ -545,6 +391,15 @@ export async function PUT(
         ...validation.data.brands,
         brands: validation.data.brands.brands ?? defaultConfig.brands?.brands ?? [],
       } : defaultConfig.brands,
+      content: validation.data.content ? {
+        enabled: validation.data.content.enabled ?? defaultConfig.content?.enabled ?? false,
+        title: validation.data.content.title ?? defaultConfig.content?.title,
+        subtitle: validation.data.content.subtitle ?? defaultConfig.content?.subtitle,
+        blocks: validation.data.content.blocks ?? defaultConfig.content?.blocks ?? [],
+        backgroundColor: validation.data.content.backgroundColor ?? defaultConfig.content?.backgroundColor,
+        padding: validation.data.content.padding ?? defaultConfig.content?.padding ?? 'md',
+        maxWidth: validation.data.content.maxWidth ?? defaultConfig.content?.maxWidth ?? '6xl',
+      } : defaultConfig.content,
     };
 
     // Save to database

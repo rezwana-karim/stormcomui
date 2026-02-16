@@ -34,3 +34,4 @@ export const GET = apiHandler(
     return createSuccessResponse({ data: themes, meta: { total: themes.length } });
   }
 );
+

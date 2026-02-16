@@ -47,3 +47,4 @@ export const GET = apiHandler(
     });
   }
 );
+

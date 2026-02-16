@@ -31,14 +31,14 @@ interface Category {
   };
 }
 
-export function CategoriesPageClient({ storeId }: { storeId: string }) {
+export function CategoriesPageClient() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
 
   useEffect(() => {
     fetchCategories();
-  }, [storeId]);
+  }, []);
 
   const fetchCategories = async () => {
     try {

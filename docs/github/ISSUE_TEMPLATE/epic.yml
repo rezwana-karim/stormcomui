@@ -1,0 +1,140 @@
+name: Epic Issue
+description: Create a new epic for large features or initiatives
+title: "[EPIC] "
+labels: ["epic", "size: large"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Epic Issue Template
+        
+        Use this template for features that will take more than 1-2 weeks and require multiple sub-issues.
+
+  - type: input
+    id: epic-name
+    attributes:
+      label: Epic Name
+      description: A clear, concise name for this epic
+      placeholder: ex. Theme Editor Implementation
+    validations:
+      required: true
+
+  - type: textarea
+    id: overview
+    attributes:
+      label: Overview
+      description: Brief description of the epic and its business value (2-3 sentences)
+      placeholder: This epic implements a comprehensive theme editor that allows users to...
+    validations:
+      required: true
+
+  - type: textarea
+    id: business-value
+    attributes:
+      label: Business Value
+      description: |
+        Describe the business impact:
+        - User Impact
+        - Revenue Impact
+        - Strategic Alignment
+      placeholder: |
+        - User Impact: 10,000 store owners can customize their storefronts
+        - Revenue Impact: Expected 20% increase in premium tier conversions
+        - Strategic Alignment: Supports Q2 goal of product differentiation
+    validations:
+      required: true
+
+  - type: textarea
+    id: success-metrics
+    attributes:
+      label: Success Metrics
+      description: How will you measure success? (Specific metrics with targets)
+      placeholder: |
+        - 90% of users complete theme edit within 5 minutes
+        - < 100ms autosave response time
+        - 85% satisfaction score in user feedback
+    validations:
+      required: true
+
+  - type: textarea
+    id: sub-issues
+    attributes:
+      label: Sub-Issues Planning
+      description: List planned sub-issues organized by phase (will be created after epic is approved)
+      placeholder: |
+        ### Phase 1: Foundation (Week 1-2)
+        - Setup editor infrastructure
+        - Implement preview system
+        
+        ### Phase 2: Core Features (Week 3-4)
+        - Autosave functionality
+        - Section management
+        
+        ### Phase 3: Enhancement (Week 5-6)
+        - Advanced customization options
+    validations:
+      required: false
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: What is the priority of this epic?
+      options:
+        - high
+        - medium
+        - low
+    validations:
+      required: true
+
+  - type: input
+    id: estimate
+    attributes:
+      label: Estimated Duration
+      description: Total estimated time in weeks
+      placeholder: ex. 6 weeks
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: List any dependencies or blockers
+      placeholder: |
+        External Dependencies:
+        - Depends on API redesign (#XXX)
+        
+        Internal Dependencies:
+        - Requires database migration
+        
+        Blocks:
+        - Checkout improvements (#YYY)
+    validations:
+      required: false
+
+  - type: textarea
+    id: technical-notes
+    attributes:
+      label: Technical Notes
+      description: Architecture decisions, technical constraints, or important implementation details
+      placeholder: |
+        - Using Zustand for state management
+        - Split-pane layout with iframe preview
+        - WebSocket for real-time updates
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: dod
+    attributes:
+      label: Definition of Done
+      description: Criteria that must be met to consider this epic complete
+      options:
+        - label: All sub-issues completed and verified
+        - label: Integration testing passed
+        - label: Performance benchmarks met
+        - label: Security review completed
+        - label: Documentation updated (user guide + technical docs)
+        - label: Stakeholder demo completed and approved
+        - label: Monitoring and alerting configured

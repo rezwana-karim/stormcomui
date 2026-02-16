@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
+import { createId } from '@paralleldrive/cuid2'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -7,13 +8,13 @@ export function cn(...inputs: ClassValue[]) {
 
 /**
  * Format a number as currency
- * @param amount - The amount to format
- * @param currency - The currency code (default: USD)
+ * @param amount - The amount to format (in paisa)
+ * @param currency - The currency code (default: BDT)
  * @param locale - The locale for formatting (default: en-US)
  */
 export function formatCurrency(
   amount: number,
-  currency: string = "USD",
+  currency: string = "BDT",
   locale: string = "en-US"
 ): string {
   return new Intl.NumberFormat(locale, {
@@ -21,18 +22,18 @@ export function formatCurrency(
     currency,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(amount / 100); // Assuming amounts are stored in cents
+  }).format(amount / 100); // Assuming amounts are stored in paisa
 }
 
 /**
- * Format a number as currency from dollars (not cents)
- * @param amount - The amount in dollars
- * @param currency - The currency code (default: USD)
+ * Format a number as currency from taka (not paisa)
+ * @param amount - The amount in taka
+ * @param currency - The currency code (default: BDT)
  * @param locale - The locale for formatting (default: en-US)
  */
-export function formatCurrencyFromDollars(
+export function formatCurrencyFromTaka(
   amount: number,
-  currency: string = "USD",
+  currency: string = "BDT",
   locale: string = "en-US"
 ): string {
   return new Intl.NumberFormat(locale, {
@@ -42,6 +43,9 @@ export function formatCurrencyFromDollars(
     maximumFractionDigits: 2,
   }).format(amount);
 }
+
+// Alias for backward compatibility
+export const formatCurrencyFromDollars = formatCurrencyFromTaka;
 
 /**
  * Get the first image URL from a product's image data
@@ -70,3 +74,37 @@ export function getProductImageUrl(
 
   return null;
 }
+
+/**
+ * Sanitize and generate a safe filename for uploads.
+ * - Extracts extension and validates against whitelist
+ * - Blocks path traversal characters
+ * - Generates CUID-based filename
+ * - Returns { safeFilename, extension } or throws on error
+ */
+export function sanitizeAndGenerateFilename(
+  originalName: string,
+  allowedExtensions: Set<string>
+): { safeFilename: string; extension: string } {
+  // Extract extension
+  const lastDot = originalName.lastIndexOf('.');
+  if (lastDot === -1) {
+    throw new Error('Missing file extension');
+  }
+  const ext = originalName.substring(lastDot + 1).toLowerCase();
+
+  // Block path traversal and invalid chars
+  if (ext.includes('/') || ext.includes('\\') || ext.includes('..')) {
+    throw new Error('Invalid file extension');
+  }
+  // Only allow whitelisted extensions
+  if (!allowedExtensions.has(ext)) {
+    throw new Error('File type not allowed');
+  }
+
+  // Generate CUID-based filename
+  const cuid = createId();
+  const safeFilename = `${cuid}.${ext}`;
+  return { safeFilename, extension: ext };
+}
+

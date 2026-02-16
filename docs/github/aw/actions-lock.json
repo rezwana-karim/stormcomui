@@ -1,0 +1,44 @@
+{
+  "entries": {
+    "actions/checkout@v4.3.1": {
+      "repo": "actions/checkout",
+      "version": "v4.3.1",
+      "sha": "34e114876b0b11c390a56381ad16ebd13914f8d5"
+    },
+    "actions/checkout@v6.0.2": {
+      "repo": "actions/checkout",
+      "version": "v6.0.2",
+      "sha": "de0fac2e4500dabe0009e67214ff5f5447ce83dd"
+    },
+    "actions/download-artifact@v6.0.0": {
+      "repo": "actions/download-artifact",
+      "version": "v6.0.0",
+      "sha": "018cc2cf5baa6db3ef3c5f8a56943fffe632ef53"
+    },
+    "actions/github-script@v8": {
+      "repo": "actions/github-script",
+      "version": "v8",
+      "sha": "ed597411d8f924073f98dfc5c65a23a2325f34cd"
+    },
+    "actions/upload-artifact@v6.0.0": {
+      "repo": "actions/upload-artifact",
+      "version": "v6.0.0",
+      "sha": "b7c566a772e6b6bfb58ed0dc250532a479d7789f"
+    },
+    "github/gh-aw/actions/setup@v0.42.13": {
+      "repo": "github/gh-aw/actions/setup",
+      "version": "v0.42.13",
+      "sha": "94662b1dee8ce96c876ba9f33b3ab8be32de82a4"
+    },
+    "github/gh-aw/actions/setup@v0.42.5": {
+      "repo": "github/gh-aw/actions/setup",
+      "version": "v0.42.5",
+      "sha": "f319c88a1d8dde18fcf6fed72c9c9e7ee15480f1"
+    },
+    "github/gh-aw/actions/setup@v0.42.7": {
+      "repo": "github/gh-aw/actions/setup",
+      "version": "v0.42.7",
+      "sha": "b16be66a3f0089b92ad39c580f42421b7104a849"
+    }
+  }
+}

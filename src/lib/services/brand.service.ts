@@ -539,3 +539,4 @@ export class BrandService {
 
 // Export singleton instance
 export const brandService = BrandService.getInstance();
+

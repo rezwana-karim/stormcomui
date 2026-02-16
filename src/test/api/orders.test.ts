@@ -10,9 +10,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { prismaMock, createMockOrder, createMockCustomer, createMockProduct } from '@/test/mocks/prisma';
 import {
-  mockAdminAuthentication,
   mockStoreOwnerAuthentication,
-  mockUnauthenticatedSession,
   resetAuthMocks,
 } from '@/test/mocks/next-auth';
 
@@ -462,3 +460,4 @@ describe('/api/orders/batch', () => {
     expect(result.count).toBe(3);
   });
 });
+

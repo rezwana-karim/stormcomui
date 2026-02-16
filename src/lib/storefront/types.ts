@@ -269,10 +269,198 @@ export interface BrandsSection {
 }
 
 /**
+ * Content section with blocks
+ * A flexible section that can contain any combination of blocks
+ */
+export interface ContentSection {
+  enabled: boolean;
+  title?: string;
+  subtitle?: string;
+  blocks: Block[];
+  backgroundColor?: string;
+  padding?: 'none' | 'sm' | 'md' | 'lg';
+  maxWidth?: 'full' | 'xl' | '2xl' | '4xl' | '6xl';
+}
+
+/**
+ * Color scheme definition for theme presets
+ */
+export interface ColorScheme {
+  id: string;
+  name: string;
+  colors: {
+    background: string;
+    foreground: string;
+    primary: string;
+    secondary: string;
+    accent: string;
+    muted: string;
+  };
+}
+
+/**
+ * Block type identifiers
+ * Blocks are reusable content components that can be added to sections
+ */
+export type BlockType =
+  | 'text'
+  | 'image'
+  | 'image-with-text'
+  | 'video'
+  | 'cta-button'
+  | 'spacer'
+  | 'divider'
+  | 'feature-grid'
+  | 'icon-list';
+
+/**
+ * Base block configuration
+ * All block types extend from this base interface
+ */
+export interface BaseBlock {
+  id: string;
+  type: BlockType;
+  enabled: boolean;
+  order: number;  // For ordering within a section
+}
+
+/**
+ * Text block - Rich text content
+ */
+export interface TextBlock extends BaseBlock {
+  type: 'text';
+  content: string;  // HTML content
+  alignment: 'left' | 'center' | 'right';
+  fontSize: 'sm' | 'base' | 'lg' | 'xl';
+}
+
+/**
+ * Image block - Single image with caption
+ */
+export interface ImageBlock extends BaseBlock {
+  type: 'image';
+  imageUrl: string;
+  altText: string;
+  caption?: string;
+  link?: string;
+  aspectRatio: '16:9' | '4:3' | '1:1' | 'auto';
+}
+
+/**
+ * Image with text block - Image + text side by side
+ */
+export interface ImageWithTextBlock extends BaseBlock {
+  type: 'image-with-text';
+  imageUrl: string;
+  altText: string;
+  imagePosition: 'left' | 'right';
+  title: string;
+  content: string;
+  ctaText?: string;
+  ctaLink?: string;
+}
+
+/**
+ * Video block - Embedded video
+ */
+export interface VideoBlock extends BaseBlock {
+  type: 'video';
+  videoUrl: string;  // YouTube, Vimeo, or direct URL
+  title?: string;
+  aspectRatio: '16:9' | '4:3' | '1:1';
+  autoplay?: boolean;
+}
+
+/**
+ * CTA Button block - Call to action button
+ */
+export interface CTAButtonBlock extends BaseBlock {
+  type: 'cta-button';
+  text: string;
+  link: string;
+  variant: 'primary' | 'secondary' | 'outline';
+  alignment: 'left' | 'center' | 'right';
+  size: 'sm' | 'md' | 'lg';
+}
+
+/**
+ * Spacer block - Add vertical spacing
+ */
+export interface SpacerBlock extends BaseBlock {
+  type: 'spacer';
+  height: number;  // Height in pixels
+}
+
+/**
+ * Divider block - Horizontal line
+ */
+export interface DividerBlock extends BaseBlock {
+  type: 'divider';
+  style: 'solid' | 'dashed' | 'dotted';
+  thickness: number;  // Thickness in pixels
+  color?: string;  // Optional custom color
+}
+
+/**
+ * Feature grid block - Grid of features with icons
+ */
+export interface FeatureGridBlock extends BaseBlock {
+  type: 'feature-grid';
+  columns: 2 | 3 | 4;
+  features: Array<{
+    id: string;
+    icon: TrustBadgeIcon;
+    title: string;
+    description: string;
+  }>;
+}
+
+/**
+ * Icon list block - List with icons
+ */
+export interface IconListBlock extends BaseBlock {
+  type: 'icon-list';
+  items: Array<{
+    id: string;
+    icon: TrustBadgeIcon;
+    text: string;
+  }>;
+}
+
+/**
+ * Union type of all block types
+ */
+export type Block =
+  | TextBlock
+  | ImageBlock
+  | ImageWithTextBlock
+  | VideoBlock
+  | CTAButtonBlock
+  | SpacerBlock
+  | DividerBlock
+  | FeatureGridBlock
+  | IconListBlock;
+
+/**
+ * Section identifier for ordering
+ */
+export type SectionId = 
+  | 'hero'
+  | 'trustBadges'
+  | 'categories'
+  | 'featuredProducts'
+  | 'testimonials'
+  | 'brands'
+  | 'newsletter'
+  | 'discountBanners'
+  | 'content';  // New: Custom content section with blocks
+
+/**
  * Complete storefront configuration
  */
 export interface StorefrontConfig {
   version: number;  // Schema version for migrations
+  sectionOrder: SectionId[];  // Ordered array of section IDs for reordering
   theme: ThemeSettings;
   hero: HeroSection;
   featuredProducts: FeaturedProductsSection;
@@ -284,6 +472,7 @@ export interface StorefrontConfig {
   newsletter?: NewsletterSection;
   testimonials?: TestimonialsSection;
   brands?: BrandsSection;
+  content?: ContentSection;  // New: Custom content section with blocks
 }
 
 /**
@@ -298,3 +487,4 @@ export interface ThemeTemplate {
   defaultHero: Partial<HeroSection>;
   defaultProductCard: ProductCardStyle;
 }
+

@@ -103,6 +103,17 @@ export interface BulkAdjustmentResult {
 /**
  * Inventory item with product details
  */
+/**
+ * Variant inventory information for display
+ */
+export interface VariantInventory {
+  id: string;
+  name: string;
+  sku: string;
+  inventoryQty: number;
+  lowStockThreshold: number;
+}
+
 export interface InventoryItem {
   id: string;
   name: string;
@@ -113,6 +124,8 @@ export interface InventoryItem {
   categoryName?: string;
   brandName?: string;
   updatedAt: Date;
+  variants?: VariantInventory[];
+  hasVariants?: boolean;
 }
 
 /**
@@ -254,6 +267,16 @@ export class InventoryService {
         brand: {
           select: { name: true },
         },
+        variants: {
+          select: {
+            id: true,
+            name: true,
+            sku: true,
+            inventoryQty: true,
+            lowStockThreshold: true,
+          },
+          orderBy: { name: 'asc' },
+        },
       },
       orderBy: [
         { inventoryStatus: 'asc' }, // LOW_STOCK, OUT_OF_STOCK first
@@ -273,6 +296,14 @@ export class InventoryService {
       categoryName: product.category?.name,
       brandName: product.brand?.name,
       updatedAt: product.updatedAt,
+      hasVariants: product.variants.length > 0,
+      variants: product.variants.length > 0 ? product.variants.map((v) => ({
+        id: v.id,
+        name: v.name,
+        sku: v.sku || '',
+        inventoryQty: v.inventoryQty,
+        lowStockThreshold: v.lowStockThreshold,
+      })) : undefined,
     }));
 
     return { items, total };
@@ -601,6 +632,7 @@ export class InventoryService {
 
   /**
    * Adjust variant-level stock within a transaction
+   * Also syncs the parent product's total inventory
    */
   private async adjustVariantStock(
     tx: Prisma.TransactionClient,
@@ -638,8 +670,8 @@ export class InventoryService {
       throw new Error('Variant not found or does not belong to this store');
     }
 
-    // Calculate new quantity
-    const { newQty, changeQty } = this.calculateNewQuantity(
+    // Calculate new variant quantity
+    const { newQty: newVariantQty, changeQty } = this.calculateNewQuantity(
       variant.inventoryQty,
       quantity,
       type,
@@ -649,7 +681,22 @@ export class InventoryService {
     // Update variant inventory
     await tx.productVariant.update({
       where: { id: variantId },
-      data: { inventoryQty: newQty },
+      data: { inventoryQty: newVariantQty },
+    });
+
+    // Also update product's total inventory
+    const newProductQty = variant.product.inventoryQty + changeQty;
+    const newProductStatus = this.determineInventoryStatus(
+      Math.max(0, newProductQty),
+      variant.product.lowStockThreshold
+    );
+
+    await tx.product.update({
+      where: { id: productId },
+      data: {
+        inventoryQty: Math.max(0, newProductQty),
+        inventoryStatus: newProductStatus,
+      },
     });
 
     // Create inventory log
@@ -660,7 +707,7 @@ export class InventoryService {
         variantId,
         orderId,
         previousQty: variant.inventoryQty,
-        newQty,
+        newQty: newVariantQty,
         changeQty,
         reason,
         note,
@@ -670,16 +717,16 @@ export class InventoryService {
 
     // Check for low stock alert trigger using consistent helper method
     const previousStatus = this.determineInventoryStatus(variant.inventoryQty, variant.lowStockThreshold);
-    const newStatus = this.determineInventoryStatus(newQty, variant.lowStockThreshold);
+    const newStatus = this.determineInventoryStatus(newVariantQty, variant.lowStockThreshold);
     const shouldAlert = this.shouldTriggerLowStockAlert(
       variant.inventoryQty,
-      newQty,
+      newVariantQty,
       variant.lowStockThreshold,
       previousStatus,
       newStatus
     );
     if (shouldAlert) {
-      await this.createLowStockAuditLog(tx, storeId, productId, variantId, newQty, variant.lowStockThreshold);
+      await this.createLowStockAuditLog(tx, storeId, productId, variantId, newVariantQty, variant.lowStockThreshold);
     }
 
     // Return the product info for consistency with product-level adjustments
@@ -688,9 +735,9 @@ export class InventoryService {
         id: variant.product.id,
         name: variant.product.name,
         sku: variant.sku,
-        inventoryQty: newQty, // Return variant qty, not product qty
+        inventoryQty: newVariantQty, // Return variant qty, not product qty
         lowStockThreshold: variant.lowStockThreshold,
-        inventoryStatus: this.determineInventoryStatus(newQty, variant.lowStockThreshold),
+        inventoryStatus: this.determineInventoryStatus(newVariantQty, variant.lowStockThreshold),
         categoryName: variant.product.category?.name,
         brandName: variant.product.brand?.name,
         updatedAt: new Date(),
@@ -874,6 +921,7 @@ export class InventoryService {
   /**
    * Atomically deduct stock when order is created
    * CRITICAL: Prevents overselling through transaction isolation
+   * Also syncs parent product inventory when variant stock is deducted
    */
   async deductStockForOrder(
     storeId: string,
@@ -891,7 +939,7 @@ export class InventoryService {
               inventoryQty: true,
               lowStockThreshold: true,
               name: true,
-              product: { select: { name: true, storeId: true } },
+              product: { select: { name: true, storeId: true, inventoryQty: true, lowStockThreshold: true } },
             },
           });
 
@@ -899,9 +947,9 @@ export class InventoryService {
             throw new Error(`Variant ${item.variantId} not found`);
           }
 
-          const newQty = variant.inventoryQty - item.quantity;
+          const newVariantQty = variant.inventoryQty - item.quantity;
 
-          if (newQty < 0) {
+          if (newVariantQty < 0) {
             throw new Error(
               `Insufficient stock for "${variant.product.name} - ${variant.name}". Available: ${variant.inventoryQty}, Requested: ${item.quantity}`
             );
@@ -909,7 +957,22 @@ export class InventoryService {
 
           await tx.productVariant.update({
             where: { id: item.variantId },
-            data: { inventoryQty: newQty },
+            data: { inventoryQty: newVariantQty },
+          });
+
+          // Also update product's total inventory
+          const newProductQty = variant.product.inventoryQty - item.quantity;
+          const newProductStatus = this.determineInventoryStatus(
+            Math.max(0, newProductQty),
+            variant.product.lowStockThreshold
+          );
+
+          await tx.product.update({
+            where: { id: item.productId },
+            data: {
+              inventoryQty: Math.max(0, newProductQty),
+              inventoryStatus: newProductStatus,
+            },
           });
 
           await tx.inventoryLog.create({
@@ -919,17 +982,17 @@ export class InventoryService {
               variantId: item.variantId,
               orderId,
               previousQty: variant.inventoryQty,
-              newQty,
+              newQty: newVariantQty,
               changeQty: -item.quantity,
               reason: InventoryAdjustmentReason.ORDER_CREATED,
-              note: `Order ${orderId}`,
+              note: `Order ${orderId} - Variant: ${variant.name}`,
               userId,
             },
           });
 
           // Check low stock alert
-          if (newQty <= variant.lowStockThreshold && variant.inventoryQty > variant.lowStockThreshold) {
-            await this.createLowStockAuditLog(tx, storeId, item.productId, item.variantId, newQty, variant.lowStockThreshold);
+          if (newVariantQty <= variant.lowStockThreshold && variant.inventoryQty > variant.lowStockThreshold) {
+            await this.createLowStockAuditLog(tx, storeId, item.productId, item.variantId, newVariantQty, variant.lowStockThreshold);
           }
         } else {
           // Product-level deduction
@@ -1024,6 +1087,7 @@ export class InventoryService {
 
   /**
    * Internal method to restore stock
+   * Also syncs parent product inventory when variant stock is restored
    * Note: Silently skips deleted products/variants to allow processing other items
    * in the order. This is intentional as products may be discontinued after order creation.
    */
@@ -1040,7 +1104,11 @@ export class InventoryService {
           // Variant-level restoration
           const variant = await tx.productVariant.findUnique({
             where: { id: item.variantId },
-            select: { inventoryQty: true, lowStockThreshold: true },
+            select: { 
+              inventoryQty: true, 
+              lowStockThreshold: true,
+              product: { select: { inventoryQty: true, lowStockThreshold: true } },
+            },
           });
 
           if (!variant) {
@@ -1051,11 +1119,23 @@ export class InventoryService {
             continue;
           }
 
-          const newQty = variant.inventoryQty + item.quantity;
+          const newVariantQty = variant.inventoryQty + item.quantity;
 
           await tx.productVariant.update({
             where: { id: item.variantId },
-            data: { inventoryQty: newQty },
+            data: { inventoryQty: newVariantQty },
+          });
+
+          // Also restore product's total inventory
+          const newProductQty = variant.product.inventoryQty + item.quantity;
+          const newProductStatus = this.determineInventoryStatus(newProductQty, variant.product.lowStockThreshold);
+
+          await tx.product.update({
+            where: { id: item.productId },
+            data: {
+              inventoryQty: newProductQty,
+              inventoryStatus: newProductStatus,
+            },
           });
 
           await tx.inventoryLog.create({
@@ -1065,7 +1145,7 @@ export class InventoryService {
               variantId: item.variantId,
               orderId,
               previousQty: variant.inventoryQty,
-              newQty,
+              newQty: newVariantQty,
               changeQty: item.quantity,
               reason,
               note: `Order ${orderId}`,
@@ -1264,3 +1344,4 @@ export class InventoryService {
     return InventoryAdjustmentReasonLabels[enumReason] ?? reason;
   }
 }
+

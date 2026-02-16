@@ -32,3 +32,4 @@ export const POST = apiHandler({}, async (req: Request) => {
   demoAttributes.push(attr);
   return NextResponse.json({ attribute: attr }, { status: 201 });
 });
+

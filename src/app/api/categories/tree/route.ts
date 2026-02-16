@@ -18,3 +18,4 @@ export const GET = apiHandler({}, async (_request: NextRequest) => {
 
   return NextResponse.json({ tree });
 });
+

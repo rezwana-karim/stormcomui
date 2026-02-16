@@ -73,7 +73,7 @@ Successfully enhanced 7 critical Phase 0-1 issues with comprehensive technical i
 7. **Issue #20**: [Phase 1] Dynamic Subdomain Routing ✅
    - **URL**: https://github.com/CodeStorm-Hub/stormcomui/issues/20
    - **Enhanced**: Complete middleware implementation (120+ lines), store caching, custom domain support, local development setup, DNS configuration guide
-   - **Impact**: Multi-tenant storefront routing (vendor1.stormcom.app, vendor.com)
+   - **Impact**: Multi-tenant storefront routing (vendor1.codestormhub.live, vendor.com)
    - **Lines**: 16 → 170+ (1063% increase)
 
 ---
@@ -125,7 +125,7 @@ Successfully enhanced 7 critical Phase 0-1 issues with comprehensive technical i
 ### 4. Middleware Extensions (150+ lines)
 
 #### Subdomain Routing (`middleware.ts`)
-- Extract subdomain from hostname (vendor1.stormcom.app → vendor1)
+- Extract subdomain from hostname (vendor1.codestormhub.live → vendor1)
 - Load store data with 10-minute cache
 - URL rewriting (/store/[slug]/* routes)
 - Custom domain support (CNAME verification)

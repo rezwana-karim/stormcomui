@@ -14,10 +14,20 @@ const SignupSchema = z.object({
   phoneNumber: z.string().max(20).optional(),
 })
 
-export const POST = apiHandler({}, async (request: Request) => {
-  const body = await request.json()
+export const POST = apiHandler({ skipAuth: true }, async (request: Request) => {
+  try {
+    const body = await request.json()
+    // Only log in development to avoid PII in production logs
+    if (process.env.NODE_ENV === 'development') {
+      console.log('[SIGNUP] Received body:', Object.keys(body));
+    }
 
-  const { name, email, password, businessName, businessDescription, businessCategory, phoneNumber } = SignupSchema.parse(body)
+    const { name, email, password, businessName, businessDescription, businessCategory, phoneNumber } = SignupSchema.parse(body)
+    
+    // Remove email logging to prevent PII exposure
+    if (process.env.NODE_ENV === 'development') {
+      console.log('[SIGNUP] Validated inputs - processing signup');
+    }
 
   const existingUser = await prisma.user.findUnique({ where: { email } })
   if (existingUser) {
@@ -113,4 +123,25 @@ export const POST = apiHandler({}, async (request: Request) => {
   }
 
   return NextResponse.json({ success: true, message: 'Account created successfully! Your account is pending approval. You will be notified once approved.' })
+  } catch (error) {
+    // Handle Zod validation errors with 400 status
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { errors: { _form: error.errors.map(e => e.message) } },
+        { status: 400 }
+      );
+    }
+    
+    // Only log errors in development to avoid PII exposure
+    if (process.env.NODE_ENV === 'development') {
+      console.error('[SIGNUP] Error:', error);
+    }
+    
+    const message = error instanceof Error ? error.message : 'Unknown error occurred';
+    return NextResponse.json(
+      { errors: { _form: [message] } },
+      { status: 500 }
+    );
+  }
 });
+

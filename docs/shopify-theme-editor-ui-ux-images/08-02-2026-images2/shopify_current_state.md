@@ -1,0 +1,375 @@
+- generic [ref=e2]:
+  - generic [ref=e6]:
+    - link "Skip to content":
+      - /url: "#AppFrameMain"
+    - main [ref=e8]:
+      - iframe [active] [ref=e16]:
+        - generic [ref=f1e4]:
+          - banner "Online store editor" [ref=f1e5]:
+            - generic:
+              - link "Skip to editing sidebar":
+                - /url: "#OSUI-SkipTarget"
+            - generic [ref=f1e6]:
+              - generic [ref=f1e7]:
+                - generic [ref=f1e8]:
+                  - link "Exit" [ref=f1e9] [cursor=pointer]:
+                    - /url: https://admin.shopify.com/store/0w7imt-q0/themes
+                    - generic [ref=f1e10]:
+                      - img [ref=f1e14]
+                      - generic [ref=f1e17]: Exit
+                  - generic [ref=f1e20]: Horizon
+                - generic [ref=f1e23]:
+                  - generic [ref=f1e24]:
+                    - generic [ref=f1e25]: "Online store status:"
+                    - img [ref=f1e28]
+                  - generic [ref=f1e30]: Live
+                - button "View actions for Horizon" [ref=f1e34] [cursor=pointer]:
+                  - img [ref=f1e38]
+              - button "Home page" [ref=f1e45] [cursor=pointer]:
+                - generic [ref=f1e46]:
+                  - img [ref=f1e49]
+                  - generic [ref=f1e52]: Home page
+              - generic [ref=f1e53]:
+                - generic [ref=f1e54]:
+                  - button "Open Sidekick" [ref=f1e59] [cursor=pointer]:
+                    - img [ref=f1e63]
+                  - button "Deactivate inspector" [pressed] [ref=f1e69] [cursor=pointer]:
+                    - img [ref=f1e74]
+                  - list "Preview mode" [ref=f1e77]:
+                    - listitem [ref=f1e78]:
+                      - button "Enable desktop preview mode" [ref=f1e81] [cursor=pointer]:
+                        - generic [ref=f1e82]:
+                          - img [ref=f1e84]
+                          - generic [ref=f1e86]: Enable desktop preview mode
+                    - listitem [ref=f1e87]:
+                      - button "Enable mobile preview mode" [ref=f1e90] [cursor=pointer]:
+                        - generic [ref=f1e91]:
+                          - img [ref=f1e93]
+                          - generic [ref=f1e96]: Enable mobile preview mode
+                    - listitem [ref=f1e97]:
+                      - button "Enable fullscreen preview mode" [ref=f1e100] [cursor=pointer]:
+                        - generic [ref=f1e101]:
+                          - img [ref=f1e103]
+                          - generic [ref=f1e108]: Enable fullscreen preview mode
+                  - generic [ref=f1e110]:
+                    - generic [ref=f1e112]:
+                      - button "Revert the most recent action" [disabled]:
+                        - generic:
+                          - generic:
+                            - generic:
+                              - img
+                    - generic [ref=f1e114]:
+                      - button "Re-apply the most recent reverted action" [disabled]:
+                        - generic:
+                          - generic:
+                            - generic:
+                              - img
+                - generic [ref=f1e117]:
+                  - button "Save" [disabled]:
+                    - generic: Save
+          - generic "Online store editor" [ref=f1e118]:
+            - navigation [ref=f1e120]:
+              - list [ref=f1e121]:
+                - listitem [ref=f1e122]:
+                  - button "Open sections panel" [ref=f1e124] [cursor=pointer]:
+                    - img [ref=f1e129]
+                - listitem [ref=f1e137]:
+                  - button "Open theme settings panel" [pressed] [ref=f1e139] [cursor=pointer]:
+                    - img [ref=f1e144]
+                - listitem [ref=f1e147]:
+                  - button "Open app embeds panel" [ref=f1e149] [cursor=pointer]:
+                    - img [ref=f1e154]
+          - complementary "Online store editor" [ref=f1e159]:
+            - generic [ref=f1e447]:
+              - heading "Theme settings" [level=1] [ref=f1e454]
+              - generic [ref=f1e459]:
+                - generic [ref=f1e461]:
+                  - button "Logo and favicon" [ref=f1e463] [cursor=pointer]:
+                    - heading "Logo and favicon" [level=3] [ref=f1e464]
+                    - img [ref=f1e466]
+                  - button "Colors" [ref=f1e469] [cursor=pointer]:
+                    - heading "Colors" [level=3] [ref=f1e470]
+                    - img [ref=f1e472]
+                  - button "Typography" [ref=f1e475] [cursor=pointer]:
+                    - heading "Typography" [level=3] [ref=f1e476]
+                    - img [ref=f1e478]
+                  - button "Page layout" [ref=f1e481] [cursor=pointer]:
+                    - heading "Page layout" [level=3] [ref=f1e482]
+                    - img [ref=f1e484]
+                  - button "Animations" [ref=f1e487] [cursor=pointer]:
+                    - heading "Animations" [level=3] [ref=f1e488]
+                    - img [ref=f1e490]
+                  - button "Badges" [ref=f1e493] [cursor=pointer]:
+                    - heading "Badges" [level=3] [ref=f1e494]
+                    - img [ref=f1e496]
+                  - button "Buttons" [ref=f1e499] [cursor=pointer]:
+                    - heading "Buttons" [level=3] [ref=f1e500]
+                    - img [ref=f1e502]
+                  - button "Cart" [ref=f1e505] [cursor=pointer]:
+                    - heading "Cart" [level=3] [ref=f1e506]
+                    - img [ref=f1e508]
+                  - button "Drawers" [ref=f1e511] [cursor=pointer]:
+                    - heading "Drawers" [level=3] [ref=f1e512]
+                    - img [ref=f1e514]
+                  - button "Icons" [ref=f1e517] [cursor=pointer]:
+                    - heading "Icons" [level=3] [ref=f1e518]
+                    - img [ref=f1e520]
+                  - button "Input fields" [ref=f1e523] [cursor=pointer]:
+                    - heading "Input fields" [level=3] [ref=f1e524]
+                    - img [ref=f1e526]
+                  - button "Popovers and modals" [ref=f1e529] [cursor=pointer]:
+                    - heading "Popovers and modals" [level=3] [ref=f1e530]
+                    - img [ref=f1e532]
+                  - button "Prices" [ref=f1e535] [cursor=pointer]:
+                    - heading "Prices" [level=3] [ref=f1e536]
+                    - img [ref=f1e538]
+                  - button "Product cards" [ref=f1e541] [cursor=pointer]:
+                    - heading "Product cards" [level=3] [ref=f1e542]
+                    - img [ref=f1e544]
+                  - button "Search" [ref=f1e547] [cursor=pointer]:
+                    - heading "Search" [level=3] [ref=f1e548]
+                    - img [ref=f1e550]
+                  - button "Swatches" [ref=f1e553] [cursor=pointer]:
+                    - heading "Swatches" [level=3] [ref=f1e554]
+                    - img [ref=f1e556]
+                  - button "Variant pickers" [ref=f1e559] [cursor=pointer]:
+                    - heading "Variant pickers" [level=3] [ref=f1e560]
+                    - img [ref=f1e562]
+                  - button "Checkout" [ref=f1e565] [cursor=pointer]:
+                    - heading "Checkout" [level=3] [ref=f1e566]
+                    - img [ref=f1e568]
+                  - button "Custom CSS" [ref=f1e571] [cursor=pointer]:
+                    - heading "Custom CSS" [level=3] [ref=f1e572]
+                    - img [ref=f1e574]
+                - button "Theme style" [ref=f1e578] [cursor=pointer]:
+                  - heading "Theme style" [level=3] [ref=f1e579]
+                  - img [ref=f1e581]
+          - main "Online store editor" [ref=f1e435]:
+            - iframe [ref=f1e442]:
+              - generic [active] [ref=f3e1]:
+                - link "Skip to content" [ref=f3e2] [cursor=pointer]:
+                  - /url: "#MainContent"
+                - generic [ref=f3e3]:
+                  - generic:
+                    - complementary:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - paragraph: Welcome to our store
+                  - banner:
+                    - generic:
+                      - heading "Snow Wear" [level=1]
+                      - generic:
+                        - generic:
+                          - generic:
+                            - link "Snow Wear":
+                              - /url: /
+                              - generic: Snow Wear
+                            - generic:
+                              - generic:
+                                - navigation:
+                                  - generic:
+                                    - generic:
+                                      - list:
+                                        - generic:
+                                          - link "Home":
+                                            - /url: /
+                                            - generic: Home
+                                          - link "Catalog":
+                                            - /url: /collections/all
+                                            - generic: Catalog
+                                          - link "Contact":
+                                            - /url: /pages/contact
+                                            - generic: Contact
+                          - generic:
+                            - generic:
+                              - button "Search":
+                                - generic:
+                                  - img
+                            - generic:
+                              - generic:
+                                - button "Account":
+                                  - generic:
+                                    - img
+                              - generic:
+                                - button "Cart":
+                                  - generic:
+                                    - generic:
+                                      - img
+                                    - generic:
+                                      - status:
+                                        - generic: "Total items in cart: 0"
+                - main [ref=f3e4]:
+                  - generic:
+                    - generic:
+                      - generic:
+                        - generic:
+                          - img
+                        - generic:
+                          - paragraph [ref=f3e6]: Browse our latest products
+                          - link "Shop all" [ref=f3e7] [cursor=pointer]:
+                            - /url: /collections/all
+                  - generic:
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - generic:
+                              - heading "Products" [level=3]
+                      - generic:
+                        - generic:
+                          - generic:
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - img
+                              - generic:
+                                - paragraph: Product title
+                              - generic:
+                                - generic: Tk 19.99
+                        - generic:
+                          - generic:
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - img
+                              - generic:
+                                - paragraph: Product title
+                              - generic:
+                                - generic: Tk 19.99
+                        - generic:
+                          - generic:
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - img
+                              - generic:
+                                - paragraph: Product title
+                              - generic:
+                                - generic: Tk 19.99
+                        - generic:
+                          - generic:
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - img
+                              - generic:
+                                - paragraph: Product title
+                              - generic:
+                                - generic: Tk 19.99
+                        - generic:
+                          - generic:
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - img
+                              - generic:
+                                - paragraph: Product title
+                              - generic:
+                                - generic: Tk 19.99
+                        - generic:
+                          - generic:
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - img
+                              - generic:
+                                - paragraph: Product title
+                              - generic:
+                                - generic: Tk 19.99
+                        - generic:
+                          - generic:
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - img
+                              - generic:
+                                - paragraph: Product title
+                              - generic:
+                                - generic: Tk 19.99
+                        - generic:
+                          - generic:
+                            - generic:
+                              - generic:
+                                - generic:
+                                  - generic:
+                                    - generic:
+                                      - generic:
+                                        - img
+                              - generic:
+                                - paragraph: Product title
+                              - generic:
+                                - generic: Tk 19.99
+                - contentinfo:
+                  - generic:
+                    - generic:
+                      - generic:
+                        - generic:
+                          - generic:
+                            - heading "Join our email list" [level=2]
+                          - generic:
+                            - paragraph: Get exclusive deals and early access to new products.
+                      - generic:
+                        - generic:
+                          - generic:
+                            - generic: Email
+                            - textbox "Email":
+                              - /placeholder: Email address
+                            - button "Sign up":
+                              - img
+                - generic:
+                  - generic:
+                    - generic:
+                      - generic:
+                        - generic:
+                          - text: © 2026
+                          - link "Snow Wear":
+                            - /url: /
+                          - text: ","
+                          - link "Powered by Shopify":
+                            - /url: https://www.shopify.com?utm_campaign=poweredby&utm_medium=shopify&utm_source=onlinestore
+                      - generic:
+                        - button "Terms and Policies"
+                      - generic:
+                        - generic:
+                          - link "Facebook" [disabled]:
+                            - /url: https://www.facebook.com/
+                            - img
+                        - generic:
+                          - link "Instagram" [disabled]:
+                            - /url: https://www.instagram.com/
+                            - img
+                        - generic:
+                          - link "Youtube" [disabled]:
+                            - /url: https://www.youtube.com/
+                            - img
+                        - generic:
+                          - link "Tiktok" [disabled]:
+                            - /url: https://www.tiktok.com/
+                            - img
+                        - generic:
+                          - link "Twitter" [disabled]:
+                            - /url: https://x.com/
+                            - img
+  - dialog "Sidekick" [ref=e17]

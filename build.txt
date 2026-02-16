@@ -1,0 +1,302 @@
+
+> stormcom@0.1.0 build
+> node scripts/build.js
+
+­ƒôä Loading .env.local file...
+­ƒöº Starting build process...
+­ƒÉÿ Detected PostgreSQL database
+­ƒôï Using unified schema: prisma/schema.prisma
+­ƒôª Generating Prisma Client...
+
+> stormcom@0.1.0 prisma:generate
+> prisma generate --schema=prisma/schema.prisma
+
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+
+Ô£ö Generated Prisma Client (v6.19.0) to .\node_modules\@prisma\client in 1.22s
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Need your database queries to be 1000x faster? Accelerate offers you that and more: https://pris.ly/tip-2-accelerate
+
+Ô£à Prisma Client generated successfully
+­ƒÅù´©Å  Building Next.js application...
+Ôû▓ Next.js 16.1.6 (Turbopack)
+- Environments: .env.production.local, .env.local, .env
+
+  Creating an optimized production build ...
+Ô£ô Compiled successfully in 2.3min
+  Skipping validation of types
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/154) ...
+  Generating static pages using 7 workers (38/154) 
+  Generating static pages using 7 workers (76/154) 
+  Generating static pages using 7 workers (115/154) 
+Ô£ô Generating static pages using 7 workers (154/154) in 12.5s
+  Finalizing page optimization ...
+
+Route (app)
+Ôöî Ôùï /
+Ôö£ Ôùï /_not-found
+Ôö£ ãÆ /admin
+Ôö£ ãÆ /admin/activity
+Ôö£ ãÆ /admin/analytics
+Ôö£ ãÆ /admin/notifications
+Ôö£ ãÆ /admin/organizations
+Ôö£ ãÆ /admin/roles/requests
+Ôö£ ãÆ /admin/roles/requests/[id]
+Ôö£ ãÆ /admin/settings
+Ôö£ ãÆ /admin/stores
+Ôö£ ãÆ /admin/stores/[id]
+Ôö£ ãÆ /admin/stores/create
+Ôö£ ãÆ /admin/stores/requests
+Ôö£ ãÆ /admin/users
+Ôö£ ãÆ /admin/users/[id]
+Ôö£ ãÆ /admin/users/pending
+Ôö£ ãÆ /api/admin/activity
+Ôö£ ãÆ /api/admin/activity/export
+Ôö£ ãÆ /api/admin/activity/platform
+Ôö£ ãÆ /api/admin/analytics
+Ôö£ ãÆ /api/admin/reports
+Ôö£ ãÆ /api/admin/role-requests
+Ôö£ ãÆ /api/admin/role-requests/[id]
+Ôö£ ãÆ /api/admin/role-requests/[id]/approve
+Ôö£ ãÆ /api/admin/role-requests/[id]/reject
+Ôö£ ãÆ /api/admin/role-requests/[id]/request-modification
+Ôö£ ãÆ /api/admin/stats
+Ôö£ ãÆ /api/admin/store-requests
+Ôö£ ãÆ /api/admin/store-requests/[id]/approve
+Ôö£ ãÆ /api/admin/store-requests/[id]/reject
+Ôö£ ãÆ /api/admin/stores
+Ôö£ ãÆ /api/admin/stores/[storeId]/pathao/configure
+Ôö£ ãÆ /api/admin/stores/[storeId]/pathao/test
+Ôö£ ãÆ /api/admin/system
+Ôö£ ãÆ /api/admin/users
+Ôö£ ãÆ /api/admin/users/[id]
+Ôö£ ãÆ /api/admin/users/[id]/approve
+Ôö£ ãÆ /api/admin/users/[id]/reject
+Ôö£ ãÆ /api/admin/users/[id]/suspend
+Ôö£ ãÆ /api/admin/users/pending
+Ôö£ ãÆ /api/analytics/customers
+Ôö£ ãÆ /api/analytics/dashboard
+Ôö£ ãÆ /api/analytics/products/top
+Ôö£ ãÆ /api/analytics/revenue
+Ôö£ ãÆ /api/analytics/sales
+Ôö£ ãÆ /api/attributes
+Ôö£ ãÆ /api/attributes/[id]
+Ôö£ ãÆ /api/audit-logs
+Ôö£ ãÆ /api/auth/[...nextauth]
+Ôö£ ãÆ /api/auth/signup
+Ôö£ ãÆ /api/brands
+Ôö£ ãÆ /api/brands/[slug]
+Ôö£ ãÆ /api/cart
+Ôö£ ãÆ /api/cart/[id]
+Ôö£ ãÆ /api/cart/count
+Ôö£ ãÆ /api/cart/validate
+Ôö£ ãÆ /api/categories
+Ôö£ ãÆ /api/categories/[slug]
+Ôö£ ãÆ /api/categories/tree
+Ôö£ ãÆ /api/checkout/complete
+Ôö£ ãÆ /api/checkout/payment-intent
+Ôö£ ãÆ /api/checkout/shipping
+Ôö£ ãÆ /api/checkout/validate
+Ôö£ ãÆ /api/coupons
+Ôö£ ãÆ /api/coupons/[id]
+Ôö£ ãÆ /api/coupons/validate
+Ôö£ ãÆ /api/csrf-token
+Ôö£ ãÆ /api/customers
+Ôö£ ãÆ /api/customers/[id]
+Ôö£ ãÆ /api/customers/export
+Ôö£ ãÆ /api/emails/send
+Ôö£ ãÆ /api/emails/templates
+Ôö£ ãÆ /api/fulfillments/[fulfillmentId]
+Ôö£ ãÆ /api/gdpr/delete
+Ôö£ ãÆ /api/gdpr/export
+Ôö£ ãÆ /api/health
+Ôö£ ãÆ /api/integrations
+Ôö£ ãÆ /api/integrations/[id]
+Ôö£ ãÆ /api/integrations/facebook/analytics
+Ôö£ ãÆ /api/integrations/facebook/catalog
+Ôö£ ãÆ /api/integrations/facebook/checkout
+Ôö£ ãÆ /api/integrations/facebook/conversions
+Ôö£ ãÆ /api/integrations/facebook/conversions/retry
+Ôö£ ãÆ /api/integrations/facebook/disconnect
+Ôö£ ãÆ /api/integrations/facebook/feed
+Ôö£ ãÆ /api/integrations/facebook/messages
+Ôö£ ãÆ /api/integrations/facebook/messages/[conversationId]
+Ôö£ ãÆ /api/integrations/facebook/messages/[conversationId]/read
+Ôö£ ãÆ /api/integrations/facebook/oauth/callback
+Ôö£ ãÆ /api/integrations/facebook/oauth/connect
+Ôö£ ãÆ /api/integrations/facebook/orders
+Ôö£ ãÆ /api/integrations/facebook/orders/[orderId]/sync-cancellation
+Ôö£ ãÆ /api/integrations/facebook/orders/[orderId]/sync-refund
+Ôö£ ãÆ /api/integrations/facebook/orders/[orderId]/sync-shipment
+Ôö£ ãÆ /api/integrations/facebook/orders/[orderId]/sync-status
+Ôö£ ãÆ /api/integrations/facebook/orders/poll
+Ôö£ ãÆ /api/integrations/facebook/orders/sync
+Ôö£ ãÆ /api/integrations/facebook/products/batch-status
+Ôö£ ãÆ /api/integrations/facebook/products/sync
+Ôö£ ãÆ /api/integrations/facebook/settings
+Ôö£ ãÆ /api/integrations/facebook/status
+Ôö£ ãÆ /api/integrations/facebook/webhooks/subscribe
+Ôö£ ãÆ /api/inventory
+Ôö£ ãÆ /api/inventory/adjust
+Ôö£ ãÆ /api/inventory/bulk
+Ôö£ ãÆ /api/inventory/history
+Ôö£ ãÆ /api/inventory/low-stock
+Ôö£ ãÆ /api/notifications
+Ôö£ ãÆ /api/notifications/[id]
+Ôö£ ãÆ /api/notifications/[id]/read
+Ôö£ ãÆ /api/notifications/mark-all-read
+Ôö£ ãÆ /api/notifications/read
+Ôö£ ãÆ /api/orders
+Ôö£ ãÆ /api/orders/[id]
+Ôö£ ãÆ /api/orders/[id]/cancel
+Ôö£ ãÆ /api/orders/[id]/fulfillments
+Ôö£ ãÆ /api/orders/[id]/invoice
+Ôö£ ãÆ /api/orders/[id]/refund
+Ôö£ ãÆ /api/orders/[id]/status
+Ôö£ ãÆ /api/orders/check-updates
+Ôö£ ãÆ /api/orders/stream
+Ôö£ ãÆ /api/orders/track
+Ôö£ ãÆ /api/organizations
+Ôö£ ãÆ /api/organizations/[slug]/invite
+Ôö£ ãÆ /api/permissions
+Ôö£ ãÆ /api/product-attributes
+Ôö£ ãÆ /api/products
+Ôö£ ãÆ /api/products/[id]
+Ôö£ ãÆ /api/products/[id]/reviews
+Ôö£ ãÆ /api/products/[id]/store
+Ôö£ ãÆ /api/products/import
+Ôö£ ãÆ /api/products/upload
+Ôö£ ãÆ /api/reviews
+Ôö£ ãÆ /api/reviews/[id]
+Ôö£ ãÆ /api/reviews/[id]/approve
+Ôö£ ãÆ /api/search
+Ôö£ ãÆ /api/shipping/pathao/areas/[zoneId]
+Ôö£ ãÆ /api/shipping/pathao/auth
+Ôö£ ãÆ /api/shipping/pathao/calculate-price
+Ôö£ ãÆ /api/shipping/pathao/cities
+Ôö£ ãÆ /api/shipping/pathao/create
+Ôö£ ãÆ /api/shipping/pathao/label/[consignmentId]
+Ôö£ ãÆ /api/shipping/pathao/price
+Ôö£ ãÆ /api/shipping/pathao/shipments
+Ôö£ ãÆ /api/shipping/pathao/stores
+Ôö£ ãÆ /api/shipping/pathao/track
+Ôö£ ãÆ /api/shipping/pathao/track/[consignmentId]
+Ôö£ ãÆ /api/shipping/pathao/zones/[cityId]
+Ôö£ ãÆ /api/shipping/rates
+Ôö£ ãÆ /api/store-requests
+Ôö£ ãÆ /api/store-staff
+Ôö£ ãÆ /api/store-staff/[id]
+Ôö£ ãÆ /api/store/[slug]
+Ôö£ ãÆ /api/store/[slug]/orders
+Ôö£ ãÆ /api/store/[slug]/orders/[id]/invoice
+Ôö£ ãÆ /api/store/[slug]/orders/track
+Ôö£ ãÆ /api/stores
+Ôö£ ãÆ /api/stores/[id]
+Ôö£ ãÆ /api/stores/[id]/custom-roles
+Ôö£ ãÆ /api/stores/[id]/domain
+Ôö£ ãÆ /api/stores/[id]/domain/verify
+Ôö£ ãÆ /api/stores/[id]/pathao/settings
+Ôö£ ãÆ /api/stores/[id]/role-requests
+Ôö£ ãÆ /api/stores/[id]/role-requests/[requestId]
+Ôö£ ãÆ /api/stores/[id]/settings
+Ôö£ ãÆ /api/stores/[id]/staff
+Ôö£ ãÆ /api/stores/[id]/staff/[staffId]
+Ôö£ ãÆ /api/stores/[id]/staff/accept-invite
+Ôö£ ãÆ /api/stores/[id]/stats
+Ôö£ ãÆ /api/stores/[id]/storefront
+Ôö£ ãÆ /api/stores/[id]/theme
+Ôö£ ãÆ /api/stores/current/pathao-config
+Ôö£ ãÆ /api/stores/lookup
+Ôö£ ãÆ /api/subscriptions
+Ôö£ ãÆ /api/subscriptions/[id]
+Ôö£ ãÆ /api/subscriptions/cancel
+Ôö£ ãÆ /api/subscriptions/status
+Ôö£ ãÆ /api/subscriptions/subscribe
+Ôö£ ãÆ /api/themes
+Ôö£ ãÆ /api/tracking
+Ôö£ ãÆ /api/users/[id]/profile
+Ôö£ ãÆ /api/webhooks
+Ôö£ ãÆ /api/webhooks/[id]
+Ôö£ ãÆ /api/webhooks/facebook
+Ôö£ ãÆ /api/webhooks/pathao
+Ôö£ ãÆ /api/wishlist
+Ôö£ ãÆ /api/wishlist/[id]
+Ôö£ Ôùï /checkout
+Ôö£ Ôùï /checkout/confirmation
+Ôö£ ãÆ /dashboard
+Ôö£ ãÆ /dashboard/admin
+Ôö£ ãÆ /dashboard/analytics
+Ôö£ ãÆ /dashboard/attributes
+Ôö£ ãÆ /dashboard/attributes/[id]
+Ôö£ ãÆ /dashboard/attributes/new
+Ôö£ ãÆ /dashboard/brands
+Ôö£ ãÆ /dashboard/brands/[slug]
+Ôö£ ãÆ /dashboard/brands/new
+Ôö£ ãÆ /dashboard/cart
+Ôö£ ãÆ /dashboard/categories
+Ôö£ ãÆ /dashboard/categories/[slug]
+Ôö£ ãÆ /dashboard/categories/new
+Ôö£ ãÆ /dashboard/coupons
+Ôö£ ãÆ /dashboard/customers
+Ôö£ ãÆ /dashboard/emails
+Ôö£ ãÆ /dashboard/integrations
+Ôö£ ãÆ /dashboard/integrations/facebook
+Ôö£ ãÆ /dashboard/integrations/facebook/messages
+Ôö£ Ôùï /dashboard/integrations/pathao
+Ôö£ ãÆ /dashboard/inventory
+Ôö£ ãÆ /dashboard/notifications
+Ôö£ ãÆ /dashboard/orders
+Ôö£ ãÆ /dashboard/orders/[id]
+Ôö£ ãÆ /dashboard/products
+Ôö£ ãÆ /dashboard/products/[id]
+Ôö£ ãÆ /dashboard/products/new
+Ôö£ ãÆ /dashboard/reviews
+Ôö£ ãÆ /dashboard/store-request
+Ôö£ ãÆ /dashboard/stores
+Ôö£ ãÆ /dashboard/stores/[storeId]/appearance
+Ôö£ ãÆ /dashboard/stores/[storeId]/appearance/editor
+Ôö£ ãÆ /dashboard/stores/[storeId]/roles
+Ôö£ ãÆ /dashboard/stores/[storeId]/roles/request
+Ôö£ ãÆ /dashboard/stores/[storeId]/settings
+Ôö£ ãÆ /dashboard/stores/[storeId]/shipping
+Ôö£ ãÆ /dashboard/stores/[storeId]/shipping/shipments
+Ôö£ ãÆ /dashboard/stores/[storeId]/staff
+Ôö£ ãÆ /dashboard/subscriptions
+Ôö£ ãÆ /dashboard/webhooks
+Ôö£ Ôùï /login
+Ôö£ Ôùï /onboarding
+Ôö£ Ôùï /pending-approval
+Ôö£ ãÆ /projects
+Ôö£ ãÆ /settings
+Ôö£ Ôùï /settings/billing
+Ôö£ ãÆ /settings/integrations/facebook
+Ôö£ Ôùï /signup
+Ôö£ Ôùï /store-not-found
+Ôö£ ãÆ /store/[slug]
+Ôö£ ãÆ /store/[slug]/cart
+Ôö£ ãÆ /store/[slug]/categories
+Ôö£ ãÆ /store/[slug]/categories/[categorySlug]
+Ôö£ ãÆ /store/[slug]/checkout
+Ôö£ ãÆ /store/[slug]/checkout/success
+Ôö£ ãÆ /store/[slug]/orders/track
+Ôö£ ãÆ /store/[slug]/orders/view
+Ôö£ ãÆ /store/[slug]/products
+Ôö£ ãÆ /store/[slug]/products/[productSlug]
+Ôö£ ãÆ /team
+Ôö£ Ôùï /track
+Ôö£ ãÆ /track/[consignmentId]
+Ôö£ ãÆ /track/order/[orderId]
+Ôöö Ôùï /verify-email
+
+
+Ôùï  (Static)   prerendered as static content
+ãÆ  (Dynamic)  server-rendered on demand
+
+Ô£à Build completed successfully!

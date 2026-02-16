@@ -1,0 +1,863 @@
+{
+  "frontend-web-dev.md": {
+    "items": [
+      {
+        "name": "Angular Development Instructions",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/angular.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "NOT-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "SKIP-IRRELEVANT",
+        "reasoning": "Angular framework not used in Next.js 16 + React 19 project"
+      },
+      {
+        "name": "Code Generation Guidelines",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/nodejs-javascript-vitest.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Vitest is actively used in stack (vitest.config.ts exists). Covers Node.js + JavaScript + Vitest best practices"
+      },
+      {
+        "name": "Electron Code Review Mode Instructions",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/electron-angular-native.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "NOT-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "SKIP-IRRELEVANT",
+        "reasoning": "Electron + Angular not used (web-only Next.js SaaS platform)"
+      },
+      {
+        "name": "Expert React Frontend Engineer",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/expert-react-frontend-engineer.agent.md",
+        "duplicateStatus": "DUPLICATE-EXACT",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": "expert-react-frontend-engineer.agent.md",
+        "recommendation": "SKIP-DUPLICATE",
+        "reasoning": "Already installed in .github/agents/"
+      },
+      {
+        "name": "Next.js + Tailwind Development Instructions",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/nextjs-tailwind.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Directly applicable to Next.js 16 + Tailwind CSS v4 stack. Core technology pairing"
+      },
+      {
+        "name": "Next.js Best Practices for LLMs (2026)",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/nextjs.instructions.md",
+        "duplicateStatus": "DUPLICATE-SIMILAR",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": "expert-nextjs-developer.agent.md",
+        "recommendation": "INSTALL",
+        "reasoning": "Despite having expert-nextjs agent, this is 2026-updated instructions (current year). May have newer Next.js 16 patterns. Complements existing agent"
+      },
+      {
+        "name": "ReactJS Development Instructions",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/reactjs.instructions.md",
+        "duplicateStatus": "DUPLICATE-SIMILAR",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": "expert-react-frontend-engineer.agent.md",
+        "recommendation": "INSTALL",
+        "reasoning": "React 19.2 in stack. Instructions can complement the expert agent with specific patterns and rules"
+      },
+      {
+        "name": "TanStack Start with Shadcn/ui Development Guide",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/tanstack-start-shadcn-tailwind.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Uses TanStack Table + TanStack Virtual + shadcn-ui heavily. TanStack Start is different but shares components/patterns"
+      },
+      {
+        "name": "Test Generation with Playwright MCP",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/playwright-generate-test.prompt.md",
+        "duplicateStatus": "DUPLICATE-SIMILAR",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": "playwright-tester.agent.md",
+        "recommendation": "INSTALL",
+        "reasoning": "Playwright in stack. Prompt automation complements the tester agent. Different activation pattern"
+      },
+      {
+        "name": "VueJS 3 Development Instructions",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/vuejs3.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "NOT-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "SKIP-IRRELEVANT",
+        "reasoning": "Vue.js not used in React-based project"
+      },
+      {
+        "name": "Website Exploration for Testing",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/playwright-explore-website.prompt.md",
+        "duplicateStatus": "DUPLICATE-SIMILAR",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": "playwright-tester.agent.md",
+        "recommendation": "INSTALL",
+        "reasoning": "Playwright in stack. Exploration prompt complements test generation. Useful for discovery phase"
+      }
+    ]
+  },
+  "testing-automation.md": {
+    "items": [
+      {
+        "name": "AI Prompt Engineering Safety Review & Improvement",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/ai-prompt-engineering-safety-review.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "General AI safety for prompt engineering. Useful for multi-tenant SaaS with potential AI features"
+      },
+      {
+        "name": "JUnit 5+ Best Practices",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/java-junit.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "NOT-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "SKIP-IRRELEVANT",
+        "reasoning": "Java/JUnit not used (TypeScript + Vitest + Playwright stack)"
+      },
+      {
+        "name": "NUnit Best Practices",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/csharp-nunit.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "NOT-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "SKIP-IRRELEVANT",
+        "reasoning": "C#/NUnit not used (TypeScript + Vitest + Playwright stack)"
+      },
+      {
+        "name": "Playwright Python Test Generation Instructions",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/playwright-python.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "NOT-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "SKIP-IRRELEVANT",
+        "reasoning": "Python not used (TypeScript Playwright implementation: playwright.config.ts exists)"
+      },
+      {
+        "name": "Playwright Tester Mode",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/playwright-tester.agent.md",
+        "duplicateStatus": "DUPLICATE-EXACT",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": "playwright-tester.agent.md",
+        "recommendation": "SKIP-DUPLICATE",
+        "reasoning": "Already installed in .github/agents/"
+      },
+      {
+        "name": "Playwright Typescript",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/playwright-typescript.instructions.md",
+        "duplicateStatus": "DUPLICATE-SIMILAR",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": "playwright-tester.agent.md",
+        "recommendation": "INSTALL",
+        "reasoning": "Playwright + TypeScript in stack. Instructions complement the agent with specific TypeScript patterns"
+      },
+      {
+        "name": "TDD Green Phase - Make Tests Pass Quickly",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/tdd-green.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "TDD workflow agent. Language-agnostic. Useful for structured test-driven development"
+      },
+      {
+        "name": "TDD Red Phase - Write Failing Tests First",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/tdd-red.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "TDD workflow agent. Language-agnostic. Part of TDD Red-Green-Refactor cycle"
+      },
+      {
+        "name": "TDD Refactor Phase - Improve Quality & Security",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/tdd-refactor.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "TDD workflow agent. Language-agnostic. Completes TDD Red-Green-Refactor cycle"
+      },
+      {
+        "name": "Test Generation with Playwright MCP",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/playwright-generate-test.prompt.md",
+        "duplicateStatus": "DUPLICATE-SIMILAR",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": "playwright-tester.agent.md",
+        "recommendation": "INSTALL",
+        "reasoning": "Duplicate entry from frontend-web-dev.md. Already recommended for installation"
+      },
+      {
+        "name": "Website Exploration for Testing",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/playwright-explore-website.prompt.md",
+        "duplicateStatus": "DUPLICATE-SIMILAR",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": "playwright-tester.agent.md",
+        "recommendation": "INSTALL",
+        "reasoning": "Duplicate entry from frontend-web-dev.md. Already recommended for installation"
+      }
+    ]
+  },
+  "database-data-management.md": {
+    "items": [
+      {
+        "name": "MS SQL Database Administrator",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/ms-sql-dba.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "NOT-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "SKIP-IRRELEVANT",
+        "reasoning": "MS-SQL not used (PostgreSQL via Prisma 6.19.0 in stack)"
+      },
+      {
+        "name": "MS-SQL DBA Chat Mode Instructions",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/ms-sql-dba.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "NOT-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "SKIP-IRRELEVANT",
+        "reasoning": "MS-SQL not used (PostgreSQL via Prisma 6.19.0 in stack)"
+      },
+      {
+        "name": "PostgreSQL Code Review Assistant",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/postgresql-code-review.prompt.md",
+        "duplicateStatus": "DUPLICATE-SIMILAR",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": "postgresql-dba.agent.md",
+        "recommendation": "INSTALL",
+        "reasoning": "PostgreSQL in stack. Code review prompt complements DBA agent with review-specific guidance"
+      },
+      {
+        "name": "PostgreSQL Database Administrator",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/postgresql-dba.agent.md",
+        "duplicateStatus": "DUPLICATE-EXACT",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": "postgresql-dba.agent.md",
+        "recommendation": "SKIP-DUPLICATE",
+        "reasoning": "Already installed in .github/agents/"
+      },
+      {
+        "name": "PostgreSQL Development Assistant",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/postgresql-optimization.prompt.md",
+        "duplicateStatus": "DUPLICATE-SIMILAR",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": "postgresql-dba.agent.md",
+        "recommendation": "INSTALL",
+        "reasoning": "PostgreSQL in stack. Optimization prompt complements DBA agent with performance tuning"
+      },
+      {
+        "name": "SQL Code Review",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/sql-code-review.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "General SQL code review. Applies to PostgreSQL queries in Prisma raw SQL usage"
+      },
+      {
+        "name": "SQL Development",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/sql-sp-generation.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "SQL stored procedure generation. May be useful for complex PostgreSQL queries/functions"
+      },
+      {
+        "name": "SQL Performance Optimization Assistant",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/sql-optimization.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "General SQL optimization. Applicable to PostgreSQL query performance tuning"
+      }
+    ]
+  },
+  "security-best-practices.md": {
+    "items": [
+      {
+        "name": "AI Prompt Engineering Safety Review & Improvement",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/ai-prompt-engineering-safety-review.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Duplicate entry from testing-automation.md. Already recommended for installation"
+      },
+      {
+        "name": "Instructions for accessibility",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/a11y.instructions.md",
+        "duplicateStatus": "DUPLICATE-SIMILAR",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": "web-design-guidelines (skill)",
+        "recommendation": "INSTALL",
+        "reasoning": "Multi-tenant SaaS platform needs accessibility. May complement web-design-guidelines skill with deeper a11y focus"
+      },
+      {
+        "name": "Object Calisthenics Rules",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/object-calisthenics.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Object-oriented code quality rules. Applies to TypeScript class-based patterns"
+      },
+      {
+        "name": "Performance Optimization Best Practices",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/performance-optimization.instructions.md",
+        "duplicateStatus": "DUPLICATE-SIMILAR",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": "vercel-react-best-practices (skill)",
+        "recommendation": "INSTALL",
+        "reasoning": "General performance optimization. May complement vercel-react-best-practices with broader patterns"
+      },
+      {
+        "name": "Secure Coding and OWASP Guidelines",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/security-and-owasp.instructions.md",
+        "duplicateStatus": "DUPLICATE-SIMILAR",
+        "relevanceLevel": "HIGHLY-RELEVANT",
+        "existingMatch": "se-security-reviewer.agent.md",
+        "recommendation": "INSTALL",
+        "reasoning": "OWASP Top 10 for multi-tenant SaaS. Complements security reviewer agent with detailed guidelines"
+      },
+      {
+        "name": "Self-explanatory Code Commenting Instructions",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/self-explanatory-code-commenting.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Code documentation standards. Useful for maintainability in growing codebase"
+      }
+    ]
+  },
+  "software-engineering-team.md": {
+    "items": [
+      {
+        "name": "SE: UX Designer",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/se-ux-ui-designer.agent.md",
+        "duplicateStatus": "DUPLICATE-SIMILAR",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": "ui-ux-saas-specialist-agent.agent.md",
+        "recommendation": "SKIP-DUPLICATE",
+        "reasoning": "Already have ui-ux-saas-specialist-agent which covers similar domain"
+      },
+      {
+        "name": "SE: Tech Writer",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/se-technical-writer.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Technical documentation for SaaS platform. Complements development workflow"
+      },
+      {
+        "name": "SE: DevOps/CI",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/se-gitops-ci-specialist.agent.md",
+        "duplicateStatus": "DUPLICATE-EXACT",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": "se-gitops-ci-specialist.agent.md",
+        "recommendation": "SKIP-DUPLICATE",
+        "reasoning": "Already installed in .github/agents/"
+      },
+      {
+        "name": "SE: Product Manager",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/se-product-manager-advisor.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Product management for SaaS features. Useful for planning and roadmap"
+      },
+      {
+        "name": "SE: Responsible AI",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/se-responsible-ai-code.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "AI ethics and safety. Important for AI-powered SaaS features"
+      },
+      {
+        "name": "SE: Architect",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/se-system-architecture-reviewer.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "System architecture review for multi-tenant SaaS. Complements development"
+      },
+      {
+        "name": "SE: Security",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/se-security-reviewer.agent.md",
+        "duplicateStatus": "DUPLICATE-EXACT",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": "se-security-reviewer.agent.md",
+        "recommendation": "SKIP-DUPLICATE",
+        "reasoning": "Already installed in .github/agents/"
+      }
+    ]
+  },
+  "devops-oncall.md": {
+    "items": [
+      {
+        "name": "Azure Resource Health & Issue Diagnosis",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/azure-resource-health-diagnose.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "NOT-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "SKIP-IRRELEVANT",
+        "reasoning": "Azure-specific (no indication of Azure usage; vercel.json suggests Vercel deployment)"
+      },
+      {
+        "name": "DevOps Core Principles",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/devops-core-principles.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "General DevOps principles. Useful for CI/CD and deployment workflows"
+      },
+      {
+        "name": "Containerization & Docker Best Practices",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/containerization-docker-best-practices.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Docker containerization. Useful for Next.js deployment strategies"
+      },
+      {
+        "name": "Azure Principal Architect mode instructions",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/azure-principal-architect.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "NOT-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "SKIP-IRRELEVANT",
+        "reasoning": "Azure-specific (no indication of Azure usage; vercel.json suggests Vercel deployment)"
+      },
+      {
+        "name": "Multi Stage Dockerfile",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/multi-stage-dockerfile.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Multi-stage Docker builds. Useful for optimized Next.js containerization"
+      }
+    ]
+  },
+  "project-planning.md": {
+    "items": [
+      {
+        "name": "Create GitHub Issue from Implementation Plan",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/create-github-issues-feature-from-implementation-plan.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "GitHub workflow automation. Useful for converting plans to actionable issues"
+      },
+      {
+        "name": "Create Implementation Plan",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/create-implementation-plan.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Feature planning workflow. Complements existing plan-* prompts"
+      },
+      {
+        "name": "Create PRD Chat Mode",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/prd.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Product requirements documentation. Useful for SaaS feature planning"
+      },
+      {
+        "name": "Create Technical Spike Document",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/create-technical-spike.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Technical research documentation. Useful for exploring new technologies"
+      },
+      {
+        "name": "Epic Architecture Specification Prompt",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/breakdown-epic-arch.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Epic-level architecture planning. Complements existing plan-* prompts"
+      },
+      {
+        "name": "Epic Product Requirements Document (PRD) Prompt",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/breakdown-epic-pm.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Epic-level product requirements. Useful for large feature planning"
+      },
+      {
+        "name": "Feature Implementation Plan Prompt",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/breakdown-feature-implementation.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Feature-level implementation planning. Similar to existing plan-* but more granular"
+      },
+      {
+        "name": "Feature PRD Prompt",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/breakdown-feature-prd.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Feature-level PRD. Complements epic-level planning"
+      },
+      {
+        "name": "Implementation Plan Generation Mode",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/implementation-plan.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Implementation planning agent. Complements one-off planning prompts"
+      },
+      {
+        "name": "Plan Mode - Strategic Planning & Architecture",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/plan.agent.md",
+        "duplicateStatus": "DUPLICATE-SIMILAR",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": "Planer.agent.md",
+        "recommendation": "SKIP-DUPLICATE",
+        "reasoning": "Similar to existing Planer.agent.md (note: typo in existing filename)"
+      },
+      {
+        "name": "Planning mode instructions",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/planner.agent.md",
+        "duplicateStatus": "DUPLICATE-SIMILAR",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": "Planer.agent.md",
+        "recommendation": "SKIP-DUPLICATE",
+        "reasoning": "Exact match (correct spelling) to existing Planer.agent.md (typo in existing filename)"
+      },
+      {
+        "name": "Spec Driven Workflow v1",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/spec-driven-workflow-v1.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Specification-driven development workflow. Useful for structured feature development"
+      },
+      {
+        "name": "Task Plan Implementation Instructions",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/task-implementation.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Task-level implementation guidance. Complements planning workflow"
+      },
+      {
+        "name": "Task Planner Instructions",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/task-planner.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Task-level planning agent. More granular than feature planning"
+      },
+      {
+        "name": "Task Researcher Instructions",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/task-researcher.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Task research agent. Complements planning with investigation phase"
+      },
+      {
+        "name": "Technical spike research mode",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/research-technical-spike.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Technical research agent. Complements spike document prompt"
+      },
+      {
+        "name": "Update Implementation Plan",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/update-implementation-plan.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Plan update workflow. Pairs with create-implementation-plan"
+      }
+    ]
+  },
+  "copilot-sdk.md": {
+    "items": [
+      {
+        "name": "GitHub Copilot SDK C# Instructions",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/copilot-sdk-csharp.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "NOT-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "SKIP-IRRELEVANT",
+        "reasoning": "C# not used (TypeScript stack)"
+      },
+      {
+        "name": "GitHub Copilot SDK Go Instructions",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/copilot-sdk-go.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "NOT-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "SKIP-IRRELEVANT",
+        "reasoning": "Go not used (TypeScript stack)"
+      },
+      {
+        "name": "GitHub Copilot SDK Node.js Instructions",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/copilot-sdk-nodejs.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "Node.js runtime used. May be useful if building Copilot extensions for the platform"
+      },
+      {
+        "name": "GitHub Copilot SDK Python Instructions",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/copilot-sdk-python.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "NOT-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "SKIP-IRRELEVANT",
+        "reasoning": "Python not used (TypeScript stack)"
+      },
+      {
+        "name": "Copilot Sdk",
+        "type": "skill",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/skills/copilot-sdk/SKILL.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "General Copilot SDK skill. May be useful for understanding Copilot integration"
+      }
+    ]
+  },
+  "typescript-mcp-development.md": {
+    "items": [
+      {
+        "name": "TypeScript MCP Server Development",
+        "type": "instruction",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/instructions/typescript-mcp-server.instructions.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "TypeScript in stack. MCP server development may be useful for extensibility"
+      },
+      {
+        "name": "Generate TypeScript MCP Server",
+        "type": "prompt",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/prompts/typescript-mcp-server-generator.prompt.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "TypeScript MCP generation. Complements MCP server development instructions"
+      },
+      {
+        "name": "TypeScript MCP Server Expert",
+        "type": "agent",
+        "url": "https://raw.githubusercontent.com/github/awesome-copilot/main/agents/typescript-mcp-expert.agent.md",
+        "duplicateStatus": "UNIQUE",
+        "relevanceLevel": "MODERATELY-RELEVANT",
+        "existingMatch": null,
+        "recommendation": "INSTALL",
+        "reasoning": "TypeScript MCP expertise. Completes MCP development workflow"
+      }
+    ]
+  },
+  "summary": {
+    "totalArtifacts": 73,
+    "duplicateExact": 5,
+    "duplicateSimilar": 9,
+    "unique": 59,
+    "highlyRelevant": 18,
+    "moderatelyRelevant": 38,
+    "notRelevant": 17,
+    "recommendInstall": 51,
+    "recommendSkipDuplicate": 8,
+    "recommendSkipIrrelevant": 14,
+    "breakdown": {
+      "frontend-web-dev": {
+        "total": 11,
+        "install": 7,
+        "skipDuplicate": 1,
+        "skipIrrelevant": 3
+      },
+      "testing-automation": {
+        "total": 11,
+        "install": 7,
+        "skipDuplicate": 1,
+        "skipIrrelevant": 3
+      },
+      "database-data-management": {
+        "total": 8,
+        "install": 5,
+        "skipDuplicate": 1,
+        "skipIrrelevant": 2
+      },
+      "security-best-practices": {
+        "total": 6,
+        "install": 6,
+        "skipDuplicate": 0,
+        "skipIrrelevant": 0
+      },
+      "software-engineering-team": {
+        "total": 7,
+        "install": 4,
+        "skipDuplicate": 3,
+        "skipIrrelevant": 0
+      },
+      "devops-oncall": {
+        "total": 5,
+        "install": 3,
+        "skipDuplicate": 0,
+        "skipIrrelevant": 2
+      },
+      "project-planning": {
+        "total": 17,
+        "install": 15,
+        "skipDuplicate": 2,
+        "skipIrrelevant": 0
+      },
+      "copilot-sdk": {
+        "total": 5,
+        "install": 2,
+        "skipDuplicate": 0,
+        "skipIrrelevant": 3
+      },
+      "typescript-mcp-development": {
+        "total": 3,
+        "install": 3,
+        "skipDuplicate": 0,
+        "skipIrrelevant": 0
+      }
+    },
+    "duplicatesList": [
+      "Expert React Frontend Engineer (EXACT)",
+      "Playwright Tester Mode (EXACT)",
+      "PostgreSQL Database Administrator (EXACT)",
+      "SE: DevOps/CI (EXACT)",
+      "SE: Security (EXACT)",
+      "Next.js Best Practices for LLMs (2026) (SIMILAR to expert-nextjs-developer)",
+      "ReactJS Development Instructions (SIMILAR to expert-react-frontend-engineer)",
+      "Test Generation with Playwright MCP (SIMILAR to playwright-tester)",
+      "Website Exploration for Testing (SIMILAR to playwright-tester)",
+      "Playwright Typescript (SIMILAR to playwright-tester)",
+      "PostgreSQL Code Review Assistant (SIMILAR to postgresql-dba)",
+      "PostgreSQL Development Assistant (SIMILAR to postgresql-dba)",
+      "SE: UX Designer (SIMILAR to ui-ux-saas-specialist-agent)",
+      "Plan Mode (SIMILAR to Planer.agent.md)",
+      "Planning mode instructions (SIMILAR to Planer.agent.md)"
+    ],
+    "highPriorityInstalls": [
+      "Next.js + Tailwind Development Instructions",
+      "Code Generation Guidelines (Vitest)",
+      "Playwright Typescript",
+      "PostgreSQL Code Review Assistant",
+      "PostgreSQL Development Assistant",
+      "Secure Coding and OWASP Guidelines",
+      "Instructions for accessibility",
+      "Performance Optimization Best Practices"
+    ]
+  }
+}

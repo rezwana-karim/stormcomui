@@ -64,7 +64,6 @@ export default async function CategoryDetailPage({
                 <CategoryFormClient
                   category={category}
                   allCategories={allCategories}
-                  _storeId={storeId}
                 />
               </div>
             </div>

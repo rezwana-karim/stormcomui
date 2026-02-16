@@ -11,7 +11,9 @@ import type { NextRequest } from 'next/server';
  */
 export const securityHeaders = {
   // Prevent clickjacking attacks
-  'X-Frame-Options': 'DENY',
+  // Note: For store preview routes, proxy.ts overrides this with SAMEORIGIN
+  // to allow the visual editor's iframe preview
+  'X-Frame-Options': 'SAMEORIGIN',
   // Prevent MIME type sniffing
   'X-Content-Type-Options': 'nosniff',
   // Enable XSS filter in browsers
@@ -28,7 +30,7 @@ export const securityHeaders = {
     "img-src 'self' data: https:",
     "font-src 'self' data:",
     "connect-src 'self'",
-    "frame-ancestors 'none'",
+    "frame-ancestors 'self'",
   ].join('; '),
 };
 
@@ -255,3 +257,4 @@ export function redactSensitiveData(data: Record<string, unknown>): Record<strin
 
   return redacted;
 }
+

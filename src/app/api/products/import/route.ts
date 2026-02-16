@@ -1,7 +1,6 @@
 // src/app/api/products/import/route.ts
 // Product CSV Bulk Import API
 
-import { NextRequest } from 'next/server';
 import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 import { verifyStoreAccess } from '@/lib/get-current-user';
 import { ProductService } from '@/lib/services/product.service';
@@ -143,3 +142,4 @@ export const POST = apiHandler(
     });
   }
 );
+

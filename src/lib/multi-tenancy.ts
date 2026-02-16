@@ -8,7 +8,7 @@
 import { Role } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { getCachedSession } from "@/lib/cached-session";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 
 export interface OrganizationWithMemberships {
   id: string;
@@ -152,3 +152,4 @@ export async function ensureUniqueSlug(baseSlug: string): Promise<string> {
 
   return slug;
 }
+

@@ -59,7 +59,7 @@ export function TopProductsTable({ storeId, timeRange }: TopProductsTableProps) 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
-      currency: 'USD',
+      currency: 'BDT',
       minimumFractionDigits: 0,
     }).format(value);
   };

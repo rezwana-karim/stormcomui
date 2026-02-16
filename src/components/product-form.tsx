@@ -1,4 +1,5 @@
 "use client";
+"use no memo";
 
 // src/components/product-form.tsx
 // Product creation form with variants and image upload
@@ -9,7 +10,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAsyncOperation } from '@/hooks/useAsyncOperation';
-import { useApiQuery } from '@/hooks/useApiQuery';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,12 +33,20 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { StoreSelector } from '@/components/store-selector';
 import { VariantManager, type ProductVariant } from '@/components/product/variant-manager';
 import { ImageUpload } from '@/components/product/image-upload';
 import { AttributesManager, type ProductAttribute } from '@/components/product/attributes-manager';
 import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Percent, DollarSign, AlertCircle } from 'lucide-react';
+
+// Discount type options
+const DISCOUNT_TYPE_OPTIONS = [
+  { value: 'NONE', label: 'No Discount' },
+  { value: 'PERCENTAGE', label: 'Percentage Off' },
+  { value: 'FIXED_AMOUNT', label: 'Fixed Amount Off' },
+] as const;
 
 // Form validation schema
 const productFormSchema = z.object({
@@ -54,6 +62,14 @@ const productFormSchema = z.object({
   price: z.coerce.number().min(0, 'Price must be non-negative'),
   compareAtPrice: z.coerce.number().min(0, 'Compare at price must be non-negative').optional().nullable(),
   costPerItem: z.coerce.number().min(0, 'Cost must be non-negative').optional().nullable(),
+  // Discount fields
+  discountType: z.enum(['NONE', 'PERCENTAGE', 'FIXED_AMOUNT']).default('NONE'),
+  discountValue: z.coerce.number().min(0, 'Discount must be non-negative').optional().nullable(),
+  discountStartDate: z.string().optional().nullable(),
+  discountEndDate: z.string().optional().nullable(),
+  // Courier/Delivery prices
+  courierPriceInsideDhaka: z.coerce.number().min(0, 'Price must be non-negative').optional().nullable(),
+  courierPriceOutsideDhaka: z.coerce.number().min(0, 'Price must be non-negative').optional().nullable(),
   inventoryQty: z.coerce.number().int().min(0, 'Stock must be non-negative'),
   status: z.enum(['DRAFT', 'ACTIVE', 'ARCHIVED']),
 });
@@ -62,7 +78,7 @@ type ProductFormValues = z.infer<typeof productFormSchema>;
 
 export function ProductForm() {
   const router = useRouter();
-  const { execute: submitProduct, loading } = useAsyncOperation();
+  const { execute: submitProduct, loading, error } = useAsyncOperation();
   const [storeId, setStoreId] = useState<string>('');
   const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [attributes, setAttributes] = useState<ProductAttribute[]>([]);
@@ -81,6 +97,12 @@ export function ProductForm() {
       price: 0,
       compareAtPrice: null,
       costPerItem: null,
+      discountType: 'NONE',
+      discountValue: null,
+      discountStartDate: null,
+      discountEndDate: null,
+      courierPriceInsideDhaka: null,
+      courierPriceOutsideDhaka: null,
       inventoryQty: 0,
       status: 'DRAFT',
     },
@@ -116,6 +138,8 @@ export function ProductForm() {
         sku: v.sku,
         price: v.price,
         inventoryQty: v.stock,
+        // Generate options from variant name - this enables variant selection in storefront
+        options: JSON.stringify({ variant: v.name }),
       }));
 
       // Transform attributes for API
@@ -136,10 +160,17 @@ export function ProductForm() {
           brandId: data.brandId && data.brandId !== '__none' ? data.brandId : undefined,
           description: data.description || undefined,
           sku: data.sku,
-          price: data.price,
-          compareAtPrice: data.compareAtPrice || null,
-          costPrice: data.costPerItem || null,
-          inventoryQty: data.inventoryQty,
+          price: Number(data.price ?? 0),
+          compareAtPrice: data.compareAtPrice != null ? Number(data.compareAtPrice) : null,
+          costPrice: data.costPerItem != null ? Number(data.costPerItem) : null,
+          discountType: data.discountType || 'NONE',
+          discountValue: data.discountValue != null ? Number(data.discountValue) : null,
+          // Convert datetime-local string to ISO string for API (service will parse to Date)
+          discountStartDate: data.discountStartDate ? new Date(data.discountStartDate).toISOString() : null,
+          discountEndDate: data.discountEndDate ? new Date(data.discountEndDate).toISOString() : null,
+          courierPriceInsideDhaka: data.courierPriceInsideDhaka != null ? Number(data.courierPriceInsideDhaka) : null,
+          courierPriceOutsideDhaka: data.courierPriceOutsideDhaka != null ? Number(data.courierPriceOutsideDhaka) : null,
+          inventoryQty: Number(data.inventoryQty ?? 0),
           status: data.status,
           images: images,
           variants: apiVariants.length > 0 ? apiVariants : undefined,
@@ -159,6 +190,10 @@ export function ProductForm() {
     if (result) {
       toast.success('Product created successfully');
       router.push('/dashboard/products');
+    } else if (error) {
+      // Error is already captured by useAsyncOperation and stored in error state
+      // Display it as a toast for user feedback
+      toast.error(error);
     }
   };
 
@@ -199,7 +234,7 @@ export function ProductForm() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-4">
-              <Label htmlFor="store-select">Select Store:</Label>
+              <Label htmlFor="store-select">Select store:</Label>
               <StoreSelector onStoreChange={setStoreId} />
             </div>
             {!storeId && (
@@ -371,11 +406,16 @@ export function ProductForm() {
                   <FormLabel>Price *</FormLabel>
                   <FormControl>
                     <Input
-                      {...field}
                       type="number"
                       step="0.01"
                       min="0"
                       placeholder="0.00"
+                      name={field.name}
+                      ref={field.ref}
+                      value={field.value ?? ''}
+                      onBlur={() => { const v: unknown = field.value; if (v !== '' && v != null) field.onChange(Number(v)); field.onBlur(); }}
+                      onChange={(e) => field.onChange(e.target.value)}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
                   </FormControl>
                   <FormMessage />
@@ -391,15 +431,16 @@ export function ProductForm() {
                   <FormLabel>Compare at Price</FormLabel>
                   <FormControl>
                     <Input
-                      {...field}
                       type="number"
                       step="0.01"
                       min="0"
                       placeholder="0.00"
+                      name={field.name}
+                      ref={field.ref}
                       value={field.value ?? ''}
-                      onChange={(e) =>
-                        field.onChange(e.target.value ? parseFloat(e.target.value) : null)
-                      }
+                      onBlur={() => { const v: unknown = field.value; field.onChange(v === '' || v == null ? null : Number(v)); field.onBlur(); }}
+                      onChange={(e) => field.onChange(e.target.value === '' ? null : e.target.value)}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
                   </FormControl>
                   <FormDescription>Original price for sale display</FormDescription>
@@ -416,15 +457,16 @@ export function ProductForm() {
                   <FormLabel>Cost per Item</FormLabel>
                   <FormControl>
                     <Input
-                      {...field}
                       type="number"
                       step="0.01"
                       min="0"
                       placeholder="0.00"
+                      name={field.name}
+                      ref={field.ref}
                       value={field.value ?? ''}
-                      onChange={(e) =>
-                        field.onChange(e.target.value ? parseFloat(e.target.value) : null)
-                      }
+                      onBlur={() => { const v: unknown = field.value; field.onChange(v === '' || v == null ? null : Number(v)); field.onBlur(); }}
+                      onChange={(e) => field.onChange(e.target.value === '' ? null : e.target.value)}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
                   </FormControl>
                   <FormDescription>Your cost (not shown to customers)</FormDescription>
@@ -432,6 +474,233 @@ export function ProductForm() {
                 </FormItem>
               )}
             />
+          </CardContent>
+        </Card>
+
+        <Separator />
+
+        {/* Courier/Delivery Charges */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Delivery Charges</CardTitle>
+            <CardDescription>Set courier prices for this product (shown to customers at checkout)</CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="courierPriceInsideDhaka"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Inside Dhaka</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="0.00"
+                      name={field.name}
+                      ref={field.ref}
+                      value={field.value ?? ''}
+                      onBlur={() => { const v: unknown = field.value; field.onChange(v === '' || v == null ? null : Number(v)); field.onBlur(); }}
+                      onChange={(e) => field.onChange(e.target.value === '' ? null : e.target.value)}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
+                    />
+                  </FormControl>
+                  <FormDescription>Delivery charge for Dhaka city</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="courierPriceOutsideDhaka"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Outside Dhaka</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="0.00"
+                      name={field.name}
+                      ref={field.ref}
+                      value={field.value ?? ''}
+                      onBlur={() => { const v: unknown = field.value; field.onChange(v === '' || v == null ? null : Number(v)); field.onBlur(); }}
+                      onChange={(e) => field.onChange(e.target.value === '' ? null : e.target.value)}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
+                    />
+                  </FormControl>
+                  <FormDescription>Delivery charge outside Dhaka</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        <Separator />
+
+        {/* Product Discount */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Percent className="h-5 w-5" />
+              Product Discount
+            </CardTitle>
+            <CardDescription>Set a discount for this product (applied automatically in storefront and checkout)</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <FormField
+                control={form.control}
+                name="discountType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Discount Type</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value || 'NONE'}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select discount type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {DISCOUNT_TYPE_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormDescription>Choose how the discount is applied</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="discountValue"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Discount Value {form.watch('discountType') === 'PERCENTAGE' ? '(%)' : '(৳)'}
+                    </FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <Input
+                          type="number"
+                          step="any"
+                          min="0"
+                          max={form.watch('discountType') === 'PERCENTAGE' ? 100 : undefined}
+                          placeholder="0"
+                          name={field.name}
+                          ref={field.ref}
+                          value={field.value ?? ''}
+                          onBlur={() => { const v: unknown = field.value; field.onChange(v === '' || v == null ? null : Number(v)); field.onBlur(); }}
+                          onChange={(e) => field.onChange(e.target.value === '' ? null : e.target.value)}
+                          onWheel={(e) => (e.target as HTMLInputElement).blur()}
+                          disabled={form.watch('discountType') === 'NONE'}
+                          className="pr-10"
+                        />
+                        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                          {form.watch('discountType') === 'PERCENTAGE' ? (
+                            <Percent className="h-4 w-4 text-muted-foreground" />
+                          ) : (
+                            <DollarSign className="h-4 w-4 text-muted-foreground" />
+                          )}
+                        </div>
+                      </div>
+                    </FormControl>
+                    <FormDescription>
+                      {form.watch('discountType') === 'PERCENTAGE' 
+                        ? 'Percentage off (0-100%)' 
+                        : 'Fixed amount off'}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <FormField
+                control={form.control}
+                name="discountStartDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Start Date (Optional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        type="datetime-local"
+                        value={field.value ?? ''}
+                        onChange={(e) =>
+                          field.onChange(e.target.value || null)
+                        }
+                        disabled={form.watch('discountType') === 'NONE'}
+                      />
+                    </FormControl>
+                    <FormDescription>When the discount becomes active</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="discountEndDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>End Date (Optional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        type="datetime-local"
+                        value={field.value ?? ''}
+                        onChange={(e) =>
+                          field.onChange(e.target.value || null)
+                        }
+                        disabled={form.watch('discountType') === 'NONE'}
+                      />
+                    </FormControl>
+                    <FormDescription>When the discount expires</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* Discount Preview */}
+            {form.watch('discountType') !== 'NONE' && form.watch('discountValue') && Number(form.watch('discountValue')) > 0 && (
+              <div className="rounded-lg border bg-muted/30 p-4 mt-4">
+                <h4 className="font-medium mb-2">Discount Preview</h4>
+                <div className="text-sm space-y-1">
+                  <p>
+                    Original Price: <span className="font-semibold">৳{(Number(form.watch('price')) || 0).toFixed(2)}</span>
+                  </p>
+                  <p>
+                    Discount: <span className="font-semibold text-red-600">
+                      {form.watch('discountType') === 'PERCENTAGE' 
+                        ? `-${Number(form.watch('discountValue')) || 0}%`
+                        : `-৳${(Number(form.watch('discountValue')) || 0).toFixed(2)}`}
+                    </span>
+                  </p>
+                  <p>
+                    Final Price: <span className="font-semibold text-green-600">
+                      ৳{form.watch('discountType') === 'PERCENTAGE'
+                        ? ((Number(form.watch('price')) || 0) * (1 - (Number(form.watch('discountValue')) || 0) / 100)).toFixed(2)
+                        : Math.max(0, (Number(form.watch('price')) || 0) - (Number(form.watch('discountValue')) || 0)).toFixed(2)
+                      }
+                    </span>
+                  </p>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -451,10 +720,16 @@ export function ProductForm() {
                   <FormLabel>Stock Quantity *</FormLabel>
                   <FormControl>
                     <Input
-                      {...field}
                       type="number"
+                      step="1"
                       min="0"
                       placeholder="0"
+                      name={field.name}
+                      ref={field.ref}
+                      value={field.value ?? ''}
+                      onBlur={() => { const v: unknown = field.value; if (v !== '' && v != null) field.onChange(Number(v)); field.onBlur(); }}
+                      onChange={(e) => field.onChange(e.target.value)}
+                      onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     />
                   </FormControl>
                   <FormMessage />
@@ -545,6 +820,15 @@ export function ProductForm() {
         )}
       </TabsContent>
     </Tabs>
+
+        {/* Error Alert */}
+        {error && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Error</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
 
         {/* Actions */}
         <div className="flex gap-6">

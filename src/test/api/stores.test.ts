@@ -76,7 +76,7 @@ describe('/api/stores', () => {
     it('should filter stores by search parameter', async () => {
       mockAuthenticatedSession();
       
-      const searchTerm = 'test';
+      const _searchTerm = 'test';
       
       // Mock implementation would verify search filtering
       prismaMock.store.findMany.mockResolvedValue([
@@ -223,3 +223,4 @@ describe('/api/stores/[id]', () => {
     });
   });
 });
+

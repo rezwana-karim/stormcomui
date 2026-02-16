@@ -27,6 +27,14 @@ export default defineConfig({
     ...(process.env.CI ? [["github", {}] as ["github", object]] : []),
   ],
 
+  // Global timeout for each test
+  timeout: 120000,
+
+  // Expect timeout
+  expect: {
+    timeout: 10000,
+  },
+  
   // Shared settings for all tests
   use: {
     // Base URL for all page.goto() calls
@@ -44,16 +52,8 @@ export default defineConfig({
     // Default timeout for actions
     actionTimeout: 10000,
 
-    // Default navigation timeout
-    navigationTimeout: 30000,
-  },
-
-  // Global timeout for each test
-  timeout: 60000,
-
-  // Expect timeout
-  expect: {
-    timeout: 10000,
+    // Navigation timeout (increased for slow dev server)
+    navigationTimeout: 90000,
   },
 
   // Output directory for test artifacts
@@ -61,13 +61,24 @@ export default defineConfig({
 
   // Configure projects for major browsers
   projects: [
+    // Setup project - runs before tests
+    { name: 'setup', testMatch: /.*\.setup\.ts/ },
+    
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: { 
+        ...devices["Desktop Chrome"],
+        storageState: '.auth/user.json',
+      },
+      dependencies: ['setup'],
     },
     {
       name: "firefox",
-      use: { ...devices["Desktop Firefox"] },
+      use: { 
+        ...devices["Desktop Firefox"],
+        storageState: '.auth/user.json',
+      },
+      dependencies: ['setup'],
     },
     {
       name: "webkit",

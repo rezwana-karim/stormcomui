@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react"
 import {
   IconCamera,
   IconChartBar,
+  IconCreditCard,
   IconDashboard,
   IconDatabase,
   IconFileAi,
@@ -129,18 +130,12 @@ const getNavConfig = (session: { user?: { name?: string | null; email?: string |
       url: "/dashboard/stores",
       icon: IconDatabase,
       permission: "store:read",
-      items: [
-        {
-          title: "All Stores",
-          url: "/dashboard/stores",
-          permission: "store:read",
-        },
-        {
-          title: "Subscriptions",
-          url: "/dashboard/subscriptions",
-          permission: "subscriptions:read",
-        },
-      ],
+    },
+    {
+      title: "Subscription",
+      url: "/dashboard/subscriptions",
+      icon: IconCreditCard,
+      permission: "subscriptions:read",
     },
     {
       title: "Marketing",
@@ -250,6 +245,12 @@ const getNavConfig = (session: { user?: { name?: string | null; email?: string |
       title: "Admin Panel",
       url: "/admin",
       icon: IconShieldCog,
+      requireSuperAdmin: true, // Only super admin
+    },
+    {
+      title: "Subscription Management",
+      url: "/dashboard/admin/subscriptions",
+      icon: IconCreditCard,
       requireSuperAdmin: true, // Only super admin
     },
     {

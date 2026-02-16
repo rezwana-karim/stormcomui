@@ -31,7 +31,7 @@ const paramsSchema = z.object({
  * Get integration details
  */
 export const GET = apiHandler(
-  { permission: 'admin:integrations:read' },
+  { permission: 'integrations:read' },
   async (request: NextRequest, context) => {
     const props = context as RouteContext;
     const params = await props.params;
@@ -49,7 +49,7 @@ export const GET = apiHandler(
       settings: {
         publishableKey: 'pk_test_***************',
         webhookSecret: 'whsec_***************',
-        currency: 'USD',
+        currency: 'BDT',
       },
       stats: {
         transactionsProcessed: 142,
@@ -67,7 +67,7 @@ export const GET = apiHandler(
  * Update integration settings
  */
 export const PATCH = apiHandler(
-  { permission: 'admin:integrations:update' },
+  { permission: 'integrations:update' },
   async (request: NextRequest, context) => {
     const props = context as RouteContext;
     const params = await props.params;
@@ -95,7 +95,7 @@ export const PATCH = apiHandler(
  * Disconnect integration
  */
 export const DELETE = apiHandler(
-  { permission: 'admin:integrations:delete' },
+  { permission: 'integrations:delete' },
   async (request: NextRequest, context) => {
     const props = context as RouteContext;
     const params = await props.params;

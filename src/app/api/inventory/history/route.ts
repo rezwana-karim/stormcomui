@@ -7,7 +7,6 @@ import { z } from 'zod';
 import {
   apiHandler,
   createSuccessResponse,
-  createErrorResponse,
 } from '@/lib/api-middleware';
 import { cuidSchema } from '@/lib/validation-utils';
 
@@ -67,3 +66,4 @@ export const GET = apiHandler(
     });
   }
 );
+

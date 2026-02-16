@@ -156,7 +156,7 @@ export function TrustBadgesEditor({
                       onChange={(e) =>
                         updateBadge(badge.id, { description: e.target.value })
                       }
-                      placeholder="On orders over $50"
+                      placeholder="On orders over ৳5,000"
                     />
                   </div>
                 </div>

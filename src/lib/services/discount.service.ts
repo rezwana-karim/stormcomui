@@ -128,7 +128,7 @@ export class DiscountService {
     if (discount.minOrderAmount !== null && orderSubtotal < discount.minOrderAmount) {
       return {
         valid: false,
-        error: `Minimum order amount of $${discount.minOrderAmount.toFixed(2)} required for this code`,
+        error: `Minimum order amount of ৳${discount.minOrderAmount.toFixed(2)} required for this code`,
       };
     }
 
@@ -226,10 +226,12 @@ export class DiscountService {
         break;
 
       case DiscountType.FIXED:
+      case DiscountType.FIXED_AMOUNT:
         discountAmount = Math.min(discount.value, orderSubtotal);
         break;
 
       case DiscountType.FREE_SHIPPING:
+        // FREE_SHIPPING discounts the shipping amount, not the subtotal
         discountAmount = shippingAmount;
         break;
 
@@ -415,3 +417,4 @@ export class DiscountService {
 
 // Export singleton instance
 export const discountService = DiscountService.getInstance();
+

@@ -262,3 +262,4 @@ export async function regenerateCSRFToken(): Promise<string> {
   
   return token;
 }
+

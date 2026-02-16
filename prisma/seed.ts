@@ -1,4 +1,4 @@
-import { PrismaClient, ProductStatus, OrderStatus, PaymentStatus, PaymentMethod, PaymentGateway, InventoryStatus, SubscriptionPlan, SubscriptionStatus } from '@prisma/client';
+import { PrismaClient, ProductStatus, OrderStatus, PaymentStatus, PaymentMethod, PaymentGateway, InventoryStatus, SubscriptionPlanTier, SubscriptionStatus } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -8,6 +8,12 @@ async function main() {
 
   // Clean existing data (in reverse order of dependencies)
   console.log('🧹 Cleaning existing data...');
+  await prisma.invoiceItem.deleteMany();
+  await prisma.invoice.deleteMany();
+  await prisma.subPayment.deleteMany();
+  await prisma.subscriptionLog.deleteMany();
+  await prisma.subscription.deleteMany();
+  await prisma.subscriptionPlanModel.deleteMany();
   await prisma.inventoryLog.deleteMany();
   await prisma.orderItem.deleteMany();
   await prisma.order.deleteMany();
@@ -138,6 +144,104 @@ async function main() {
 
   // Create 2 stores
   console.log('🏪 Creating stores...');
+
+  // Seed subscription plans first (required for Subscription model)
+  console.log('📋 Creating subscription plans...');
+  const subscriptionPlans = await Promise.all([
+    prisma.subscriptionPlanModel.create({
+      data: {
+        name: 'Free',
+        slug: 'free',
+        tier: SubscriptionPlanTier.FREE,
+        description: 'Get started with the essentials',
+        monthlyPrice: 0,
+        yearlyPrice: 0,
+        maxProducts: 10,
+        maxStaff: 1,
+        storageLimitMb: 100,
+        maxOrders: 50,
+        trialDays: 0,
+        posEnabled: false,
+        accountingEnabled: false,
+        customDomainEnabled: false,
+        apiAccessEnabled: false,
+        isActive: true,
+        isPublic: true,
+        sortOrder: 0,
+      },
+    }),
+    prisma.subscriptionPlanModel.create({
+      data: {
+        name: 'Basic',
+        slug: 'basic',
+        tier: SubscriptionPlanTier.BASIC,
+        description: 'Everything you need to launch your store',
+        monthlyPrice: 990,
+        yearlyPrice: 9900,
+        maxProducts: 100,
+        maxStaff: 3,
+        storageLimitMb: 500,
+        maxOrders: 500,
+        trialDays: 14,
+        posEnabled: false,
+        accountingEnabled: false,
+        customDomainEnabled: false,
+        apiAccessEnabled: false,
+        badge: null,
+        isActive: true,
+        isPublic: true,
+        sortOrder: 1,
+      },
+    }),
+    prisma.subscriptionPlanModel.create({
+      data: {
+        name: 'Pro',
+        slug: 'pro',
+        tier: SubscriptionPlanTier.PRO,
+        description: 'Advanced features for growing businesses',
+        monthlyPrice: 2490,
+        yearlyPrice: 24900,
+        maxProducts: 1000,
+        maxStaff: 10,
+        storageLimitMb: 2000,
+        maxOrders: 5000,
+        trialDays: 14,
+        posEnabled: true,
+        accountingEnabled: true,
+        customDomainEnabled: true,
+        apiAccessEnabled: false,
+        badge: 'Popular',
+        isActive: true,
+        isPublic: true,
+        sortOrder: 2,
+      },
+    }),
+    prisma.subscriptionPlanModel.create({
+      data: {
+        name: 'Enterprise',
+        slug: 'enterprise',
+        tier: SubscriptionPlanTier.ENTERPRISE,
+        description: 'Unlimited power for large-scale operations',
+        monthlyPrice: 7990,
+        yearlyPrice: 79900,
+        maxProducts: -1,
+        maxStaff: -1,
+        storageLimitMb: -1,
+        maxOrders: -1,
+        trialDays: 30,
+        posEnabled: true,
+        accountingEnabled: true,
+        customDomainEnabled: true,
+        apiAccessEnabled: true,
+        badge: 'Best Value',
+        isActive: true,
+        isPublic: true,
+        sortOrder: 3,
+      },
+    }),
+  ]);
+  console.log(`✅ Created ${subscriptionPlans.length} subscription plans`);
+
   const stores = await Promise.all([
     prisma.store.create({
       data: {
@@ -149,17 +253,17 @@ async function main() {
         customDomain: null,
         description: 'A demo e-commerce store for testing',
         email: 'store@example.com',
-        phone: '+1-555-0100',
+        phone: '+880-1712-345678',
         website: 'https://demo-store.example.com',
-        address: '123 Commerce Street',
-        city: 'San Francisco',
-        state: 'CA',
-        postalCode: '94102',
-        country: 'US',
-        currency: 'USD',
-        timezone: 'America/Los_Angeles',
-        locale: 'en',
-        subscriptionPlan: SubscriptionPlan.PRO,
+        address: '123 Gulshan Avenue',
+        city: 'Dhaka',
+        state: 'Dhaka',
+        postalCode: '1212',
+        country: 'BD',
+        currency: 'BDT',
+        timezone: 'Asia/Dhaka',
+        locale: 'bn',
+        subscriptionPlan: SubscriptionPlanTier.PRO,
         subscriptionStatus: SubscriptionStatus.ACTIVE,
         productLimit: 1000,
         orderLimit: 10000,
@@ -174,16 +278,16 @@ async function main() {
         customDomain: null,
         description: 'Acme Corporation online store',
         email: 'acme@example.com',
-        phone: '+1-555-0200',
+        phone: '+880-1812-345678',
         website: 'https://acme.example.com',
-        address: '456 Business Ave',
-        city: 'New York',
-        state: 'NY',
-        postalCode: '10001',
-        country: 'US',
-        currency: 'USD',
-        timezone: 'America/New_York',
-        subscriptionPlan: SubscriptionPlan.BASIC,
+        address: '456 Banani Road',
+        city: 'Dhaka',
+        state: 'Dhaka',
+        postalCode: '1213',
+        country: 'BD',
+        currency: 'BDT',
+        timezone: 'Asia/Dhaka',
+        subscriptionPlan: SubscriptionPlanTier.BASIC,
         subscriptionStatus: SubscriptionStatus.ACTIVE,
         productLimit: 500,
         orderLimit: 5000,
@@ -191,6 +295,43 @@ async function main() {
     }),
   ]);
   console.log(`✅ Created ${stores.length} stores`);
+
+  // Create Subscription records for stores
+  console.log('💳 Creating subscription records for stores...');
+  const proPlanForSubscriptions = subscriptionPlans.find(p => p.slug === 'pro')!;
+  const basicPlanForSubscriptions = subscriptionPlans.find(p => p.slug === 'basic')!;
+
+  const subscriptions = await Promise.all([
+    prisma.subscription.create({
+      data: {
+        storeId: stores[0].id,
+        planId: proPlanForSubscriptions.id,
+        status: 'ACTIVE',
+        billingCycle: 'MONTHLY',
+        currentPrice: proPlanForSubscriptions.monthlyPrice,
+        currentPeriodStart: new Date(),
+        currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
+        autoRenew: true,
+        trialStartedAt: null,
+        trialEndsAt: null,
+      },
+    }),
+    prisma.subscription.create({
+      data: {
+        storeId: stores[1].id,
+        planId: basicPlanForSubscriptions.id,
+        status: 'ACTIVE',
+        billingCycle: 'MONTHLY',
+        currentPrice: basicPlanForSubscriptions.monthlyPrice,
+        currentPeriodStart: new Date(),
+        currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
+        autoRenew: true,
+        trialStartedAt: null,
+        trialEndsAt: null,
+      },
+    }),
+  ]);
+  console.log(`✅ Created ${subscriptions.length} subscription records`);
 
   // Create additional staff members with different roles
   console.log('👥 Creating staff members with various roles...');

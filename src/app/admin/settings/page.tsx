@@ -38,14 +38,14 @@ export default function AdminSettingsPage() {
 
   // General settings state
   const [platformName, setPlatformName] = useState("StormCom");
-  const [platformUrl, setPlatformUrl] = useState("https://stormcom.app");
-  const [supportEmail, setSupportEmail] = useState("support@stormcom.app");
+  const [platformUrl, setPlatformUrl] = useState("https://codestormhub.live");
+  const [supportEmail, setSupportEmail] = useState("support@codestormhub.live");
   const [maintenanceMode, setMaintenanceMode] = useState(false);
 
   // Email settings state
   const [emailEnabled, setEmailEnabled] = useState(true);
   const [emailFromName, setEmailFromName] = useState("StormCom");
-  const [emailFromAddress, setEmailFromAddress] = useState("noreply@stormcom.app");
+  const [emailFromAddress, setEmailFromAddress] = useState("noreply@codestormhub.live");
   const [welcomeEmailEnabled, setWelcomeEmailEnabled] = useState(true);
   const [approvalEmailEnabled, setApprovalEmailEnabled] = useState(true);
 

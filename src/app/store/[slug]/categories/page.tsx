@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -46,7 +46,6 @@ export default async function CategoriesPage({ params }: CategoriesPageProps) {
       _count: {
         select: {
           products: { where: { status: "ACTIVE", deletedAt: null } },
-          children: true,
         },
       },
     },
