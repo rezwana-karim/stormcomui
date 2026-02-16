@@ -1,0 +1,17 @@
+[   63355ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:3000/api/stores:0
+[   63359ms] [WARNING] Store fetch attempt 1 failed, retrying... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_f3530cac._.js:2297
+[   67377ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:3000/api/stores:0
+[   67378ms] [WARNING] Store fetch attempt 2 failed, retrying... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_f3530cac._.js:2297
+[   72644ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:3000/api/stores:0
+[   72652ms] [WARNING] Store fetch attempt 3 failed, retrying... @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_f3530cac._.js:2297
+[   79735ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:3000/api/stores:0
+[   79817ms] [ERROR] Failed to fetch stores after retries: Error: 
+Invalid `__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$prisma$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["prisma"].store.findMany()` invocation in
+F:\stromcomuil\stormcomui\.next\dev\server\chunks\[root-of-the-server]__2153f8a6._.js:1628:165
+
+  1625     where
+  1626 });
+  1627 // Get paginated stores
+→ 1628 const stores = await __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$prisma$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["prisma"].store.findMany(
+The column `(not available)` does not exist in the current database.
+    at fetchStores (http://localhost:3000/_next/static/chunks/src_e03f700e._.js:7413:31) @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_f3530cac._.js:3127
