@@ -218,7 +218,7 @@ export function OrderViewClient({ storeSlug }: OrderViewClientProps) {
               <div className="space-y-4">
                 {order.items.map((item) => (
                   <div key={item.id} className="flex gap-4">
-                    <div className="relative h-16 w-16 rounded-md overflow-hidden bg-muted flex-shrink-0">
+                    <div className="relative h-16 w-16 rounded-md overflow-hidden bg-muted shrink-0">
                       {item.product?.thumbnailUrl ? (
                         <Image
                           src={item.product.thumbnailUrl}

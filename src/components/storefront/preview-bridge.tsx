@@ -263,7 +263,7 @@ function applyThemeVariables(theme: StorefrontConfig['theme']) {
 // Inject or update custom CSS from theme editor
 // ---------------------------------------------------------------------------
 
-const CUSTOM_CSS_STYLE_ID = 'stormcom-custom-css';
+const CUSTOM_CSS_STYLE_ID = 'stormcom-preview-custom-css';
 
 function applyCustomCSS(customCSS: string | undefined) {
   let styleEl = document.getElementById(CUSTOM_CSS_STYLE_ID) as HTMLStyleElement | null;
@@ -285,17 +285,18 @@ function applyCustomCSS(customCSS: string | undefined) {
 // ---------------------------------------------------------------------------
 // Update section content dynamically using Custom Events (React-safe)
 // ---------------------------------------------------------------------------
-// Instead of directly mutating React-rendered DOM nodes (which can break
-// React reconciliation), we broadcast config updates via CustomEvent.
-// Storefront components can listen for this event and update their state.
+// All content updates are broadcast via CustomEvent. React components
+// subscribe to this event and update their own state, avoiding direct
+// DOM manipulation that breaks React reconciliation.
 //
-// For now, we use a hybrid approach for backward compatibility:
-// - Emit custom event for future React-based updates
-// - Use careful DOM manipulation with React-safe patterns
+// Section visibility is managed via a dynamic <style> tag with CSS rules
+// rather than classList manipulation, keeping React's vDOM in sync.
 // ---------------------------------------------------------------------------
 
+const VISIBILITY_STYLE_ID = 'stormcom-section-visibility';
+
 function updateSectionContent(config: StorefrontConfig) {
-  // Emit custom event for React components to subscribe to
+  // Broadcast config to all React components via CustomEvent
   if (typeof window !== 'undefined') {
     const event = new CustomEvent('stormcom:configUpdate', {
       detail: config,
@@ -303,63 +304,13 @@ function updateSectionContent(config: StorefrontConfig) {
     window.dispatchEvent(event);
   }
 
-  // For backward compatibility, update content carefully
-  // TODO: Migrate to full React state-based approach in P1
-  
-  // Update Hero Section
-  if (config.hero) {
-    const heroSection = document.querySelector('[data-section-id="hero"]');
-    if (heroSection) {
-      // Update title
-      const titleElement = heroSection.querySelector('[data-hero-title]');
-      if (titleElement && config.hero.title !== undefined) {
-        // Only update if different to avoid triggering React reconciliation
-        if (titleElement.textContent !== config.hero.title) {
-          titleElement.textContent = config.hero.title;
-        }
-      }
-      
-      // Update subtitle
-      const subtitleElement = heroSection.querySelector('[data-hero-subtitle]');
-      if (subtitleElement && config.hero.subtitle !== undefined) {
-        if (subtitleElement.textContent !== config.hero.subtitle) {
-          subtitleElement.textContent = config.hero.subtitle;
-        }
-      }
-      
-      // Update primary button
-      const primaryButton = heroSection.querySelector('[data-hero-primary-button]');
-      if (primaryButton && config.hero.primaryCTA) {
-        if (primaryButton.textContent !== (config.hero.primaryCTA.text || '')) {
-          primaryButton.textContent = config.hero.primaryCTA.text || '';
-        }
-        if (config.hero.primaryCTA.link && primaryButton.getAttribute('href') !== config.hero.primaryCTA.link) {
-          primaryButton.setAttribute('href', config.hero.primaryCTA.link);
-        }
-      }
-      
-      // Update secondary button
-      const secondaryButton = heroSection.querySelector('[data-hero-secondary-button]');
-      if (secondaryButton && config.hero.secondaryCTA) {
-        if (secondaryButton.textContent !== (config.hero.secondaryCTA.text || '')) {
-          secondaryButton.textContent = config.hero.secondaryCTA.text || '';
-        }
-        if (config.hero.secondaryCTA.link && secondaryButton.getAttribute('href') !== config.hero.secondaryCTA.link) {
-          secondaryButton.setAttribute('href', config.hero.secondaryCTA.link);
-        }
-      }
-      
-      // Toggle visibility using CSS class instead of inline style
-      if (config.hero.enabled === false) {
-        heroSection.classList.add('hidden');
-      } else {
-        heroSection.classList.remove('hidden');
-      }
-    }
+  // Manage section visibility via CSS rules (safe — does not touch React nodes)
+  const visibilityRules: string[] = [];
+
+  if (config.hero?.enabled === false) {
+    visibilityRules.push('[data-section-id="hero"] { display: none !important; }');
   }
-  
-  // Update other sections visibility
-  // Use canonical section IDs (camelCase) to match data-section-id attributes
+
   const sections: Array<keyof StorefrontConfig> = [
     'trustBadges',
     'categories',
@@ -367,22 +318,32 @@ function updateSectionContent(config: StorefrontConfig) {
     'testimonials',
     'brands',
     'newsletter',
-    'discountBanners'
+    'discountBanners',
   ];
-  
-  sections.forEach((sectionKey) => {
+
+  for (const sectionKey of sections) {
     const sectionConfig = config[sectionKey];
-    if (sectionConfig && typeof sectionConfig === 'object' && 'enabled' in sectionConfig) {
-      // Use camelCase directly for data-section-id lookup to match SectionId type
-      const sectionElement = document.querySelector(`[data-section-id="${sectionKey}"]`);
-      if (sectionElement) {
-        // Use CSS class instead of inline style for better React compatibility
-        if (sectionConfig.enabled === false) {
-          sectionElement.classList.add('hidden');
-        } else {
-          sectionElement.classList.remove('hidden');
-        }
-      }
+    if (
+      sectionConfig &&
+      typeof sectionConfig === 'object' &&
+      'enabled' in sectionConfig &&
+      sectionConfig.enabled === false
+    ) {
+      visibilityRules.push(
+        `[data-section-id="${sectionKey}"] { display: none !important; }`,
+      );
     }
-  });
+  }
+
+  let visibilityEl = document.getElementById(VISIBILITY_STYLE_ID) as HTMLStyleElement | null;
+  if (visibilityRules.length > 0) {
+    if (!visibilityEl) {
+      visibilityEl = document.createElement('style');
+      visibilityEl.id = VISIBILITY_STYLE_ID;
+      document.head.appendChild(visibilityEl);
+    }
+    visibilityEl.textContent = visibilityRules.join('\n');
+  } else {
+    visibilityEl?.remove();
+  }
 }
