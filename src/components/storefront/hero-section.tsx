@@ -145,11 +145,30 @@ function useTypingEffect(texts: string[], enabled: boolean, typingSpeed = 100, d
 
 /**
  * Enhanced Dynamic Hero Section Component with Animations
+ *
+ * Supports live preview updates from the theme editor via
+ * `stormcom:configUpdate` CustomEvent (dispatched by preview-bridge).
  */
-export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) {
+export function HeroSection({ config: initialConfig, storeName, storeSlug }: HeroSectionProps) {
   const [parallaxOffset, setParallaxOffset] = useState(0);
   const heroRef = useRef<HTMLElement>(null);
-  
+
+  // Live config override from the editor preview bridge
+  const [liveConfig, setLiveConfig] = useState<HeroSectionConfig | null>(null);
+  const config = liveConfig ?? initialConfig;
+
+  useEffect(() => {
+    function handleConfigUpdate(e: Event) {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.hero) {
+        setLiveConfig(detail.hero as HeroSectionConfig);
+      }
+    }
+
+    window.addEventListener('stormcom:configUpdate', handleConfigUpdate);
+    return () => window.removeEventListener('stormcom:configUpdate', handleConfigUpdate);
+  }, []);
+
   // Typing effect for dynamic text
   const typingTexts = config.typingTexts?.length ? config.typingTexts : [config.title || "Discover Amazing Products"];
   const typedText = useTypingEffect(typingTexts, config.enableTypingEffect ?? false);

@@ -11,7 +11,7 @@
  * - Click-outside to close
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { HexColorPicker } from 'react-colorful';
 import {
   Popover,
@@ -68,6 +68,11 @@ export function ColorPicker({
 }: ColorPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [localValue, setLocalValue] = useState(value);
+
+  // Sync local state when the external value changes (e.g., color scheme switch)
+  useEffect(() => {
+    setLocalValue(value);
+  }, [value]);
 
   const handleColorChange = (color: string) => {
     setLocalValue(color);
