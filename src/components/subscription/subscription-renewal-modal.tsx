@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Dialog,
@@ -46,84 +46,50 @@ export function SubscriptionRenewalModal({ storeId }: SubscriptionRenewalModalPr
   const router = useRouter();
   const [data, setData] = useState<SubscriptionDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isOpen, setIsOpen] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
 
-  const fetchSubscriptionData = useCallback(async () => {
+  useEffect(() => {
     if (!storeId) return;
-    
-    try {
-      const response = await fetch('/api/subscriptions/current');
-      if (!response.ok) {
-        // If there's no subscription record, show the modal
-        if (response.status === 404) {
-          setData(null);
-          setIsOpen(true);
-          setLoading(false);
+    const controller = new AbortController();
+
+    fetch('/api/subscriptions/current', { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) {
+          if (response.status === 404) {
+            setData(null);
+          } else {
+            console.error('Failed to fetch subscription:', response.status);
+          }
           return;
         }
-        console.error('Failed to fetch subscription:', response.status);
+        const result = await response.json();
+        setData(result.data);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          console.error('Error fetching subscription:', err);
+        }
+      })
+      .finally(() => {
         setLoading(false);
-        return;
-      }
-      
-      const result = await response.json();
-      setData(result.data);
-      setLoading(false);
-    } catch (err) {
-      console.error('Error fetching subscription:', err);
-      setLoading(false);
-    }
+      });
+
+    return () => controller.abort();
   }, [storeId]);
 
-  useEffect(() => {
-    fetchSubscriptionData();
-  }, [fetchSubscriptionData]);
-
-  useEffect(() => {
-    if (loading || !storeId) return;
-
-    // If no subscription data at all, force modal
-    if (!data) {
-      setIsOpen(true);
-      return;
-    }
+  const shouldShowModal = useMemo(() => {
+    if (loading || !storeId) return false;
+    if (!data) return true;
 
     const { status, remainingDays, isExpiringSoon } = data;
 
-    // Critical states: cannot be dismissed
-    if (CRITICAL_STATES.includes(status)) {
-      setIsOpen(true);
-      setIsDismissed(false);
-      return;
-    }
+    if (CRITICAL_STATES.includes(status)) return true;
+    if (isDismissed) return false;
+    if (WARNING_STATES.includes(status)) return true;
+    if (status === 'TRIAL' && remainingDays !== null && remainingDays <= TRIAL_WARNING_DAYS) return true;
+    if (isExpiringSoon && remainingDays !== null && remainingDays <= RENEWAL_WARNING_DAYS) return true;
 
-    // Warning states: can be dismissed but shown
-    if (WARNING_STATES.includes(status)) {
-      if (!isDismissed) {
-        setIsOpen(true);
-      }
-      return;
-    }
-
-    // Trial ending soon (≤3 days): show warning
-    if (status === 'TRIAL' && remainingDays !== null && remainingDays <= TRIAL_WARNING_DAYS) {
-      if (!isDismissed) {
-        setIsOpen(true);
-      }
-      return;
-    }
-
-    // Subscription expiring soon (≤7 days): show warning
-    if (isExpiringSoon && remainingDays !== null && remainingDays <= RENEWAL_WARNING_DAYS) {
-      if (!isDismissed) {
-        setIsOpen(true);
-      }
-      return;
-    }
-
-    // Otherwise, close modal
-    setIsOpen(false);
+    return false;
   }, [data, loading, isDismissed, storeId]);
 
   const handleChoosePlan = () => {
@@ -136,7 +102,6 @@ export function SubscriptionRenewalModal({ storeId }: SubscriptionRenewalModalPr
 
   const handleDismiss = () => {
     setIsDismissed(true);
-    setIsOpen(false);
   };
 
   // Don't render until we have data
@@ -145,7 +110,7 @@ export function SubscriptionRenewalModal({ storeId }: SubscriptionRenewalModalPr
   // No subscription at all - force plan selection
   if (!data) {
     return (
-      <Dialog open={isOpen} onOpenChange={(open) => !open && setIsOpen(false)}>
+      <Dialog open={shouldShowModal} onOpenChange={(open) => { if (!open) handleDismiss(); }}>
         <DialogContent className="sm:max-w-md" aria-describedby="no-subscription-description">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -161,7 +126,7 @@ export function SubscriptionRenewalModal({ storeId }: SubscriptionRenewalModalPr
             <Zap className="h-4 w-4" />
             <AlertTitle>No Active Subscription</AlertTitle>
             <AlertDescription>
-              Your store doesn't have an active subscription. Please choose a plan to continue.
+              Your store doesn&apos;t have an active subscription. Please choose a plan to continue.
             </AlertDescription>
           </Alert>
 
@@ -227,7 +192,7 @@ export function SubscriptionRenewalModal({ storeId }: SubscriptionRenewalModalPr
 
   return (
     <Dialog 
-      open={isOpen} 
+      open={shouldShowModal} 
       onOpenChange={(open) => {
         if (!open && canDismiss) {
           handleDismiss();

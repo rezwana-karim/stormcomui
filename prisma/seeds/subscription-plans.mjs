@@ -170,7 +170,7 @@ async function seedSubscriptionPlans() {
     console.log(`   Products: ${p.features.maxProducts === -1 ? 'Unlimited' : p.features.maxProducts}`);
     console.log(`   Staff: ${p.features.maxStaff === -1 ? 'Unlimited' : p.features.maxStaff}`);
     console.log(`   Orders: ${p.features.maxOrders === -1 ? 'Unlimited' : p.features.maxOrders}`);
-    console.log(`   Features: ${Object.entries(p.features).filter(([k, v]) => typeof v === 'boolean' && v).map(([k]) => k).join(', ') || 'Basic'}`);
+    console.log(`   Features: ${Object.entries(p.features).filter(([, v]) => typeof v === 'boolean' && v).map(([key]) => key).join(', ') || 'Basic'}`);
     console.log('');
   });
   console.log('='.repeat(80));

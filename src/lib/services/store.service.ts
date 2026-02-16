@@ -65,7 +65,7 @@ export interface StoreListResult {
     address: string | null;
     currency: string;
     timezone: string;
-    subscriptionPlan: SubscriptionPlanTier;
+    subscriptionPlan: string;
     subscriptionStatus: SubscriptionStatus;
     createdAt: Date;
     updatedAt: Date;

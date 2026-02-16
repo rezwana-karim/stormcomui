@@ -4,6 +4,7 @@
  * Verifies signature to prevent spoofing. No auth required (webhook).
  */
 
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { handlePaymentWebhook } from '@/lib/subscription';
@@ -63,7 +64,6 @@ function verifyWebhookSignature(body: z.infer<typeof webhookSchema>, signature: 
     
     // SSLCommerz uses MD5 hash validation
     // Signature should be MD5(transaction_id + store_password)
-    const crypto = require('crypto');
     const expectedSignature = crypto
       .createHash('md5')
       .update(body.transactionId + storePassword)

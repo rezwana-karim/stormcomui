@@ -281,7 +281,7 @@ export function PlanManagement() {
             {plans.length === 0 && (
               <TableRow>
                 <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                  No plans created yet. Click "New plan" to get started.
+                  No plans created yet. Click &quot;New plan&quot; to get started.
                 </TableCell>
               </TableRow>
             )}

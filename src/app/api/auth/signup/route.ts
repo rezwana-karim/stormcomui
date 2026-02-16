@@ -127,7 +127,7 @@ export const POST = apiHandler({ skipAuth: true }, async (request: Request) => {
     // Handle Zod validation errors with 400 status
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { errors: { _form: error.errors.map(e => e.message) } },
+        { errors: { _form: error.issues.map((e) => e.message) } },
         { status: 400 }
       );
     }

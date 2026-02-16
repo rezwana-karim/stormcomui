@@ -7,8 +7,6 @@ const {
   PaymentMethod,
   PaymentGateway,
   InventoryStatus,
-  SubscriptionPlanTier,
-  SubscriptionStatus,
   Role,
 } = pkg;
 import bcrypt from "bcryptjs";

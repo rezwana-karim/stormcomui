@@ -1,5 +1,4 @@
-// src/app/api/stores/route.ts
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { StoreService, CreateStoreSchema } from '@/lib/services/store.service';
 import { SubscriptionPlanTier, SubscriptionStatus } from '@prisma/client';
 import { apiHandler, parsePaginationParams, createSuccessResponse, transformPaginatedResponse } from '@/lib/api-middleware';
@@ -15,7 +14,7 @@ export const GET = apiHandler(
       
       if (!session?.user?.id) {
         console.error('[GET /api/stores] No session or user ID');
-        return new Response(JSON.stringify({ error: 'No session' }), { status: 401 });
+        return NextResponse.json({ error: 'No session' }, { status: 401 });
       }
       
       const { searchParams } = new URL(request.url);

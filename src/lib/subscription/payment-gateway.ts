@@ -294,7 +294,7 @@ class SSLCommerzGateway implements PaymentGateway {
 }
 
 // Manual / Cash payment (for testing or offline)
-class ManualGateway implements PaymentGateway {
+export class ManualGateway implements PaymentGateway {
   name = 'manual';
 
   async createPayment(intent: CreatePaymentIntent): Promise<PaymentResult> {

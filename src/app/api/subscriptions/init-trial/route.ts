@@ -11,7 +11,7 @@ import { authOptions } from '@/lib/auth';
 import { getCurrentStoreId } from '@/lib/get-current-user';
 import { createTrialSubscription, getAvailablePlans } from '@/lib/subscription';
 
-export async function POST(request: NextRequest) {
+export async function POST(_request: NextRequest) {
   // Disable in production to prevent subscription abuse
   if (process.env.NODE_ENV === 'production') {
     return NextResponse.json(

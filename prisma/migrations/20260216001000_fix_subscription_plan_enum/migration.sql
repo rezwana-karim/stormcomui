@@ -1,19 +1,16 @@
--- Change subscriptionPlan column from "SubscriptionPlan" enum to "SubscriptionPlanTier" enum
+-- Change subscriptionPlan column from "SubscriptionPlan" enum to TEXT
+-- The Prisma schema declares this as String, so the column must be TEXT to match.
 -- First, drop the default constraint
 ALTER TABLE "Store" 
 ALTER COLUMN "subscriptionPlan" DROP DEFAULT;
 
--- Alter the column to use text temporarily (to avoid enum constraint issues)
+-- Convert column to TEXT (matching Prisma schema: subscriptionPlan String)
 ALTER TABLE "Store" 
 ALTER COLUMN "subscriptionPlan" TYPE TEXT;
 
--- Cast text back to the new enum type
+-- Set the default back as plain text
 ALTER TABLE "Store" 
-ALTER COLUMN "subscriptionPlan" TYPE "SubscriptionPlanTier" USING "subscriptionPlan"::"SubscriptionPlanTier";
-
--- Set the default back
-ALTER TABLE "Store" 
-ALTER COLUMN "subscriptionPlan" SET DEFAULT 'FREE'::text::"SubscriptionPlanTier";
+ALTER COLUMN "subscriptionPlan" SET DEFAULT 'FREE';
 
 -- Update subscriptionStatus to be nullable since we're moving to the new subscription model
 ALTER TABLE "Store" 

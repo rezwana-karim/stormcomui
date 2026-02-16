@@ -76,7 +76,7 @@ export function SubscriptionBanner() {
       const result = await response.json();
       setData(result.data);
       setError(null);
-    } catch (err) {
+    } catch (_err) {
       setError('Failed to load subscription data');
     } finally {
       setLoading(false);
