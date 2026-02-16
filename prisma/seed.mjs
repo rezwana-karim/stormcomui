@@ -1,4 +1,5 @@
-import {
+import pkg from "@prisma/client";
+const {
   PrismaClient,
   ProductStatus,
   OrderStatus,
@@ -6,10 +7,10 @@ import {
   PaymentMethod,
   PaymentGateway,
   InventoryStatus,
-  SubscriptionPlan,
+  SubscriptionPlanTier,
   SubscriptionStatus,
   Role,
-} from "@prisma/client";
+} = pkg;
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
@@ -28,6 +29,12 @@ async function main() {
   await prisma.product.deleteMany();
   await prisma.category.deleteMany();
   await prisma.brand.deleteMany();
+  // Clean subscription data before store (due to foreign key constraints)
+  await prisma.subscriptionLog.deleteMany();
+  await prisma.invoice.deleteMany();
+  await prisma.subPayment.deleteMany();
+  await prisma.subscription.deleteMany();
+  await prisma.subscriptionPlanModel.deleteMany();
   await prisma.store.deleteMany();
   await prisma.projectMember.deleteMany();
   await prisma.project.deleteMany();
@@ -176,8 +183,6 @@ async function main() {
         currency: "BDT",
         timezone: "Asia/Dhaka",
         locale: "bn",
-        subscriptionPlan: SubscriptionPlan.PRO,
-        subscriptionStatus: SubscriptionStatus.ACTIVE,
         productLimit: 1000,
         orderLimit: 10000,
       },
@@ -201,14 +206,187 @@ async function main() {
         currency: "BDT",
         timezone: "Asia/Dhaka",
         locale: "bn",
-        subscriptionPlan: SubscriptionPlan.BASIC,
-        subscriptionStatus: SubscriptionStatus.ACTIVE,
         productLimit: 500,
         orderLimit: 5000,
       },
     }),
   ]);
   console.log(`✅ Created ${stores.length} stores`);
+
+  // Create subscription plans
+  console.log("💳 Creating subscription plans...");
+  const subscriptionPlans = await Promise.all([
+    prisma.subscriptionPlanModel.create({
+      data: {
+        name: "Free",
+        slug: "free",
+        description: "Get started with basic features",
+        tier: "FREE",
+        monthlyPrice: 0,
+        yearlyPrice: 0,
+        trialDays: 0,
+        gracePeriodDays: 0,
+        maxProducts: 10,
+        maxStaff: 1,
+        storageLimitMb: 100,
+        maxOrders: 50,
+        posEnabled: false,
+        accountingEnabled: false,
+        customDomainEnabled: false,
+        apiAccessEnabled: false,
+        isPublic: true,
+        isActive: true,
+        sortOrder: 1,
+        features: JSON.stringify([
+          "Up to 10 products",
+          "1 staff member",
+          "100MB storage",
+          "Up to 50 orders/month",
+        ]),
+      },
+    }),
+    prisma.subscriptionPlanModel.create({
+      data: {
+        name: "Basic",
+        slug: "basic",
+        description: "Perfect for small businesses",
+        tier: "BASIC",
+        monthlyPrice: 29,
+        yearlyPrice: 290,
+        trialDays: 14,
+        gracePeriodDays: 3,
+        maxProducts: 100,
+        maxStaff: 3,
+        storageLimitMb: 1000,
+        maxOrders: 500,
+        posEnabled: false,
+        accountingEnabled: false,
+        customDomainEnabled: false,
+        apiAccessEnabled: false,
+        isPublic: true,
+        isActive: true,
+        sortOrder: 2,
+        features: JSON.stringify([
+          "Up to 100 products",
+          "3 staff members",
+          "1GB storage",
+          "Up to 500 orders/month",
+          "Email support",
+        ]),
+      },
+    }),
+    prisma.subscriptionPlanModel.create({
+      data: {
+        name: "Pro",
+        slug: "pro",
+        description: "Advanced features for growing businesses",
+        tier: "PRO",
+        monthlyPrice: 79,
+        yearlyPrice: 790,
+        trialDays: 14,
+        gracePeriodDays: 5,
+        maxProducts: 1000,
+        maxStaff: 10,
+        storageLimitMb: 10000,
+        maxOrders: 5000,
+        posEnabled: true,
+        accountingEnabled: true,
+        customDomainEnabled: true,
+        apiAccessEnabled: false,
+        isPublic: true,
+        isActive: true,
+        sortOrder: 3,
+        badge: "Popular",
+        features: JSON.stringify([
+          "Up to 1,000 products",
+          "10 staff members",
+          "10GB storage",
+          "Up to 5,000 orders/month",
+          "POS integration",
+          "Accounting features",
+          "Custom domain",
+          "Priority support",
+        ]),
+      },
+    }),
+    prisma.subscriptionPlanModel.create({
+      data: {
+        name: "Enterprise",
+        slug: "enterprise",
+        description: "Full-featured solution for large businesses",
+        tier: "ENTERPRISE",
+        monthlyPrice: 199,
+        yearlyPrice: 1990,
+        trialDays: 30,
+        gracePeriodDays: 7,
+        maxProducts: -1, // unlimited
+        maxStaff: -1, // unlimited
+        storageLimitMb: 50000,
+        maxOrders: -1, // unlimited
+        posEnabled: true,
+        accountingEnabled: true,
+        customDomainEnabled: true,
+        apiAccessEnabled: true,
+        isPublic: true,
+        isActive: true,
+        sortOrder: 4,
+        badge: "Best Value",
+        features: JSON.stringify([
+          "Unlimited products",
+          "Unlimited staff members",
+          "50GB storage",
+          "Unlimited orders",
+          "POS integration",
+          "Accounting features",
+          "Custom domain",
+          "API access",
+          "Dedicated support",
+          "SLA guarantee",
+        ]),
+      },
+    }),
+  ]);
+  console.log(`✅ Created ${subscriptionPlans.length} subscription plans`);
+
+  // Create subscriptions for stores
+  console.log("📋 Creating store subscriptions...");
+  const subscriptions = await Promise.all([
+    prisma.subscription.create({
+      data: {
+        storeId: stores[0].id,
+        planId: subscriptionPlans[2].id, // Pro plan for Demo Store
+        status: "ACTIVE",
+        billingCycle: "MONTHLY",
+        currentPrice: 79,
+        trialStartedAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), // 30 days ago
+        trialEndsAt: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000), // ended 16 days ago
+        currentPeriodStart: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000),
+        currentPeriodEnd: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), // 14 days from now
+        autoRenew: true,
+        cancelAtPeriodEnd: false,
+        termsAcceptedAt: new Date(),
+        termsVersion: "1.0",
+      },
+    }),
+    prisma.subscription.create({
+      data: {
+        storeId: stores[1].id,
+        planId: subscriptionPlans[1].id, // Basic plan for Acme Store
+        status: "ACTIVE",
+        billingCycle: "YEARLY",
+        currentPrice: 290,
+        trialStartedAt: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000), // 60 days ago
+        trialEndsAt: new Date(Date.now() - 46 * 24 * 60 * 60 * 1000), // ended 46 days ago
+        currentPeriodStart: new Date(Date.now() - 46 * 24 * 60 * 60 * 1000),
+        currentPeriodEnd: new Date(Date.now() + 319 * 24 * 60 * 60 * 1000), // ~319 days from now
+        autoRenew: true,
+        cancelAtPeriodEnd: false,
+        termsAcceptedAt: new Date(),
+        termsVersion: "1.0",
+      },
+    }),
+  ]);
+  console.log(`✅ Created ${subscriptions.length} store subscriptions`);
 
   // Create 5 categories
   console.log("📂 Creating categories...");

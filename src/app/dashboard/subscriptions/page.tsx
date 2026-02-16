@@ -2,7 +2,10 @@ import { Suspense } from 'react';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { redirect } from 'next/navigation';
-import { SubscriptionsList } from '@/components/subscriptions/subscriptions-list';
+import { SubscriptionBanner } from '@/components/subscription/subscription-banner';
+import { PlanSelector } from '@/components/subscription/plan-selector';
+import { BillingHistory } from '@/components/subscription/billing-history';
+import { CancelSubscriptionDialog } from '@/components/subscription/cancel-dialog';
 import type { Metadata } from 'next';
 import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
@@ -12,8 +15,8 @@ import {
 } from "@/components/ui/sidebar";
 
 export const metadata: Metadata = {
-  title: 'Subscriptions',
-  description: 'Manage your active subscriptions and plans',
+  title: 'Subscriptions - StormCom',
+  description: 'Manage your subscription plans and billing',
 };
 
 export default async function SubscriptionsPage() {
@@ -35,21 +38,39 @@ export default async function SubscriptionsPage() {
         <SiteHeader />
         <div className="flex flex-1 flex-col">
           <div className="@container/main flex flex-1 flex-col gap-2">
-            <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-              <div className="px-4 lg:px-6">
-                <div className="flex-1 space-y-4">
-                  <div className="flex items-center justify-between space-y-2">
-                    <div>
-                      <h2 className="text-3xl font-bold tracking-tight">Subscriptions</h2>
-                      <p className="text-muted-foreground">
-                        Manage your subscription plans and billing
-                      </p>
-                    </div>
+            <div className="flex flex-col gap-6 py-4 md:gap-8 md:py-6">
+              <div className="px-4 lg:px-6 space-y-8">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h1 className="text-3xl font-bold tracking-tight">Subscriptions</h1>
+                    <p className="text-muted-foreground">
+                      Manage your subscription plan and billing
+                    </p>
                   </div>
-                  <Suspense fallback={<div>Loading subscriptions...</div>}>
-                    <SubscriptionsList />
-                  </Suspense>
+                  <CancelSubscriptionDialog />
                 </div>
+
+                <Suspense fallback={<div className="animate-pulse h-32 bg-muted rounded-lg" />}>
+                  <SubscriptionBanner />
+                </Suspense>
+
+                <section aria-labelledby="plans-heading">
+                  <h2 id="plans-heading" className="text-xl font-semibold mb-4">
+                    Available Plans
+                  </h2>
+                  <Suspense fallback={<div className="animate-pulse h-64 bg-muted rounded-lg" />}>
+                    <PlanSelector />
+                  </Suspense>
+                </section>
+
+                <section aria-labelledby="billing-heading">
+                  <h2 id="billing-heading" className="text-xl font-semibold mb-4">
+                    Billing History
+                  </h2>
+                  <Suspense fallback={<div className="animate-pulse h-40 bg-muted rounded-lg" />}>
+                    <BillingHistory />
+                  </Suspense>
+                </section>
               </div>
             </div>
           </div>

@@ -12,10 +12,10 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { apiHandler, RouteContext, extractParams } from '@/lib/api-middleware';
 import { cuidSchema } from '@/lib/validation-utils';
-import { SubscriptionPlan, SubscriptionStatus } from '@prisma/client';
+import { SubscriptionPlanTier, SubscriptionStatus } from '@prisma/client';
 
 const UpdateSubscriptionSchema = z.object({
-  plan: z.nativeEnum(SubscriptionPlan).optional(),
+  plan: z.nativeEnum(SubscriptionPlanTier).optional(),
   status: z.nativeEnum(SubscriptionStatus).optional(),
   trialEndsAt: z.string().datetime().optional(),
   subscriptionEndsAt: z.string().datetime().optional(),
@@ -63,13 +63,13 @@ export const PATCH = apiHandler({}, async (
       }),
       // Update limits based on plan
       ...(plan && {
-        productLimit: plan === SubscriptionPlan.FREE ? 10 :
-                     plan === SubscriptionPlan.BASIC ? 100 :
-                     plan === SubscriptionPlan.PRO ? 1000 :
+        productLimit: plan === SubscriptionPlanTier.FREE ? 10 :
+                     plan === SubscriptionPlanTier.BASIC ? 100 :
+                     plan === SubscriptionPlanTier.PRO ? 1000 :
                      10000,
-        orderLimit: plan === SubscriptionPlan.FREE ? 100 :
-                   plan === SubscriptionPlan.BASIC ? 1000 :
-                   plan === SubscriptionPlan.PRO ? 10000 :
+        orderLimit: plan === SubscriptionPlanTier.FREE ? 100 :
+                   plan === SubscriptionPlanTier.BASIC ? 1000 :
+                   plan === SubscriptionPlanTier.PRO ? 10000 :
                    100000,
       }),
     },

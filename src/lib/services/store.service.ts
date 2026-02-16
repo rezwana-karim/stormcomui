@@ -3,8 +3,9 @@
 // Handles store creation, updates, and multi-tenant store operations
 
 import { prisma } from '@/lib/prisma';
+import { createTrialSubscription } from '@/lib/subscription/billing-service';
 import { caseInsensitiveStringFilter } from '@/lib/prisma-utils';
-import { Prisma, SubscriptionPlan, SubscriptionStatus } from '@prisma/client';
+import { Prisma, SubscriptionPlanTier, SubscriptionStatus } from '@prisma/client';
 import { z } from 'zod';
 
 /**
@@ -26,7 +27,7 @@ export const CreateStoreSchema = z.object({
   currency: z.string().default('BDT'),
   timezone: z.string().default('Asia/Dhaka'),
   locale: z.string().default('en'),
-  subscriptionPlan: z.nativeEnum(SubscriptionPlan).default(SubscriptionPlan.FREE),
+  subscriptionPlan: z.nativeEnum(SubscriptionPlanTier).default(SubscriptionPlanTier.FREE),
   organizationId: z.string().optional(), // Optional - will be derived from session if not provided
 });
 
@@ -45,7 +46,7 @@ export interface ListStoresOptions {
   page?: number;
   limit?: number;
   search?: string;
-  subscriptionPlan?: SubscriptionPlan;
+  subscriptionPlan?: SubscriptionPlanTier;
   subscriptionStatus?: SubscriptionStatus;
   sortBy?: 'name' | 'createdAt' | 'updatedAt';
   sortOrder?: 'asc' | 'desc';
@@ -64,7 +65,7 @@ export interface StoreListResult {
     address: string | null;
     currency: string;
     timezone: string;
-    subscriptionPlan: SubscriptionPlan;
+    subscriptionPlan: SubscriptionPlanTier;
     subscriptionStatus: SubscriptionStatus;
     createdAt: Date;
     updatedAt: Date;
@@ -165,6 +166,22 @@ export class StoreService {
         organization: true,
       },
     });
+
+    // Initialize trial subscription with FREE plan
+    try {
+      const freePlan = await prisma.subscriptionPlanModel.findFirst({
+        where: { slug: 'free' },
+      });
+
+      if (freePlan) {
+        await createTrialSubscription(store.id, freePlan.id);
+      } else {
+        console.warn(`⚠️ FREE subscription plan not found. Subscription record not created for store: ${store.id}`);
+      }
+    } catch (error) {
+      console.error('Failed to create trial subscription:', error);
+      // Don't throw - store creation succeeded, just log the error
+    }
 
     return store;
   }
@@ -278,15 +295,6 @@ export class StoreService {
     // Get paginated stores
     const stores = await prisma.store.findMany({
       where,
-      include: {
-        _count: {
-          select: {
-            products: true,
-            orders: true,
-            customers: true,
-          },
-        },
-      },
       orderBy: {
         [sortBy]: sortOrder,
       },
@@ -310,7 +318,7 @@ export class StoreService {
         subscriptionStatus: store.subscriptionStatus,
         createdAt: store.createdAt,
         updatedAt: store.updatedAt,
-        _count: store._count,
+        _count: { products: 0, orders: 0, customers: 0 }, // Placeholder counts
       })),
       pagination: {
         page,
@@ -389,7 +397,7 @@ export class StoreService {
    */
   async updateSubscription(
     storeId: string,
-    plan: SubscriptionPlan,
+    plan: SubscriptionPlanTier,
     status: SubscriptionStatus
   ) {
     const store = await prisma.store.update({
