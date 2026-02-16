@@ -5,6 +5,14 @@ import { prisma } from "@/lib/prisma";
 import { SubscriptionPlanTier, SubscriptionStatus, Role } from "@prisma/client";
 
 export async function POST() {
+  // Protect demo endpoint - only allow in non-production environments
+  if (process.env.NODE_ENV === 'production') {
+    return NextResponse.json(
+      { error: "Demo endpoint not available in production" },
+      { status: 403 }
+    );
+  }
+
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.id) {

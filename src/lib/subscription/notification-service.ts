@@ -47,12 +47,14 @@ class EmailChannel implements NotificationChannel {
   }
 }
 
-class SmsChannel implements NotificationChannel {
-  async send(payload: NotificationPayload): Promise<void> {
-    // Abstract SMS — integrate with Twilio/Vonage/etc.
-    console.log(`[sms-notification] To: ${payload.userId}, Message: ${payload.message}`);
-  }
-}
+// SMS channel implementation removed - not currently in use
+// Uncomment when SMS provider integration is needed
+// class SmsChannel implements NotificationChannel {
+//   async send(payload: NotificationPayload): Promise<void> {
+//     // Abstract SMS — integrate with Twilio/Vonage/etc.
+//     console.log(`[sms-notification] To: ${payload.userId}, Message: ${payload.message}`);
+//   }
+// }
 
 const channels: NotificationChannel[] = [
   new InAppChannel(),

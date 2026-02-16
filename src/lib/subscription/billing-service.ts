@@ -6,7 +6,7 @@
  */
 
 import { prisma } from '@/lib/prisma';
-import { isValidTransition, getRemainingDays, getExpiryDate, isExpiringSoon } from './state-machine';
+import { getRemainingDays, getExpiryDate, isExpiringSoon } from './state-machine';
 import { getEffectiveFeatureLimits, getUsageStats } from './feature-enforcer';
 import { getPaymentGateway } from './payment-gateway';
 import type { SubscriptionStatus, SubscriptionChangeType, BillingCycle, SubPaymentStatus } from '@prisma/client';

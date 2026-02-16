@@ -1,5 +1,13 @@
-const storeId = "codes69458c0f36077";
-const storePassword = "codes69458c0f36077@ssl";
+/**
+ * SSLCommerz Payment Gateway Test Script
+ * 
+ * WARNING: This script contains credentials and should NOT be committed to version control.
+ * Load credentials from environment variables in production usage.
+ */
+
+// SECURITY: Load from environment variables instead of hardcoding
+const storeId = process.env.SSLCOMMERZ_STORE_ID || 'your_store_id_here';
+const storePassword = process.env.SSLCOMMERZ_STORE_PASSWORD || 'your_store_password_here';
 const sessionAPI = "https://sandbox.sslcommerz.com/gwprocess/v4/api.php";
 
 const paymentData = {

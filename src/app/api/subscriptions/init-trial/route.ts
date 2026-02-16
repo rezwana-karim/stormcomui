@@ -1,6 +1,8 @@
 /**
  * TEMPORARY ENDPOINT FOR TESTING ONLY
  * Initialize a trial subscription for the current store
+ * 
+ * SECURITY: This endpoint is disabled in production to prevent abuse
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -10,6 +12,14 @@ import { getCurrentStoreId } from '@/lib/get-current-user';
 import { createTrialSubscription, getAvailablePlans } from '@/lib/subscription';
 
 export async function POST(request: NextRequest) {
+  // Disable in production to prevent subscription abuse
+  if (process.env.NODE_ENV === 'production') {
+    return NextResponse.json(
+      { error: 'Test endpoint not available in production' },
+      { status: 403 }
+    );
+  }
+
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

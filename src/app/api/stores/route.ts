@@ -31,9 +31,13 @@ export const GET = apiHandler(
         sortOrder: (searchParams.get('sortOrder') || 'desc') as 'asc' | 'desc',
       };
 
-      console.log('[GET /api/stores] Calling getUserContext...');
+      if (process.env.NODE_ENV === 'development') {
+        console.log('[GET /api/stores] Calling getUserContext...');
+      }
       const userContext = await getUserContext();
-      console.log('[GET /api/stores] userContext:', userContext ? 'exists' : 'null');
+      if (process.env.NODE_ENV === 'development') {
+        console.log('[GET /api/stores] userContext:', userContext ? 'exists' : 'null');
+      }
       
       let effectiveRole: string | undefined;
       let userStoreId: string | undefined;
@@ -52,10 +56,14 @@ export const GET = apiHandler(
         }
       }
 
-      console.log('[GET /api/stores] Role context:', { effectiveRole, userStoreId, userOrganizationId });
+      if (process.env.NODE_ENV === 'development') {
+        console.log('[GET /api/stores] Role context:', { effectiveRole, userStoreId, userOrganizationId });
+      }
       
       const storeService = StoreService.getInstance();
-      console.log('[GET /api/stores] Calling storeService.list...');
+      if (process.env.NODE_ENV === 'development') {
+        console.log('[GET /api/stores] Calling storeService.list...');
+      }
       
       const result = await storeService.list(
         queryInput,

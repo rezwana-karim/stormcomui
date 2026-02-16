@@ -2,6 +2,9 @@
 /**
  * Create or update super admin user with password for testing
  * This allows super admin to login with email + password instead of magic link
+ * 
+ * WARNING: This script should NOT contain hardcoded passwords in version control.
+ * Load credentials from environment variables or prompt for input.
  */
 
 import { PrismaClient } from '@prisma/client';
@@ -13,14 +16,21 @@ async function createSuperAdmin() {
   try {
     console.log('🔐 Super Admin Setup\n');
 
-    const email = 'admin@example.com';
-    const password = 'Admin@123'; // Change this to a secure password
-    const name = 'Super Admin';
+    // SECURITY: Load from environment variables instead of hardcoding
+    const email = process.env.SUPER_ADMIN_EMAIL || 'admin@example.com';
+    const password = process.env.SUPER_ADMIN_PASSWORD || 'CHANGE_THIS_PASSWORD';
+    const name = process.env.SUPER_ADMIN_NAME || 'Super Admin';
+
+    if (password === 'CHANGE_THIS_PASSWORD') {
+      console.error('⚠️  ERROR: Please set SUPER_ADMIN_PASSWORD environment variable');
+      console.error('   Example: SUPER_ADMIN_PASSWORD=YourSecurePassword node setup-super-admin.mjs');
+      process.exit(1);
+    }
 
     console.log(`📝 Creating super admin user:`);
     console.log(`   Email: ${email}`);
-    console.log(`   Password: ${password}`);
-    console.log(`   Name: ${name}\n`);
+    console.log(`   Name: ${name}`);
+    console.log('   Password: ******* (from environment variable)\n');
 
     // Hash the password
     const hashedPassword = await bcrypt.hash(password, 10);
