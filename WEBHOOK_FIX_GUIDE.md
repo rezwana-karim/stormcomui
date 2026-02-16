@@ -4,12 +4,16 @@
 Your payment completed successfully in SSLCommerz sandbox, but the subscription isn't updating because **webhooks cannot reach localhost** (`http://localhost:3000`). SSLCommerz servers on the internet cannot call back to your local development machine.
 
 ## Your SSLCommerz Account Details
-- **Store ID**: codes69458c0f36077
-- **Store Password**: codes69458c0f36077@ssl
-- **Store Name**: testcodes24v3
+- **Store ID**: codes69469d5ee7198
+- **Store Password**: codes69469d5ee7198@ssl
+- **Store Name**: testcodesdg7t
+- **Merchant ID**: codes69469d5be47a1
+- **Merchant Name**: CodeStorm Hub
+- **Registered URL**: www.codestormhub.live
+- **Contact**: Rafiqul Islam
+- **Email**: rafiqul.islam4@northsouth.edu
+- **Mobile**: +8801716324061
 - **Merchant Panel**: https://sandbox.sslcommerz.com/manage/
-- **Login Email**: codestromhub@gmail.com
-- **Registered URL**: https://www.codestormhub.live
 
 ---
 
@@ -22,8 +26,8 @@ This processes your completed payment immediately without needing ngrok or produ
 1. **Login to SSLCommerz Dashboard**:
    ```
    URL: https://sandbox.sslcommerz.com/manage/
-   Email: codestromhub@gmail.com
-   Password: (your SSLCommerz password)
+   Email: rafiqul.islam4@northsouth.edu
+   Password: (your SSLCommerz password from registration)
    ```
 
 2. **Find Your Transaction**:

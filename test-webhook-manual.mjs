@@ -50,7 +50,7 @@ async function findPaymentRecord(transactionId) {
     include: {
       subscription: {
         include: {
-          organization: true,
+          store: true,
           plan: true
         }
       }
@@ -67,41 +67,45 @@ async function upgradeSubscription(payment, validationData) {
   await prisma.subPayment.update({
     where: { id: payment.id },
     data: {
-      status: 'COMPLETED',
-      gatewayResponse: validationData,
-      processedAt: new Date()
+      status: 'SUCCESS',
+      gatewayResponse: JSON.stringify(validationData),
+      paidAt: new Date()
     }
   });
-  console.log('✅ Payment status updated to COMPLETED');
+  console.log('✅ Payment status updated to SUCCESS');
 
-  // Upgrade subscription
-  const newEndDate = new Date();
-  if (payment.subscription.plan.billingPeriod === 'MONTHLY') {
-    newEndDate.setMonth(newEndDate.getMonth() + 1);
-  } else if (payment.subscription.plan.billingPeriod === 'YEARLY') {
-    newEndDate.setFullYear(newEndDate.getFullYear() + 1);
+  // Upgrade subscription - calculate new period based on billing cycle
+  const newPeriodStart = new Date();
+  const newPeriodEnd = new Date();
+  
+  if (payment.subscription.billingCycle === 'MONTHLY') {
+    newPeriodEnd.setMonth(newPeriodEnd.getMonth() + 1);
+  } else if (payment.subscription.billingCycle === 'YEARLY') {
+    newPeriodEnd.setFullYear(newPeriodEnd.getFullYear() + 1);
   }
 
   await prisma.subscription.update({
     where: { id: payment.subscriptionId },
     data: {
       status: 'ACTIVE',
-      startDate: new Date(),
-      endDate: newEndDate,
-      currentPlanId: payment.newPlanId
+      currentPeriodStart: newPeriodStart,
+      currentPeriodEnd: newPeriodEnd,
+      lastPaymentAt: new Date(),
+      nextPaymentAt: newPeriodEnd,
+      failedPaymentCount: 0
     }
   });
   console.log(`✅ Subscription upgraded to plan: ${payment.subscription.plan.name}`);
-  console.log(`✅ Valid until: ${newEndDate.toISOString()}`);
+  console.log(`✅ Valid until: ${newPeriodEnd.toISOString()}`);
 
-  // Update organization
-  await prisma.organization.update({
-    where: { id: payment.subscription.organizationId },
+  // Update store subscription status
+  await prisma.store.update({
+    where: { id: payment.subscription.storeId },
     data: {
-      currentPlanId: payment.newPlanId
+      subscriptionStatus: 'ACTIVE'
     }
   });
-  console.log('✅ Organization plan updated');
+  console.log('✅ Store subscription updated');
 
   console.log('\n🎉 Subscription upgrade complete!');
 }
@@ -138,7 +142,7 @@ async function main() {
       include: {
         subscription: {
           include: {
-            organization: true,
+            store: true,
             plan: true
           }
         }
@@ -155,7 +159,7 @@ async function main() {
         console.log(`\n${i + 1}. Payment ID: ${p.id}`);
         console.log(`   Gateway Txn: ${p.gatewayTransactionId || 'N/A'}`);
         console.log(`   Amount: ${p.amount} ${p.currency}`);
-        console.log(`   Organization: ${p.subscription.organization.name}`);
+        console.log(`   Store: ${p.subscription.store.name}`);
         console.log(`   Target Plan: ${p.subscription.plan.name}`);
         console.log(`   Created: ${p.createdAt.toISOString()}`);
       });
@@ -171,13 +175,13 @@ async function main() {
 
   console.log('✅ Payment record found!');
   console.log(`   Payment ID: ${payment.id}`);
-  console.log(`   Organization: ${payment.subscription.organization.name}`);
+  console.log(`   Store: ${payment.subscription.store.name}`);
   console.log(`   Current Status: ${payment.status}`);
   console.log(`   Amount: ${payment.amount} ${payment.currency}`);
   console.log(`   Target Plan: ${payment.subscription.plan.name}`);
 
   // Check if already processed
-  if (payment.status === 'COMPLETED') {
+  if (payment.status === 'SUCCESS') {
     console.log('\n⚠️  Payment already processed!');
     await prisma.$disconnect();
     return;
