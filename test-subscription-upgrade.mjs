@@ -2,9 +2,10 @@
 /**
  * Test subscription upgrade flow
  * Verifies that subscriptions can be upgraded from Free to paid plans
+ * 
+ * Note: Uses built-in fetch (Node.js 18+), no external dependencies needed
  */
 
-import fetch from 'node-fetch';
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();

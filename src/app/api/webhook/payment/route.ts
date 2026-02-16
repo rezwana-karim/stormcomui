@@ -29,6 +29,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // Verify webhook signature to prevent spoofed callbacks
+    const signature = body.signature;
+    if (!signature || !verifyWebhookSignature(body, signature, body.gateway)) {
+      console.warn(`[webhook/payment] Invalid signature for gateway: ${body.gateway}`);
+      return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
+    }
+
     await handlePaymentWebhook(
       body.transactionId,
       body.status as SubPaymentStatus,
@@ -40,4 +47,33 @@ export async function POST(request: NextRequest) {
     console.error('[webhook/payment]', e);
     return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 });
   }
+}
+
+/**
+ * Verify webhook signature based on gateway
+ */
+function verifyWebhookSignature(body: z.infer<typeof webhookSchema>, signature: string, gateway: string): boolean {
+  // For SSLCommerz, verify using MD5 hash of transaction data
+  if (gateway === 'sslcommerz') {
+    const storePassword = process.env.SSLCOMMERZ_STORE_PASSWORD;
+    if (!storePassword) {
+      console.error('[webhook/payment] SSLCOMMERZ_STORE_PASSWORD not configured');
+      return false;
+    }
+    
+    // SSLCommerz uses MD5 hash validation
+    // Signature should be MD5(transaction_id + store_password)
+    const crypto = require('crypto');
+    const expectedSignature = crypto
+      .createHash('md5')
+      .update(body.transactionId + storePassword)
+      .digest('hex');
+    
+    return signature === expectedSignature;
+  }
+  
+  // For other gateways, add appropriate verification logic
+  // For now, log a warning and allow (but should be implemented)
+  console.warn(`[webhook/payment] Signature verification not implemented for gateway: ${gateway}`);
+  return true; // Allow for now, but implement per-gateway verification
 }

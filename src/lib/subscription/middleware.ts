@@ -93,12 +93,22 @@ export async function checkSubscriptionAccess(
  * API route middleware wrapper that enforces subscription status.
  * Blocks write operations for expired subscriptions (read-only mode).
  * Blocks all access for suspended stores.
+ * 
+ * SECURITY WARNING: This middleware reads storeId from x-store-id header.
+ * This should ONLY be used in routes that:
+ * 1. Independently verify store access via authenticated session
+ * 2. Use the storeId only for lookup, not authorization
+ * 
+ * DO NOT use this for user-facing API routes without proper auth checks.
+ * For user-facing routes, derive storeId from authenticated session instead.
  */
 export function withSubscriptionCheck(
   handler: (request: NextRequest, context: { storeId: string; subscription: SubscriptionWithPlan | null }) => Promise<NextResponse>,
   options: { allowReadOnly?: boolean } = {}
 ) {
   return async (request: NextRequest) => {
+    // SECURITY NOTE: x-store-id should be derived from authenticated session
+    // in production routes. This is acceptable for internal/admin routes only.
     const storeId = request.headers.get('x-store-id');
     if (!storeId) {
       return NextResponse.json(

@@ -9,8 +9,6 @@ import { prisma } from '@/lib/prisma';
 import { getPaymentGateway } from './payment-gateway';
 import {
   notifyExpiryWarning,
-  notifyGracePeriod,
-  notifySubscriptionExpired,
 } from './notification-service';
 
 /**

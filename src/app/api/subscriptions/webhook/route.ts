@@ -19,7 +19,8 @@ import type { SubPaymentStatus } from '@prisma/client';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.text();
-    const gateway = request.nextUrl.searchParams.get('gateway') ?? 'stripe';
+    // Default to sslcommerz since it's the only registered gateway
+    const gateway = request.nextUrl.searchParams.get('gateway') ?? 'sslcommerz';
     const signature = request.headers.get('stripe-signature') 
       ?? request.headers.get('x-sslcommerz-signature')
       ?? request.headers.get('x-bkash-signature')

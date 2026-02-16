@@ -24,8 +24,25 @@ import {
   processAutoRenewals,
 } from '@/lib/subscription';
 
+/**
+ * Constant-time string comparison to prevent timing attacks
+ */
+function constantTimeCompare(a: string, b: string): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  
+  let result = 0;
+  for (let i = 0; i < a.length; i++) {
+    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  
+  return result === 0;
+}
+
 export async function POST(request: NextRequest) {
-  const cronSecret = request.headers.get('x-cron-secret') ?? request.headers.get('authorization');
+  // Use consistent Bearer token authentication with constant-time comparison
+  const authHeader = request.headers.get('authorization');
 
   if (!process.env.CRON_SECRET) {
     console.warn('[cron/subscriptions] CRON_SECRET not configured');
@@ -33,7 +50,9 @@ export async function POST(request: NextRequest) {
   }
 
   const expectedSecret = `Bearer ${process.env.CRON_SECRET}`;
-  if (cronSecret !== process.env.CRON_SECRET && cronSecret !== expectedSecret) {
+  
+  // Constant-time comparison to prevent timing attacks
+  if (!authHeader || !constantTimeCompare(authHeader, expectedSecret)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

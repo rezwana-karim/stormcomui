@@ -1,11 +1,14 @@
 /**
  * Test New SSLCommerz Credentials
  * Verify the new credentials work with SSLCommerz API
+ * 
+ * WARNING: This script contains credentials and should NOT be committed to version control.
+ * Load credentials from environment variables in production usage.
  */
 
-// New credentials from registration email
-const STORE_ID = 'codes69469d5ee7198';
-const STORE_PASSWORD = 'codes69469d5ee7198@ssl';
+// SECURITY: Load from environment variables instead of hardcoding
+const STORE_ID = process.env.SSLCOMMERZ_STORE_ID || 'your_store_id_here';
+const STORE_PASSWORD = process.env.SSLCOMMERZ_STORE_PASSWORD || 'your_store_password_here';
 const SESSION_API_V4 = 'https://sandbox.sslcommerz.com/gwprocess/v4/api.php';
 const SESSION_API_V3 = 'https://sandbox.sslcommerz.com/gwprocess/v3/api.php';
 
