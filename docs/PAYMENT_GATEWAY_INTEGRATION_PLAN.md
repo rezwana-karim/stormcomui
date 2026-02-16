@@ -1397,7 +1397,7 @@ info:
   description: External API for payment processing
 
 servers:
-  - url: https://api.stormcom.app/v1
+  - url: https://api.codestormhub.live/v1
 
 paths:
   /payments/create:

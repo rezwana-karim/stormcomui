@@ -134,7 +134,7 @@ Configure in Vercel Dashboard → Project Settings → Environment Variables:
 
 5. **EMAIL_FROM** (Optional)
    - From email address for transactional emails
-   - Default: `StormCom <noreply@stormcom.app>`
+   - Default: `StormCom <noreply@codestormhub.live>`
 
 ### Pathao Configuration
 

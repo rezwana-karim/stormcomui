@@ -13,6 +13,11 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { canManageStoreDraft } from '@/lib/store-permissions';
+import {
+  storefrontConfigSchema,
+  formatValidationErrors,
+  MAX_DRAFT_SIZE_BYTES,
+} from '@/lib/storefront/validation';
 
 /**
  * GET /api/stores/[id]/storefront/draft
@@ -103,17 +108,25 @@ export async function PUT(
 
     const body = await request.json();
 
-    // Basic structural validation
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json(
         { error: 'Invalid draft configuration: must be a JSON object' },
         { status: 400 }
       );
     }
-    
-    const serialized = JSON.stringify(body);
-    const MAX_DRAFT_SIZE = 512 * 1024; // 512KB limit
-    if (serialized.length > MAX_DRAFT_SIZE) {
+
+    // Validate against canonical schema
+    const validation = storefrontConfigSchema.safeParse(body);
+    if (!validation.success) {
+      const messages = formatValidationErrors(validation.error);
+      return NextResponse.json(
+        { error: 'Invalid draft configuration', details: messages.slice(0, 10) },
+        { status: 400 }
+      );
+    }
+
+    const serialized = JSON.stringify(validation.data);
+    if (serialized.length > MAX_DRAFT_SIZE_BYTES) {
       return NextResponse.json(
         { error: 'Draft configuration too large' },
         { status: 413 }

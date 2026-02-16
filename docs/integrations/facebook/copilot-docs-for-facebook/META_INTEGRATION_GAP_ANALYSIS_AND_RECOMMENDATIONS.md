@@ -33,7 +33,7 @@ This document provides a detailed gap analysis of the current Meta Facebook Shop
 **What Meta Requires**:
 When customers add products to cart on Facebook/Instagram and click "Checkout", Meta redirects to merchant's website with URL like:
 ```
-https://stormcom.com/api/checkout/facebook?products=12345%3A3%2C23456%3A1&coupon=SUMMER20&fbclid=...&cart_origin=instagram
+https://codestormhub.live/api/checkout/facebook?products=12345%3A3%2C23456%3A1&coupon=SUMMER20&fbclid=...&cart_origin=instagram
 ```
 
 **URL Parameters**:

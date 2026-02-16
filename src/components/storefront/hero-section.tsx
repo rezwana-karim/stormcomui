@@ -259,7 +259,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
               {/* CTA Buttons */}
               {(config.primaryCTA || config.secondaryCTA) && (
                 <div 
-                  className="flex flex-col sm:flex-row gap-4 pt-2 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-[450ms]"
+                  className="flex flex-col sm:flex-row gap-4 pt-2 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-450ms"
                 >
                   {config.primaryCTA && (
                     <Button 
@@ -473,7 +473,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
           {(config.primaryCTA || config.secondaryCTA) && (
             <div 
               className={cn(
-                "flex flex-col sm:flex-row gap-4 pt-2 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-[450ms]",
+                "flex flex-col sm:flex-row gap-4 pt-2 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-450ms",
                 config.alignment === 'center' && 'justify-center',
                 config.alignment === 'right' && 'justify-end'
               )}
@@ -516,7 +516,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
           {isVideoStyle && (
             <div 
               className={cn(
-                "flex items-center gap-2 pt-4 text-white/80 animate-in fade-in duration-700 delay-[600ms]"
+                "flex items-center gap-2 pt-4 text-white/80 animate-in fade-in duration-700 delay-600ms"
               )}
             >
               <div className="relative">
@@ -531,7 +531,7 @@ export function HeroSection({ config, storeName, storeSlug }: HeroSectionProps) 
           {config.style !== 'minimal' && !isVideoStyle && (
             <div 
               className={cn(
-                "flex flex-wrap items-center gap-6 pt-6 text-sm animate-in fade-in slide-in-from-bottom-4 duration-700 delay-[600ms]",
+                "flex flex-wrap items-center gap-6 pt-6 text-sm animate-in fade-in slide-in-from-bottom-4 duration-700 delay-600ms",
                 isImageStyle ? "text-white/80" : "text-muted-foreground"
               )}
             >

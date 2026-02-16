@@ -92,10 +92,10 @@ async function main() {
   // ============================================================================
   console.log('Creating Super Admin...');
   const superAdmin = await prisma.user.upsert({
-    where: { email: 'admin@stormcom.io' },
+    where: { email: 'admin@codestormhub.live' },
     update: {},
     create: {
-      email: 'admin@stormcom.io',
+      email: 'admin@codestormhub.live',
       password: await bcrypt.hash('Admin@123', 12),
       name: 'Super Admin',
       role: 'SUPER_ADMIN',
@@ -368,7 +368,7 @@ async function main() {
 
   console.log('✅ Development database seed complete!\n');
   console.log('📝 Login credentials:');
-  console.log('   Super Admin: admin@stormcom.io / Admin@123');
+  console.log('   Super Admin: admin@codestormhub.live / Admin@123');
   console.log('   TechHub Admin: admin@techhub.example.com / Admin@123');
   console.log('   StyleStreet Admin: admin@stylestreet.example.com / Admin@123');
   console.log('   CozyHome Admin: admin@cozyhome.example.com / Admin@123\n');

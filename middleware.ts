@@ -52,10 +52,10 @@ interface StoreData {
  * Extract subdomain from hostname
  * 
  * @example
- * - vendor1.stormcom.app → vendor1
+ * - vendor1.codestormhub.live → vendor1
  * - vendor1.localhost → vendor1
  * - vendor.com → null (custom domain - handled by customDomain lookup)
- * - www.stormcom.app → null (www is ignored)
+ * - www.codestormhub.live → null (www is ignored)
  */
 function extractSubdomain(hostname: string): string | null {
   const host = hostname.split(":")[0];
@@ -66,13 +66,13 @@ function extractSubdomain(hostname: string): string | null {
     return subdomain || null;
   }
 
-  // Production: vendor1.stormcom.app
+  // Production: vendor1.codestormhub.live
   const parts = host.split(".");
   if (parts.length >= 3) {
     return parts[0];
   }
 
-  // Custom domain (vendor.com) or root domain (stormcom.app)
+  // Custom domain (vendor.com) or root domain (codestormhub.live)
   // Return null so the lookup falls through to customDomain check
   return null;
 }
@@ -83,8 +83,7 @@ function extractSubdomain(hostname: string): string | null {
  */
 const PLATFORM_DOMAINS = [
   "localhost",
-  "stormcom.app",
-  "stormcom.com",
+  "codestormhub.live",
   "vercel.app",
 ];
 
@@ -240,7 +239,7 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
  * Middleware handler for subdomain routing and auth protection
  * 
  * Subdomain Routing:
- * - For production: Works automatically with proper DNS (demo.stormcom.app -> store)
+ * - For production: Works automatically with proper DNS (demo.codestormhub.live -> store)
  * - For local development: Requires hosts file setup (127.0.0.1 demo.localhost)
  * - Direct URL access: Always works via /store/[slug] routes
  * 
@@ -251,12 +250,11 @@ export default async function middleware(request: NextRequest) {
   const hostname = request.headers.get("host") || "";
   const pathname = url.pathname;
   
-  // Log every request to verify middleware is running
-  console.log("============================================");
-  console.log("[middleware] Request received");
-  console.log("[middleware] Hostname:", hostname);
-  console.log("[middleware] Pathname:", pathname);
-  console.log("============================================");
+  // Conditional logging: verbose in development, minimal in production
+  const isDevelopment = process.env.NODE_ENV === "development";
+  if (isDevelopment) {
+    console.log("[middleware] Request:", { hostname, pathname });
+  }
   
   // Construct the proper base URL using the Host header
   // This is necessary because url.origin may not reflect the actual host in some scenarios
@@ -277,13 +275,15 @@ export default async function middleware(request: NextRequest) {
     }
 
     // Rewrite to store route with slug
-    // vendor1.stormcom.app/products → /store/vendor1/products
+    // vendor1.codestormhub.live/products → /store/vendor1/products
     const storePath = pathname === "/" ? "" : pathname;
     const storeUrl = new URL(`/store/${store.slug}${storePath}`, request.url);
     
     // Preserve query parameters
     storeUrl.search = url.search;
-    console.log("[middleware] Rewriting to:", storeUrl.pathname);
+    if (isDevelopment) {
+      console.log("[middleware] Rewriting to:", storeUrl.pathname);
+    }
 
     const response = NextResponse.rewrite(storeUrl);
     

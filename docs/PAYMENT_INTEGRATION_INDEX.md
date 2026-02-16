@@ -395,8 +395,8 @@ POST   /v1/customers
 
 ### Documentation
 - **Main Docs**: This folder
-- **API Status**: https://status.stormcom.app (to be created)
-- **Developer Portal**: https://developers.stormcom.app (to be created)
+- **API Status**: https://status.codestormhub.live (to be created)
+- **Developer Portal**: https://developers.codestormhub.live (to be created)
 
 ---
 

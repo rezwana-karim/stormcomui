@@ -80,7 +80,7 @@ Each feature was evaluated using the following criteria:
 
 **Acceptance Criteria:**
 - Middleware detects subdomain and loads store
-- `vendor.stormcom.app` routes correctly
+- `vendor.codestormhub.live` routes correctly
 - Custom domain CNAME configuration works
 - Homepage shows store name, logo, featured products
 - Product listing with category filter, search
@@ -380,7 +380,7 @@ LOW LIKELIHOOD      │            │ Webhook│ DB   │ Leak     │
 | Resend | Email service | $20 |
 | Stripe | Payment processing | 2.9% + $0.30/txn |
 | bKash Merchant | Bangladesh payments | TBD (application pending) |
-| Domain | stormcom.app | $15/year |
+| Domain | codestormhub.live | $15/year |
 | **Total** | | ~$65/month + tx fees |
 
 ### 7.3 External Dependencies

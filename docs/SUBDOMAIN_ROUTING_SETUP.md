@@ -5,7 +5,7 @@ This guide explains how to set up and test the subdomain-based multi-tenancy rou
 ## Overview
 
 StormCom supports multi-tenant e-commerce stores with:
-- **Subdomain routing**: `vendor1.stormcom.app`, `vendor2.stormcom.app`
+- **Subdomain routing**: `vendor1.codestormhub.live`, `vendor2.codestormhub.live`
 - **Custom domain support**: `vendor.com` (CNAME to StormCom)
 - **Local development**: `demo.localhost:3000`, `acme.localhost:3000`
 
@@ -98,11 +98,11 @@ npm run prisma:seed
 
 ## Production Setup
 
-### Subdomain Routing (*.stormcom.app)
+### Subdomain Routing (*.codestormhub.live)
 
 1. Configure DNS wildcard record:
    ```
-   *.stormcom.app → A record → your-server-ip
+   *.codestormhub.live → A record → your-server-ip
    ```
 
 2. Configure SSL with wildcard certificate

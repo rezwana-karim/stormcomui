@@ -11,7 +11,7 @@
  * - Save / Publish buttons
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -45,9 +45,17 @@ import {
   Upload,
   MoreVertical,
   Trash2,
+  Download,
+  FileUp,
 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import {
+  storefrontConfigImportSchema,
+  normalizeConfigIds,
+  formatValidationErrors,
+  MAX_IMPORT_SIZE_BYTES,
+} from '@/lib/storefront/validation';
 
 interface EditorToolbarProps {
   storeName: string;
@@ -63,6 +71,7 @@ export function EditorToolbar({
   sidebarOpen,
 }: EditorToolbarProps) {
   const {
+    config,
     isDirty,
     isSaving,
     lastSaved,
@@ -74,11 +83,13 @@ export function EditorToolbar({
     redo,
     save,
     toggleInspector,
+    updateConfig,
   } = useAppearanceEditor();
 
   const [isPublishing, setIsPublishing] = useState(false);
   const [isDiscarding, setIsDiscarding] = useState(false);
   const [showDiscardDialog, setShowDiscardDialog] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSave = async () => {
     try {
@@ -137,6 +148,65 @@ export function EditorToolbar({
     } finally {
       setIsDiscarding(false);
       setShowDiscardDialog(false);
+    }
+  };
+
+  const handleExportTheme = () => {
+    try {
+      const json = JSON.stringify(config, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${storeName.toLowerCase().replace(/\s+/g, '-')}-theme-${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success('Theme exported successfully');
+    } catch (err) {
+      toast.error('Failed to export theme');
+      console.error(err);
+    }
+  };
+
+  const handleImportTheme = () => {
+    fileInputRef.current?.click();
+  };
+
+  const onImportFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // Reset input so the same file can be re-selected
+    e.target.value = '';
+    if (!file) return;
+
+    if (file.size > MAX_IMPORT_SIZE_BYTES) {
+      toast.error(`File too large. Maximum size is ${MAX_IMPORT_SIZE_BYTES / 1024}KB.`);
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+
+      const result = storefrontConfigImportSchema.safeParse(parsed);
+      if (!result.success) {
+        const messages = formatValidationErrors(result.error);
+        toast.error(`Invalid theme file: ${messages.slice(0, 3).join('; ')}`);
+        return;
+      }
+
+      const normalized = normalizeConfigIds(result.data);
+      updateConfig(normalized as typeof config);
+      toast.success('Theme imported successfully');
+    } catch (err) {
+      if (err instanceof SyntaxError) {
+        toast.error('Invalid file: not valid JSON');
+      } else if (err instanceof Error) {
+        toast.error(`Import failed: ${err.message}`);
+      } else {
+        toast.error('Import failed: unexpected error');
+      }
     }
   };
 
@@ -297,6 +367,14 @@ export function EditorToolbar({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={handleExportTheme}>
+              <Download className="h-4 w-4 mr-2" />
+              Export Theme
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleImportTheme}>
+              <FileUp className="h-4 w-4 mr-2" />
+              Import Theme
+            </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => setShowDiscardDialog(true)}
               className="text-destructive"
@@ -329,6 +407,17 @@ export function EditorToolbar({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Hidden file input for theme import */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={onImportFileChange}
+        aria-hidden="true"
+        tabIndex={-1}
+      />
     </div>
   );
 }
