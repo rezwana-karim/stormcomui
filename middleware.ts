@@ -214,9 +214,11 @@ async function getStoreBySubdomainOrDomain(
 
 /**
  * Apply security headers to response
+ * Store routes get SAMEORIGIN to allow theme editor iframe preview
  */
-function applySecurityHeaders(response: NextResponse): NextResponse {
-  response.headers.set("X-Frame-Options", "DENY");
+function applySecurityHeaders(response: NextResponse, pathname: string): NextResponse {
+  const xFrameOptions = pathname.startsWith("/store/") ? "SAMEORIGIN" : "DENY";
+  response.headers.set("X-Frame-Options", xFrameOptions);
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set(
@@ -322,7 +324,7 @@ export default async function middleware(request: NextRequest) {
 
   // Apply security headers and return
   const response = NextResponse.next();
-  return applySecurityHeaders(response);
+  return applySecurityHeaders(response, pathname);
 }
 
 export const config = {
