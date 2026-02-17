@@ -8,13 +8,15 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Search, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useStoreUrl } from '@/components/storefront/store-url-provider';
 
 interface OrderTrackingFormProps {
   storeSlug: string;
 }
 
-export function OrderTrackingForm({ storeSlug }: OrderTrackingFormProps) {
+export function OrderTrackingForm({ storeSlug: _storeSlug }: OrderTrackingFormProps) {
   const router = useRouter();
+  const { storeUrl, storeApiUrl } = useStoreUrl();
   const [orderNumber, setOrderNumber] = useState('');
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -31,7 +33,7 @@ export function OrderTrackingForm({ storeSlug }: OrderTrackingFormProps) {
 
     try {
       const response = await fetch(
-        `/api/store/${storeSlug}/orders/track?orderNumber=${encodeURIComponent(orderNumber)}&email=${encodeURIComponent(email)}`
+        storeApiUrl(`/orders/track?orderNumber=${encodeURIComponent(orderNumber)}&email=${encodeURIComponent(email)}`)
       );
 
       const data = await response.json();
@@ -41,7 +43,7 @@ export function OrderTrackingForm({ storeSlug }: OrderTrackingFormProps) {
       }
 
       // Redirect to order details page with the order data in URL state
-      router.push(`/store/${storeSlug}/orders/view?orderNumber=${encodeURIComponent(orderNumber)}&email=${encodeURIComponent(email)}`);
+      router.push(storeUrl(`/orders/view?orderNumber=${encodeURIComponent(orderNumber)}&email=${encodeURIComponent(email)}`));
     } catch (error) {
       console.error('Order tracking error:', error);
       toast.error(error instanceof Error ? error.message : 'Failed to find order. Please check your details and try again.');

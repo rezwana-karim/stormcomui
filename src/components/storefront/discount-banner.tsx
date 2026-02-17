@@ -14,6 +14,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useStoreUrl } from "@/components/storefront/store-url-provider";
 import { cn } from "@/lib/utils";
 import type { DiscountBanner as DiscountBannerConfig } from "@/lib/storefront/types";
 
@@ -49,7 +50,8 @@ function wasBannerDismissed(bannerId: string, storeSlug: string): boolean {
 /**
  * Single discount banner component
  */
-export function DiscountBanner({ banner, storeSlug }: DiscountBannerProps) {
+export function DiscountBanner({ banner, storeSlug: _storeSlug }: DiscountBannerProps) {
+  const { storeUrl, slug: storeSlug } = useStoreUrl();
   // Track mounted state for client-side checks
   const [isMounted, setIsMounted] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
@@ -103,7 +105,7 @@ export function DiscountBanner({ banner, storeSlug }: DiscountBannerProps) {
     >
       {banner.link ? (
         <Link 
-          href={banner.link.startsWith('/') ? `/store/${storeSlug}${banner.link}` : banner.link}
+          href={banner.link.startsWith('/') ? storeUrl(banner.link) : banner.link}
           className="hover:underline"
         >
           {content}

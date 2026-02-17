@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 import { PriceDisplay } from "./price-display";
 import { DiscountType } from "@prisma/client";
+import { useStoreUrl } from "@/components/storefront/store-url-provider";
 
 interface ProductCardProps {
   product: {
@@ -36,8 +37,9 @@ interface ProductCardProps {
  * Modern product card component
  * Features: image, price, sale badge, category tag, hover effects
  */
-export function ProductCard({ product, storeSlug, className }: ProductCardProps) {
+export function ProductCard({ product, storeSlug: _storeSlug, className }: ProductCardProps) {
   const [imageLoaded, setImageLoaded] = useState(false);
+  const { storeUrl } = useStoreUrl();
   
   // Parse images JSON
   const images = (() => {
@@ -53,7 +55,7 @@ export function ProductCard({ product, storeSlug, className }: ProductCardProps)
   const isOnSale = product.compareAtPrice && product.compareAtPrice > product.price;
 
   return (
-    <Link href={`/store/${storeSlug}/products/${product.slug}`}>
+    <Link href={storeUrl(`/products/${product.slug}`)}>
       <Card
         className={cn(
           "group overflow-hidden border-2 border-transparent hover:border-primary transition-all duration-300 hover:shadow-lg",

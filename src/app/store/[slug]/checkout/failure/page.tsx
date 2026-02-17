@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,16 +14,16 @@ import {
   Phone
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useStoreUrl } from "@/components/storefront/store-url-provider";
 
 /**
  * Payment failure page for SSLCommerz
  * Displayed when payment fails or is declined
  */
 export default function CheckoutFailurePage() {
-  const params = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const storeSlug = params.slug;
+  const { storeUrl } = useStoreUrl();
   
   const orderId = searchParams.get("orderId");
   const errorCode = searchParams.get("error") || searchParams.get("error_code");
@@ -84,10 +84,10 @@ export default function CheckoutFailurePage() {
   const handleRetryPayment = () => {
     if (orderId) {
       // Navigate back to checkout with existing order
-      router.push(`/store/${storeSlug}/checkout?retry=${orderId}`);
+      router.push(storeUrl(`/checkout?retry=${orderId}`));
     } else {
       // Navigate to cart to start fresh
-      router.push(`/store/${storeSlug}/cart`);
+      router.push(storeUrl("/cart"));
     }
   };
 
@@ -161,14 +161,14 @@ export default function CheckoutFailurePage() {
               </Button>
               
               <Button variant="outline" asChild className="w-full" size="lg">
-                <Link href={`/store/${storeSlug}/checkout`}>
+                <Link href={storeUrl("/checkout")}>
                   <CreditCard className="mr-2 h-4 w-4" />
                   Use Different Payment Method
                 </Link>
               </Button>
 
               <Button variant="ghost" asChild className="w-full">
-                <Link href={`/store/${storeSlug}/cart`}>
+                <Link href={storeUrl("/cart")}>
                   <ArrowLeft className="mr-2 h-4 w-4" />
                   Return to Cart
                 </Link>
@@ -223,7 +223,7 @@ export default function CheckoutFailurePage() {
             Still having trouble? Our support team can help.
           </p>
           <Button variant="link" asChild className="text-primary">
-            <Link href={`/store/${storeSlug}/contact`}>
+            <Link href={storeUrl("/contact")}>
               <Phone className="mr-2 h-4 w-4" />
               Contact Support
             </Link>

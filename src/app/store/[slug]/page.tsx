@@ -12,6 +12,7 @@ import { NewsletterSection } from "@/components/storefront/newsletter-section";
 import { TestimonialsSection } from "@/components/storefront/testimonials-section";
 import { BrandsCarousel } from "@/components/storefront/brands-carousel";
 import { parseStorefrontConfig } from "@/lib/storefront/defaults";
+import { getStoreUrlPrefix, buildStoreUrl } from "@/lib/store-url";
 import { ArrowRight, Sparkles, TrendingUp } from "lucide-react";
 
 interface StoreHomePageProps {
@@ -50,6 +51,9 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
 
   // Parse storefront configuration
   const config = parseStorefrontConfig(store.storefrontConfig, store.name);
+
+  // Determine URL prefix for domain-aware links
+  const prefix = await getStoreUrlPrefix(store.slug);
 
   // Fetch featured products
   const featuredProducts = await prisma.product.findMany({
@@ -225,7 +229,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
                 size="lg"
                 className="group hover:border-primary transition-all"
               >
-                <Link href={`/store/${store.slug}/categories`}>
+                <Link href={buildStoreUrl(prefix, "/categories")}>
                   View All Categories
                   <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                 </Link>
@@ -238,7 +242,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
             {categories.map((category) => (
               <Link
                 key={category.id}
-                href={`/store/${store.slug}/categories/${category.slug}`}
+                href={buildStoreUrl(prefix, `/categories/${category.slug}`)}
                 className="group relative rounded-2xl overflow-hidden border-2 border-transparent hover:border-primary/30 transition-all duration-500 hover:shadow-2xl shadow-sm"
               >
                 {/* Image Container */}
@@ -301,7 +305,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
             </div>
             {config.featuredProducts.showViewAll && (
               <Button asChild variant="outline">
-                <Link href={`/store/${store.slug}/products`}>
+                <Link href={buildStoreUrl(prefix, "/products")}>
                   View All
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
@@ -317,7 +321,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
                 Check back soon for amazing deals!
               </p>
               <Button asChild>
-                <Link href={`/store/${store.slug}/products`}>
+                <Link href={buildStoreUrl(prefix, "/products")}>
                   Browse All Products
                 </Link>
               </Button>
@@ -353,7 +357,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
               size="lg"
               className="group hover:border-primary transition-all"
             >
-              <Link href={`/store/${store.slug}/products?sort=newest`}>
+              <Link href={buildStoreUrl(prefix, "/products?sort=newest")}>
                 View All New
                 <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
               </Link>
@@ -388,7 +392,7 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
               size="lg"
               className="group hover:border-primary transition-all"
             >
-              <Link href={`/store/${store.slug}/products?sort=popular`}>
+              <Link href={buildStoreUrl(prefix, "/products?sort=popular")}>
                 View All Popular
                 <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
               </Link>

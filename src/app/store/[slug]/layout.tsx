@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { StoreHeader } from "@/components/storefront/store-header";
 import { StoreFooter } from "@/components/storefront/store-footer";
 import { PreviewBridgeLoader } from "@/components/storefront/preview-bridge-loader";
+import { StoreUrlProvider } from "@/components/storefront/store-url-provider";
 
 interface StoreLayoutProps {
   children: React.ReactNode;
@@ -97,42 +98,48 @@ export default async function StoreLayout({
     notFound();
   }
 
+  // Determine URL prefix for storefront links based on access mode
+  const isSubdomainAccess = headersList.get("x-store-access-mode") === "subdomain";
+  const urlPrefix = isSubdomainAccess ? "" : `/store/${store.slug}`;
+
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Store Header with Navigation Menu */}
-      <StoreHeader
-        store={{
-          name: store.name,
-          slug: store.slug,
-          logo: store.logo,
-          description: store.description,
-        }}
-        categories={store.categories}
-      />
+    <StoreUrlProvider prefix={urlPrefix} slug={store.slug}>
+      <div className="min-h-screen flex flex-col">
+        {/* Store Header with Navigation Menu */}
+        <StoreHeader
+          store={{
+            name: store.name,
+            slug: store.slug,
+            logo: store.logo,
+            description: store.description,
+          }}
+          categories={store.categories}
+        />
 
-      {/* Store Content */}
-      <main className="flex-1">{children}</main>
+        {/* Store Content */}
+        <main className="flex-1">{children}</main>
 
-      {/* Store Footer */}
-      <StoreFooter
-        store={{
-          name: store.name,
-          slug: store.slug,
-          description: store.description,
-          email: store.email,
-          phone: store.phone,
-          address: store.address,
-          city: store.city,
-          state: store.state,
-          postalCode: store.postalCode,
-          website: store.website,
-        }}
-      />
+        {/* Store Footer */}
+        <StoreFooter
+          store={{
+            name: store.name,
+            slug: store.slug,
+            description: store.description,
+            email: store.email,
+            phone: store.phone,
+            address: store.address,
+            city: store.city,
+            state: store.state,
+            postalCode: store.postalCode,
+            website: store.website,
+          }}
+        />
 
-      {/* Preview bridge for theme editor iframe communication */}
-      <Suspense>
-        <PreviewBridgeLoader />
-      </Suspense>
-    </div>
+        {/* Preview bridge for theme editor iframe communication */}
+        <Suspense>
+          <PreviewBridgeLoader />
+        </Suspense>
+      </div>
+    </StoreUrlProvider>
   );
 }

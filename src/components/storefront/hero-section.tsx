@@ -22,6 +22,7 @@ import type { HeroSection as HeroSectionConfig } from "@/lib/storefront/types";
 import { GRID_PATTERN_SVG } from "@/lib/storefront/defaults";
 import { ShoppingBag, ArrowRight, Sparkles, Play } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
+import { useStoreUrl } from "@/components/storefront/store-url-provider";
 
 interface HeroSectionProps {
   config: HeroSectionConfig;
@@ -70,14 +71,12 @@ function getGradientClasses(gradient?: string): string {
 }
 
 /**
- * Resolve CTA link to full store path
+ * Resolve CTA link to full store path using the URL prefix
  */
-function resolveCTALink(link: string, storeSlug: string): string {
-  // If link starts with /, prepend store path
+function resolveCTALink(link: string, prefix: string): string {
   if (link.startsWith('/')) {
-    return `/store/${storeSlug}${link}`;
+    return `${prefix}${link}`;
   }
-  // If already a full URL or has store path, return as-is
   return link;
 }
 
@@ -149,7 +148,8 @@ function useTypingEffect(texts: string[], enabled: boolean, typingSpeed = 100, d
  * Supports live preview updates from the theme editor via
  * `stormcom:configUpdate` CustomEvent (dispatched by preview-bridge).
  */
-export function HeroSection({ config: initialConfig, storeName, storeSlug }: HeroSectionProps) {
+export function HeroSection({ config: initialConfig, storeName, storeSlug: _storeSlug }: HeroSectionProps) {
+  const { prefix } = useStoreUrl();
   const [parallaxOffset, setParallaxOffset] = useState(0);
   const heroRef = useRef<HTMLElement>(null);
 
@@ -287,7 +287,7 @@ export function HeroSection({ config: initialConfig, storeName, storeSlug }: Her
                       className="text-base font-semibold shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105 group"
                     >
                       <Link 
-                        href={resolveCTALink(config.primaryCTA.link, storeSlug)}
+                        href={resolveCTALink(config.primaryCTA.link, prefix)}
                         data-hero-primary-button
                       >
                         <ShoppingBag className="mr-2 h-5 w-5 transition-transform group-hover:rotate-12" />
@@ -303,7 +303,7 @@ export function HeroSection({ config: initialConfig, storeName, storeSlug }: Her
                       className="text-base font-semibold transition-all duration-300 hover:scale-105 group"
                     >
                       <Link 
-                        href={resolveCTALink(config.secondaryCTA.link, storeSlug)}
+                        href={resolveCTALink(config.secondaryCTA.link, prefix)}
                         data-hero-secondary-button
                       >
                         {config.secondaryCTA.text}
@@ -504,7 +504,7 @@ export function HeroSection({ config: initialConfig, storeName, storeSlug }: Her
                   className="text-base font-semibold shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105 group"
                 >
                   <Link 
-                    href={resolveCTALink(config.primaryCTA.link, storeSlug)}
+                    href={resolveCTALink(config.primaryCTA.link, prefix)}
                     data-hero-primary-button
                   >
                     <ShoppingBag className="mr-2 h-5 w-5 transition-transform group-hover:rotate-12" />
@@ -520,7 +520,7 @@ export function HeroSection({ config: initialConfig, storeName, storeSlug }: Her
                   className="text-base font-semibold transition-all duration-300 hover:scale-105 group"
                 >
                   <Link 
-                    href={resolveCTALink(config.secondaryCTA.link, storeSlug)}
+                    href={resolveCTALink(config.secondaryCTA.link, prefix)}
                     data-hero-secondary-button
                   >
                     {config.secondaryCTA.text}

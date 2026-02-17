@@ -9,6 +9,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { X, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useStoreUrl } from "@/components/storefront/store-url-provider";
 
 interface Category {
   id: string;
@@ -36,11 +37,12 @@ interface ProductFiltersProps {
 export function ProductFilters({
   categories,
   brands,
-  storeSlug,
+  storeSlug: _storeSlug,
   className,
 }: ProductFiltersProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { storeUrl } = useStoreUrl();
 
   const [searchQuery, setSearchQuery] = useState(
     searchParams.get("q") || ""
@@ -69,9 +71,9 @@ export function ProductFilters({
       params.delete("page"); // Reset to page 1
       
       const query = params.toString();
-      router.push(`/store/${storeSlug}/products${query ? `?${query}` : ""}`);
+      router.push(storeUrl(`/products${query ? `?${query}` : ""}`));
     }, 300);
-  }, [searchParams, storeSlug, router]);
+  }, [searchParams, storeUrl, router]);
   
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -98,7 +100,7 @@ export function ProductFilters({
     params.delete("page");
 
     const query = params.toString();
-    return `/store/${storeSlug}/products${query ? `?${query}` : ""}`;
+    return storeUrl(`/products${query ? `?${query}` : ""}`);
   };
 
   const handleSearch = (e: React.FormEvent) => {
@@ -118,7 +120,7 @@ export function ProductFilters({
 
   const clearFilters = () => {
     setSearchQuery("");
-    router.push(`/store/${storeSlug}/products`);
+    router.push(storeUrl("/products"));
   };
 
   const hasActiveFilters =

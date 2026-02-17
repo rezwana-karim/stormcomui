@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Folder } from "lucide-react";
+import { getStoreUrlPrefix, buildStoreUrl } from "@/lib/store-url";
 
 interface CategoriesPageProps {
   params: Promise<{ slug: string }>;
@@ -28,6 +29,8 @@ export default async function CategoriesPage({ params }: CategoriesPageProps) {
   });
 
   if (!store) notFound();
+
+  const prefix = await getStoreUrlPrefix(store.slug);
 
   const categories = await prisma.category.findMany({
     where: {
@@ -65,14 +68,14 @@ export default async function CategoriesPage({ params }: CategoriesPageProps) {
               <Folder className="h-16 w-16 text-muted-foreground mb-4" />
               <h3 className="text-xl font-semibold mb-2">No Categories Yet</h3>
               <Button asChild>
-                <Link href={`/store/${store.slug}/products`}>Browse All Products</Link>
+                <Link href={buildStoreUrl(prefix, "/products")}>Browse All Products</Link>
               </Button>
             </CardContent>
           </Card>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {categories.map((category) => (
-              <Link key={category.id} href={`/store/${store.slug}/categories/${category.slug}`} className="group">
+              <Link key={category.id} href={buildStoreUrl(prefix, `/categories/${category.slug}`)} className="group">
                 <Card className="h-full overflow-hidden border-2 border-transparent hover:border-primary transition-all duration-300 hover:shadow-xl">
                   <div className="relative aspect-4/3 bg-linear-to-br from-muted to-muted/50 overflow-hidden">
                     {category.image ? (

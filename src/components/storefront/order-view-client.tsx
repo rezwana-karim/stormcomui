@@ -10,6 +10,7 @@ import { ArrowLeft, Download, Loader2, Package, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useStoreUrl } from '@/components/storefront/store-url-provider';
 
 interface OrderDetails {
   id: string;
@@ -52,9 +53,10 @@ interface OrderViewClientProps {
   storeSlug: string;
 }
 
-export function OrderViewClient({ storeSlug }: OrderViewClientProps) {
+export function OrderViewClient({ storeSlug: _storeSlug }: OrderViewClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { storeUrl, storeApiUrl } = useStoreUrl();
   const [order, setOrder] = useState<OrderDetails | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -65,7 +67,7 @@ export function OrderViewClient({ storeSlug }: OrderViewClientProps) {
   const fetchOrder = useCallback(async () => {
     try {
       const response = await fetch(
-        `/api/store/${storeSlug}/orders/track?orderNumber=${encodeURIComponent(orderNumber!)}&email=${encodeURIComponent(email!)}`
+        storeApiUrl(`/orders/track?orderNumber=${encodeURIComponent(orderNumber!)}&email=${encodeURIComponent(email!)}`)
       );
 
       const data = await response.json();
@@ -78,27 +80,27 @@ export function OrderViewClient({ storeSlug }: OrderViewClientProps) {
     } catch (error) {
       console.error('Error fetching order:', error);
       toast.error(error instanceof Error ? error.message : 'Failed to load order');
-      router.push(`/store/${storeSlug}/orders/track`);
+      router.push(storeUrl('/orders/track'));
     } finally {
       setIsLoading(false);
     }
-  }, [orderNumber, email, storeSlug, router]);
+  }, [orderNumber, email, storeApiUrl, storeUrl, router]);
 
   useEffect(() => {
     if (!orderNumber || !email) {
-      router.push(`/store/${storeSlug}/orders/track`);
+      router.push(storeUrl('/orders/track'));
       return;
     }
 
     fetchOrder();
-  }, [orderNumber, email, router, storeSlug, fetchOrder]);
+  }, [orderNumber, email, router, storeUrl, fetchOrder]);
 
   const handleDownloadInvoice = async () => {
     if (!order) return;
 
     setIsDownloading(true);
     try {
-      const response = await fetch(`/api/store/${storeSlug}/orders/${order.id}/invoice`);
+      const response = await fetch(storeApiUrl(`/orders/${order.id}/invoice`));
 
       if (!response.ok) {
         throw new Error('Failed to generate invoice');
@@ -160,7 +162,7 @@ export function OrderViewClient({ storeSlug }: OrderViewClientProps) {
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="mb-6 flex items-center justify-between">
-        <Link href={`/store/${storeSlug}/orders/track`}>
+        <Link href={storeUrl('/orders/track')}>
           <Button variant="ghost" size="sm">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Track Another Order

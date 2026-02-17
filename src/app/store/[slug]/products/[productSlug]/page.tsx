@@ -9,6 +9,7 @@ import { ProductGrid } from "../../components/product-grid";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Package, TruckIcon, RefreshCw, ShieldCheck } from "lucide-react";
+import { getStoreUrlPrefix, buildStoreUrl } from "@/lib/store-url";
 
 interface StoreProductPageProps {
   params: Promise<{ slug: string; productSlug: string }>;
@@ -149,15 +150,16 @@ export default async function StoreProductPage({ params }: StoreProductPageProps
   });
 
   // Breadcrumb items
+  const prefix = await getStoreUrlPrefix(store.slug);
   const breadcrumbItems: Array<{ label: string; href?: string }> = [
-    { label: store.name, href: `/store/${store.slug}` },
-    { label: "Products", href: `/store/${store.slug}/products` },
+    { label: store.name, href: buildStoreUrl(prefix, "/") },
+    { label: "Products", href: buildStoreUrl(prefix, "/products") },
   ];
 
   if (product.category) {
     breadcrumbItems.push({
       label: product.category.name,
-      href: `/store/${store.slug}/categories/${product.category.slug}`,
+      href: buildStoreUrl(prefix, `/categories/${product.category.slug}`),
     });
   }
 

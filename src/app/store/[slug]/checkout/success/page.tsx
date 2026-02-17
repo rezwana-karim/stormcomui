@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useParams, useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +23,7 @@ import {
   RefreshCw
 } from "lucide-react";
 import { toast } from "sonner";
+import { useStoreUrl } from "@/components/storefront/store-url-provider";
 
 interface OrderDetails {
   id: string;
@@ -62,10 +63,9 @@ interface OrderDetails {
  * where SSLCommerz callbacks can't reach localhost
  */
 export default function CheckoutSuccessPage() {
-  const params = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const storeSlug = params.slug;
+  const { storeUrl, storeApiUrl } = useStoreUrl();
   const orderId = searchParams.get("orderId");
   const transactionId = searchParams.get("tran_id");
   const paymentStatus = searchParams.get("status");
@@ -82,7 +82,7 @@ export default function CheckoutSuccessPage() {
     
     try {
       setLoading(true);
-      const response = await fetch(`/api/store/${storeSlug}/orders/${orderId}`);
+      const response = await fetch(storeApiUrl(`/orders/${orderId}`));
       
       if (!response.ok) {
         throw new Error("Failed to fetch order details");
@@ -98,7 +98,7 @@ export default function CheckoutSuccessPage() {
     } finally {
       setLoading(false);
     }
-  }, [orderId, storeSlug]);
+  }, [orderId, storeApiUrl]);
 
   // Verify payment status with SSLCommerz
   const verifyPayment = useCallback(async () => {
@@ -106,7 +106,7 @@ export default function CheckoutSuccessPage() {
     
     try {
       setVerifying(true);
-      const response = await fetch(`/api/store/${storeSlug}/orders/${orderId}/verify-payment`, {
+      const response = await fetch(storeApiUrl(`/orders/${orderId}/verify-payment`), {
         method: 'POST',
       });
       
@@ -135,7 +135,7 @@ export default function CheckoutSuccessPage() {
       setVerifying(false);
       setVerificationAttempts(prev => prev + 1);
     }
-  }, [orderId, storeSlug, fetchOrder]);
+  }, [orderId, storeApiUrl, fetchOrder]);
 
   // Fetch order details
   useEffect(() => {
@@ -180,9 +180,9 @@ export default function CheckoutSuccessPage() {
   // Redirect to cart if no orderId
   useEffect(() => {
     if (!orderId && !loading) {
-      router.push(`/store/${storeSlug}/cart`);
+      router.push(storeUrl("/cart"));
     }
-  }, [orderId, router, storeSlug, loading]);
+  }, [orderId, router, storeUrl, loading]);
 
   // Manual verification trigger
   const handleManualVerify = async () => {
@@ -488,13 +488,13 @@ export default function CheckoutSuccessPage() {
         {/* Actions */}
         <div className="flex flex-col sm:flex-row gap-3">
           <Button asChild className="flex-1" size="lg">
-            <Link href={`/store/${storeSlug}/products`}>
+            <Link href={storeUrl("/products")}>
               Continue Shopping
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </Button>
           <Button variant="outline" asChild className="flex-1" size="lg">
-            <Link href={`/store/${storeSlug}`}>
+            <Link href={storeUrl("/")}>
               Back to Store
             </Link>
           </Button>
@@ -504,7 +504,7 @@ export default function CheckoutSuccessPage() {
         <div className="text-center py-4">
           <p className="text-sm text-muted-foreground">
             Questions about your order?{" "}
-            <Link href={`/store/${storeSlug}/contact`} className="text-primary hover:underline">
+            <Link href={storeUrl("/contact")} className="text-primary hover:underline">
               Contact Support
             </Link>
           </p>
