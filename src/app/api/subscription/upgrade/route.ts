@@ -85,7 +85,7 @@ export async function POST(request: Request) {
     await prisma.subscriptionLog.create({
       data: {
         subscriptionId: updatedSubscription.id,
-        changeType: 'PLAN_CHANGE',
+        changeType: 'UPGRADED',
         toPlanId: plan.id,
         toStatus: 'ACTIVE',
         reason: `Upgraded from trial to ${plan.name} (${billingCycle})`,
