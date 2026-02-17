@@ -5,7 +5,7 @@
 import { prisma } from '@/lib/prisma';
 import { createTrialSubscription } from '@/lib/subscription/billing-service';
 import { caseInsensitiveStringFilter } from '@/lib/prisma-utils';
-import { Prisma, SubscriptionPlanTier, SubscriptionStatus } from '@prisma/client';
+import { Prisma, SubscriptionPlan, SubscriptionStatus } from '@prisma/client';
 import { z } from 'zod';
 
 /**
@@ -27,7 +27,7 @@ export const CreateStoreSchema = z.object({
   currency: z.string().default('BDT'),
   timezone: z.string().default('Asia/Dhaka'),
   locale: z.string().default('en'),
-  subscriptionPlan: z.nativeEnum(SubscriptionPlanTier).default(SubscriptionPlanTier.FREE),
+  subscriptionPlan: z.nativeEnum(SubscriptionPlan).default(SubscriptionPlan.FREE),
   organizationId: z.string().optional(), // Optional - will be derived from session if not provided
 });
 
@@ -46,7 +46,7 @@ export interface ListStoresOptions {
   page?: number;
   limit?: number;
   search?: string;
-  subscriptionPlan?: SubscriptionPlanTier;
+  subscriptionPlan?: SubscriptionPlan;
   subscriptionStatus?: SubscriptionStatus;
   sortBy?: 'name' | 'createdAt' | 'updatedAt';
   sortOrder?: 'asc' | 'desc';
@@ -169,15 +169,7 @@ export class StoreService {
 
     // Initialize trial subscription with FREE plan
     try {
-      const freePlan = await prisma.subscriptionPlanModel.findFirst({
-        where: { slug: 'free' },
-      });
-
-      if (freePlan) {
-        await createTrialSubscription(store.id, freePlan.id);
-      } else {
-        console.warn(`⚠️ FREE subscription plan not found. Subscription record not created for store: ${store.id}`);
-      }
+      await createTrialSubscription(store.id);
     } catch (error) {
       console.error('Failed to create trial subscription:', error);
       // Don't throw - store creation succeeded, just log the error
@@ -397,7 +389,7 @@ export class StoreService {
    */
   async updateSubscription(
     storeId: string,
-    plan: SubscriptionPlanTier,
+    plan: SubscriptionPlan,
     status: SubscriptionStatus
   ) {
     const store = await prisma.store.update({
