@@ -13,13 +13,17 @@ import { SubscriptionRenewalModal } from '@/components/subscription/subscription
 
 import data from "@/app/dashboard/data.json";
 
-export function DashboardPageClient() {
+interface DashboardPageClientProps {
+  isSuperAdmin: boolean;
+}
+
+export function DashboardPageClient({ isSuperAdmin }: DashboardPageClientProps) {
   const [storeId, setStoreId] = useState<string>('');
 
   return (
     <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-      {/* Subscription Renewal Modal - Shows when subscription needs attention */}
-      {storeId && <SubscriptionRenewalModal storeId={storeId} />}
+      {/* Subscription Renewal Modal - Shows when subscription needs attention (not for super admins) */}
+      {storeId && !isSuperAdmin && <SubscriptionRenewalModal storeId={storeId} />}
       
       {/* Store Selector */}
       <div className="flex items-center gap-4 px-4 lg:px-6">
