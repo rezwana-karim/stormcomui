@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,15 +12,15 @@ import {
   Info
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useStoreUrl } from "@/components/storefront/store-url-provider";
 
 /**
  * Payment cancelled page
  * Displayed when user cancels at SSLCommerz gateway
  */
 export default function CheckoutCancelPage() {
-  const params = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
-  const storeSlug = params.slug;
+  const { storeUrl } = useStoreUrl();
   
   const orderId = searchParams.get("orderId");
 
@@ -66,21 +66,21 @@ export default function CheckoutCancelPage() {
             {/* Actions */}
             <div className="flex flex-col gap-3 pt-4">
               <Button asChild className="w-full" size="lg">
-                <Link href={`/store/${storeSlug}/checkout`}>
+                <Link href={storeUrl("/checkout")}>
                   <Clock className="mr-2 h-4 w-4" />
                   Complete Payment
                 </Link>
               </Button>
               
               <Button variant="outline" asChild className="w-full" size="lg">
-                <Link href={`/store/${storeSlug}/cart`}>
+                <Link href={storeUrl("/cart")}>
                   <ShoppingCart className="mr-2 h-4 w-4" />
                   View Cart
                 </Link>
               </Button>
 
               <Button variant="ghost" asChild className="w-full">
-                <Link href={`/store/${storeSlug}/products`}>
+                <Link href={storeUrl("/products")}>
                   <ArrowLeft className="mr-2 h-4 w-4" />
                   Continue Shopping
                 </Link>
@@ -114,7 +114,7 @@ export default function CheckoutCancelPage() {
         <div className="text-center py-4">
           <p className="text-sm text-muted-foreground">
             Need help?{" "}
-            <Link href={`/store/${storeSlug}/contact`} className="text-primary hover:underline">
+            <Link href={storeUrl("/contact")} className="text-primary hover:underline">
               Contact Support
             </Link>
           </p>

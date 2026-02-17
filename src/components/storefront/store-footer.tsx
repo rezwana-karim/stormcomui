@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useStoreUrl } from "@/components/storefront/store-url-provider";
 
 interface StoreFooterProps {
   store: {
@@ -20,6 +23,7 @@ interface StoreFooterProps {
  * Displays store information and quick links
  */
 export function StoreFooter({ store }: StoreFooterProps) {
+  const { storeUrl } = useStoreUrl();
   const currentYear = new Date().getFullYear();
 
   return (
@@ -42,7 +46,7 @@ export function StoreFooter({ store }: StoreFooterProps) {
             <ul className="space-y-2 text-sm">
               <li>
                 <Link
-                  href={`/store/${store.slug}`}
+                  href={storeUrl("/")}
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
                   Home
@@ -50,7 +54,7 @@ export function StoreFooter({ store }: StoreFooterProps) {
               </li>
               <li>
                 <Link
-                  href={`/store/${store.slug}/products`}
+                  href={storeUrl("/products")}
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
                   All Products
@@ -58,7 +62,7 @@ export function StoreFooter({ store }: StoreFooterProps) {
               </li>
               <li>
                 <Link
-                  href={`/store/${store.slug}/categories`}
+                  href={storeUrl("/categories")}
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
                   Categories

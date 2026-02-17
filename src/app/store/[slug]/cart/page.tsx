@@ -9,6 +9,7 @@ import { Separator } from "@/components/ui/separator";
 import { CartItemComponent } from "../components/cart-item";
 import { EmptyState } from "../components/empty-state";
 import { ShoppingBag, ArrowRight } from "lucide-react";
+import { useStoreUrl } from "@/components/storefront/store-url-provider";
 import { useCart } from "@/lib/stores/cart-store";
 
 /**
@@ -18,6 +19,7 @@ import { useCart } from "@/lib/stores/cart-store";
 export default function CartPage() {
   const params = useParams<{ slug: string }>();
   const storeSlug = params.slug;
+  const { storeUrl } = useStoreUrl();
   
   // Use proper Zustand selectors for reactive updates
   // Subscribe to items array directly to trigger re-renders on cart changes
@@ -61,7 +63,7 @@ export default function CartPage() {
           title="Your cart is empty"
           description="Looks like you haven't added anything to your cart yet."
           actionLabel="Start Shopping"
-          actionHref={`/store/${storeSlug}/products`}
+          actionHref={storeUrl("/products")}
         />
       </div>
     );
@@ -103,7 +105,7 @@ export default function CartPage() {
             {/* Continue Shopping & Clear Cart */}
             <div className="mt-6 flex gap-4">
               <Button variant="outline" asChild>
-                <Link href={`/store/${storeSlug}/products`}>
+                <Link href={storeUrl("/products")}>
                   ← Continue Shopping
                 </Link>
               </Button>
@@ -142,7 +144,7 @@ export default function CartPage() {
 
                 {/* Checkout Button */}
                 <Button size="lg" className="w-full" asChild>
-                  <Link href={`/store/${storeSlug}/checkout`}>
+                  <Link href={storeUrl("/checkout")}>
                     Proceed to Checkout
                     <ArrowRight className="ml-2 h-5 w-5" />
                   </Link>

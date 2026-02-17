@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { Breadcrumb } from "../../components/breadcrumb";
 import { ProductGrid } from "../../components/product-grid";
 import { EmptyState } from "../../components/empty-state";
+import { getStoreUrlPrefix, buildStoreUrl } from "@/lib/store-url";
 
 interface CategoryPageProps {
   params: Promise<{ slug: string; categorySlug: string }>;
@@ -102,9 +103,10 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
     },
   });
 
+  const prefix = await getStoreUrlPrefix(store.slug);
   const breadcrumbItems = [
-    { label: store.name, href: `/store/${store.slug}` },
-    { label: "Categories", href: `/store/${store.slug}/categories` },
+    { label: store.name, href: buildStoreUrl(prefix, "/") },
+    { label: "Categories", href: buildStoreUrl(prefix, "/categories") },
     { label: category.name },
   ];
 
@@ -131,7 +133,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
             title="No products in this category"
             description="Check back soon for new products!"
             actionLabel="Browse All Products"
-            actionHref={`/store/${store.slug}/products`}
+            actionHref={buildStoreUrl(prefix, "/products")}
           />
         ) : (
           <ProductGrid
