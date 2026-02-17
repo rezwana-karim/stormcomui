@@ -116,6 +116,7 @@ github-secrets.md
 
 docs/gh-aw/gh-aw-main/*
 storefront-theme-editor.md
+docs/copilot-chat-logs/modelList.copilotmd
 
 # Development artifacts (temporary files committed by mistake)
 memory/
