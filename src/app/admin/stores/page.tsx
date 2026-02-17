@@ -27,6 +27,13 @@ async function getStores() {
           },
         },
       },
+      subscription: {
+        include: {
+          plan: {
+            select: { id: true, name: true, slug: true, tier: true },
+          },
+        },
+      },
       _count: {
         select: {
           products: true,
@@ -87,8 +94,8 @@ async function StoresContent() {
                   <CardTitle className="text-lg">{store.name}</CardTitle>
                   <CardDescription>/{store.slug}</CardDescription>
                 </div>
-                <Badge variant={store.subscriptionStatus === 'ACTIVE' ? 'default' : 'secondary'}>
-                  {store.subscriptionPlan}
+                <Badge variant={store.subscription?.status === 'ACTIVE' ? 'default' : 'secondary'}>
+                  {store.subscription?.plan?.name || store.subscriptionPlan || 'FREE'}
                 </Badge>
               </div>
             </CardHeader>
