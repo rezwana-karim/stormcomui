@@ -12,6 +12,7 @@ import { RecoveryChannel, RecoveryMessageStatus } from '@prisma/client';
 import { logger } from '@/lib/logger';
 import { cartService } from './cart.service';
 import { abandonmentDetectionService } from './abandonment.service';
+import { emailRecoveryService } from './email-recovery.service';
 import { recoveryTokenService } from './token.service';
 import { messengerRecoveryService } from './messenger-recovery.service';
 import { CartWithItems, VendorRecoverySettings } from './types';
@@ -192,14 +193,14 @@ export class RecoveryOrchestrationService {
       }
     }
 
-    // TODO: Add email recovery channel
-    // if (config.enableEmail && cart.email) {
-    //   const result = await emailRecoveryService.sendRecoveryEmail(cart, sequenceNumber);
-    //   if (result.success) {
-    //     messagesSent++;
-    //     success = true;
-    //   }
-    // }
+    // Email recovery channel
+    if (config.enableEmail && cart.email) {
+      const result = await emailRecoveryService.sendRecoveryEmail(cart, sequenceNumber);
+      if (result.success) {
+        messagesSent += result.messagesSent;
+        success = true;
+      }
+    }
 
     // TODO: Add SMS recovery channel
     // if (config.enableSms && cart.phone) {

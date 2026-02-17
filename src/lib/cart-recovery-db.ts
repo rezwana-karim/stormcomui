@@ -3,6 +3,7 @@
  */
 
 import { prisma } from '@/lib/prisma';
+import type { Store } from '@prisma/client';
 
 export async function getStoreRecoveryStats(storeId: string) {
   try {
@@ -44,7 +45,7 @@ export async function getStoreRecoveryStats(storeId: string) {
       },
     });
 
-    const totalRevenue = recoveredCarts.reduce((sum: number, cart: any) => sum + (cart.totalValue || 0), 0);
+    const totalRevenue = recoveredCarts.reduce((sum: number, cart: { totalValue: number | null }) => sum + (cart.totalValue || 0), 0);
 
     // Check if recovery is enabled
     const recoveryConfig = await prisma.vendorRecoveryConfig.findUnique({
@@ -58,8 +59,8 @@ export async function getStoreRecoveryStats(storeId: string) {
       recoveryRate: abandonedCount > 0 ? (recoveredCount / abandonedCount) * 100 : 0,
       isEnabled: recoveryConfig?.isEnabled ?? false,
     };
-  } catch (error: any) {
-    console.error(`Error getting recovery stats for store ${storeId}:`, error);
+  } catch (error: unknown) {
+    console.error(`Error getting recovery stats for store ${storeId}:`, error instanceof Error ? error.message : String(error));
     return {
       abandoned: 0,
       recovered: 0,
@@ -84,13 +85,14 @@ export async function getUserStores(userId: string) {
       },
     });
 
-    const stores = memberships
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const stores: Store[] = memberships
       .map((m: any) => m.organization.store)
-      .filter((store: any) => store !== null);
+      .filter((store): store is Store => store !== null);
     
     return stores;
-  } catch (error: any) {
-    console.error('Error getting user stores:', error);
+  } catch (error: unknown) {
+    console.error('Error getting user stores:', error instanceof Error ? error.message : String(error));
     return [];
   }
 }

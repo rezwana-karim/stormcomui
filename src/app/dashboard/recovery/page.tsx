@@ -10,6 +10,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { getUserStores } from '@/lib/cart-recovery-db';
+import { prisma } from '@/lib/prisma';
 
 export const metadata = {
   title: 'Cart Recovery | StormCom',
@@ -23,12 +24,33 @@ export default async function CartRecoveryPage() {
     redirect('/login');
   }
 
-  // Get user's stores and redirect to their primary/first store's recovery page
-  // This ensures single-store isolation instead of showing all accessible stores
-  const stores = await getUserStores(session.user.id);
+  // First, try to get stores via getUserStores (organizations with stores)
+  let stores = await getUserStores(session.user.id);
   
+  // If no stores found via organizations, check if user owns any stores directly
   if (stores.length === 0) {
-    redirect('/dashboard/stores');
+    const directStores = await prisma.store.findMany({
+      where: {
+        organizationId: {
+          in: (await prisma.membership.findMany({
+            where: { userId: session.user.id },
+            select: { organizationId: true },
+          })).map(m => m.organizationId),
+        },
+        deletedAt: null,
+      },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+      },
+    });
+    stores = directStores as any;
+  }
+
+  if (stores.length === 0) {
+    // No stores - redirect to dashboard home
+    redirect('/dashboard');
   }
 
   // Redirect to the first store's recovery dashboard

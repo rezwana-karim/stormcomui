@@ -52,13 +52,19 @@ const schemaPath = 'prisma/schema.prisma';
 console.log(`📋 Using unified schema: ${schemaPath}`);
 
 try {
-  // Generate Prisma Client
-  console.log('📦 Generating Prisma Client...');
-  execSync(`npx prisma generate`, {
-    stdio: 'inherit',
-    cwd: path.join(__dirname, '..'),
-  });
-  console.log('✅ Prisma Client generated successfully');
+  // Check if Prisma Client already exists
+  const prismaCientPath = path.join(__dirname, '..', 'node_modules', '.prisma', 'client');
+  if (!fs.existsSync(prismaCientPath)) {
+    // Generate Prisma Client
+    console.log('📦 Generating Prisma Client...');
+    execSync(`npx prisma generate`, {
+      stdio: 'inherit',
+      cwd: path.join(__dirname, '..'),
+    });
+    console.log('✅ Prisma Client generated successfully');
+  } else {
+    console.log('✅ Prisma Client already exists, skipping generation');
+  }
 
   // Build Next.js
   console.log('🏗️  Building Next.js application...');

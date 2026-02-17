@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import type { Metadata } from "next";
 import { StoreHeader } from "@/components/storefront/store-header";
 import { StoreFooter } from "@/components/storefront/store-footer";
+import { CartSyncProvider } from "@/components/storefront/cart-sync-provider";
 
 interface StoreLayoutProps {
   children: React.ReactNode;
@@ -96,36 +97,38 @@ export default async function StoreLayout({
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Store Header with Navigation Menu */}
-      <StoreHeader
-        store={{
-          name: store.name,
-          slug: store.slug,
-          logo: store.logo,
-          description: store.description,
-        }}
-        categories={store.categories}
-      />
+    <CartSyncProvider storeSlug={slug}>
+      <div className="min-h-screen flex flex-col">
+        {/* Store Header with Navigation Menu */}
+        <StoreHeader
+          store={{
+            name: store.name,
+            slug: store.slug,
+            logo: store.logo,
+            description: store.description,
+          }}
+          categories={store.categories}
+        />
 
-      {/* Store Content */}
-      <main className="flex-1">{children}</main>
+        {/* Store Content */}
+        <main className="flex-1">{children}</main>
 
-      {/* Store Footer */}
-      <StoreFooter
-        store={{
-          name: store.name,
-          slug: store.slug,
-          description: store.description,
-          email: store.email,
-          phone: store.phone,
-          address: store.address,
-          city: store.city,
-          state: store.state,
-          postalCode: store.postalCode,
-          website: store.website,
-        }}
-      />
-    </div>
+        {/* Store Footer */}
+        <StoreFooter
+          store={{
+            name: store.name,
+            slug: store.slug,
+            description: store.description,
+            email: store.email,
+            phone: store.phone,
+            address: store.address,
+            city: store.city,
+            state: store.state,
+            postalCode: store.postalCode,
+            website: store.website,
+          }}
+        />
+      </div>
+    </CartSyncProvider>
   );
 }

@@ -41,7 +41,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
 
     // Base where conditions
-    const baseWhere: any = {
+    const baseWhere: {
+      createdAt: { gte: Date };
+      storeId?: string;
+    } = {
       createdAt: { gte: startDate }
     };
 

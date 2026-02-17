@@ -209,7 +209,7 @@ export async function PATCH(
     }
 
     // Check prerequisites for enabling channels
-    let adjustedData = { ...validation.data };
+    const adjustedData = { ...validation.data };
     
     if (validation.data.enableMessenger) {
       const fbIntegration = await prisma.facebookIntegration.findFirst({
