@@ -7,6 +7,28 @@
 
 import crypto from 'crypto';
 
+/**
+ * Ensures app URL has proper protocol (https:// in production, http:// in dev)
+ * Prevents SSLCommerz from treating callback URLs as relative paths
+ */
+function getAppUrl(): string {
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL;
+  
+  // Default to localhost in development
+  if (!envUrl) {
+    return 'http://localhost:3000';
+  }
+  
+  // If URL already has protocol, return as-is
+  if (envUrl.startsWith('http://') || envUrl.startsWith('https://')) {
+    return envUrl;
+  }
+  
+  // Add https:// for production domains, http:// for localhost
+  const protocol = envUrl.includes('localhost') ? 'http://' : 'https://';
+  return `${protocol}${envUrl}`;
+}
+
 export interface CreatePaymentIntent {
   amount: number;
   currency: string;
@@ -107,7 +129,7 @@ class SSLCommerzGateway implements PaymentGateway {
     this.ensureCredentials();
 
     const tranId = `SUB_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const appUrl = getAppUrl();
 
     const paymentData: Record<string, string> = {
       store_id: this.storeId,

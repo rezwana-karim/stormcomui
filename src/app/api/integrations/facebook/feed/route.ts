@@ -15,6 +15,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { generateStoreFeed } from '@/lib/integrations/facebook/feed-generator';
 
+/**
+ * Ensures app URL has proper protocol
+ */
+function getAppUrl(): string {
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (!envUrl) return 'http://localhost:3000';
+  if (envUrl.startsWith('http://') || envUrl.startsWith('https://')) return envUrl;
+  const protocol = envUrl.includes('localhost') ? 'http://' : 'https://';
+  return `${protocol}${envUrl}`;
+}
+
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
@@ -72,7 +83,7 @@ export async function GET(request: NextRequest) {
       ? `https://${store.customDomain}`
       : store.subdomain
         ? `https://${store.subdomain}.${process.env.NEXT_PUBLIC_APP_DOMAIN || 'localhost:3000'}`
-        : `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/store/${store.slug}`;
+        : `${getAppUrl()}/store/${store.slug}`;
 
     // Generate feed
     const feed = await generateStoreFeed({

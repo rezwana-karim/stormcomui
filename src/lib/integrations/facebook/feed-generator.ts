@@ -14,6 +14,17 @@
 
 import { prisma } from '@/lib/prisma';
 
+/**
+ * Ensures app URL has proper protocol (https:// in production, http:// in dev)
+ */
+function getAppUrl(): string {
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (!envUrl) return 'http://localhost:3000';
+  if (envUrl.startsWith('http://') || envUrl.startsWith('https://')) return envUrl;
+  const protocol = envUrl.includes('localhost') ? 'http://' : 'https://';
+  return `${protocol}${envUrl}`;
+}
+
 // =============================================================================
 // TYPES
 // =============================================================================
@@ -538,7 +549,7 @@ export async function generateStoreFeed(
  */
 export function getFeedUrl(storeId: string, format: 'csv' | 'xml' = 'csv'): string {
   // Sanitize URL to remove trailing whitespace, CRLF characters, or slashes
-  const rawBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const rawBaseUrl = getAppUrl();
   const baseUrl = rawBaseUrl.trim().replace(/[\r\n]+/g, '').replace(/\/+$/, '');
   return `${baseUrl}/api/integrations/facebook/feed?storeId=${storeId}&format=${format}`;
 }

@@ -6,6 +6,17 @@
  */
 
 import { prisma } from '@/lib/prisma';
+
+/**
+ * Ensures app URL has proper protocol (https:// in production, http:// in dev)
+ */
+function getAppUrl(): string {
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (!envUrl) return 'http://localhost:3000';
+  if (envUrl.startsWith('http://') || envUrl.startsWith('https://')) return envUrl;
+  const protocol = envUrl.includes('localhost') ? 'http://' : 'https://';
+  return `${protocol}${envUrl}`;
+}
 import { getRemainingDays, getExpiryDate, isExpiringSoon } from './state-machine';
 import { getEffectiveFeatureLimits, getUsageStats } from './feature-enforcer';
 import { getPaymentGateway } from './payment-gateway';
@@ -373,7 +384,7 @@ export async function processPaymentCheckout(
   const idempotencyKey = `sub_${storeId}_${request.planId}_${request.billingCycle}_${Date.now()}`;
 
   const owner = subscription.store?.organization?.memberships?.[0]?.user;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const appUrl = getAppUrl();
 
   const result = await gateway.createPayment({
     amount: price,

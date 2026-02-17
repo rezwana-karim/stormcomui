@@ -8,10 +8,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { handlePaymentWebhook } from '@/lib/subscription';
 
+/**
+ * Ensures app URL has proper protocol
+ */
+function getAppUrl(): string {
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (!envUrl) return 'http://localhost:3000';
+  if (envUrl.startsWith('http://') || envUrl.startsWith('https://')) return envUrl;
+  const protocol = envUrl.includes('localhost') ? 'http://' : 'https://';
+  return `${protocol}${envUrl}`;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const data = await parseFormOrJson(req);
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const appUrl = getAppUrl();
 
     console.log('[sub/sslcommerz/fail] Payment failed:', {
       tran_id: data.tran_id,
@@ -28,7 +39,7 @@ export async function POST(req: NextRequest) {
     );
   } catch (error) {
     console.error('[sub/sslcommerz/fail] Error:', error);
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const appUrl = getAppUrl();
     return NextResponse.redirect(`${appUrl}/settings/billing?error=payment_failed`);
   }
 }
