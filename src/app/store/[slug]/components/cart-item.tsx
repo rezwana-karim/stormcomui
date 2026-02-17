@@ -7,6 +7,7 @@ import { Minus, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { DiscountType } from "@/lib/discount-utils";
+import { useStoreUrl } from "@/components/storefront/store-url-provider";
 
 interface CartItem {
   key: string;
@@ -38,11 +39,12 @@ interface CartItemProps {
  */
 export function CartItemComponent({
   item,
-  storeSlug,
+  storeSlug: _storeSlug,
   onQuantityChange,
   onRemove,
   className,
 }: CartItemProps) {
+  const { storeUrl } = useStoreUrl();
   const handleQuantityChange = (delta: number) => {
     const newQuantity = Math.max(1, item.quantity + delta);
     onQuantityChange(item.key, newQuantity);
@@ -63,7 +65,7 @@ export function CartItemComponent({
     >
       {/* Product Image */}
       <Link
-        href={`/store/${storeSlug}/products/${item.productSlug}`}
+        href={storeUrl(`/products/${item.productSlug}`)}
         className="shrink-0"
       >
         <div className="relative w-20 h-20 sm:w-24 sm:h-24 bg-muted rounded-md overflow-hidden">
@@ -87,7 +89,7 @@ export function CartItemComponent({
       {/* Item Details */}
       <div className="flex-1 min-w-0">
         <Link
-          href={`/store/${storeSlug}/products/${item.productSlug}`}
+          href={storeUrl(`/products/${item.productSlug}`)}
           className="font-medium hover:text-primary transition-colors line-clamp-2"
         >
           {item.productName}

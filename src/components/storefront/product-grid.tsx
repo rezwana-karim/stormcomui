@@ -10,6 +10,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/h
 import { Heart, Eye, Star, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { useStoreUrl } from "@/components/storefront/store-url-provider";
 import { 
   isDiscountActive, 
   calculateDiscountedPrice,
@@ -50,11 +51,12 @@ interface ProductGridProps {
 /**
  * Modern Product Card Component with enhanced UX
  */
-function ProductCard({ product, storeSlug, showCategory }: { 
+function ProductCard({ product, storeSlug: _storeSlug, showCategory }: { 
   product: Product; 
   storeSlug: string; 
   showCategory: boolean 
 }) {
+  const { storeUrl } = useStoreUrl();
   const [isWishlisted, setIsWishlisted] = useState(false);
   
   const imageUrl = getProductImageUrl(product.thumbnailUrl, product.images);
@@ -107,7 +109,7 @@ function ProductCard({ product, storeSlug, showCategory }: {
             <HoverCard openDelay={200}>
               <HoverCardTrigger asChild>
                 <Link
-                  href={`/store/${storeSlug}/products/${product.slug}`}
+                  href={storeUrl(`/products/${product.slug}`)}
                   className="flex-1"
                 >
                   <Button 
@@ -171,7 +173,7 @@ function ProductCard({ product, storeSlug, showCategory }: {
       </div>
       
       {/* Product Info */}
-      <Link href={`/store/${storeSlug}/products/${product.slug}`}>
+      <Link href={storeUrl(`/products/${product.slug}`)}>
         <div className="p-5 space-y-3">
           {/* Category Tag */}
           {showCategory && product.category && (

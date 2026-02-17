@@ -14,6 +14,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ArrowLeft, Check, CreditCard, Loader2, Banknote, Smartphone, Building2 } from "lucide-react";
 import Link from "next/link";
 import { useCart } from "@/lib/stores/cart-store";
+import { useStoreUrl } from "@/components/storefront/store-url-provider";
 import { toast } from "sonner";
 
 // Payment method options
@@ -108,6 +109,7 @@ export default function CheckoutPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
   const storeSlug = params.slug;
+  const { storeUrl, storeApiUrl } = useStoreUrl();
   
   // Use Zustand selectors for proper reactive subscriptions
   // (destructuring pattern doesn't create reactive subscriptions in Next.js)
@@ -135,7 +137,7 @@ export default function CheckoutPage() {
       }
 
       try {
-        const response = await fetch(`/api/store/${storeSlug}/cart/validate`, {
+        const response = await fetch(storeApiUrl("/cart/validate"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -172,14 +174,14 @@ export default function CheckoutPage() {
     };
 
     validateCart();
-  }, [storeSlug, items, removeItem]);
+  }, [storeSlug, storeApiUrl, items, removeItem]);
 
   // Redirect if cart is empty
   useEffect(() => {
     if (!isValidating && items.length === 0) {
-      router.push(`/store/${storeSlug}/cart`);
+      router.push(storeUrl("/cart"));
     }
-  }, [items.length, router, storeSlug, isValidating]);
+  }, [items.length, router, storeUrl, isValidating]);
 
   const {
     register,
@@ -211,7 +213,7 @@ export default function CheckoutPage() {
 
     try {
       // Create order via API
-      const response = await fetch(`/api/store/${storeSlug}/orders`, {
+      const response = await fetch(storeApiUrl("/orders"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -327,7 +329,7 @@ export default function CheckoutPage() {
       });
 
       // Redirect to success page
-      router.push(`/store/${storeSlug}/checkout/success?orderId=${result.order.id}`);
+      router.push(storeUrl(`/checkout/success?orderId=${result.order.id}`));
     } catch (error) {
       console.error("Checkout error:", error);
       toast.error("Checkout failed", {
@@ -361,7 +363,7 @@ export default function CheckoutPage() {
         {/* Header */}
         <div className="mb-8">
           <Link
-            href={`/store/${storeSlug}/cart`}
+            href={storeUrl("/cart")}
             className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-4"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />

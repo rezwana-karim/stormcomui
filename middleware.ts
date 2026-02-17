@@ -293,6 +293,9 @@ export default async function middleware(request: NextRequest) {
     response.headers.set("x-store-id", store.id);
     response.headers.set("x-store-slug", store.slug);
     response.headers.set("x-store-name", store.name);
+    // Signal that this request arrived via subdomain/custom domain routing
+    // so storefront components generate relative URLs instead of /store/{slug} prefixed ones
+    response.headers.set("x-store-access-mode", "subdomain");
 
     return response;
   }
