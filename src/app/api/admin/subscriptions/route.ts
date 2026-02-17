@@ -16,6 +16,7 @@ import {
   extendSubscription,
   suspendSubscription,
   reactivateSubscription,
+  upgradePlan,
 } from '@/lib/subscription';
 
 async function requireSuperAdmin() {
@@ -71,6 +72,13 @@ const actionSchema = z.discriminatedUnion('action', [
     storeId: z.string().min(1),
     reason: z.string().min(1),
   }),
+  z.object({
+    action: z.literal('upgrade'),
+    storeId: z.string().min(1),
+    newPlanId: z.string().min(1),
+    billingCycle: z.enum(['MONTHLY', 'YEARLY']),
+    reason: z.string().min(1),
+  }),
 ]);
 
 export async function POST(request: NextRequest) {
@@ -98,6 +106,14 @@ export async function POST(request: NextRequest) {
         break;
       case 'reactivate':
         subscription = await reactivateSubscription(storeId, reason, admin.userId);
+        break;
+      case 'upgrade':
+        subscription = await upgradePlan(
+          storeId,
+          parsed.data.newPlanId,
+          parsed.data.billingCycle,
+          admin.userId
+        );
         break;
     }
 
