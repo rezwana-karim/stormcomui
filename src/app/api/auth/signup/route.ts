@@ -12,7 +12,7 @@ const SignupSchema = z.object({
   businessName: z.string().max(100).optional(),
   businessDescription: z.string().max(500).optional(),
   businessCategory: z.string().max(50).optional(),
-  phoneNumber: z.string().max(20).optional(),
+  phoneNumber: z.string().min(7, 'Phone number must be at least 7 digits').max(20, 'Phone number must be at most 20 characters'),
 })
 
 export const POST = apiHandler({ skipAuth: true }, async (request: Request) => {

@@ -269,13 +269,14 @@ export default function SignupPage() {
                     <div className="space-y-2">
                       <Label htmlFor="phoneNumber" className="flex items-center gap-2">
                         <Phone className="size-4" />
-                        Phone Number (Optional)
+                        Phone Number <span className="text-destructive">*</span>
                       </Label>
                       <Input
                         id="phoneNumber"
                         name="phoneNumber"
                         type="tel"
                         placeholder="+1 (555) 000-0000"
+                        required
                       />
                       {state?.errors?.phoneNumber && (
                         <p className="text-sm text-destructive">{state.errors.phoneNumber[0]}</p>
