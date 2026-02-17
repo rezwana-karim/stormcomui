@@ -1,0 +1,320 @@
+[  329748ms] [ERROR] Failed to fetch analytics data: TypeError: Failed to fetch
+    at RecoveryDashboard.useCallback[fetchData] (http://localhost:3000/_next/static/chunks/src_6160e7d4._.js:5045:21)
+    at RecoveryDashboard.useEffect (http://localhost:3000/_next/static/chunks/src_6160e7d4._.js:5072:13)
+    at Object.react_stack_bottom_frame (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:14876:22)
+    at runWithFiberInDEV (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:965:74)
+    at commitHookEffectListMount (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:7266:167)
+    at commitHookPassiveMountEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:7301:60)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8786:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8792:443)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13) @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_f3530cac._.js:3127
+[  329750ms] [ERROR] Failed to fetch analytics data: TypeError: Failed to fetch
+    at RecoveryDashboard.useCallback[fetchData] (http://localhost:3000/_next/static/chunks/src_6160e7d4._.js:5043:21)
+    at RecoveryDashboard.useEffect (http://localhost:3000/_next/static/chunks/src_6160e7d4._.js:5072:13)
+    at Object.react_stack_bottom_frame (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:14876:22)
+    at runWithFiberInDEV (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:965:74)
+    at commitHookEffectListMount (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:7266:167)
+    at commitHookPassiveMountEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:7301:60)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8786:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8792:443)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8785:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13)
+    at reconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8800:17)
+    at recursivelyTraverseReconnectPassiveEffects (http://localhost:3000/_next/static/chunks/node_modules_next_dist_compiled_react-dom_1e674e59._.js:8773:13) @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_f3530cac._.js:3127
+[  394909ms] [ERROR] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+%s%s https://react.dev/link/hydration-mismatch 
+
+  ...
+    <RenderFromTemplateContext>
+      <ScrollAndFocusHandler segmentPath={[...]}>
+        <InnerScrollAndFocusHandler segmentPath={[...]} focusAndScrollRef={{apply:false, ...}}>
+          <ErrorBoundary errorComponent={undefined} errorStyles={undefined} errorScripts={undefined}>
+            <LoadingBoundary name="demo-store/" loading={null}>
+              <HTTPAccessFallbackBoundary notFound={undefined} forbidden={undefined} unauthorized={undefined}>
+                <RedirectBoundary>
+                  <RedirectErrorBoundary router={{...}}>
+                    <InnerLayoutRouter url="/store/dem..." tree={[...]} params={{slug:"demo..."}} ...>
+                      <SegmentViewNode type="page" pagePath="store/[slu...">
+                        <SegmentTrieNode>
+                        <StoreHomePage>
+                          <div className="min-h-screen">
+                            <DiscountBanners>
+                            <HeroSection config={{enabled:true, ...}} storeName="Demo Store" storeSlug="demo-store">
+                              <section
+                                ref={{current:null}}
++                               className="relative overflow-hidden min-h-[500px] bg-linear-to-br from-blue-50 via-ind..."
+-                               className="jsx-62134e96002b2acf relative overflow-hidden min-h-[500px] bg-linear-to-br..."
+                              >
+                                <div
++                                 className="absolute inset-0 opacity-40"
+-                                 className="jsx-62134e96002b2acf absolute inset-0 opacity-40"
+                                  style={{backgroundImage:"url('data:..."}}
+                                >
+                                <div
++                                 className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl a..."
+-                                 className="jsx-62134e96002b2acf absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 ro..."
+                                >
+                                <div
++                                 className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-secondary/10 rounded-full blur..."
+-                                 className="jsx-62134e96002b2acf absolute bottom-1/4 right-1/4 w-96 h-96 bg-secondary..."
+                                >
+                                <div
++                                 className="relative container mx-auto px-4 py-20 sm:py-28 lg:py-32 flex flex-col jus..."
+-                                 className="jsx-62134e96002b2acf relative container mx-auto px-4 py-20 sm:py-28 lg:py..."
+                                >
+                                  <div
++                                   className="max-w-3xl space-y-6 lg:space-y-8 mx-auto"
+-                                   className="jsx-62134e96002b2acf max-w-3xl space-y-6 lg:space-y-8 mx-auto"
+                                  >
+                                    <div
++                                     className="transition-all duration-700 opacity-0 -translate-y-4"
+-                                     className="jsx-62134e96002b2acf transition-all duration-700 opacity-0 -translate..."
+                                    >
+                                    <h1
++                                     className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight..."
+-                                     className="jsx-62134e96002b2acf text-4xl sm:text-5xl lg:text-6xl xl:text-7xl fon..."
+                                    >
+                                    <p
++                                     className="text-lg sm:text-xl lg:text-2xl max-w-2xl transition-all duration-700 ..."
+-                                     className="jsx-62134e96002b2acf text-lg sm:text-xl lg:text-2xl max-w-2xl transit..."
+                                    >
++                                     Discover amazing products curated just for you
+                                    <div
++                                     className="flex flex-col sm:flex-row gap-4 pt-2 transition-all duration-700 dela..."
+-                                     className="jsx-62134e96002b2acf flex flex-col sm:flex-row gap-4 pt-2 transition-..."
+                                    >
+                                    <div
++                                     className="flex flex-wrap items-center gap-6 pt-6 text-sm transition-all duratio..."
+-                                     className="jsx-62134e96002b2acf flex flex-wrap items-center gap-6 pt-6 text-sm t..."
+                                    >
+                                      <div
++                                       className="flex items-center gap-2"
+-                                       className="jsx-62134e96002b2acf flex items-center gap-2"
+                                      >
+                                        <div
++                                         className="flex -space-x-2"
+-                                         className="jsx-62134e96002b2acf flex -space-x-2"
+                                        >
+                                          <div
++                                           className="w-8 h-8 rounded-full bg-primary/20 border-2 border-background f..."
+-                                           className="jsx-62134e96002b2acf w-8 h-8 rounded-full bg-primary/20 border-..."
+                                          >
++                                           A
+                                          <div
++                                           className="w-8 h-8 rounded-full bg-primary/20 border-2 border-background f..."
+-                                           className="jsx-62134e96002b2acf w-8 h-8 rounded-full bg-primary/20 border-..."
+                                          >
++                                           B
+                                          <div
++                                           className="w-8 h-8 rounded-full bg-primary/20 border-2 border-background f..."
+-                                           className="jsx-62134e96002b2acf w-8 h-8 rounded-full bg-primary/20 border-..."
+                                          >
++                                           C
+                                        <span
++                                         className="font-medium"
+-                                         className="jsx-62134e96002b2acf font-medium"
+                                        >
++                                         1,000+ Happy Customers
+                                ...
+                            ...
+                      ...
+                    ...
+          ...
+ @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_f3530cac._.js:3127
+[  478770ms] [ERROR] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+%s%s https://react.dev/link/hydration-mismatch 
+
+  ...
+    <RenderFromTemplateContext>
+      <ScrollAndFocusHandler segmentPath={[...]}>
+        <InnerScrollAndFocusHandler segmentPath={[...]} focusAndScrollRef={{apply:false, ...}}>
+          <ErrorBoundary errorComponent={undefined} errorStyles={undefined} errorScripts={undefined}>
+            <LoadingBoundary name="demo-store/" loading={null}>
+              <HTTPAccessFallbackBoundary notFound={undefined} forbidden={undefined} unauthorized={undefined}>
+                <RedirectBoundary>
+                  <RedirectErrorBoundary router={{...}}>
+                    <InnerLayoutRouter url="/store/dem..." tree={[...]} params={{slug:"demo..."}} ...>
+                      <SegmentViewNode type="page" pagePath="store/[slu...">
+                        <SegmentTrieNode>
+                        <StoreHomePage>
+                          <div className="min-h-screen">
+                            <DiscountBanners>
+                            <HeroSection config={{enabled:true, ...}} storeName="Demo Store" storeSlug="demo-store">
+                              <section
+                                ref={{current:null}}
++                               className="relative overflow-hidden min-h-[500px] bg-linear-to-br from-blue-50 via-ind..."
+-                               className="jsx-62134e96002b2acf relative overflow-hidden min-h-[500px] bg-linear-to-br..."
+                              >
+                                <div
++                                 className="absolute inset-0 opacity-40"
+-                                 className="jsx-62134e96002b2acf absolute inset-0 opacity-40"
+                                  style={{backgroundImage:"url('data:..."}}
+                                >
+                                <div
++                                 className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl a..."
+-                                 className="jsx-62134e96002b2acf absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 ro..."
+                                >
+                                <div
++                                 className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-secondary/10 rounded-full blur..."
+-                                 className="jsx-62134e96002b2acf absolute bottom-1/4 right-1/4 w-96 h-96 bg-secondary..."
+                                >
+                                <div
++                                 className="relative container mx-auto px-4 py-20 sm:py-28 lg:py-32 flex flex-col jus..."
+-                                 className="jsx-62134e96002b2acf relative container mx-auto px-4 py-20 sm:py-28 lg:py..."
+                                >
+                                  <div
++                                   className="max-w-3xl space-y-6 lg:space-y-8 mx-auto"
+-                                   className="jsx-62134e96002b2acf max-w-3xl space-y-6 lg:space-y-8 mx-auto"
+                                  >
+                                    <div
++                                     className="transition-all duration-700 opacity-0 -translate-y-4"
+-                                     className="jsx-62134e96002b2acf transition-all duration-700 opacity-0 -translate..."
+                                    >
+                                    <h1
++                                     className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight..."
+-                                     className="jsx-62134e96002b2acf text-4xl sm:text-5xl lg:text-6xl xl:text-7xl fon..."
+                                    >
+                                    <p
++                                     className="text-lg sm:text-xl lg:text-2xl max-w-2xl transition-all duration-700 ..."
+-                                     className="jsx-62134e96002b2acf text-lg sm:text-xl lg:text-2xl max-w-2xl transit..."
+                                    >
++                                     Discover amazing products curated just for you
+                                    <div
++                                     className="flex flex-col sm:flex-row gap-4 pt-2 transition-all duration-700 dela..."
+-                                     className="jsx-62134e96002b2acf flex flex-col sm:flex-row gap-4 pt-2 transition-..."
+                                    >
+                                    <div
++                                     className="flex flex-wrap items-center gap-6 pt-6 text-sm transition-all duratio..."
+-                                     className="jsx-62134e96002b2acf flex flex-wrap items-center gap-6 pt-6 text-sm t..."
+                                    >
+                                      <div
++                                       className="flex items-center gap-2"
+-                                       className="jsx-62134e96002b2acf flex items-center gap-2"
+                                      >
+                                        <div
++                                         className="flex -space-x-2"
+-                                         className="jsx-62134e96002b2acf flex -space-x-2"
+                                        >
+                                          <div
++                                           className="w-8 h-8 rounded-full bg-primary/20 border-2 border-background f..."
+-                                           className="jsx-62134e96002b2acf w-8 h-8 rounded-full bg-primary/20 border-..."
+                                          >
++                                           A
+                                          <div
++                                           className="w-8 h-8 rounded-full bg-primary/20 border-2 border-background f..."
+-                                           className="jsx-62134e96002b2acf w-8 h-8 rounded-full bg-primary/20 border-..."
+                                          >
++                                           B
+                                          <div
++                                           className="w-8 h-8 rounded-full bg-primary/20 border-2 border-background f..."
+-                                           className="jsx-62134e96002b2acf w-8 h-8 rounded-full bg-primary/20 border-..."
+                                          >
++                                           C
+                                        <span
++                                         className="font-medium"
+-                                         className="jsx-62134e96002b2acf font-medium"
+                                        >
++                                         1,000+ Happy Customers
+                                ...
+                            ...
+                      ...
+                    ...
+          ...
+ @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_f3530cac._.js:3127
