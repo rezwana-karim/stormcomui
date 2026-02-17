@@ -3,6 +3,7 @@ import { OrderTrackingForm } from '@/components/storefront/order-tracking-form';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { getStoreUrlPrefix, buildStoreUrl } from '@/lib/store-url';
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -18,11 +19,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function OrderTrackingPage({ params }: Props) {
   const { slug } = await params;
+  const prefix = await getStoreUrlPrefix(slug);
 
   return (
     <div className="container mx-auto px-4 py-8 min-h-screen">
       <div className="mb-6">
-        <Link href={`/store/${slug}`}>
+        <Link href={buildStoreUrl(prefix, "/")}>
           <Button variant="ghost" size="sm">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Store

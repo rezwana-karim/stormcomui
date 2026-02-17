@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/stores/cart-store";
+import { useStoreUrl } from "@/components/storefront/store-url-provider";
 
 interface Category {
   id: string;
@@ -42,6 +43,7 @@ interface StoreHeaderProps {
  * Used in storefront pages for consistent navigation
  */
 export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
+  const { storeUrl } = useStoreUrl();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
@@ -93,7 +95,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
         <div className="flex items-center justify-between h-16">
           {/* Logo & Store Name */}
           <Link
-            href={`/store/${store.slug}`}
+            href={storeUrl("/")}
             className="flex items-center gap-3 hover:opacity-80 transition-opacity"
           >
             {store.logo ? (
@@ -120,7 +122,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
             <NavigationMenuList>
               <NavigationMenuItem>
                 <NavigationMenuLink asChild>
-                  <Link href={`/store/${store.slug}`} className={navigationMenuTriggerStyle()}>
+                  <Link href={storeUrl("/")} className={navigationMenuTriggerStyle()}>
                     Home
                   </Link>
                 </NavigationMenuLink>
@@ -128,7 +130,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
 
               <NavigationMenuItem>
                 <NavigationMenuLink asChild>
-                  <Link href={`/store/${store.slug}/products`} className={navigationMenuTriggerStyle()}>
+                  <Link href={storeUrl("/products")} className={navigationMenuTriggerStyle()}>
                     All Products
                   </Link>
                 </NavigationMenuLink>
@@ -143,7 +145,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
                         <li key={category.id}>
                           <NavigationMenuLink asChild>
                             <Link
-                              href={`/store/${store.slug}/categories/${category.slug}`}
+                              href={storeUrl(`/categories/${category.slug}`)}
                               className={cn(
                                 "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
                               )}
@@ -164,7 +166,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
                         <li>
                           <NavigationMenuLink asChild>
                             <Link
-                              href={`/store/${store.slug}/categories`}
+                              href={storeUrl("/categories")}
                               className={cn(
                                 "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
                               )}
@@ -198,7 +200,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
 
             {/* Cart Button with Badge */}
             <Button variant="ghost" size="icon" asChild className="relative">
-              <Link href={`/store/${store.slug}/cart`} aria-label={`Shopping cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}>
+              <Link href={storeUrl("/cart")} aria-label={`Shopping cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}>
                 <ShoppingCart className="h-5 w-5" />
                 {cartCount > 0 && (
                   <span 
@@ -233,7 +235,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
         {searchOpen && (
           <div className="py-3 border-t">
             <form
-              action={`/store/${store.slug}/products`}
+              action={storeUrl("/products")}
               method="get"
               className="flex gap-2"
             >
@@ -260,7 +262,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
             <ul className="space-y-1">
               <li className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300 motion-safe:[animation-delay:50ms]">
                 <Link
-                  href={`/store/${store.slug}`}
+                  href={storeUrl("/")}
                   className="flex items-center gap-2 py-3 px-3 text-base font-medium hover:text-primary hover:bg-muted/50 rounded-lg transition-all"
                   onClick={() => setMobileMenuOpen(false)}
                 >
@@ -270,7 +272,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
               </li>
               <li className="motion-safe:animate-in motion-safe:slide-in-from-left-2 motion-safe:fade-in motion-safe:duration-300 motion-safe:[animation-delay:100ms]">
                 <Link
-                  href={`/store/${store.slug}/products`}
+                  href={storeUrl("/products")}
                   className="flex items-center gap-2 py-3 px-3 text-base font-medium hover:text-primary hover:bg-muted/50 rounded-lg transition-all"
                   onClick={() => setMobileMenuOpen(false)}
                 >
@@ -292,7 +294,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
                       style={{ '--animation-delay': `${200 + index * 30}ms` } as React.CSSProperties}
                     >
                       <Link
-                        href={`/store/${store.slug}/categories/${category.slug}`}
+                        href={storeUrl(`/categories/${category.slug}`)}
                         className="block py-3 px-3 pl-6 text-sm hover:text-primary hover:bg-muted/50 rounded-lg transition-all"
                         onClick={() => setMobileMenuOpen(false)}
                       >
@@ -304,7 +306,7 @@ export function StoreHeader({ store, categories = [] }: StoreHeaderProps) {
               )}
               <li className="pt-4 mt-2 border-t motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300 motion-safe:[animation-delay:300ms]">
                 <form
-                  action={`/store/${store.slug}/products`}
+                  action={storeUrl("/products")}
                   method="get"
                   className="flex gap-2 px-3"
                   onSubmit={() => setMobileMenuOpen(false)}

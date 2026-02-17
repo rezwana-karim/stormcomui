@@ -9,6 +9,7 @@ import { EmptyState } from "../components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
+import { getStoreUrlPrefix, buildStoreUrl } from "@/lib/store-url";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 /**
@@ -198,8 +199,9 @@ export default async function StoreProductsPage({
   ]);
 
   // Build filter URL helper
+  const prefix = await getStoreUrlPrefix(store.slug);
   const buildFilterUrl = (params: Record<string, string | undefined>) => {
-    const baseUrl = `/store/${store.slug}/products`;
+    const baseUrl = buildStoreUrl(prefix, "/products");
     const searchParams = new URLSearchParams();
     
     // Preserve existing params
@@ -332,7 +334,7 @@ export default async function StoreProductsPage({
                 }
                 actionHref={
                   categorySlug || brandSlug || searchQuery
-                    ? `/store/${store.slug}/products`
+                    ? buildStoreUrl(prefix, "/products")
                     : undefined
                 }
               />
