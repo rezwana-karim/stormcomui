@@ -3,11 +3,10 @@
  * 
  * This module provides helper functions to check user permissions
  * and roles in both client and server contexts.
- * 
- * Uses cached session to avoid redundant lookups within the same request.
  */
 
-import { getCachedSession } from '@/lib/cached-session';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { Role } from '@prisma/client';
 import {
@@ -40,7 +39,7 @@ export interface UserContext {
  * This should be called in server components and API routes
  */
 export async function getUserContext(): Promise<UserContext | null> {
-  const session = await getCachedSession();
+  const session = await getServerSession(authOptions);
   
   if (!session?.user?.id) {
     return null;
@@ -48,40 +47,35 @@ export async function getUserContext(): Promise<UserContext | null> {
 
   const userId = session.user.id;
 
-  // Get user with memberships and store staff assignments
-  // Fetch ALL memberships and store staff, then prioritize in code
+  // Get basic user info first (simplified to avoid schema mismatch issues)
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    include: {
-      memberships: {
-        include: {
-          organization: {
-            include: {
-              store: true,
-            },
-          },
-        },
-      },
-      storeStaff: {
-        where: {
-          isActive: true,
-        },
-        include: {
-          store: true,
-        },
-      },
-    },
   });
 
   if (!user) {
     return null;
   }
 
-  // Prioritize memberships using shared priority constants
-  // This ensures store owners always see their stores
+  // Fetch memberships and storeStaff separately to avoid complex include issues
+  const memberships = await prisma.membership.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  const storeStaff = await prisma.storeStaff.findMany({
+    where: { 
+      userId,
+      isActive: true,
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  // Ensure arrays exist
+  const membershipsArray = memberships || [];
+  const storeStaffArray = storeStaff || [];
 
   // Sort memberships by role priority (highest first), then by createdAt (newest first)
-  const sortedMemberships = [...user.memberships].sort((a, b) => {
+  const sortedMemberships = [...membershipsArray].sort((a, b) => {
     const priorityDiff = (ORG_ROLE_PRIORITY[b.role] || 0) - (ORG_ROLE_PRIORITY[a.role] || 0);
     if (priorityDiff !== 0) return priorityDiff;
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -95,7 +89,7 @@ export async function getUserContext(): Promise<UserContext | null> {
     CUSTOMER_SUPPORT: 1,
   };
 
-  const sortedStoreStaff = [...user.storeStaff].sort((a, b) => {
+  const sortedStoreStaff = [...storeStaffArray].sort((a, b) => {
     const priorityDiff = (storeRolePriority[b.role || ''] || 0) - (storeRolePriority[a.role || ''] || 0);
     if (priorityDiff !== 0) return priorityDiff;
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -103,12 +97,12 @@ export async function getUserContext(): Promise<UserContext | null> {
 
   // Determine roles - use the highest priority membership/staff
   const membership = sortedMemberships[0];
-  const storeStaff = sortedStoreStaff[0];
+  const topStoreStaff = sortedStoreStaff[0];
 
   const organizationRole = membership?.role;
   const organizationId = membership?.organizationId;
-  const storeRole = storeStaff?.role;
-  const storeId = storeStaff?.storeId || membership?.organization?.store?.id;
+  const storeRole = topStoreStaff?.role;
+  const storeId = topStoreStaff?.storeId; // Simplified - no longer accessing nested organization.store
 
   // Determine effective role (highest level role takes precedence)
   let effectiveRole: Role | undefined;
@@ -375,4 +369,86 @@ export async function getEffectiveRole(): Promise<Role | null> {
   }
 
   return context.storeRole || context.organizationRole || null;
+}
+
+/**
+ * Check if current user has access to a specific store
+ * Returns true if user is super admin, store staff member, or organization owner/admin of the store
+ */
+export async function hasStoreAccess(storeId: string): Promise<boolean> {
+  const session = await getServerSession(authOptions);
+  
+  if (!session?.user?.id) {
+    return false;
+  }
+
+  const userId = session.user.id;
+
+  // Check if user is super admin
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { isSuperAdmin: true },
+  });
+
+  if (user?.isSuperAdmin) {
+    return true;
+  }
+
+  // Check if user is a store staff member for this store
+  const storeStaff = await prisma.storeStaff.findFirst({
+    where: {
+      storeId,
+      userId,
+      isActive: true,
+    },
+  });
+
+  if (storeStaff) {
+    return true;
+  }
+
+  // Check if user is organization owner/admin of the store
+  const store = await prisma.store.findUnique({
+    where: { id: storeId },
+    select: { organizationId: true },
+  });
+
+  if (!store) {
+    return false;
+  }
+
+  const membership = await prisma.membership.findFirst({
+    where: {
+      userId,
+      organizationId: store.organizationId,
+      role: {
+        in: ['OWNER', 'ADMIN', 'STORE_ADMIN'],
+      },
+    },
+  });
+
+  return !!membership;
+}
+
+/**
+ * Require store access - throws error if user doesn't have access to the store
+ */
+export async function requireStoreAccess(storeId: string, permission?: Permission): Promise<UserContext> {
+  const context = await requireAuth();
+  
+  const hasAccess = await hasStoreAccess(storeId);
+  
+  if (!hasAccess) {
+    throw new Error(`Access denied: you do not have access to this store`);
+  }
+
+  // If permission is specified, also check that permission
+  if (permission) {
+    const hasRequiredPermission = await checkPermission(permission);
+    if (!hasRequiredPermission) {
+      throw new Error(`Permission denied: ${permission} required`);
+    }
+  }
+
+  return context;
 }
