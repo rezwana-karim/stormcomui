@@ -69,7 +69,7 @@ All buttons work:
 ---
 
 ### 2️⃣ GRACE_PERIOD (Days 31-37)
-**Owner's Store**: 🟡 **READ-ONLY MODE** (LIMITED)
+**Owner's Store**: � **FULL ACCESS** (With Payment Reminder)
 
 ```
 Dashboard view:
@@ -90,8 +90,11 @@ Dashboard view:
 │ [Upgrade Plan]                      │
 └─────────────────────────────────────┘
 
-Buttons disabled (greyed out):
-[Create Product ✗] [New Order ✗] [Settings ✗] [Staff ✗]
+All buttons work normally:
+[Create Product ✓] [New Order ✓] [Settings ✓] [Staff ✓]
+
+Popup reminder shows after login:
+"⚠️ Payment Due - Grace Period Active"
 ```
 
 **Store Customers See**:

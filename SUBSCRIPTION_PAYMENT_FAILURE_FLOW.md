@@ -691,7 +691,7 @@ Data Loss: Possible if unresponsive
 |--------|----------|--------------|------------------|-----------|------------|
 | TRIAL | 7-30 days | Full ✅ | Yes ✅ | N/A | Yes (upgrade) |
 | ACTIVE | 30-365 days | Full ✅ | Yes ✅ | N/A | N/A (ongoing) |
-| GRACE_PERIOD | 7-14 days | Read-only 🔒 | No ❌ | Yes (3x) | Yes (update card) |
+| GRACE_PERIOD | 7-14 days | Full ✅ | Yes ✅ | Yes (3x) | Yes (update card) |
 | EXPIRED | Until paid | Read-only 🔒 | No ❌ | No ❌ | Yes (payment) |
 | SUSPENDED | Until admin | Blocked 🚫 | No ❌ | No ❌ | Contact support |
 

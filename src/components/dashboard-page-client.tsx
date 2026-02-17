@@ -11,6 +11,7 @@ import { DataTable } from "@/components/data-table";
 import { Card, CardContent } from '@/components/ui/card';
 import { SubscriptionRenewalModal } from '@/components/subscription/subscription-renewal-modal';
 import { TrialExpirationGuard } from '@/components/subscription/trial-expiration-guard';
+import { GracePeriodGuard } from '@/components/subscription/grace-period-guard';
 
 import data from "@/app/dashboard/data.json";
 
@@ -25,6 +26,9 @@ export function DashboardPageClient({ isSuperAdmin }: DashboardPageClientProps) 
     <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
       {/* Trial Expiration Guard - Blocks access if trial expired (not for super admins) */}
       {storeId && !isSuperAdmin && <TrialExpirationGuard storeId={storeId} />}
+      
+      {/* Grace Period Guard - Shows payment reminder popup during grace period (not for super admins) */}
+      {storeId && !isSuperAdmin && <GracePeriodGuard storeId={storeId} />}
       
       {/* Subscription Renewal Modal - Shows when subscription needs attention (not for super admins) */}
       {storeId && !isSuperAdmin && <SubscriptionRenewalModal storeId={storeId} />}
