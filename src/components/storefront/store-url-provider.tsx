@@ -42,9 +42,9 @@ export function StoreUrlProvider({ children, prefix, slug }: StoreUrlProviderPro
   );
 
   return (
-    <StoreUrlContext value={{ prefix, slug, storeUrl, storeApiUrl }}>
+    <StoreUrlContext.Provider value={{ prefix, slug, storeUrl, storeApiUrl }}>
       {children}
-    </StoreUrlContext>
+    </StoreUrlContext.Provider>
   );
 }
 

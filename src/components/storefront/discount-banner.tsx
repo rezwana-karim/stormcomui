@@ -20,7 +20,6 @@ import type { DiscountBanner as DiscountBannerConfig } from "@/lib/storefront/ty
 
 interface DiscountBannerProps {
   banner: DiscountBannerConfig;
-  storeSlug: string;
 }
 
 /**
@@ -50,7 +49,7 @@ function wasBannerDismissed(bannerId: string, storeSlug: string): boolean {
 /**
  * Single discount banner component
  */
-export function DiscountBanner({ banner, storeSlug: _storeSlug }: DiscountBannerProps) {
+export function DiscountBanner({ banner }: DiscountBannerProps) {
   const { storeUrl, slug: storeSlug } = useStoreUrl();
   // Track mounted state for client-side checks
   const [isMounted, setIsMounted] = useState(false);
@@ -132,14 +131,13 @@ export function DiscountBanner({ banner, storeSlug: _storeSlug }: DiscountBanner
 
 interface DiscountBannersProps {
   banners: DiscountBannerConfig[];
-  storeSlug: string;
   position: 'top' | 'bottom';
 }
 
 /**
  * Render all discount banners for a specific position
  */
-export function DiscountBanners({ banners, storeSlug, position }: DiscountBannersProps) {
+export function DiscountBanners({ banners, position }: DiscountBannersProps) {
   const filteredBanners = banners.filter(
     (banner) => banner.enabled && banner.position === position
   );
@@ -151,7 +149,7 @@ export function DiscountBanners({ banners, storeSlug, position }: DiscountBanner
   return (
     <div data-section-id="discountBanners" className="flex flex-col">
       {filteredBanners.map((banner) => (
-        <DiscountBanner key={banner.id} banner={banner} storeSlug={storeSlug} />
+        <DiscountBanner key={banner.id} banner={banner} />
       ))}
     </div>
   );

@@ -193,7 +193,6 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       {/* Top Discount Banners */}
       <DiscountBanners 
         banners={config.discountBanners} 
-        storeSlug={store.slug}
         position="top"
       />
 
@@ -424,7 +423,6 @@ export default async function StoreHomePage({ params }: StoreHomePageProps) {
       {/* Bottom Discount Banners */}
       <DiscountBanners 
         banners={config.discountBanners} 
-        storeSlug={store.slug}
         position="bottom"
       />
     </div>
