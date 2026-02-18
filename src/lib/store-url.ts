@@ -18,5 +18,7 @@ export { buildStoreUrl, buildStoreApiUrl };
 export async function getStoreUrlPrefix(slug: string): Promise<string> {
   const headersList = await headers();
   const accessMode = headersList.get("x-store-access-mode");
-  return accessMode === "subdomain" ? "" : `/store/${slug}`;
+  const storeSlugFromHeaders = headersList.get("x-store-slug");
+  const isSubdomainAccess = accessMode === "subdomain" && storeSlugFromHeaders === slug;
+  return isSubdomainAccess ? "" : `/store/${slug}`;
 }

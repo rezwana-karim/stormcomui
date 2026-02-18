@@ -23,9 +23,10 @@ export async function generateMetadata(
   
   // Try to get store info from headers first (set by middleware)
   const headersList = await headers();
+  const storeSlugFromHeaders = headersList.get("x-store-slug");
   const storeName = headersList.get("x-store-name");
 
-  if (storeName) {
+  if (storeName && storeSlugFromHeaders === slug) {
     return {
       title: {
         default: storeName,
@@ -69,11 +70,13 @@ export default async function StoreLayout({
   // Get store data from headers (set by middleware) or fetch directly
   const headersList = await headers();
   const storeId = headersList.get("x-store-id");
+  const storeSlugFromHeaders = headersList.get("x-store-slug");
+  const shouldUseHeaderStoreId = Boolean(storeId && storeSlugFromHeaders === slug);
 
   // Fetch full store data with categories for navigation
   const store = await prisma.store.findFirst({
-    where: storeId 
-      ? { id: storeId, deletedAt: null }
+    where: shouldUseHeaderStoreId
+      ? { id: storeId!, deletedAt: null }
       : { slug, deletedAt: null },
     include: {
       organization: {
@@ -99,7 +102,9 @@ export default async function StoreLayout({
   }
 
   // Determine URL prefix for storefront links based on access mode
-  const isSubdomainAccess = headersList.get("x-store-access-mode") === "subdomain";
+  const isSubdomainAccess =
+    headersList.get("x-store-access-mode") === "subdomain" &&
+    storeSlugFromHeaders === slug;
   const urlPrefix = isSubdomainAccess ? "" : `/store/${store.slug}`;
 
   return (

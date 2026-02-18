@@ -48,15 +48,6 @@ const createOrderSchema = z.object({
 // GET /api/orders - List orders
 export async function GET(request: NextRequest) {
   try {
-    // Check permission for reading orders
-    const hasPermission = await checkPermission('orders:read');
-    if (!hasPermission) {
-      return NextResponse.json(
-        { error: 'Access denied. You do not have permission to view orders.' },
-        { status: 403 }
-      );
-    }
-
     const session = await getServerSession(authOptions);
     if (!session?.user) {
       return NextResponse.json(
@@ -68,6 +59,41 @@ export async function GET(request: NextRequest) {
     // Parse and validate query parameters
     const { searchParams } = new URL(request.url);
     const params = querySchema.parse(Object.fromEntries(searchParams));
+
+    // Enforce store-scoped access to prevent cross-tenant data exposure
+    const isSuperAdmin = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { isSuperAdmin: true },
+    });
+
+    if (!isSuperAdmin?.isSuperAdmin) {
+      const storeAccess = await prisma.store.findFirst({
+        where: {
+          id: params.storeId,
+          OR: [
+            { organization: { memberships: { some: { userId: session.user.id } } } },
+            { staff: { some: { userId: session.user.id, isActive: true } } },
+          ],
+        },
+        select: { id: true },
+      });
+
+      if (!storeAccess) {
+        return NextResponse.json(
+          { error: 'Access denied. You do not have access to this store.' },
+          { status: 403 }
+        );
+      }
+    }
+
+    // Check permission for reading orders
+    const hasPermission = await checkPermission('orders:read');
+    if (!hasPermission) {
+      return NextResponse.json(
+        { error: 'Access denied. You do not have permission to view orders.' },
+        { status: 403 }
+      );
+    }
 
     // Convert date strings to Date objects
     const queryParams = {

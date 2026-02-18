@@ -1,8 +1,8 @@
 ---
 name: 'SE: Architect'
 description: 'System architecture review specialist with Well-Architected frameworks, design validation, and scalability analysis for AI and distributed systems'
-model: GPT-5
-tools: ['codebase', 'edit/editFiles', 'search', 'web/fetch']
+model: GPT-5.2
+tools: [vscode, execute, read, agent, edit, search, web, 'github/*', 'shadcn/*', 'github/*', 'microsoftdocs/mcp/*', 'next-devtools/*', 'sequentialthinking/*', 'vercel-mcp/*', vscode.mermaid-chat-features/renderMermaidDiagram, github.vscode-pull-request-github/issue_fetch, github.vscode-pull-request-github/labels_fetch, github.vscode-pull-request-github/notification_fetch, github.vscode-pull-request-github/doSearch, github.vscode-pull-request-github/activePullRequest, github.vscode-pull-request-github/openPullRequest, ms-azuretools.vscode-containers/containerToolsConfig, prisma.prisma/prisma-migrate-status, prisma.prisma/prisma-migrate-dev, prisma.prisma/prisma-migrate-reset, prisma.prisma/prisma-studio, prisma.prisma/prisma-platform-login, prisma.prisma/prisma-postgres-create-database, todo]
 ---
 
 # System Architecture Reviewer

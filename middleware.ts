@@ -287,16 +287,23 @@ export default async function middleware(request: NextRequest) {
       console.log("[middleware] Rewriting to:", storeUrl.pathname);
     }
 
-    const response = NextResponse.rewrite(storeUrl);
-    
-    // Pass store data via headers for downstream use
-    response.headers.set("x-store-id", store.id);
-    response.headers.set("x-store-slug", store.slug);
-    response.headers.set("x-store-name", store.name);
+    // Pass store data via *upstream request headers* for downstream Server Components.
+    // These headers should not be exposed to the client.
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-store-id", store.id);
+    requestHeaders.set("x-store-slug", store.slug);
+    requestHeaders.set("x-store-name", store.name);
     // Signal that this request arrived via subdomain/custom domain routing
     // so storefront components generate relative URLs instead of /store/{slug} prefixed ones
-    response.headers.set("x-store-access-mode", "subdomain");
+    requestHeaders.set("x-store-access-mode", "subdomain");
 
+    const response = NextResponse.rewrite(storeUrl, {
+      request: {
+        headers: requestHeaders,
+      },
+    });
+
+    applySecurityHeaders(response, storeUrl.pathname);
     return response;
   }
 
