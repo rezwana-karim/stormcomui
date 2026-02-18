@@ -85,17 +85,22 @@ export default function CheckoutSuccessPage() {
     
     try {
       setLoading(true);
-      const response = await fetch(storeApiUrl(`/orders/${orderId}`));
+      const apiUrl = storeApiUrl(`/orders/${orderId}`);
+      console.log('📦 Fetching order from:', apiUrl);
+      
+      const response = await fetch(apiUrl);
+      console.log('📦 API Response status:', response.status);
       
       if (!response.ok) {
-        throw new Error("Failed to fetch order details");
+        throw new Error(`Failed to fetch order details: ${response.status}`);
       }
       
       const data = await response.json();
+      console.log('📦 Order data received:', data);
       setOrder(data.order);
       return data.order;
     } catch (err) {
-      console.error("Error fetching order:", err);
+      console.error("❌ Error fetching order:", err);
       setError("Unable to load order details");
       return null;
     } finally {
@@ -268,6 +273,15 @@ export default function CheckoutSuccessPage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-50/50 to-background py-8 px-4">
       <div className="max-w-3xl mx-auto space-y-6">
+        {/* DEBUG: Show page state */}
+        {process.env.NODE_ENV === 'development' && (
+          <Card className="border-purple-200 bg-purple-50">
+            <CardContent className="py-3 text-xs">
+              <p>🐛 <strong>DEBUG:</strong> orderId={orderId}, loading={loading}, order={order ? '✓' : '✗'}, error={error ? '✓' : '✗'}</p>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Verification in progress banner */}
         {order?.paymentStatus === 'PENDING' && (
           <Card className="border-yellow-200 bg-yellow-50">
@@ -529,27 +543,31 @@ export default function CheckoutSuccessPage() {
         </Card>
 
         {/* Download Invoice Button */}
-        {order && (
-          <Button
-            onClick={handleDownloadInvoice}
-            disabled={isDownloadingInvoice}
-            className="w-full"
-            size="lg"
-            variant="default"
-          >
-            {isDownloadingInvoice ? (
-              <>
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Generating Invoice...
-              </>
-            ) : (
-              <>
-                <Download className="mr-2 h-5 w-5" />
-                Download Invoice
-              </>
-            )}
-          </Button>
-        )}
+        <Button
+          onClick={handleDownloadInvoice}
+          disabled={!order || isDownloadingInvoice || loading}
+          className="w-full"
+          size="lg"
+          variant="default"
+          title={!order ? (loading ? 'Loading order...' : 'Order not loaded') : ''}
+        >
+          {isDownloadingInvoice ? (
+            <>
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              Generating Invoice...
+            </>
+          ) : loading ? (
+            <>
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              Loading Order...
+            </>
+          ) : (
+            <>
+              <Download className="mr-2 h-5 w-5" />
+              Download Invoice
+            </>
+          )}
+        </Button>
 
         {/* Track Order Button */}
         {order && order.customerEmail && (
