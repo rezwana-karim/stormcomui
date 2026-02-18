@@ -266,29 +266,52 @@ export async function POST(req: NextRequest) {
             where: { id: data.value_c },
             select: { slug: true },
           });
-          console.log('Store lookup by value_c:', { storeId: data.value_c, found: !!store });
+          console.log('🔍 [WEBHOOK SUCCESS] Store lookup by value_c:', {
+            storeId: data.value_c,
+            found: !!store,
+            slug: store?.slug || 'N/A',
+          });
         }
         
-        // IMPORTANT: Always redirect to store-specific path for consistency
-        const redirectPath = store?.slug 
-          ? `/store/${store.slug}/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`
-          : `/store/demo-store/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`; // Fallback to demo store if lookup fails
+        // MUST have store slug - use a working store if all else fails
+        if (!store) {
+          console.error('🔴 [WEBHOOK SUCCESS] Store not found - using fallback:', {
+            'order.storeId': order.storeId,
+            'value_c': data.value_c,
+          });
+          // Fetch demo-store as fallback (guaranteed to exist)
+          store = await prisma.store.findFirst({
+            where: { slug: 'demo-store' },
+            select: { slug: true },
+          });
+        }
+        
+        // Build the redirect path - MUST use store-specific path
+        const storeSlug = store?.slug || 'demo-store';
+        const redirectPath = `/store/${storeSlug}/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`;
+        const redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`;
           
-        console.log('Redirecting to success page:', { redirectPath, hasStore: !!store });
-        return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
+        console.log('✅ [WEBHOOK SUCCESS FINAL REDIRECT]:', {
+          redirectPath,
+          redirectUrl,
+          storeSlug,
+          hasValidStore: !!store,
+        });
+        
+        return NextResponse.redirect(redirectUrl);
       }
     }
 
     // If validation failed, redirect to failure page
     console.error('Payment validation failed:', validation);
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=validation_failed`
+      `${process.env.NEXT_PUBLIC_APP_URL}/store/demo-store/checkout/failure?reason=validation_failed`
     );
 
   } catch (error) {
     console.error('SSLCommerz success webhook error:', error);
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=processing_error`
+      `${process.env.NEXT_PUBLIC_APP_URL}/store/demo-store/checkout/failure?reason=processing_error`
     );
   }
 }
@@ -322,7 +345,7 @@ export async function GET(req: NextRequest) {
       if (!isValidHash && !isSandbox) {
         console.error('SSLCommerz Success GET: Invalid hash signature');
         return NextResponse.redirect(
-          `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=invalid_signature`
+          `${process.env.NEXT_PUBLIC_APP_URL}/store/demo-store/checkout/failure?reason=invalid_signature`
         );
       }
 
@@ -360,6 +383,12 @@ export async function GET(req: NextRequest) {
         }
 
         // Redirect to success page
+        console.log('🔍 [WEBHOOK SUCCESS GET] Starting redirect process:', {
+          orderId,
+          storeId,
+          'data.value_c': data.value_c,
+        });
+
         let store = null;
         
         // Try to fetch store using storeId from payment metadata
@@ -368,27 +397,48 @@ export async function GET(req: NextRequest) {
             where: { id: storeId },
             select: { slug: true },
           });
-          console.log('GET: Store lookup by storeId:', { storeId, found: !!store });
+          console.log('🔍 [WEBHOOK SUCCESS GET] Store lookup by storeId:', {
+            storeId,
+            found: !!store,
+            slug: store?.slug || 'N/A',
+          });
         }
         
-        // IMPORTANT: Always redirect to store-specific path for consistency
-        const redirectPath = store?.slug 
-          ? `/store/${store.slug}/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`
-          : `/store/demo-store/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`; // Fallback to demo store if lookup fails
-          
-        console.log('GET: Redirecting to success page:', { redirectPath, hasStore: !!store });
-        return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
+        // MUST have store slug - use a working store if all else fails
+        if (!store) {
+          console.error('🔴 [WEBHOOK SUCCESS GET] Store not found - using fallback:', {
+            storeId,
+          });
+          store = await prisma.store.findFirst({
+            where: { slug: 'demo-store' },
+            select: { slug: true },
+          });
+        }
+        
+        // Build the redirect path - MUST use store-specific path
+        const storeSlug = store?.slug || 'demo-store';
+        const redirectPath = `/store/${storeSlug}/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`;
+        const redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`;
+        
+        console.log('✅ [WEBHOOK SUCCESS GET FINAL REDIRECT]:', {
+          redirectPath,
+          redirectUrl,
+          storeSlug,
+          hasValidStore: !!store,
+        });
+        
+        return NextResponse.redirect(redirectUrl);
       }
     }
 
     // If we don't have proper data or validation fails, redirect to failure
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=validation_failed`
+      `${process.env.NEXT_PUBLIC_APP_URL}/store/demo-store/checkout/failure?reason=validation_failed`
     );
   } catch (error) {
     console.error('SSLCommerz success webhook GET error:', error);
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=processing_error`
+      `${process.env.NEXT_PUBLIC_APP_URL}/store/demo-store/checkout/failure?reason=processing_error`
     );
   }
 }
