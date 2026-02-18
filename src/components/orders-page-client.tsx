@@ -4,8 +4,22 @@
 // Client wrapper for orders page
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { StoreSelector } from '@/components/store-selector';
-import { OrdersTable } from '@/components/orders-table';
+import { Skeleton } from '@/components/ui/skeleton';
+
+const OrdersTable = dynamic(
+  () => import('@/components/orders-table').then(mod => mod.OrdersTable),
+  {
+    loading: () => (
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-[400px] w-full" />
+        <Skeleton className="h-10 w-64" />
+      </div>
+    ),
+  }
+);
 
 export function OrdersPageClient() {
   const [storeId, setStoreId] = useState<string>('');

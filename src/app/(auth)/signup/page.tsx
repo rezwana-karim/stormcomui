@@ -216,6 +216,7 @@ export default function SignupPage() {
                         id="businessName"
                         name="businessName"
                         placeholder="My Awesome Store"
+                        autoComplete="organization"
                         required
                       />
                       {state?.errors?.businessName && (
@@ -276,6 +277,8 @@ export default function SignupPage() {
                         name="phoneNumber"
                         type="tel"
                         placeholder="+1 (555) 000-0000"
+                        autoComplete="tel"
+                        inputMode="tel"
                       />
                       {state?.errors?.phoneNumber && (
                         <p className="text-sm text-destructive">{state.errors.phoneNumber[0]}</p>

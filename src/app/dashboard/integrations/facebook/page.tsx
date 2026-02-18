@@ -13,14 +13,11 @@ import { Suspense } from 'react';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { redirect } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { prisma } from '@/lib/prisma';
-import { FacebookDashboard } from '@/components/integrations/facebook/dashboard';
-import { FacebookOrderImport } from '@/components/integrations/facebook/order-import';
-import { FacebookCatalogSync } from '@/components/integrations/facebook/catalog-sync';
-import { FacebookAnalytics } from '@/components/integrations/facebook/analytics';
-import { ConversionsDashboard } from '@/components/integrations/facebook/conversions-dashboard';
 import { AppSidebar } from '@/components/app-sidebar';
 import { SiteHeader } from '@/components/site-header';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   SidebarInset,
   SidebarProvider,
@@ -34,6 +31,31 @@ import {
   MessageSquare,
   Zap,
 } from 'lucide-react';
+
+const FacebookDashboard = dynamic(
+  () => import('@/components/integrations/facebook/dashboard').then(mod => mod.FacebookDashboard),
+  { loading: () => <div className="space-y-4"><Skeleton className="h-48 w-full" /><Skeleton className="h-32 w-full" /></div> }
+);
+
+const FacebookOrderImport = dynamic(
+  () => import('@/components/integrations/facebook/order-import').then(mod => mod.FacebookOrderImport),
+  { loading: () => <Skeleton className="h-64 w-full" /> }
+);
+
+const FacebookCatalogSync = dynamic(
+  () => import('@/components/integrations/facebook/catalog-sync').then(mod => mod.FacebookCatalogSync),
+  { loading: () => <Skeleton className="h-64 w-full" /> }
+);
+
+const FacebookAnalytics = dynamic(
+  () => import('@/components/integrations/facebook/analytics').then(mod => mod.FacebookAnalytics),
+  { loading: () => <Skeleton className="h-64 w-full" /> }
+);
+
+const ConversionsDashboard = dynamic(
+  () => import('@/components/integrations/facebook/conversions-dashboard').then(mod => mod.ConversionsDashboard),
+  { loading: () => <Skeleton className="h-64 w-full" /> }
+);
 
 export const metadata = {
   title: 'Facebook Shop Integration | Dashboard | StormCom',

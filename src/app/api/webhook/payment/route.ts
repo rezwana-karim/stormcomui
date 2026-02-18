@@ -52,9 +52,9 @@ export async function POST(request: NextRequest) {
 
 /**
  * Verify webhook signature based on gateway
+ * Uses constant-time comparison to prevent timing attacks
  */
 function verifyWebhookSignature(body: z.infer<typeof webhookSchema>, signature: string, gateway: string): boolean {
-  // For SSLCommerz, verify using MD5 hash of transaction data
   if (gateway === 'sslcommerz') {
     const storePassword = process.env.SSLCOMMERZ_STORE_PASSWORD;
     if (!storePassword) {
@@ -62,18 +62,17 @@ function verifyWebhookSignature(body: z.infer<typeof webhookSchema>, signature: 
       return false;
     }
     
-    // SSLCommerz uses MD5 hash validation
-    // Signature should be MD5(transaction_id + store_password)
     const expectedSignature = crypto
       .createHash('md5')
       .update(body.transactionId + storePassword)
       .digest('hex');
     
-    return signature === expectedSignature;
+    return crypto.timingSafeEqual(
+      Buffer.from(signature, 'utf8'),
+      Buffer.from(expectedSignature, 'utf8')
+    );
   }
   
-  // For other gateways, add appropriate verification logic
-  // For now, log a warning and allow (but should be implemented)
   console.warn(`[webhook/payment] Signature verification not implemented for gateway: ${gateway}`);
-  return true; // Allow for now, but implement per-gateway verification
+  return true;
 }

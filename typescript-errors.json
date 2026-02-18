@@ -1,63 +1,28 @@
 ﻿{
     "summary":  {
-                    "totalErrors":  4,
+                    "totalErrors":  1,
                     "exitCode":  1,
-                    "timestamp":  "2026-02-16T19:27:19Z",
+                    "timestamp":  "2026-02-19T04:05:47Z",
                     "command":  "npm run type-check",
                     "totalWarnings":  0,
-                    "totalLines":  13
+                    "totalLines":  5
                 },
     "rawOutput":  [
                       "",
                       "\u003e stormcom@0.1.0 type-check",
                       "\u003e tsc --noEmit --incremental",
                       "",
-                      "src/app/api/auth/signup/route.ts(130,34): error TS2339: Property \u0027errors\u0027 does not exist on type \u0027ZodError\u003cunknown\u003e\u0027.",
-                      "src/app/api/auth/signup/route.ts(130,45): error TS7006: Parameter \u0027e\u0027 implicitly has an \u0027any\u0027 type.",
-                      "src/app/api/stores/route.ts(10,3): error TS2345: Argument of type \u0027(request: NextRequest) =\u003e Promise\u003cResponse\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
-                      "  Type \u0027Promise\u003cResponse\u003e\u0027 is not assignable to type \u0027Promise\u003cNextResponse\u003cunknown\u003e\u003e\u0027.",
-                      "    Type \u0027Response\u0027 is missing the following properties from type \u0027NextResponse\u003cunknown\u003e\u0027: cookies, [INTERNALS]",
-                      "src/lib/services/store.service.ts(308,7): error TS2322: Type \u0027{ id: string; name: string; slug: string; email: string; phone: string | null; address: string | null; currency: string; timezone: string; subscriptionPlan: string; subscriptionStatus: SubscriptionStatus; createdAt: Date; updatedAt: Date; _count: { ...; }; }[]\u0027 is not assignable to type \u0027{ id: string; name: string; slug: string; email: string; phone: string | null; address: string | null; currency: string; timezone: string; subscriptionPlan: SubscriptionPlanTier; subscriptionStatus: SubscriptionStatus; createdAt: Date; updatedAt: Date; _count?: { ...; } | undefined; }[]\u0027.",
-                      "  Type \u0027{ id: string; name: string; slug: string; email: string; phone: string | null; address: string | null; currency: string; timezone: string; subscriptionPlan: string; subscriptionStatus: $Enums.SubscriptionStatus; createdAt: Date; updatedAt: Date; _count: { ...; }; }\u0027 is not assignable to type \u0027{ id: string; name: string; slug: string; email: string; phone: string | null; address: string | null; currency: string; timezone: string; subscriptionPlan: SubscriptionPlanTier; subscriptionStatus: SubscriptionStatus; createdAt: Date; updatedAt: Date; _count?: { ...; } | undefined; }\u0027.",
-                      "    Types of property \u0027subscriptionPlan\u0027 are incompatible.",
-                      "      Type \u0027string\u0027 is not assignable to type \u0027SubscriptionPlanTier\u0027."
+                      "src/lib/services/order-processing.service.ts(461,13): error TS2322: Type \u0027\"2025-11-17.clover\"\u0027 is not assignable to type \u0027\"2026-01-28.clover\"\u0027."
                   ],
     "errors":  [
                    {
-                       "message":  "Property \u0027errors\u0027 does not exist on type \u0027ZodError\u003cunknown\u003e\u0027.",
-                       "column":  34,
-                       "line":  130,
-                       "fullText":  "src/app/api/auth/signup/route.ts(130,34): error TS2339: Property \u0027errors\u0027 does not exist on type \u0027ZodError\u003cunknown\u003e\u0027.",
-                       "code":  "TS2339",
-                       "severity":  "error",
-                       "file":  "src/app/api/auth/signup/route.ts"
-                   },
-                   {
-                       "message":  "Parameter \u0027e\u0027 implicitly has an \u0027any\u0027 type.",
-                       "column":  45,
-                       "line":  130,
-                       "fullText":  "src/app/api/auth/signup/route.ts(130,45): error TS7006: Parameter \u0027e\u0027 implicitly has an \u0027any\u0027 type.",
-                       "code":  "TS7006",
-                       "severity":  "error",
-                       "file":  "src/app/api/auth/signup/route.ts"
-                   },
-                   {
-                       "fullText":  "src/app/api/stores/route.ts(10,3): error TS2345: Argument of type \u0027(request: NextRequest) =\u003e Promise\u003cResponse\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027.",
-                       "file":  "src/app/api/stores/route.ts",
-                       "code":  "TS2345",
-                       "line":  10,
-                       "severity":  "error",
-                       "message":  "Argument of type \u0027(request: NextRequest) =\u003e Promise\u003cResponse\u003e\u0027 is not assignable to parameter of type \u0027ApiHandler\u003cunknown\u003e\u0027. Type \u0027Promise\u003cResponse\u003e\u0027 is not assignable to type \u0027Promise\u003cNextResponse\u003cunknown\u003e\u003e\u0027. Type \u0027Response\u0027 is missing the following properties from type \u0027NextResponse\u003cunknown\u003e\u0027: cookies, [INTERNALS]",
-                       "column":  3
-                   },
-                   {
-                       "fullText":  "src/lib/services/store.service.ts(308,7): error TS2322: Type \u0027{ id: string; name: string; slug: string; email: string; phone: string | null; address: string | null; currency: string; timezone: string; subscriptionPlan: string; subscriptionStatus: SubscriptionStatus; createdAt: Date; updatedAt: Date; _count: { ...; }; }[]\u0027 is not assignable to type \u0027{ id: string; name: string; slug: string; email: string; phone: string | null; address: string | null; currency: string; timezone: string; subscriptionPlan: SubscriptionPlanTier; subscriptionStatus: SubscriptionStatus; createdAt: Date; updatedAt: Date; _count?: { ...; } | undefined; }[]\u0027.",
-                       "file":  "src/lib/services/store.service.ts",
+                       "message":  "Type \u0027\"2025-11-17.clover\"\u0027 is not assignable to type \u0027\"2026-01-28.clover\"\u0027.",
+                       "column":  13,
+                       "line":  461,
+                       "fullText":  "src/lib/services/order-processing.service.ts(461,13): error TS2322: Type \u0027\"2025-11-17.clover\"\u0027 is not assignable to type \u0027\"2026-01-28.clover\"\u0027.",
                        "code":  "TS2322",
-                       "line":  308,
                        "severity":  "error",
-                       "message":  "Type \u0027{ id: string; name: string; slug: string; email: string; phone: string | null; address: string | null; currency: string; timezone: string; subscriptionPlan: string; subscriptionStatus: SubscriptionStatus; createdAt: Date; updatedAt: Date; _count: { ...; }; }[]\u0027 is not assignable to type \u0027{ id: string; name: string; slug: string; email: string; phone: string | null; address: string | null; currency: string; timezone: string; subscriptionPlan: SubscriptionPlanTier; subscriptionStatus: SubscriptionStatus; createdAt: Date; updatedAt: Date; _count?: { ...; } | undefined; }[]\u0027. Type \u0027{ id: string; name: string; slug: string; email: string; phone: string | null; address: string | null; currency: string; timezone: string; subscriptionPlan: string; subscriptionStatus: $Enums.SubscriptionStatus; createdAt: Date; updatedAt: Date; _count: { ...; }; }\u0027 is not assignable to type \u0027{ id: string; name: string; slug: string; email: string; phone: string | null; address: string | null; currency: string; timezone: string; subscriptionPlan: SubscriptionPlanTier; subscriptionStatus: SubscriptionStatus; createdAt: Date; updatedAt: Date; _count?: { ...; } | undefined; }\u0027. Types of property \u0027subscriptionPlan\u0027 are incompatible. Type \u0027string\u0027 is not assignable to type \u0027SubscriptionPlanTier\u0027.",
-                       "column":  7
+                       "file":  "src/lib/services/order-processing.service.ts"
                    }
                ]
 }

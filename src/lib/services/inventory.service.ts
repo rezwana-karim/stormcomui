@@ -930,6 +930,9 @@ export class InventoryService {
     userId?: string
   ): Promise<void> {
     await prisma.$transaction(async (tx) => {
+      const logEntries: Prisma.InventoryLogCreateManyInput[] = [];
+      const lowStockChecks: Array<{ productId: string; variantId?: string; newQty: number; threshold: number }> = [];
+
       for (const item of items) {
         if (item.variantId) {
           // Variant-level deduction
@@ -975,24 +978,22 @@ export class InventoryService {
             },
           });
 
-          await tx.inventoryLog.create({
-            data: {
-              storeId,
-              productId: item.productId,
-              variantId: item.variantId,
-              orderId,
-              previousQty: variant.inventoryQty,
-              newQty: newVariantQty,
-              changeQty: -item.quantity,
-              reason: InventoryAdjustmentReason.ORDER_CREATED,
-              note: `Order ${orderId} - Variant: ${variant.name}`,
-              userId,
-            },
+          logEntries.push({
+            storeId,
+            productId: item.productId,
+            variantId: item.variantId,
+            orderId,
+            previousQty: variant.inventoryQty,
+            newQty: newVariantQty,
+            changeQty: -item.quantity,
+            reason: InventoryAdjustmentReason.ORDER_CREATED,
+            note: `Order ${orderId} - Variant: ${variant.name}`,
+            userId,
           });
 
-          // Check low stock alert
+          // Collect low stock check
           if (newVariantQty <= variant.lowStockThreshold && variant.inventoryQty > variant.lowStockThreshold) {
-            await this.createLowStockAuditLog(tx, storeId, item.productId, item.variantId, newVariantQty, variant.lowStockThreshold);
+            lowStockChecks.push({ productId: item.productId, variantId: item.variantId, newQty: newVariantQty, threshold: variant.lowStockThreshold });
           }
         } else {
           // Product-level deduction
@@ -1023,28 +1024,36 @@ export class InventoryService {
             },
           });
 
-          await tx.inventoryLog.create({
-            data: {
-              storeId,
-              productId: item.productId,
-              orderId,
-              previousQty: product.inventoryQty,
-              newQty,
-              changeQty: -item.quantity,
-              reason: InventoryAdjustmentReason.ORDER_CREATED,
-              note: `Order ${orderId}`,
-              userId,
-            },
+          logEntries.push({
+            storeId,
+            productId: item.productId,
+            orderId,
+            previousQty: product.inventoryQty,
+            newQty,
+            changeQty: -item.quantity,
+            reason: InventoryAdjustmentReason.ORDER_CREATED,
+            note: `Order ${orderId}`,
+            userId,
           });
 
-          // Check low stock alert
+          // Collect low stock check
           if (
             newStatus !== product.inventoryStatus &&
             (newStatus === InventoryStatus.LOW_STOCK || newStatus === InventoryStatus.OUT_OF_STOCK)
           ) {
-            await this.createLowStockAuditLog(tx, storeId, item.productId, undefined, newQty, product.lowStockThreshold);
+            lowStockChecks.push({ productId: item.productId, newQty, threshold: product.lowStockThreshold });
           }
         }
+      }
+
+      // Batch insert all inventory logs in one query
+      if (logEntries.length > 0) {
+        await tx.inventoryLog.createMany({ data: logEntries });
+      }
+
+      // Process low stock alerts
+      for (const check of lowStockChecks) {
+        await this.createLowStockAuditLog(tx, storeId, check.productId, check.variantId, check.newQty, check.threshold);
       }
     });
   }
@@ -1099,6 +1108,8 @@ export class InventoryService {
     userId?: string
   ): Promise<void> {
     await prisma.$transaction(async (tx) => {
+      const logEntries: Prisma.InventoryLogCreateManyInput[] = [];
+
       for (const item of items) {
         if (item.variantId) {
           // Variant-level restoration
@@ -1138,19 +1149,17 @@ export class InventoryService {
             },
           });
 
-          await tx.inventoryLog.create({
-            data: {
-              storeId,
-              productId: item.productId,
-              variantId: item.variantId,
-              orderId,
-              previousQty: variant.inventoryQty,
-              newQty: newVariantQty,
-              changeQty: item.quantity,
-              reason,
-              note: `Order ${orderId}`,
-              userId,
-            },
+          logEntries.push({
+            storeId,
+            productId: item.productId,
+            variantId: item.variantId,
+            orderId,
+            previousQty: variant.inventoryQty,
+            newQty: newVariantQty,
+            changeQty: item.quantity,
+            reason,
+            note: `Order ${orderId}`,
+            userId,
           });
         } else {
           // Product-level restoration
@@ -1178,20 +1187,23 @@ export class InventoryService {
             },
           });
 
-          await tx.inventoryLog.create({
-            data: {
-              storeId,
-              productId: item.productId,
-              orderId,
-              previousQty: product.inventoryQty,
-              newQty,
-              changeQty: item.quantity,
-              reason,
-              note: `Order ${orderId}`,
-              userId,
-            },
+          logEntries.push({
+            storeId,
+            productId: item.productId,
+            orderId,
+            previousQty: product.inventoryQty,
+            newQty,
+            changeQty: item.quantity,
+            reason,
+            note: `Order ${orderId}`,
+            userId,
           });
         }
+      }
+
+      // Batch insert all inventory logs in one query
+      if (logEntries.length > 0) {
+        await tx.inventoryLog.createMany({ data: logEntries });
       }
     });
   }

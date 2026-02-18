@@ -13,12 +13,10 @@
 import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
+import dynamic from 'next/dynamic';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { FacebookDashboard } from '@/components/integrations/facebook/dashboard';
-import { FacebookOrderImport } from '@/components/integrations/facebook/order-import';
-import { FacebookCatalogSync } from '@/components/integrations/facebook/catalog-sync';
-import { FacebookAnalytics } from '@/components/integrations/facebook/analytics';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   LayoutDashboard, 
@@ -27,6 +25,26 @@ import {
   BarChart3,
   MessageSquare 
 } from 'lucide-react';
+
+const FacebookDashboard = dynamic(
+  () => import('@/components/integrations/facebook/dashboard').then(mod => mod.FacebookDashboard),
+  { loading: () => <div className="space-y-4"><Skeleton className="h-48 w-full" /><Skeleton className="h-32 w-full" /></div> }
+);
+
+const FacebookOrderImport = dynamic(
+  () => import('@/components/integrations/facebook/order-import').then(mod => mod.FacebookOrderImport),
+  { loading: () => <Skeleton className="h-64 w-full" /> }
+);
+
+const FacebookCatalogSync = dynamic(
+  () => import('@/components/integrations/facebook/catalog-sync').then(mod => mod.FacebookCatalogSync),
+  { loading: () => <Skeleton className="h-64 w-full" /> }
+);
+
+const FacebookAnalytics = dynamic(
+  () => import('@/components/integrations/facebook/analytics').then(mod => mod.FacebookAnalytics),
+  { loading: () => <Skeleton className="h-64 w-full" /> }
+);
 
 export const metadata: Metadata = {
   title: 'Facebook Integration | Settings | StormCom',

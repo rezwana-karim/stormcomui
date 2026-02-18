@@ -4,13 +4,27 @@
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { redirect } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
 import {
   SidebarInset,
   SidebarProvider,
 } from "@/components/ui/sidebar";
-import { ProductEditForm } from "@/components/product-edit-form";
+import { Skeleton } from "@/components/ui/skeleton";
+
+const ProductEditForm = dynamic(
+  () => import("@/components/product-edit-form").then(mod => mod.ProductEditForm),
+  {
+    loading: () => (
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-10 w-32" />
+      </div>
+    ),
+  }
+);
 
 export const metadata = {
   title: 'Edit Product | Dashboard',

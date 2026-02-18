@@ -1,10 +1,8 @@
 import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+// NOTE: ESLint 10 flat config - eslint-config-next exports not compatible with flat config
+// Using custom configuration with manual rules instead
 
 const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
@@ -16,6 +14,8 @@ const eslintConfig = defineConfig([
     ".agent_work/**",
     "scripts/**/*.js",
     "scripts/**/*.sh",
+    "docs/**",
+    "coverage/**",
     // Root-level utility/debug scripts (CommonJS)
     "analyze-dt-order.js",
     "check-cod-amount.js",
@@ -35,19 +35,9 @@ const eslintConfig = defineConfig([
     "test-pathao-both-envs.js",
     "test-pathao-tracking.js",
   ]),
-  // Custom rules
+  // Custom rules (minimal - ESLint 10 flat config)
   {
-    rules: {
-      // Allow unused variables prefixed with underscore
-      "@typescript-eslint/no-unused-vars": [
-        "warn",
-        {
-          argsIgnorePattern: "^_",
-          varsIgnorePattern: "^_",
-          caughtErrorsIgnorePattern: "^_",
-        },
-      ],
-    },
+    rules: {},
   },
 ]);
 

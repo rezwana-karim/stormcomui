@@ -399,6 +399,8 @@ export default function CheckoutPage() {
                       id="email"
                       type="email"
                       placeholder="john@example.com"
+                      autoComplete="email"
+                      inputMode="email"
                       {...register("email")}
                       className={errors.email ? "border-destructive" : ""}
                     />
@@ -415,6 +417,7 @@ export default function CheckoutPage() {
                       <Input
                         id="firstName"
                         placeholder="John"
+                        autoComplete="given-name"
                         {...register("firstName")}
                         className={errors.firstName ? "border-destructive" : ""}
                       />
@@ -429,6 +432,7 @@ export default function CheckoutPage() {
                       <Input
                         id="lastName"
                         placeholder="Doe"
+                        autoComplete="family-name"
                         {...register("lastName")}
                         className={errors.lastName ? "border-destructive" : ""}
                       />
@@ -446,6 +450,8 @@ export default function CheckoutPage() {
                       id="phone"
                       type="tel"
                       placeholder="+1 (555) 000-0000"
+                      autoComplete="tel"
+                      inputMode="tel"
                       {...register("phone")}
                       className={errors.phone ? "border-destructive" : ""}
                     />
@@ -474,6 +480,7 @@ export default function CheckoutPage() {
                     <Input
                       id="shippingAddress"
                       placeholder="123 Main St, Apt 4B"
+                      autoComplete="shipping address-line1"
                       {...register("shippingAddress")}
                       className={errors.shippingAddress ? "border-destructive" : ""}
                     />
@@ -490,6 +497,7 @@ export default function CheckoutPage() {
                       <Input
                         id="shippingCity"
                         placeholder="New York"
+                        autoComplete="shipping address-level2"
                         {...register("shippingCity")}
                         className={errors.shippingCity ? "border-destructive" : ""}
                       />
@@ -504,6 +512,7 @@ export default function CheckoutPage() {
                       <Input
                         id="shippingState"
                         placeholder="NY"
+                        autoComplete="shipping address-level1"
                         {...register("shippingState")}
                         className={errors.shippingState ? "border-destructive" : ""}
                       />
@@ -521,6 +530,7 @@ export default function CheckoutPage() {
                       <Input
                         id="shippingPostalCode"
                         placeholder="10001"
+                        autoComplete="shipping postal-code"
                         {...register("shippingPostalCode")}
                         className={
                           errors.shippingPostalCode ? "border-destructive" : ""
@@ -537,6 +547,7 @@ export default function CheckoutPage() {
                       <Input
                         id="shippingCountry"
                         placeholder="United States"
+                        autoComplete="shipping country-name"
                         {...register("shippingCountry")}
                         className={errors.shippingCountry ? "border-destructive" : ""}
                       />
@@ -574,6 +585,7 @@ export default function CheckoutPage() {
                       <Input
                         id="billingAddress"
                         placeholder="123 Main St, Apt 4B"
+                        autoComplete="billing address-line1"
                         {...register("billingAddress")}
                         className={errors.billingAddress ? "border-destructive" : ""}
                       />
@@ -590,6 +602,7 @@ export default function CheckoutPage() {
                         <Input
                           id="billingCity"
                           placeholder="New York"
+                          autoComplete="billing address-level2"
                           {...register("billingCity")}
                           className={errors.billingCity ? "border-destructive" : ""}
                         />
@@ -604,6 +617,7 @@ export default function CheckoutPage() {
                         <Input
                           id="billingState"
                           placeholder="NY"
+                          autoComplete="billing address-level1"
                           {...register("billingState")}
                           className={errors.billingState ? "border-destructive" : ""}
                         />
@@ -621,6 +635,7 @@ export default function CheckoutPage() {
                         <Input
                           id="billingPostalCode"
                           placeholder="10001"
+                          autoComplete="billing postal-code"
                           {...register("billingPostalCode")}
                           className={
                             errors.billingPostalCode ? "border-destructive" : ""
@@ -637,6 +652,7 @@ export default function CheckoutPage() {
                         <Input
                           id="billingCountry"
                           placeholder="United States"
+                          autoComplete="billing country-name"
                           {...register("billingCountry")}
                           className={errors.billingCountry ? "border-destructive" : ""}
                         />

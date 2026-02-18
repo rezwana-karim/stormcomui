@@ -458,7 +458,7 @@ export class OrderProcessingService {
         try {
           const stripe = (await import('stripe')).default;
           const stripeClient = new stripe(stripeSecretKey, {
-            apiVersion: '2025-11-17.clover',
+            apiVersion: '2026-01-28.clover',
           });
 
           await stripeClient.refunds.create({

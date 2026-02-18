@@ -4,7 +4,7 @@
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { redirect } from 'next/navigation';
-import { ProductForm } from '@/components/product-form';
+import dynamic from 'next/dynamic';
 import { AppSidebar } from "@/components/app-sidebar";
 import ClientOnly from '@/components/ClientOnly'
 import { SiteHeader } from "@/components/site-header";
@@ -12,6 +12,20 @@ import {
   SidebarInset,
   SidebarProvider,
 } from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
+
+const ProductForm = dynamic(
+  () => import('@/components/product-form').then(mod => mod.ProductForm),
+  {
+    loading: () => (
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-10 w-32" />
+      </div>
+    ),
+  }
+);
 
 export const metadata = {
   title: 'Create Product | Dashboard',

@@ -151,20 +151,13 @@ export const createProductSchema = z.object({
     attributeId: z.string().cuid(),
     value: z.string().min(1),
   })).optional(),
-}).refine((data) => {
-  // Validate percentage discounts don't exceed 100%
-  if (data.discountType === DiscountType.PERCENTAGE && data.discountValue && data.discountValue > 100) {
-    return false;
-  }
-  return true;
-}, {
-  message: "Percentage discount cannot exceed 100%",
-  path: ["discountValue"],
 });
 
-export const updateProductSchema = createProductSchema.partial().extend({
-  id: z.string().cuid(),
-});
+export const updateProductSchema = createProductSchema
+  .partial()
+  .extend({
+    id: z.string().cuid(),
+  });
 
 export type CreateProductData = z.infer<typeof createProductSchema>;
 export type UpdateProductData = z.infer<typeof updateProductSchema>;

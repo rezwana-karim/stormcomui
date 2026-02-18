@@ -132,3 +132,4 @@ prisma-reset-output.txt
 test-*.txt
 dev-session*.log
 .auth/
+*.py
