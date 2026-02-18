@@ -545,11 +545,11 @@ export default function CheckoutSuccessPage() {
         {/* Download Invoice Button */}
         <Button
           onClick={handleDownloadInvoice}
-          disabled={!order || isDownloadingInvoice || loading}
+          disabled={!order || isDownloadingInvoice || loading || !!error}
           className="w-full"
           size="lg"
-          variant="default"
-          title={!order ? (loading ? 'Loading order...' : 'Order not loaded') : ''}
+          variant={error ? "destructive" : "default"}
+          title={error ? error : loading ? 'Loading order...' : !order ? 'Order not loaded' : 'Download Invoice'}
         >
           {isDownloadingInvoice ? (
             <>
@@ -560,6 +560,11 @@ export default function CheckoutSuccessPage() {
             <>
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               Loading Order...
+            </>
+          ) : error ? (
+            <>
+              <AlertCircle className="mr-2 h-5 w-5" />
+              Error Loading Order
             </>
           ) : (
             <>
