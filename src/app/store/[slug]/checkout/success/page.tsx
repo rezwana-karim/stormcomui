@@ -20,7 +20,8 @@ import {
   Truck,
   AlertCircle,
   Loader2,
-  RefreshCw
+  RefreshCw,
+  Download
 } from "lucide-react";
 import { toast } from "sonner";
 import { useStoreUrl } from "@/components/storefront/store-url-provider";
@@ -75,6 +76,7 @@ export default function CheckoutSuccessPage() {
   const [error, setError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [verificationAttempts, setVerificationAttempts] = useState(0);
+  const [isDownloadingInvoice, setIsDownloadingInvoice] = useState(false);
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchOrder = useCallback(async () => {
@@ -136,6 +138,46 @@ export default function CheckoutSuccessPage() {
       setVerificationAttempts(prev => prev + 1);
     }
   }, [orderId, storeApiUrl, fetchOrder]);
+
+  // Handle invoice download
+  const handleDownloadInvoice = async () => {
+    if (!order) return;
+
+    try {
+      setIsDownloadingInvoice(true);
+
+      console.log('📥 Downloading invoice for order:', order.id);
+      console.log('🔗 API URL:', storeApiUrl(`/orders/${order.id}/invoice`));
+
+      const response = await fetch(storeApiUrl(`/orders/${order.id}/invoice`));
+
+      if (!response.ok) {
+        throw new Error('Failed to generate invoice');
+      }
+
+      // Get the PDF blob
+      const blob = await response.blob();
+      console.log('📄 PDF blob size:', blob.size, 'bytes');
+
+      // Create a download link and trigger it
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `invoice-${order.orderNumber}-${new Date().toISOString().split('T')[0]}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      console.log('✅ Invoice downloaded successfully');
+      toast.success('Invoice downloaded successfully');
+    } catch (error) {
+      console.error('❌ Error downloading invoice:', error);
+      toast.error('Failed to download invoice');
+    } finally {
+      setIsDownloadingInvoice(false);
+    }
+  };
 
   // Fetch order details
   useEffect(() => {
@@ -484,6 +526,29 @@ export default function CheckoutSuccessPage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Download Invoice Button */}
+        {order && (
+          <Button
+            onClick={handleDownloadInvoice}
+            disabled={isDownloadingInvoice}
+            className="w-full"
+            size="lg"
+            variant="default"
+          >
+            {isDownloadingInvoice ? (
+              <>
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                Generating Invoice...
+              </>
+            ) : (
+              <>
+                <Download className="mr-2 h-5 w-5" />
+                Download Invoice
+              </>
+            )}
+          </Button>
+        )}
 
         {/* Actions */}
         <div className="flex flex-col sm:flex-row gap-3">
