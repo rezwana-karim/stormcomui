@@ -21,7 +21,8 @@ import {
   AlertCircle,
   Loader2,
   RefreshCw,
-  Download
+  Download,
+  FileText
 } from "lucide-react";
 import { toast } from "sonner";
 import { useStoreUrl } from "@/components/storefront/store-url-provider";
@@ -238,7 +239,25 @@ export default function CheckoutSuccessPage() {
   };
 
   if (!orderId) {
-    return null;
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-green-50/50 to-background py-8 px-4">
+        <div className="max-w-3xl mx-auto">
+          <Card className="border-red-300 bg-red-50">
+            <CardContent className="py-6">
+              <div className="flex items-center gap-3">
+                <AlertCircle className="h-6 w-6 text-red-600" />
+                <div>
+                  <p className="font-semibold text-red-900">Missing Order ID</p>
+                  <p className="text-sm text-red-800 mt-1">
+                    This success page requires an order ID. Please return to the store and complete your order again.
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
   }
 
   const formatCurrency = (amount: number, currency = "BDT") => {
@@ -278,6 +297,27 @@ export default function CheckoutSuccessPage() {
           <Card className="border-purple-200 bg-purple-50">
             <CardContent className="py-3 text-xs">
               <p>🐛 <strong>DEBUG:</strong> orderId={orderId}, loading={loading}, order={order ? '✓' : '✗'}, error={error ? '✓' : '✗'}</p>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* ERROR BANNER - Always visible if there's an error */}
+        {error && (
+          <Card className="border-red-300 bg-red-50">
+            <CardContent className="py-4">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <p className="font-semibold text-red-900">Order Loading Error</p>
+                  <p className="text-sm text-red-800 mt-1">{error}</p>
+                  <p className="text-xs text-red-700 mt-2">
+                    If this persists:
+                    <br />• Try refreshing the page (F5)
+                    <br />• Clear browser cache and cookies
+                    <br />• Contact support if problem continues
+                  </p>
+                </div>
+              </div>
             </CardContent>
           </Card>
         )}
@@ -542,37 +582,52 @@ export default function CheckoutSuccessPage() {
           </CardContent>
         </Card>
 
-        {/* Download Invoice Button */}
-        <Button
-          onClick={handleDownloadInvoice}
-          disabled={!order || isDownloadingInvoice || loading || !!error}
-          className="w-full"
-          size="lg"
-          variant={error ? "destructive" : "default"}
-          title={error ? error : loading ? 'Loading order...' : !order ? 'Order not loaded' : 'Download Invoice'}
-        >
-          {isDownloadingInvoice ? (
-            <>
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              Generating Invoice...
-            </>
-          ) : loading ? (
-            <>
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              Loading Order...
-            </>
-          ) : error ? (
-            <>
-              <AlertCircle className="mr-2 h-5 w-5" />
-              Error Loading Order
-            </>
-          ) : (
-            <>
-              <Download className="mr-2 h-5 w-5" />
-              Download Invoice
-            </>
-          )}
-        </Button>
+        {/* Download Invoice Section - Highlighted */}
+        <Card className="bg-amber-50 border-2 border-amber-200 dark:bg-amber-950/30 dark:border-amber-700">
+          <CardContent className="pt-6">
+            <div className="space-y-3">
+              <div className="flex items-start gap-3">
+                <FileText className="h-6 w-6 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="font-semibold text-amber-900 dark:text-amber-50">Need Your Invoice?</h3>
+                  <p className="text-sm text-amber-800 dark:text-amber-200">
+                    Download your invoice for accounting, warranty, or record-keeping purposes
+                  </p>
+                </div>
+              </div>
+              <Button
+                onClick={handleDownloadInvoice}
+                disabled={!order || isDownloadingInvoice || loading || !!error}
+                className="w-full"
+                size="lg"
+                variant={error ? "destructive" : "default"}
+                title={error ? error : loading ? 'Loading order...' : !order ? 'Order not loaded' : 'Download Invoice'}
+              >
+                {isDownloadingInvoice ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Generating Invoice...
+                  </>
+                ) : loading ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Loading Order...
+                  </>
+                ) : error ? (
+                  <>
+                    <AlertCircle className="mr-2 h-5 w-5" />
+                    Error Loading Order
+                  </>
+                ) : (
+                  <>
+                    <Download className="mr-2 h-5 w-5" />
+                    Download Invoice
+                  </>
+                )}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Track Order Button */}
         {order && order.customerEmail && (
