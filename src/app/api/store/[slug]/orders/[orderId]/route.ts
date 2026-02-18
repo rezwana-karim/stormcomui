@@ -127,6 +127,7 @@ export async function GET(
         discountAmount: order.discountAmount,
         currency: store.currency || "BDT",
         createdAt: order.createdAt.toISOString(),
+        customerEmail: order.customerEmail,
         shippingAddress: shippingAddressData,
         items: order.items.map((item: { id: string; productName: string; quantity: number; price: number; productId: string | null; variantId: string | null }) => ({
           id: item.id,

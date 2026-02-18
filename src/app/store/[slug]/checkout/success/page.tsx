@@ -34,6 +34,7 @@ interface OrderDetails {
   total: number;
   currency: string;
   createdAt: string;
+  customerEmail?: string | null;
   shippingAddress: {
     name: string;
     address: string;
@@ -547,6 +548,23 @@ export default function CheckoutSuccessPage() {
                 Download Invoice
               </>
             )}
+          </Button>
+        )}
+
+        {/* Track Order Button */}
+        {order && order.customerEmail && (
+          <Button
+            asChild
+            variant="outline"
+            className="w-full"
+            size="lg"
+          >
+            <Link
+              href={storeUrl(`/orders/view?orderNumber=${encodeURIComponent(order.orderNumber)}&email=${encodeURIComponent(order.customerEmail)}`)}
+            >
+              <Package className="mr-2 h-5 w-5" />
+              Track Your Order
+            </Link>
           </Button>
         )}
 
