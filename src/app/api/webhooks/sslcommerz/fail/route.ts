@@ -52,7 +52,7 @@ async function handleFailCallback(data: Record<string, string>) {
   }
 
   // Find store for redirect URL
-  let redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure`;
+  let redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/store/demo-store/checkout/failure`; // Use demo-store as fallback
   
   if (storeId) {
     const store = await prisma.store.findUnique({
@@ -60,7 +60,7 @@ async function handleFailCallback(data: Record<string, string>) {
       select: { slug: true },
     });
     
-    if (store) {
+    if (store?.slug) {
       redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/store/${store.slug}/checkout/failure`;
     }
   }

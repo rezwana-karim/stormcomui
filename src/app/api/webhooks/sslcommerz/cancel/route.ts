@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Find store for redirect URL
-    let redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/checkout`;
+    let redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/store/demo-store/checkout`; // Use demo-store as fallback
     
     if (storeId) {
       const store = await prisma.store.findUnique({
@@ -65,8 +65,8 @@ export async function POST(req: NextRequest) {
         select: { slug: true },
       });
       
-      if (store) {
-        redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/store/${store.slug}/checkout/cancel`;
+      if (store?.slug) {
+        redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/store/${store.slug}/checkout`;
       }
     }
 
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error('SSLCommerz cancel webhook error:', error);
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/checkout?error=processing_error`
+      `${process.env.NEXT_PUBLIC_APP_URL}/store/demo-store/checkout?error=processing_error`
     );
   }
 }

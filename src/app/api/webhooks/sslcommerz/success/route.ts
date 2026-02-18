@@ -238,15 +238,32 @@ export async function POST(req: NextRequest) {
         });
 
         // Step 7: Redirect to store-specific success page
-        const store = await prisma.store.findFirst({
-          where: { id: order.storeId },
-          select: { slug: true },
-        });
+        let store = null;
         
+        // Try to fetch store using order's storeId
+        if (order.storeId) {
+          store = await prisma.store.findFirst({
+            where: { id: order.storeId },
+            select: { slug: true },
+          });
+          console.log('Store lookup by order.storeId:', { storeId: order.storeId, found: !!store });
+        }
+        
+        // If not found, try value_c (storeId from payment metadata)
+        if (!store && data.value_c) {
+          store = await prisma.store.findFirst({
+            where: { id: data.value_c },
+            select: { slug: true },
+          });
+          console.log('Store lookup by value_c:', { storeId: data.value_c, found: !!store });
+        }
+        
+        // IMPORTANT: Always redirect to store-specific path for consistency
         const redirectPath = store?.slug 
           ? `/store/${store.slug}/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`
-          : `/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`;
+          : `/store/demo-store/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`; // Fallback to demo store if lookup fails
           
+        console.log('Redirecting to success page:', { redirectPath, hasStore: !!store });
         return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
       }
     }
@@ -332,15 +349,23 @@ export async function GET(req: NextRequest) {
         }
 
         // Redirect to success page
-        const store = await prisma.store.findFirst({
-          where: { id: storeId },
-          select: { slug: true },
-        });
+        let store = null;
         
+        // Try to fetch store using storeId from payment metadata
+        if (storeId) {
+          store = await prisma.store.findFirst({
+            where: { id: storeId },
+            select: { slug: true },
+          });
+          console.log('GET: Store lookup by storeId:', { storeId, found: !!store });
+        }
+        
+        // IMPORTANT: Always redirect to store-specific path for consistency
         const redirectPath = store?.slug 
           ? `/store/${store.slug}/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`
-          : `/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`;
+          : `/store/demo-store/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`; // Fallback to demo store if lookup fails
           
+        console.log('GET: Redirecting to success page:', { redirectPath, hasStore: !!store });
         return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
       }
     }
