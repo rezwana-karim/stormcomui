@@ -583,13 +583,15 @@ export default function CheckoutSuccessPage() {
         </Card>
 
         {/* Download Invoice Section - Highlighted */}
-        <Card className="bg-amber-50 border-2 border-amber-200 dark:bg-amber-950/30 dark:border-amber-700">
+        <Card className="bg-gradient-to-br from-amber-50 to-amber-100/50 border-2 border-amber-300 dark:from-amber-950/50 dark:to-amber-900/30 dark:border-amber-600 shadow-md">
           <CardContent className="pt-6">
-            <div className="space-y-3">
+            <div className="space-y-4">
               <div className="flex items-start gap-3">
-                <FileText className="h-6 w-6 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                <div className="p-2 bg-amber-200/50 dark:bg-amber-700/30 rounded-lg">
+                  <FileText className="h-6 w-6 text-amber-700 dark:text-amber-300" />
+                </div>
                 <div>
-                  <h3 className="font-semibold text-amber-900 dark:text-amber-50">Need Your Invoice?</h3>
+                  <h3 className="font-bold text-lg text-amber-900 dark:text-amber-50">Need Your Invoice?</h3>
                   <p className="text-sm text-amber-800 dark:text-amber-200">
                     Download your invoice for accounting, warranty, or record-keeping purposes
                   </p>
@@ -597,10 +599,16 @@ export default function CheckoutSuccessPage() {
               </div>
               <Button
                 onClick={handleDownloadInvoice}
-                disabled={!order || isDownloadingInvoice || loading || !!error}
-                className="w-full"
+                disabled={!order || isDownloadingInvoice || (loading && !order) || !!error}
+                className={`w-full font-semibold transition-all ${
+                  loading && !order 
+                    ? 'bg-amber-500 hover:bg-amber-600 text-white' 
+                    : error 
+                    ? '' 
+                    : 'bg-amber-600 hover:bg-amber-700 text-white'
+                }`}
                 size="lg"
-                variant={error ? "destructive" : "default"}
+                variant={error ? "destructive" : loading && !order ? "default" : "default"}
                 title={error ? error : loading ? 'Loading order...' : !order ? 'Order not loaded' : 'Download Invoice'}
               >
                 {isDownloadingInvoice ? (
