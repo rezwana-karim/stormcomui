@@ -337,8 +337,12 @@ export default function CheckoutPage() {
         description: "You will receive a confirmation email shortly.",
       });
 
-      // Redirect to success page
-      router.push(storeUrl(`/checkout/success?orderId=${result.order.id}`));
+      // Redirect to store-specific success page
+      console.log('🔍 Redirecting to success page for orderId:', result.order.id);
+      console.log('🔍 Store slug:', storeSlug);
+      const successPath = `/store/${storeSlug}/checkout/success?orderId=${result.order.id}`;
+      console.log('🔍 Success path:', successPath);
+      router.push(successPath);
     } catch (error) {
       console.error("Checkout error:", error);
       toast.error("Checkout failed", {
