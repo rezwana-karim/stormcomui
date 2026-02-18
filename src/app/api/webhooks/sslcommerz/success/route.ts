@@ -238,15 +238,26 @@ export async function POST(req: NextRequest) {
         });
 
         // Step 7: Redirect to store-specific success page
+        console.log('🔍 [WEBHOOK SUCCESS REDIRECT] Starting redirect process:', {
+          orderId,
+          'order.storeId': order.storeId,
+          'data.value_a': data.value_a,
+          'data.value_c': data.value_c,
+        });
+
         let store = null;
         
-        // Try to fetch store using order's storeId
+        // Try to fetch store using order's storeId first
         if (order.storeId) {
           store = await prisma.store.findFirst({
             where: { id: order.storeId },
             select: { slug: true },
           });
-          console.log('Store lookup by order.storeId:', { storeId: order.storeId, found: !!store });
+          console.log('🔍 [WEBHOOK SUCCESS] Store lookup by order.storeId:', {
+            storeId: order.storeId,
+            found: !!store,
+            slug: store?.slug || 'N/A',
+          });
         }
         
         // If not found, try value_c (storeId from payment metadata)
