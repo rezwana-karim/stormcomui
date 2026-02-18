@@ -119,6 +119,8 @@ export default function CheckoutPage() {
   const removeItem = useCart((state) => state.removeItem);
   const getSubtotal = useCart((state) => state.getSubtotal);
   const getCourierTotal = useCart((state) => state.getCourierTotal);
+  const deliveryLocation = useCart((state) => state.deliveryLocation);
+  const setDeliveryLocation = useCart((state) => state.setDeliveryLocation);
   
   const [isProcessing, setIsProcessing] = useState(false);
   const [isValidating, setIsValidating] = useState(true);
@@ -207,6 +209,13 @@ export default function CheckoutPage() {
   const tax = 0; // Bangladesh: Most items have 0% VAT
   const shipping = getCourierTotal();
   const total = subtotal + tax + shipping;
+
+  // Set default delivery location on mount if not set
+  useEffect(() => {
+    if (!deliveryLocation && items.length > 0) {
+      setDeliveryLocation('inside_dhaka');
+    }
+  }, [deliveryLocation, items.length, setDeliveryLocation]);
 
   const onSubmit = async (data: CheckoutFormData) => {
     setIsProcessing(true);
@@ -458,12 +467,53 @@ export default function CheckoutPage() {
                 </CardContent>
               </Card>
 
-              {/* Shipping Address */}
+              {/* Delivery Location */}
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <span className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground text-sm font-bold">
                       2
+                    </span>
+                    Delivery Location
+                  </CardTitle>
+                  <CardDescription>
+                    Select your delivery area to calculate shipping charges
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <RadioGroup
+                    value={deliveryLocation || 'inside_dhaka'}
+                    onValueChange={(value) => setDeliveryLocation(value as 'inside_dhaka' | 'outside_dhaka')}
+                    className="space-y-3"
+                  >
+                    <div className="flex items-center space-x-3 p-4 border rounded-lg transition-colors hover:border-primary/50">
+                      <RadioGroupItem value="inside_dhaka" id="inside_dhaka" />
+                      <Label htmlFor="inside_dhaka" className="flex-1 cursor-pointer">
+                        <div>
+                          <p className="font-medium">Inside Dhaka</p>
+                          <p className="text-sm text-muted-foreground">Delivery within Dhaka city</p>
+                        </div>
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-3 p-4 border rounded-lg transition-colors hover:border-primary/50">
+                      <RadioGroupItem value="outside_dhaka" id="outside_dhaka" />
+                      <Label htmlFor="outside_dhaka" className="flex-1 cursor-pointer">
+                        <div>
+                          <p className="font-medium">Outside Dhaka</p>
+                          <p className="text-sm text-muted-foreground">Delivery outside Dhaka city</p>
+                        </div>
+                      </Label>
+                    </div>
+                  </RadioGroup>
+                </CardContent>
+              </Card>
+
+              {/* Shipping Address */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <span className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground text-sm font-bold">
+                      3
                     </span>
                     Shipping Address
                   </CardTitle>
@@ -656,7 +706,7 @@ export default function CheckoutPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <span className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground text-sm font-bold">
-                      3
+                      4
                     </span>
                     Payment Method
                   </CardTitle>
