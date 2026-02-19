@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { VariantSelector, type Variant } from "./variant-selector";
 import { AddToCartButton } from "./add-to-cart-button";
 import { PriceDisplay } from "./price-display";
 import { StockBadge } from "./stock-badge";
 import { Truck } from "lucide-react";
-import { DiscountType, type DiscountInfo } from "@/lib/discount-utils";
+import { DiscountType, type DiscountInfo, getEffectiveDiscount } from "@/lib/discount-utils";
 
 interface ProductDetailsProps {
   product: {
@@ -41,25 +41,31 @@ export function ProductDetails({
   storeSlug,
   onImageChange,
 }: ProductDetailsProps) {
-  const defaultVariant = useMemo(
-    () => variants.find((v) => v.isDefault) || variants[0] || null,
-    [variants]
-  );
-  
-  const [selectedVariant, setSelectedVariant] = useState<Variant | null>(defaultVariant);
+  // No variant pre-selected: show product.price initially, variant price only after user selection
+  const [selectedVariant, setSelectedVariant] = useState<Variant | null>(null);
 
-  // Calculate current price and inventory based on variant selection
+  // Show product default price until user explicitly picks a variant
   const currentPrice = selectedVariant?.price ?? product.price;
   const currentCompareAtPrice = selectedVariant?.compareAtPrice ?? product.compareAtPrice;
-  const currentInventory = selectedVariant?.inventoryQty ?? product.inventoryQty;
+  const currentInventory = selectedVariant ? selectedVariant.inventoryQty : product.inventoryQty;
 
-  // Build discount info for price display
+  // Build discount info for product and variant
   const productDiscount: DiscountInfo = {
     discountType: product.discountType ?? null,
     discountValue: product.discountValue ?? null,
     discountStartDate: product.discountStartDate ? new Date(product.discountStartDate) : null,
     discountEndDate: product.discountEndDate ? new Date(product.discountEndDate) : null,
   };
+
+  const variantDiscount: DiscountInfo | null = selectedVariant ? {
+    discountType: selectedVariant.discountType ?? null,
+    discountValue: selectedVariant.discountValue ?? null,
+    discountStartDate: selectedVariant.discountStartDate ? new Date(selectedVariant.discountStartDate) : null,
+    discountEndDate: selectedVariant.discountEndDate ? new Date(selectedVariant.discountEndDate) : null,
+  } : null;
+
+  // Use variant discount if active, otherwise fall back to product discount
+  const effectiveDiscount = getEffectiveDiscount(productDiscount, variantDiscount);
 
   // Check if product has courier pricing
   const hasCourierPricing = (product.courierPriceInsideDhaka ?? 0) > 0 || (product.courierPriceOutsideDhaka ?? 0) > 0;
@@ -79,7 +85,7 @@ export function ProductDetails({
         <PriceDisplay
           price={currentPrice}
           compareAtPrice={currentCompareAtPrice}
-          discount={productDiscount}
+          discount={effectiveDiscount}
           size="lg"
         />
       </div>
@@ -124,6 +130,7 @@ export function ProductDetails({
       {variants.length >= 1 && (
         <VariantSelector
           variants={variants}
+          selectedVariantId={selectedVariant?.id ?? null}
           onVariantChange={handleVariantChange}
         />
       )}
