@@ -71,10 +71,15 @@ export function ProductDetails({
   const hasCourierPricing = (product.courierPriceInsideDhaka ?? 0) > 0 || (product.courierPriceOutsideDhaka ?? 0) > 0;
 
   const handleVariantChange = (variant: Variant) => {
-    setSelectedVariant(variant);
-    // Update image gallery if variant has an image
-    if (variant.image && onImageChange) {
-      onImageChange(variant.image);
+    // Toggle: if already selected, deselect it (go back to default product price)
+    if (selectedVariant?.id === variant.id) {
+      setSelectedVariant(null);
+    } else {
+      setSelectedVariant(variant);
+      // Update image gallery if variant has an image
+      if (variant.image && onImageChange) {
+        onImageChange(variant.image);
+      }
     }
   };
 
