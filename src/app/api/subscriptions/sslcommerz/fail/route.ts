@@ -1,15 +1,18 @@
 /**
- * POST /api/subscriptions/sslcommerz/fail
+ * POST/GET /api/subscriptions/sslcommerz/fail
  * 
  * Handles SSLCommerz payment failure callback for subscription payments.
  * Marks the payment as failed and redirects to billing page with error.
+ * 
+ * Note: SSLCommerz redirects users via GET request,
+ * while webhooks use POST. Both methods are supported.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { handlePaymentWebhook } from '@/lib/subscription';
 import { getAppUrl } from '@/lib/utils';
 
-export async function POST(req: NextRequest) {
+async function handleFailCallback(req: NextRequest) {
   try {
     const data = await parseFormOrJson(req);
     const appUrl = getAppUrl();
@@ -25,13 +28,21 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.redirect(
-      `${appUrl}/settings/billing?error=payment_failed&txn=${data.tran_id || ''}`
+      `${appUrl}/payment/error?reason=payment_failed&txn=${data.tran_id || ''}`
     );
   } catch (error) {
     console.error('[sub/sslcommerz/fail] Error:', error);
     const appUrl = getAppUrl();
-    return NextResponse.redirect(`${appUrl}/settings/billing?error=payment_failed`);
+    return NextResponse.redirect(`${appUrl}/payment/error?reason=payment_failed`);
   }
+}
+
+export async function POST(req: NextRequest) {
+  return handleFailCallback(req);
+}
+
+export async function GET(req: NextRequest) {
+  return handleFailCallback(req);
 }
 
 async function parseFormOrJson(req: NextRequest): Promise<Record<string, string>> {
