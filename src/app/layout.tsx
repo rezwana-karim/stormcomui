@@ -17,6 +17,13 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const getMetadataBase = () => {
+  const url = (process.env.NEXTAUTH_URL || "http://localhost:3000")
+    .trim()
+    .replace(/^["']|["']$/g, "");
+  return new URL(url);
+};
+
 export const metadata: Metadata = {
   title: {
     default: "StormCom - Multi-Tenant SaaS Platform",
@@ -26,7 +33,7 @@ export const metadata: Metadata = {
   keywords: ["Next.js", "React", "TypeScript", "SaaS", "Multi-tenant", "Authentication"],
   authors: [{ name: "StormCom Team" }],
   creator: "StormCom",
-  metadataBase: new URL(process.env.NEXTAUTH_URL || "http://localhost:3000"),
+  metadataBase: getMetadataBase(),
   openGraph: {
     type: "website",
     locale: "en_US",

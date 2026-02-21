@@ -4,7 +4,7 @@ import EmailProvider from "next-auth/providers/email";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { Resend } from "resend";
 import { PrismaAdapter } from "@auth/prisma-adapter";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { ORG_ROLE_PRIORITY, STORE_ROLE_PRIORITY } from "@/lib/constants";
 import type { Role, AccountStatus } from "@prisma/client";
@@ -75,9 +75,15 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Email and password required");
         }
 
-        // Find user by email
+        // Normalize email using the same logic as EmailProvider
+        const [local, domain] = credentials.email.toLowerCase().trim().split("@");
+        const normalizedEmail = domain === "gmail.com" 
+          ? `${local.replace(/\./g, "")}@${domain}`
+          : `${local}@${domain}`;
+
+        // Find user by normalized email
         const user = await prisma.user.findUnique({
-          where: { email: credentials.email }
+          where: { email: normalizedEmail }
         });
 
         if (!user || !user.passwordHash) {
@@ -267,3 +273,4 @@ export const authOptions: NextAuthOptions = {
     },
   },
 };
+
