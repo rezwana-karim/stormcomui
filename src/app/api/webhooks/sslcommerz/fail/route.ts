@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getAppUrl } from '@/lib/utils';
 
 async function handleFailCallback(data: Record<string, string>) {
   console.log('SSLCommerz Fail Callback:', {
@@ -52,7 +53,7 @@ async function handleFailCallback(data: Record<string, string>) {
   }
 
   // Find store for redirect URL
-  let redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure`;
+  let redirectUrl = `${getAppUrl()}/checkout/failure`;
   
   if (storeId) {
     const store = await prisma.store.findUnique({
@@ -61,7 +62,7 @@ async function handleFailCallback(data: Record<string, string>) {
     });
     
     if (store) {
-      redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/store/${store.slug}/checkout/failure`;
+      redirectUrl = `${getAppUrl()}/store/${store.slug}/checkout/failure`;
     }
   }
 
@@ -103,7 +104,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error('SSLCommerz fail webhook error:', error);
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?error=processing_error`
+      `${getAppUrl()}/checkout/failure?error=processing_error`
     );
   }
 }
@@ -121,7 +122,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error('SSLCommerz fail webhook GET error:', error);
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?error=processing_error`
+      `${getAppUrl()}/checkout/failure?error=processing_error`
     );
   }
 }

@@ -9,19 +9,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSSLCommerzGateway } from '@/lib/subscription/payment-gateway';
 import { handlePaymentWebhook } from '@/lib/subscription';
+import { getAppUrl } from '@/lib/utils';
 
 const AMOUNT_TOLERANCE = 0.01;
-
-/**
- * Ensures app URL has proper protocol
- */
-function getAppUrl(): string {
-  const envUrl = process.env.NEXT_PUBLIC_APP_URL;
-  if (!envUrl) return 'http://localhost:3000';
-  if (envUrl.startsWith('http://') || envUrl.startsWith('https://')) return envUrl;
-  const protocol = envUrl.includes('localhost') ? 'http://' : 'https://';
-  return `${protocol}${envUrl}`;
-}
 
 export async function POST(req: NextRequest) {
   try {
