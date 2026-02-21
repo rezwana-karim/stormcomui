@@ -1,9 +1,10 @@
 "use client";
 
+import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { XCircle } from "lucide-react";
+import { XCircle, Loader2 } from "lucide-react";
 
 const ERROR_MESSAGES: Record<string, { title: string; description: string }> = {
   missing_transaction: {
@@ -36,11 +37,7 @@ const ERROR_MESSAGES: Record<string, { title: string; description: string }> = {
   },
 };
 
-/**
- * Public payment error page
- * Displays payment failure details without requiring authentication
- */
-export default function PaymentErrorPage() {
+function PaymentErrorContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   
@@ -88,5 +85,21 @@ export default function PaymentErrorPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/**
+ * Public payment error page
+ * Displays payment failure details without requiring authentication
+ */
+export default function PaymentErrorPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    }>
+      <PaymentErrorContent />
+    </Suspense>
   );
 }
