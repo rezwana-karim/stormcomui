@@ -5,6 +5,7 @@
 
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
+import { getAppUrl } from '@/lib/utils';
 import type {
   CreatePaymentParams,
   SSLCommerzPaymentResult,
@@ -169,7 +170,7 @@ export class SSLCommerzService {
       console.log('🔍 Currency:', params.currency);
       console.log('🔍 Customer:', params.customerEmail, params.customerName);
       
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+      const appUrl = getAppUrl();
       console.log('🔍 App URL:', appUrl);
       
       // Generate unique transaction ID

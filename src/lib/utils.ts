@@ -7,6 +7,21 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
+ * Returns the app base URL with the correct protocol.
+ * Uses https:// in production and http:// in all other environments.
+ * Prevents SSLCommerz from treating callback URLs as relative paths when
+ * NEXT_PUBLIC_APP_URL is set without a protocol (e.g. "codestormhub.live").
+ */
+export function getAppUrl(): string {
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (!envUrl) return 'http://localhost:3000';
+  if (envUrl.startsWith('http://') || envUrl.startsWith('https://')) return envUrl;
+  // Choose protocol based on environment: https in production, http otherwise
+  const protocol = process.env.NODE_ENV === 'production' ? 'https://' : 'http://';
+  return `${protocol}${envUrl}`;
+}
+
+/**
  * Format a number as currency
  * @param amount - The amount to format (in paisa)
  * @param currency - The currency code (default: BDT)

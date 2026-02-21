@@ -359,14 +359,14 @@ async function main() {
     prisma.subscription.create({
       data: {
         storeId: stores[0].id,
-        planId: subscriptionPlans[2].id, // Pro plan for Demo Store
-        status: "ACTIVE",
+        planId: subscriptionPlans[3].id, // Enterprise plan for Demo Store (30-day trial)
+        status: "TRIAL",
         billingCycle: "MONTHLY",
-        currentPrice: 79,
-        trialStartedAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), // 30 days ago
-        trialEndsAt: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000), // ended 16 days ago
-        currentPeriodStart: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000),
-        currentPeriodEnd: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000), // 14 days from now
+        currentPrice: 0, // Free during trial
+        trialStartedAt: new Date(), // Trial starts now
+        trialEndsAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
+        currentPeriodStart: null,
+        currentPeriodEnd: null,
         autoRenew: true,
         cancelAtPeriodEnd: false,
         termsAcceptedAt: new Date(),

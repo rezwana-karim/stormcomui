@@ -52,6 +52,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 
 const updatePlanSchema = z.object({
   name: z.string().min(1).max(100).optional(),
+  tier: z.enum(['FREE', 'BASIC', 'PRO', 'ENTERPRISE', 'CUSTOM']).optional(),
   description: z.string().nullish(),
   monthlyPrice: z.number().min(0).optional(),
   yearlyPrice: z.number().min(0).optional(),
@@ -60,10 +61,12 @@ const updatePlanSchema = z.object({
   storageLimitMb: z.number().int().min(0).optional(),
   maxOrders: z.number().int().min(-1).optional(),
   trialDays: z.number().int().min(0).optional(),
+  gracePeriodDays: z.number().int().min(0).optional(),
   posEnabled: z.boolean().optional(),
   accountingEnabled: z.boolean().optional(),
   customDomainEnabled: z.boolean().optional(),
   apiAccessEnabled: z.boolean().optional(),
+  dedicatedSupport: z.boolean().optional(),
   features: z.string().nullish(),
   badge: z.string().nullish(),
   isActive: z.boolean().optional(),

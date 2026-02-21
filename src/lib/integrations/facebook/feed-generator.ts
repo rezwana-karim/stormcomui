@@ -13,6 +13,7 @@
  */
 
 import { prisma } from '@/lib/prisma';
+import { getAppUrl } from '@/lib/utils';
 
 // =============================================================================
 // TYPES
@@ -538,7 +539,7 @@ export async function generateStoreFeed(
  */
 export function getFeedUrl(storeId: string, format: 'csv' | 'xml' = 'csv'): string {
   // Sanitize URL to remove trailing whitespace, CRLF characters, or slashes
-  const rawBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const rawBaseUrl = getAppUrl();
   const baseUrl = rawBaseUrl.trim().replace(/[\r\n]+/g, '').replace(/\/+$/, '');
   return `${baseUrl}/api/integrations/facebook/feed?storeId=${storeId}&format=${format}`;
 }

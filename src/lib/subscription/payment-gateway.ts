@@ -6,6 +6,7 @@
  */
 
 import crypto from 'crypto';
+import { getAppUrl } from '@/lib/utils';
 
 export interface CreatePaymentIntent {
   amount: number;
@@ -107,7 +108,7 @@ class SSLCommerzGateway implements PaymentGateway {
     this.ensureCredentials();
 
     const tranId = `SUB_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const appUrl = getAppUrl();
 
     const paymentData: Record<string, string> = {
       store_id: this.storeId,

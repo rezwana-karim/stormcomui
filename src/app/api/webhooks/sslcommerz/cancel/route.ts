@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getAppUrl } from '@/lib/utils';
 
 export async function POST(req: NextRequest) {
   try {
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Find store for redirect URL
-    let redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/checkout`;
+    let redirectUrl = `${getAppUrl()}/checkout`;
     
     if (storeId) {
       const store = await prisma.store.findUnique({
@@ -66,7 +67,7 @@ export async function POST(req: NextRequest) {
       });
       
       if (store) {
-        redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/store/${store.slug}/checkout/cancel`;
+        redirectUrl = `${getAppUrl()}/store/${store.slug}/checkout/cancel`;
       }
     }
 
@@ -78,7 +79,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error('SSLCommerz cancel webhook error:', error);
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/checkout?error=processing_error`
+      `${getAppUrl()}/checkout?error=processing_error`
     );
   }
 }

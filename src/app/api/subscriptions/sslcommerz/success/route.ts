@@ -9,13 +9,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSSLCommerzGateway } from '@/lib/subscription/payment-gateway';
 import { handlePaymentWebhook } from '@/lib/subscription';
+import { getAppUrl } from '@/lib/utils';
 
 const AMOUNT_TOLERANCE = 0.01;
 
 export async function POST(req: NextRequest) {
   try {
     const data = await parseFormOrJson(req);
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const appUrl = getAppUrl();
 
     console.log('[sub/sslcommerz/success] Callback received:', {
       status: data.status,
@@ -103,7 +104,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.redirect(`${appUrl}/settings/billing?upgraded=true&txn=${data.tran_id}`);
   } catch (error) {
     console.error('[sub/sslcommerz/success] Error:', error);
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const appUrl = getAppUrl();
     return NextResponse.redirect(`${appUrl}/settings/billing?error=processing_failed`);
   }
 }

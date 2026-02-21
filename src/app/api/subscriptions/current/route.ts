@@ -9,6 +9,10 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getDashboardData } from '@/lib/subscription';
 
+// Disable caching for this endpoint to ensure fresh subscription data
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 export async function GET(_request: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
@@ -27,5 +31,12 @@ export async function GET(_request: NextRequest) {
   const storeId = membership.organization.store.id;
   const data = await getDashboardData(storeId);
 
-  return NextResponse.json({ data });
+  // Add cache-control headers to prevent browser caching
+  return NextResponse.json({ data }, {
+    headers: {
+      'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+      'Pragma': 'no-cache',
+      'Expires': '0',
+    },
+  });
 }
