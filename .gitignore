@@ -132,3 +132,5 @@ prisma-reset-output.txt
 test-*.txt
 dev-session*.log
 .auth/
+/apps/storefront/.next
+/apps/storefront/node_modules
