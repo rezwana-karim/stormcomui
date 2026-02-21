@@ -31,7 +31,7 @@ async function handleCancelCallback(req: NextRequest) {
     console.error('[sub/sslcommerz/cancel] Error:', error);
   }
 
-  return NextResponse.redirect(`${appUrl}/settings/billing?cancelled=true`);
+  return NextResponse.redirect(`${appUrl}/payment/cancelled`);
 }
 
 export async function POST(req: NextRequest) {

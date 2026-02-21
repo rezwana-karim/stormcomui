@@ -28,12 +28,12 @@ async function handleFailCallback(req: NextRequest) {
     }
 
     return NextResponse.redirect(
-      `${appUrl}/settings/billing?error=payment_failed&txn=${data.tran_id || ''}`
+      `${appUrl}/payment/error?reason=payment_failed&txn=${data.tran_id || ''}`
     );
   } catch (error) {
     console.error('[sub/sslcommerz/fail] Error:', error);
     const appUrl = getAppUrl();
-    return NextResponse.redirect(`${appUrl}/settings/billing?error=payment_failed`);
+    return NextResponse.redirect(`${appUrl}/payment/error?reason=payment_failed`);
   }
 }
 

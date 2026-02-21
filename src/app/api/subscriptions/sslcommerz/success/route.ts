@@ -29,7 +29,7 @@ async function handleSuccessCallback(req: NextRequest) {
     });
 
     if (!data.tran_id) {
-      return NextResponse.redirect(`${appUrl}/settings/billing?error=missing_transaction`);
+      return NextResponse.redirect(`${appUrl}/payment/error?reason=missing_transaction`);
     }
 
     // Find the subscription payment record
@@ -44,12 +44,12 @@ async function handleSuccessCallback(req: NextRequest) {
 
     if (!payment) {
       console.error('[sub/sslcommerz/success] Payment not found for:', data.tran_id);
-      return NextResponse.redirect(`${appUrl}/settings/billing?error=payment_not_found`);
+      return NextResponse.redirect(`${appUrl}/payment/error?reason=payment_not_found&txn=${data.tran_id}`);
     }
 
     // Idempotency: already processed
     if (payment.status === 'SUCCESS') {
-      return NextResponse.redirect(`${appUrl}/settings/billing?upgraded=true`);
+      return NextResponse.redirect(`${appUrl}/payment/success?upgraded=true&txn=${data.tran_id}`);
     }
 
     // Verify hash signature
@@ -60,7 +60,7 @@ async function handleSuccessCallback(req: NextRequest) {
       const verification = await sslGateway.verifyWebhook(JSON.stringify(data), '');
       if (!verification.isValid) {
         console.error('[sub/sslcommerz/success] Invalid hash signature');
-        return NextResponse.redirect(`${appUrl}/settings/billing?error=invalid_signature`);
+        return NextResponse.redirect(`${appUrl}/payment/error?reason=invalid_signature&txn=${data.tran_id}`);
       }
     }
 
@@ -70,7 +70,7 @@ async function handleSuccessCallback(req: NextRequest) {
 
       if (validation.status !== 'VALID' && validation.status !== 'VALIDATED') {
         console.error('[sub/sslcommerz/success] Payment validation failed:', validation.status);
-        return NextResponse.redirect(`${appUrl}/settings/billing?error=validation_failed`);
+        return NextResponse.redirect(`${appUrl}/payment/error?reason=validation_failed&txn=${data.tran_id}`);
       }
 
       // Verify amount matches
@@ -80,7 +80,7 @@ async function handleSuccessCallback(req: NextRequest) {
           expected: payment.amount,
           received: paidAmount,
         });
-        return NextResponse.redirect(`${appUrl}/settings/billing?error=amount_mismatch`);
+        return NextResponse.redirect(`${appUrl}/payment/error?reason=amount_mismatch&txn=${data.tran_id}`);
       }
     }
 
@@ -103,12 +103,12 @@ async function handleSuccessCallback(req: NextRequest) {
       },
     });
 
-    console.log('[sub/sslcommerz/success] Payment processed, redirecting to billing');
-    return NextResponse.redirect(`${appUrl}/settings/billing?upgraded=true&txn=${data.tran_id}`);
+    console.log('[sub/sslcommerz/success] Payment processed, redirecting to success page');
+    return NextResponse.redirect(`${appUrl}/payment/success?upgraded=true&txn=${data.tran_id}`);
   } catch (error) {
     console.error('[sub/sslcommerz/success] Error:', error);
     const appUrl = getAppUrl();
-    return NextResponse.redirect(`${appUrl}/settings/billing?error=processing_failed`);
+    return NextResponse.redirect(`${appUrl}/payment/error?reason=processing_failed`);
   }
 }
 
