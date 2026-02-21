@@ -40,7 +40,9 @@ export function BrandsPageClient({ storeId }: { storeId: string }) {
   const fetchBrands = async () => {
     try {
       setLoading(true);
-      const response = await fetch('/api/brands');
+      const response = await fetch('/api/brands', {
+        credentials: 'include',
+      });
       if (response.ok) {
         const data = await response.json();
         setBrands(data.brands || []);
@@ -61,6 +63,7 @@ export function BrandsPageClient({ storeId }: { storeId: string }) {
     try {
       const response = await fetch(`/api/brands/${slug}`, {
         method: 'DELETE',
+        credentials: 'include',
       });
 
       if (response.ok) {

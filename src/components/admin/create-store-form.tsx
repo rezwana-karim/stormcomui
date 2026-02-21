@@ -120,6 +120,7 @@ export function CreateStoreForm({ approvedUsers, selectedUser }: CreateStoreForm
       const response = await fetch('/api/admin/stores', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify(values),
       });
 

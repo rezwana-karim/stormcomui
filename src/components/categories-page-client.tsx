@@ -43,7 +43,9 @@ export function CategoriesPageClient() {
   const fetchCategories = async () => {
     try {
       setLoading(true);
-      const response = await fetch('/api/categories');
+      const response = await fetch('/api/categories', {
+        credentials: 'include',
+      });
       if (response.ok) {
         const data = await response.json();
         setCategories(data.categories || []);

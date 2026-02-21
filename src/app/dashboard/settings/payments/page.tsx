@@ -106,7 +106,9 @@ export default function PaymentSettingsPage() {
 
   const fetchConfigurations = async () => {
     try {
-      const response = await fetch('/api/payments/configurations');
+      const response = await fetch('/api/payments/configurations', {
+        credentials: 'include',
+      });
       if (response.ok) {
         const data = await response.json();
         setConfigurations(data.configurations || []);

@@ -283,7 +283,11 @@ export function useApiQuery<T = unknown>(config: ApiQueryConfig): ApiQueryResult
             fetchOptions.body = JSON.stringify(body);
           }
           
-          const response = await fetch(fullUrl, fetchOptions);
+          const fetchOptionsWithCredentials: RequestInit = {
+            ...fetchOptions,
+            credentials: 'include',
+          };
+          const response = await fetch(fullUrl, fetchOptionsWithCredentials);
           
           if (!response.ok) {
             let errorMessage = `Request failed with status ${response.status}`;

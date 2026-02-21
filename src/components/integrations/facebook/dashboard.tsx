@@ -133,7 +133,9 @@ export function FacebookDashboard({ integration, countryCode = 'BD' }: Props) {
     
     setHealthLoading(true);
     try {
-      const response = await fetch('/api/integrations/facebook/status');
+      const response = await fetch('/api/integrations/facebook/status', {
+        credentials: 'include',
+      });
       const data = await response.json();
       
       if (data.health) {
@@ -155,7 +157,9 @@ export function FacebookDashboard({ integration, countryCode = 'BD' }: Props) {
   const handleConnect = async () => {
     setConnecting(true);
     try {
-      const response = await fetch('/api/integrations/facebook/oauth/connect');
+      const response = await fetch('/api/integrations/facebook/oauth/connect', {
+        credentials: 'include',
+      });
       const data = await response.json();
 
       if (data.url) {

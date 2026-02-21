@@ -1,28 +1,19 @@
 ﻿{
     "summary":  {
-                    "totalErrors":  1,
-                    "exitCode":  1,
-                    "timestamp":  "2026-02-19T04:05:47Z",
+                    "totalErrors":  0,
+                    "exitCode":  0,
+                    "timestamp":  "2026-02-21T05:25:47Z",
                     "command":  "npm run type-check",
                     "totalWarnings":  0,
-                    "totalLines":  5
+                    "totalLines":  4
                 },
     "rawOutput":  [
                       "",
                       "\u003e stormcom@0.1.0 type-check",
                       "\u003e tsc --noEmit --incremental",
-                      "",
-                      "src/lib/services/order-processing.service.ts(461,13): error TS2322: Type \u0027\"2025-11-17.clover\"\u0027 is not assignable to type \u0027\"2026-01-28.clover\"\u0027."
+                      ""
                   ],
     "errors":  [
-                   {
-                       "message":  "Type \u0027\"2025-11-17.clover\"\u0027 is not assignable to type \u0027\"2026-01-28.clover\"\u0027.",
-                       "column":  13,
-                       "line":  461,
-                       "fullText":  "src/lib/services/order-processing.service.ts(461,13): error TS2322: Type \u0027\"2025-11-17.clover\"\u0027 is not assignable to type \u0027\"2026-01-28.clover\"\u0027.",
-                       "code":  "TS2322",
-                       "severity":  "error",
-                       "file":  "src/lib/services/order-processing.service.ts"
-                   }
+
                ]
 }

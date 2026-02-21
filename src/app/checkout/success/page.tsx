@@ -29,7 +29,9 @@ function SuccessContent() {
       
       // Note: For checkout success page, we fetch order without storeId
       // because the order might not have a store context yet
-      const response = await fetch(`/api/orders/${orderId}`);
+      const response = await fetch(`/api/orders/${orderId}`, {
+        credentials: 'include',
+      });
       
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));

@@ -39,17 +39,26 @@ export function NewsletterSection({ config, storeSlug }: NewsletterSectionProps)
     setStatus("loading");
     setError("");
 
-    // TODO: Integrate with newsletter API (e.g., Mailchimp, ConvertKit)
-    // For now, simulate successful subscription
     try {
-      // In production, call: POST /api/stores/${storeSlug}/newsletter
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log(`Newsletter subscription for store: ${storeSlug}, email: ${email}`);
+      const res = await fetch(`/api/storefront/${storeSlug}/newsletter`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, source: "storefront_footer" }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error ?? "Subscription failed");
+      }
+
       setStatus("success");
       setEmail("");
-    } catch {
+    } catch (err) {
       setStatus("error");
-      setError("Something went wrong. Please try again.");
+      setError(
+        err instanceof Error ? err.message : "Something went wrong. Please try again.",
+      );
     }
   };
 
@@ -58,7 +67,7 @@ export function NewsletterSection({ config, storeSlug }: NewsletterSectionProps)
       data-section-id="newsletter"
       className={cn(
         "py-16 lg:py-24",
-        config.backgroundColor ? "" : "bg-gradient-to-br from-primary/5 via-primary/10 to-secondary/5"
+        config.backgroundColor ? "" : "bg-linear-to-br from-primary/5 via-primary/10 to-secondary/5"
       )}
       style={config.backgroundColor ? { backgroundColor: config.backgroundColor } : undefined}
     >

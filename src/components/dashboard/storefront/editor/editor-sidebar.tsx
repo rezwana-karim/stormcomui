@@ -83,7 +83,7 @@ function isSectionEnabled(
   config: StorefrontConfig,
   sectionId: SectionId,
 ): boolean {
-  const section = config[sectionId];
+  const section = (config as unknown as Record<string, unknown>)[sectionId];
   if (Array.isArray(section)) {
     return section.length > 0; // discountBanners — has items
   }
@@ -165,7 +165,7 @@ export function EditorSidebar() {
 
   // ─── Toggle section enable/disable ──────────────────────────────────
   const toggleSection = (sectionId: SectionId, enabled: boolean) => {
-    const section = config[sectionId];
+    const section = (config as unknown as Record<string, unknown>)[sectionId];
     if (Array.isArray(section)) {
       // Can't toggle discountBanners array — skip
       return;
@@ -183,7 +183,7 @@ export function EditorSidebar() {
     reorderSections(newOrder);
     
     // Enable the section by default when adding
-    const section = config[sectionId];
+    const section = (config as unknown as Record<string, unknown>)[sectionId];
     if (section && typeof section === 'object' && 'enabled' in section) {
       updateConfig({
         [sectionId]: { ...section, enabled: true },

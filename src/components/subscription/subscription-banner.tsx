@@ -67,7 +67,9 @@ export function SubscriptionBanner() {
 
   const fetchData = useCallback(async () => {
     try {
-      const response = await fetch('/api/subscriptions/current');
+      const response = await fetch('/api/subscriptions/current', {
+        credentials: 'include',
+      });
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         setError(errorData.error || `Failed to fetch subscription (${response.status})`);

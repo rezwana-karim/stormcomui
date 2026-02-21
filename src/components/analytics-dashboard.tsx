@@ -71,7 +71,9 @@ export function AnalyticsDashboard({ storeId, dateRange }: AnalyticsDashboardPro
         if (dateRange?.from) params.set('from', dateRange.from);
         if (dateRange?.to) params.set('to', dateRange.to);
 
-        const response = await fetch(`/api/analytics/dashboard?${params.toString()}`);
+        const response = await fetch(`/api/analytics/dashboard?${params.toString()}`, {
+          credentials: 'include',
+        });
         
         if (!response.ok) {
           throw new Error('Failed to fetch analytics data');

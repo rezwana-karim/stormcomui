@@ -1,5 +1,8 @@
+"use client";
+
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { useStoreCurrency } from "@/components/storefront/store-url-provider";
 import { 
   isDiscountActive, 
   calculateDiscountedPrice,
@@ -17,8 +20,8 @@ interface PriceDisplayProps {
 
 /**
  * Price display component with sale price and product discount support
- * Shows current price, compare-at price, and discount badge
- * Product discount takes precedence over compare-at price
+ * Shows current price, compare-at price, and discount badge.
+ * Uses store currency from context for proper currency formatting.
  */
 export function PriceDisplay({
   price,
@@ -28,6 +31,8 @@ export function PriceDisplay({
   showDiscount = true,
   size = "md",
 }: PriceDisplayProps) {
+  const { fmtPrice } = useStoreCurrency();
+
   // Check if product discount is active
   const hasActiveDiscount = discount && isDiscountActive(discount);
   
@@ -64,7 +69,7 @@ export function PriceDisplay({
   return (
     <div className={cn("flex items-center gap-2 flex-wrap", className)}>
       <span className={cn("font-bold text-foreground", sizeClasses[size])}>
-        ৳{displayPrice.toFixed(2)}
+        {fmtPrice(displayPrice)}
       </span>
 
       {hasAnyDiscount && originalPrice && (
@@ -75,7 +80,7 @@ export function PriceDisplay({
               compareSizeClasses[size]
             )}
           >
-            ৳{originalPrice.toFixed(2)}
+            {fmtPrice(originalPrice)}
           </span>
 
           {showDiscount && discountPercentage > 0 && (

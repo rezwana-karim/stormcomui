@@ -33,6 +33,7 @@ const fontFamilySchema = z.enum([
   'playfair',
   'montserrat',
   'geist',
+  'cormorant',
 ]);
 
 const trustBadgeIconSchema = z.enum([
@@ -51,6 +52,8 @@ const sectionIdSchema = z.enum([
   'trustBadges',
   'categories',
   'featuredProducts',
+  'newArrivals',
+  'bestSellers',
   'testimonials',
   'brands',
   'newsletter',
@@ -90,8 +93,35 @@ const themeSettingsSchema = z.object({
     'elegant',
     'minimal',
     'boutique',
+    'food',
+    'fashion',
+    'electronics',
+    'wellness',
+    'furniture',
+    'sports',
+    'beauty',
+    'bookshop',
+    'ecommerce',
+    // v2 category-led themes
+    'electronics-neo',
+    'fashion-editorial',
+    'beauty-luxe',
+    'food-fresh',
+    'furniture-scandi',
+    'wellness-calm',
+    // v3 unique industry themes (2026-02)
+    'sustainable-earth',
+    'luxury-noir',
+    'kids-playful',
+    'pets-friendly',
+    'automotive-bold',
+    'artisan-craft',
+    // v3 imported themes (derived from external repos)
+    'dapper-divine',
+    'aura-style',
   ]),
   colors: themeColorsSchema,
+  colorsDark: themeColorsSchema.optional(),
   typography: typographySchema,
   layout: z.enum(['full-width', 'boxed', 'centered']),
   borderRadius: z.enum(['none', 'sm', 'md', 'lg', 'xl']),
@@ -127,6 +157,44 @@ const featuredProductsSchema = z.object({
   showViewAll: z.boolean(),
   productsCount: z.number().min(4).max(24),
   cardStyle: z.enum(['standard', 'overlay', 'minimal', 'detailed']),
+  columns: z.object({
+    mobile: z.number().min(1).max(2),
+    tablet: z.number().min(2).max(4),
+    desktop: z.number().min(3).max(6),
+  }),
+});
+
+// ─── Currency ─────────────────────────────────────────────────────────
+const currencyConfigSchema = z.object({
+  code: z.string().min(1).max(10),
+  symbol: z.string().min(1).max(5),
+  symbolPosition: z.enum(['before', 'after']),
+  decimalSeparator: z.string().max(1),
+  thousandsSeparator: z.string().max(1),
+  decimalPlaces: z.number().min(0).max(4),
+});
+
+// ─── New Arrivals ─────────────────────────────────────────────────────
+const newArrivalsSectionSchema = z.object({
+  enabled: z.boolean(),
+  title: z.string().max(100),
+  subtitle: z.string().max(200).optional(),
+  showViewAll: z.boolean(),
+  productsCount: z.number().min(4).max(24),
+  columns: z.object({
+    mobile: z.number().min(1).max(2),
+    tablet: z.number().min(2).max(4),
+    desktop: z.number().min(3).max(6),
+  }),
+});
+
+// ─── Best Sellers ─────────────────────────────────────────────────────
+const bestSellersSectionSchema = z.object({
+  enabled: z.boolean(),
+  title: z.string().max(100),
+  subtitle: z.string().max(200).optional(),
+  showViewAll: z.boolean(),
+  productsCount: z.number().min(4).max(24),
   columns: z.object({
     mobile: z.number().min(1).max(2),
     tablet: z.number().min(2).max(4),
@@ -405,9 +473,12 @@ export const colorSchemeSchema = z.object({
 export const storefrontConfigSchema = z.object({
   version: z.number(),
   sectionOrder: z.array(sectionIdSchema).max(20),
+  currency: currencyConfigSchema.optional(),
   theme: themeSettingsSchema,
   hero: heroSectionSchema,
   featuredProducts: featuredProductsSchema,
+  newArrivals: newArrivalsSectionSchema.optional(),
+  bestSellers: bestSellersSectionSchema.optional(),
   categories: categoriesSectionSchema,
   discountBanners: z.array(discountBannerSchema).max(5),
   trustBadges: trustBadgesSectionSchema,
@@ -425,9 +496,12 @@ export const storefrontConfigSchema = z.object({
 export const storefrontConfigPartialSchema = z.object({
   version: z.number().optional(),
   sectionOrder: z.array(sectionIdSchema).max(20).optional(),
+  currency: currencyConfigSchema.optional(),
   theme: themeSettingsSchema.optional(),
   hero: heroSectionSchema.optional(),
   featuredProducts: featuredProductsSchema.optional(),
+  newArrivals: newArrivalsSectionSchema.optional(),
+  bestSellers: bestSellersSectionSchema.optional(),
   categories: categoriesSectionSchema.optional(),
   discountBanners: z.array(discountBannerSchema).max(5).optional(),
   trustBadges: trustBadgesSectionSchema.optional(),
@@ -527,6 +601,9 @@ export {
   themeSettingsSchema,
   heroSectionSchema,
   featuredProductsSchema,
+  newArrivalsSectionSchema,
+  bestSellersSectionSchema,
+  currencyConfigSchema,
   categoriesSectionSchema,
   discountBannerSchema,
   trustBadgesSectionSchema,

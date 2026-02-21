@@ -42,7 +42,7 @@ function getSectionEnabled(
   config: StorefrontConfig,
   sectionId: SectionId,
 ): boolean | undefined {
-  const section = config[sectionId];
+  const section = (config as unknown as Record<string, unknown>)[sectionId];
   if (Array.isArray(section)) return undefined; // arrays like discountBanners
   if (section && typeof section === 'object' && 'enabled' in section) {
     return section.enabled as boolean;
@@ -64,7 +64,7 @@ export function SectionSettingsPanel({ sectionId }: SectionSettingsPanelProps) {
   const enabled = getSectionEnabled(config, sectionId);
 
   const handleToggle = (value: boolean) => {
-    const section = config[sectionId];
+    const section = (config as unknown as Record<string, unknown>)[sectionId];
     if (Array.isArray(section)) return;
     if (section && typeof section === 'object') {
       updateConfig({

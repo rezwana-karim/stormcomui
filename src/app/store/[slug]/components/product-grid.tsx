@@ -1,12 +1,16 @@
 import { cn } from "@/lib/utils";
 import { ProductCard } from "./product-card";
 import { DiscountType } from "@prisma/client";
+import type { ProductCardStyle } from "@/lib/storefront/types";
 
 interface Product {
+  id?: string;
   name: string;
   slug: string;
   price: number;
   compareAtPrice?: number | null;
+  description?: string | null;
+  shortDescription?: string | null;
   thumbnailUrl?: string | null;
   images: string;
   discountType?: DiscountType | null;
@@ -29,6 +33,8 @@ interface ProductGridProps {
     tablet?: number;
     desktop?: number;
   };
+  /** Card visual style variant */
+  cardStyle?: ProductCardStyle;
 }
 
 /**
@@ -44,6 +50,7 @@ export function ProductGrid({
     tablet: 2,
     desktop: 4,
   },
+  cardStyle,
 }: ProductGridProps) {
   const gridClasses = cn(
     "grid gap-6",
@@ -67,6 +74,7 @@ export function ProductGrid({
           key={product.slug}
           product={product}
           storeSlug={storeSlug}
+          cardStyle={cardStyle}
         />
       ))}
     </div>

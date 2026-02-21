@@ -91,7 +91,9 @@ export function MessengerInbox({ selectedConversationId, onSelectConversation }:
         params.set('sync', 'true');
       }
 
-      const response = await fetch(`/api/integrations/facebook/messages?${params}`);
+      const response = await fetch(`/api/integrations/facebook/messages?${params}`, {
+        credentials: 'include',
+      });
       const data = await response.json();
 
       if (!response.ok) {

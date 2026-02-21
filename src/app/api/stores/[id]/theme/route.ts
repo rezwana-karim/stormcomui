@@ -1,9 +1,13 @@
 /**
  * Store Theme API
- * 
+ *
  * Get and update store theme settings.
  * This is a simplified API for theme-only settings.
  * For full storefront customization, use /api/stores/[id]/storefront
+ *
+ * @deprecated This route exposes a subset of theme fields and has no active
+ *   client callers. Prefer the full storefront config API instead.
+ *   Scheduled for removal in a future version.
  */
 
 import { NextRequest } from 'next/server';
@@ -29,7 +33,19 @@ const getThemeQuerySchema = z.object({
 });
 
 const themeSchema = z.object({
-  templateId: z.enum(['modern', 'classic', 'bold', 'elegant']).optional(),
+  templateId: z.enum([
+    'modern', 'classic', 'bold', 'elegant', 'minimal', 'boutique',
+    'food', 'fashion', 'electronics', 'wellness',
+    'furniture', 'sports', 'beauty', 'bookshop', 'ecommerce',
+    // v2 category-led
+    'electronics-neo', 'fashion-editorial', 'beauty-luxe',
+    'food-fresh', 'furniture-scandi', 'wellness-calm',
+    // v3 industry themes
+    'sustainable-earth', 'luxury-noir', 'kids-playful',
+    'pets-friendly', 'automotive-bold', 'artisan-craft',
+    // v4 prebuilt with dark palettes
+    'dapper-divine', 'aura-style',
+  ]).optional(),
   primaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   secondaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
@@ -113,12 +129,19 @@ export const GET = apiHandler(
       secondaryColor: config.theme.colors.secondary,
       accentColor: config.theme.colors.accent,
       fontFamily: config.theme.typography.fontFamily,
+      headingFontFamily: config.theme.typography.headingFontFamily ?? config.theme.typography.fontFamily,
+      baseFontSize: config.theme.typography.baseFontSize,
+      headingScale: config.theme.typography.headingScale,
       layout: config.theme.layout,
       borderRadius: config.theme.borderRadius,
+      customCSS: config.theme.customCSS ?? '',
       updatedAt: store.updatedAt.toISOString(),
     };
 
-    return createSuccessResponse({ theme });
+    const response = createSuccessResponse({ theme });
+    response.headers.set('Deprecation', 'true');
+    response.headers.set('Link', '</api/stores/' + storeId + '/storefront>; rel="successor-version"');
+    return response;
   }
 );
 
@@ -205,14 +228,21 @@ export const PATCH = apiHandler(
       secondaryColor: currentConfig.theme.colors.secondary,
       accentColor: currentConfig.theme.colors.accent,
       fontFamily: currentConfig.theme.typography.fontFamily,
+      headingFontFamily: currentConfig.theme.typography.headingFontFamily ?? currentConfig.theme.typography.fontFamily,
+      baseFontSize: currentConfig.theme.typography.baseFontSize,
+      headingScale: currentConfig.theme.typography.headingScale,
       layout: currentConfig.theme.layout,
       borderRadius: currentConfig.theme.borderRadius,
+      customCSS: currentConfig.theme.customCSS ?? '',
       updatedAt: new Date().toISOString(),
     };
 
-    return createSuccessResponse({ 
+    const response = createSuccessResponse({ 
       theme: updatedTheme, 
       message: 'Theme updated successfully' 
     });
+    response.headers.set('Deprecation', 'true');
+    response.headers.set('Link', '</api/stores/' + storeId + '/storefront>; rel="successor-version"');
+    return response;
   }
 );

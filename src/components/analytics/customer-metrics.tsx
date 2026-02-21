@@ -57,7 +57,9 @@ export function CustomerMetrics({ storeId, timeRange }: CustomerMetricsProps) {
       setLoading(true);
       try {
         const dateRange = getDateRange(timeRange);
-        const response = await fetch(`/api/analytics/customers?storeId=${storeId}&startDate=${dateRange.startDate}&endDate=${dateRange.endDate}`);
+        const response = await fetch(`/api/analytics/customers?storeId=${storeId}&startDate=${dateRange.startDate}&endDate=${dateRange.endDate}`, {
+          credentials: 'include',
+        });
         if (!response.ok) throw new Error('Failed to fetch customer metrics');
         
         const result = await response.json();

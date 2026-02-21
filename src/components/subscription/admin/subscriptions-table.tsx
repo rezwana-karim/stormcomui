@@ -114,7 +114,9 @@ export function SubscriptionsTable() {
     if (search) params.set('search', search);
 
     try {
-      const response = await fetch(`/api/admin/subscriptions?${params}`);
+      const response = await fetch(`/api/admin/subscriptions?${params}`, {
+        credentials: 'include',
+      });
       if (!response.ok) throw new Error('Failed to fetch');
       const result: PaginatedResult = await response.json();
       setData(result);
@@ -177,7 +179,9 @@ export function SubscriptionsTable() {
 
   const handleExport = async (type: string) => {
     try {
-      const response = await fetch(`/api/admin/subscriptions/export?type=${type}`);
+      const response = await fetch(`/api/admin/subscriptions/export?type=${type}`, {
+        credentials: 'include',
+      });
       if (!response.ok) throw new Error('Export failed');
 
       const blob = await response.blob();

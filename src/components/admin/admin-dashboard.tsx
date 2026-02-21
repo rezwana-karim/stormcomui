@@ -33,7 +33,9 @@ export function AdminDashboard() {
     const fetchStats = async () => {
       setLoading(true);
       try {
-        const response = await fetch('/api/admin/stats?period=30d');
+        const response = await fetch('/api/admin/stats?period=30d', {
+          credentials: 'include',
+        });
         if (!response.ok) throw new Error('Failed to fetch stats');
 
         const data = await response.json();

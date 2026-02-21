@@ -72,7 +72,9 @@ export function CartList() {
     const fetchCart = async () => {
       setLoading(true);
       try {
-        const response = await fetch('/api/cart');
+        const response = await fetch('/api/cart', {
+          credentials: 'include',
+        });
         if (!response.ok) throw new Error('Failed to fetch cart');
 
         const data = await response.json();

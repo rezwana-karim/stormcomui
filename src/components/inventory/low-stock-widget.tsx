@@ -43,7 +43,9 @@ export function LowStockWidget({ storeId, maxItems = 5, className = '' }: LowSto
   const fetchLowStockItems = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await fetch(`/api/inventory/low-stock?storeId=${storeId}`);
+      const response = await fetch(`/api/inventory/low-stock?storeId=${storeId}`, {
+        credentials: 'include',
+      });
       const data = await response.json();
 
       if (response.ok) {

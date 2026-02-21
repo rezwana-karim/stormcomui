@@ -221,7 +221,9 @@ export function ConversionsDashboard({ integrationId: _integrationId }: Conversi
       if (eventNameFilter && eventNameFilter !== 'all') params.set('eventName', eventNameFilter);
       if (searchQuery) params.set('search', searchQuery);
 
-      const response = await fetch(`/api/integrations/facebook/conversions?${params}`);
+      const response = await fetch(`/api/integrations/facebook/conversions?${params}`, {
+        credentials: 'include',
+      });
       const data = await response.json();
 
       if (data.success) {
@@ -245,7 +247,9 @@ export function ConversionsDashboard({ integrationId: _integrationId }: Conversi
   // Fetch retry queue stats
   const fetchRetryStats = useCallback(async () => {
     try {
-      const response = await fetch('/api/integrations/facebook/conversions/retry');
+      const response = await fetch('/api/integrations/facebook/conversions/retry', {
+        credentials: 'include',
+      });
       const data = await response.json();
 
       if (data.success) {

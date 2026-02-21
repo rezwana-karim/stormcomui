@@ -104,7 +104,9 @@ export function PlanManagement() {
 
   const fetchPlans = useCallback(async () => {
     try {
-      const response = await fetch('/api/admin/plans?includeDeleted=true');
+      const response = await fetch('/api/admin/plans?includeDeleted=true', {
+        credentials: 'include',
+      });
       if (!response.ok) throw new Error('Failed to fetch');
       const result = await response.json();
       setPlans(result.plans ?? []);
@@ -171,7 +173,10 @@ export function PlanManagement() {
     if (!confirm('Are you sure you want to delete this plan?')) return;
 
     try {
-      const response = await fetch(`/api/admin/plans/${planId}`, { method: 'DELETE' });
+      const response = await fetch(`/api/admin/plans/${planId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
       const result = await response.json();
       if (!response.ok) {
         toast.error(result.error ?? 'Delete failed');

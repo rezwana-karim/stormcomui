@@ -65,7 +65,9 @@ export function AttributesTable({ storeId }: AttributesTableProps) {
         perPage: '50',
       });
 
-      const response = await fetch(`/api/attributes?${params}`);
+      const response = await fetch(`/api/attributes?${params}`, {
+        credentials: 'include',
+      });
       if (!response.ok) {
         throw new Error('Failed to fetch attributes');
       }
@@ -91,6 +93,7 @@ export function AttributesTable({ storeId }: AttributesTableProps) {
       setDeleting(true);
       const response = await fetch(`/api/attributes/${deleteId}`, {
         method: 'DELETE',
+        credentials: 'include',
       });
 
       if (!response.ok) {

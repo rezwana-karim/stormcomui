@@ -93,7 +93,9 @@ export function MediaPicker({
     setLibraryLoading(true);
     setLibraryError('');
     try {
-      const response = await fetch(`/api/media/list?storeId=${encodeURIComponent(storeId)}`);
+      const response = await fetch(`/api/media/list?storeId=${encodeURIComponent(storeId)}`, {
+        credentials: 'include',
+      });
       if (!response.ok) throw new Error('Failed to load library');
       const data = await response.json();
       setLibraryImages(data.files || []);

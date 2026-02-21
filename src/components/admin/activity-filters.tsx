@@ -90,7 +90,9 @@ export function ActivityFilters({ actorOptions = [], storeOptions = [] }: Activi
       if (dateTo) params.set("to", dateTo.toISOString());
       params.set("format", "csv");
 
-      const response = await fetch(`/api/admin/activity/export?${params.toString()}`);
+      const response = await fetch(`/api/admin/activity/export?${params.toString()}`, {
+        credentials: 'include',
+      });
       
       if (!response.ok) {
         throw new Error("Failed to export activity");

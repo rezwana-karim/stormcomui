@@ -100,7 +100,9 @@ export function OrderViewClient({ storeSlug: _storeSlug }: OrderViewClientProps)
 
     setIsDownloading(true);
     try {
-      const response = await fetch(storeApiUrl(`/orders/${order.id}/invoice`));
+      const response = await fetch(storeApiUrl(`/orders/${order.id}/invoice`), {
+        credentials: 'include',
+      });
 
       if (!response.ok) {
         throw new Error('Failed to generate invoice');

@@ -175,7 +175,9 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
       });
 
       console.log('[Order Detail] Fetching order:', { orderId, storeId });
-      const response = await fetch(`/api/orders/${orderId}?${queryParams.toString()}`);
+      const response = await fetch(`/api/orders/${orderId}?${queryParams.toString()}`, {
+        credentials: 'include',
+      });
       
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
@@ -247,6 +249,7 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
+        credentials: 'include',
       });
 
       console.log('[Order Update] Response status:', response.status);
@@ -297,6 +300,7 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
+        credentials: 'include',
       });
 
       console.log('[Tracking Update] Response status:', response.status);
@@ -338,6 +342,7 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
       const response = await fetch(`/api/orders/${order.id}/refund`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
           storeId,
           refundAmount: amount,
@@ -373,7 +378,9 @@ export function OrderDetailClient({ orderId, storeId }: OrderDetailClientProps) 
         storeId,
       });
 
-      const response = await fetch(`/api/orders/${order.id}/invoice?${queryParams.toString()}`);
+      const response = await fetch(`/api/orders/${order.id}/invoice?${queryParams.toString()}`, {
+        credentials: 'include',
+      });
 
       if (!response.ok) {
         throw new Error('Failed to generate invoice');

@@ -181,7 +181,10 @@ export function StoreSelector({ onStoreChange }: StoreSelectorProps) {
     const handleCreateStore = async () => {
       setCreating(true);
       try {
-        const response = await fetch('/api/demo/create-store', { method: 'POST' });
+        const response = await fetch('/api/demo/create-store', {
+          method: 'POST',
+          credentials: 'include',
+        });
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
           throw new Error(errorData.error || 'Failed to create store');

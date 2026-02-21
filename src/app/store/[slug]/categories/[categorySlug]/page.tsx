@@ -1,10 +1,10 @@
-import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Breadcrumb } from "../../components/breadcrumb";
 import { ProductGrid } from "../../components/product-grid";
 import { EmptyState } from "../../components/empty-state";
+import { resolveStorefrontStore } from "@/lib/storefront/server/resolve-storefront-store";
 import { getStoreUrlPrefix, buildStoreUrl } from "@/lib/store-url";
 
 interface CategoryPageProps {
@@ -14,12 +14,10 @@ interface CategoryPageProps {
 export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
   const { slug, categorySlug } = await params;
 
-  const store = await prisma.store.findFirst({
-    where: { slug, deletedAt: null },
-    select: { id: true, name: true },
+  const store = await resolveStorefrontStore(slug, {
+    id: true,
+    name: true,
   });
-
-  if (!store) return { title: "Category Not Found" };
 
   const category = await prisma.category.findFirst({
     where: {
@@ -47,15 +45,11 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
 export default async function CategoryPage({ params }: CategoryPageProps) {
   const { slug, categorySlug } = await params;
 
-  const headersList = await headers();
-  const storeId = headersList.get("x-store-id");
-
-  const store = await prisma.store.findFirst({
-    where: storeId ? { id: storeId, deletedAt: null } : { slug, deletedAt: null },
-    select: { id: true, name: true, slug: true },
+  const store = await resolveStorefrontStore(slug, {
+    id: true,
+    name: true,
+    slug: true,
   });
-
-  if (!store) notFound();
 
   const category = await prisma.category.findFirst({
     where: {

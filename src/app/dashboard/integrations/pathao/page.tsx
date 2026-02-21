@@ -64,7 +64,9 @@ export default function PathaoIntegrationPage() {
 
   const fetchConfig = async () => {
     try {
-      const res = await fetch('/api/stores/current/pathao-config');
+      const res = await fetch('/api/stores/current/pathao-config', {
+        credentials: 'include',
+      });
       if (res.ok) {
         const data = await res.json();
         setConfig({
@@ -89,6 +91,7 @@ export default function PathaoIntegrationPage() {
       const res = await fetch('/api/stores/current/pathao-config', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
           pathaoClientId: config.pathaoClientId || null,
           pathaoClientSecret: config.pathaoClientSecret || null,
@@ -115,7 +118,9 @@ export default function PathaoIntegrationPage() {
     setTesting(true);
     setTestResult(null);
     try {
-      const res = await fetch(`/api/shipping/pathao/auth?organizationId=${organizationId}`);
+      const res = await fetch(`/api/shipping/pathao/auth?organizationId=${organizationId}`, {
+        credentials: 'include',
+      });
       const data = await res.json();
       
       if (res.ok && data.success) {
@@ -135,7 +140,9 @@ export default function PathaoIntegrationPage() {
   const fetchPathaoStores = async () => {
     setLoadingStores(true);
     try {
-      const res = await fetch(`/api/shipping/pathao/stores?organizationId=${organizationId}`);
+      const res = await fetch(`/api/shipping/pathao/stores?organizationId=${organizationId}`, {
+        credentials: 'include',
+      });
       if (res.ok) {
         const data = await res.json();
         setStores(data.stores || []);

@@ -129,7 +129,9 @@ export function ShipmentsClient({
         queryParams.append('shippingStatus', statusFilter);
       }
 
-      const res = await fetch(`/api/shipping/pathao/shipments?${queryParams}`);
+      const res = await fetch(`/api/shipping/pathao/shipments?${queryParams}`, {
+        credentials: 'include',
+      });
       if (res.ok) {
         const data = await res.json();
         setShipments(data.orders || []);
@@ -219,7 +221,9 @@ export function ShipmentsClient({
     if (!order?.pathaoConsignmentId) return;
 
     try {
-      const res = await fetch(`/api/shipping/pathao/track/${order.pathaoConsignmentId}`);
+      const res = await fetch(`/api/shipping/pathao/track/${order.pathaoConsignmentId}`, {
+        credentials: 'include',
+      });
       if (res.ok) {
         toast.success('Tracking status updated');
         fetchShipments();
@@ -523,7 +527,9 @@ function TrackingDetails({ orderId: _orderId, consignmentId }: { orderId: string
       }
 
       try {
-        const res = await fetch(`/api/shipping/pathao/track/${consignmentId}`);
+        const res = await fetch(`/api/shipping/pathao/track/${consignmentId}`, {
+          credentials: 'include',
+        });
         if (res.ok) {
           const data = await res.json();
           setTracking(data);

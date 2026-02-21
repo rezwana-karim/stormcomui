@@ -6,7 +6,58 @@
  */
 
 // Theme template identifiers
-export type ThemeTemplateId = 'modern' | 'classic' | 'bold' | 'elegant' | 'minimal' | 'boutique';
+export type ThemeTemplateId =
+  | 'modern'
+  | 'classic'
+  | 'bold'
+  | 'elegant'
+  | 'minimal'
+  | 'boutique'
+  | 'food'
+  | 'fashion'
+  | 'electronics'
+  | 'wellness'
+  | 'furniture'
+  | 'sports'
+  | 'beauty'
+  | 'bookshop'
+  | 'ecommerce'
+  // v2 category-led themes
+  | 'electronics-neo'
+  | 'fashion-editorial'
+  | 'beauty-luxe'
+  | 'food-fresh'
+  | 'furniture-scandi'
+  | 'wellness-calm'
+  // v3 unique industry themes (2026-02)
+  | 'sustainable-earth'
+  | 'luxury-noir'
+  | 'kids-playful'
+  | 'pets-friendly'
+  | 'automotive-bold'
+  | 'artisan-craft'
+  // v3 imported themes (derived from external repos)
+  | 'dapper-divine'
+  | 'aura-style';
+
+// Industry category for marketplace filtering
+export type IndustryCategory =
+  | 'general'
+  | 'food'
+  | 'fashion'
+  | 'technology'
+  | 'health'
+  | 'home'
+  | 'sports'
+  | 'beauty'
+  | 'education'
+  // v3 new industries (2026-02)
+  | 'sustainable'
+  | 'luxury'
+  | 'kids'
+  | 'pets'
+  | 'automotive'
+  | 'artisan';
 
 // Layout variants
 export type LayoutVariant = 'full-width' | 'boxed' | 'centered';
@@ -27,7 +78,8 @@ export type FontFamily =
   | 'poppins' 
   | 'playfair' 
   | 'montserrat'
-  | 'geist';
+  | 'geist'
+  | 'cormorant';
 
 // Trust badge icon types
 export type TrustBadgeIcon = 
@@ -68,6 +120,7 @@ export interface TypographySettings {
 export interface ThemeSettings {
   templateId: ThemeTemplateId;
   colors: ThemeColors;
+  colorsDark?: ThemeColors;
   typography: TypographySettings;
   layout: LayoutVariant;
   borderRadius: 'none' | 'sm' | 'md' | 'lg' | 'xl';
@@ -180,6 +233,8 @@ export interface FooterLinkGroup {
  * Footer configuration
  */
 export interface FooterConfig {
+  /** Footer layout variant */
+  layout?: 'standard' | 'centered' | 'minimal' | 'columns';
   showDescription: boolean;
   showContact: boolean;
   showSocialLinks: boolean;
@@ -441,6 +496,20 @@ export type Block =
   | FeatureGridBlock
   | IconListBlock;
 
+/* SectionId moved below CurrencyConfig, NewArrivals, BestSellers */
+
+/**
+ * Currency configuration for storefront
+ */
+export interface CurrencyConfig {
+  code: string;       // ISO 4217 currency code (e.g., 'USD', 'BDT', 'EUR')
+  symbol: string;     // Currency symbol (e.g., '$', '৳', '€')
+  symbolPosition: 'before' | 'after';  // Symbol placement relative to amount
+  decimalSeparator: string;    // '.' or ','
+  thousandsSeparator: string;  // ',' or '.' or ' '
+  decimalPlaces: number;       // Number of decimal places (0-4)
+}
+
 /**
  * Section identifier for ordering
  */
@@ -449,11 +518,52 @@ export type SectionId =
   | 'trustBadges'
   | 'categories'
   | 'featuredProducts'
+  | 'newArrivals'
+  | 'bestSellers'
   | 'testimonials'
   | 'brands'
   | 'newsletter'
   | 'discountBanners'
-  | 'content';  // New: Custom content section with blocks
+  | 'content'
+  // ── New block-based sections (from UI block library) ─────────────────
+  | 'features'
+  | 'reviews'
+  | 'stats'
+  | 'ctaSection'
+  | 'promoSection'
+  | 'incentives';
+
+/**
+ * New Arrivals section configuration
+ */
+export interface NewArrivalsSection {
+  enabled: boolean;
+  title: string;
+  subtitle?: string;
+  showViewAll: boolean;
+  productsCount: number;
+  columns: {
+    mobile: number;
+    tablet: number;
+    desktop: number;
+  };
+}
+
+/**
+ * Best Sellers section configuration
+ */
+export interface BestSellersSection {
+  enabled: boolean;
+  title: string;
+  subtitle?: string;
+  showViewAll: boolean;
+  productsCount: number;
+  columns: {
+    mobile: number;
+    tablet: number;
+    desktop: number;
+  };
+}
 
 /**
  * Complete storefront configuration
@@ -461,18 +571,33 @@ export type SectionId =
 export interface StorefrontConfig {
   version: number;  // Schema version for migrations
   sectionOrder: SectionId[];  // Ordered array of section IDs for reordering
+  currency: CurrencyConfig;   // Store currency settings
   theme: ThemeSettings;
   hero: HeroSection;
   featuredProducts: FeaturedProductsSection;
+  newArrivals: NewArrivalsSection;
+  bestSellers: BestSellersSection;
   categories: CategoriesSection;
   discountBanners: DiscountBanner[];
   trustBadges: TrustBadgesSection;
   footer: FooterConfig;
-  // New sections
+  // Announcement bar (top of page)
+  announcement?: AnnouncementBarConfig;
+  // Optional sections
   newsletter?: NewsletterSection;
   testimonials?: TestimonialsSection;
   brands?: BrandsSection;
-  content?: ContentSection;  // New: Custom content section with blocks
+  content?: ContentSection;
+}
+
+/**
+ * Announcement bar configuration
+ */
+export interface AnnouncementBarConfig {
+  enabled: boolean;
+  message: string;
+  link?: string;
+  dismissible?: boolean;
 }
 
 /**
@@ -482,7 +607,9 @@ export interface ThemeTemplate {
   id: ThemeTemplateId;
   name: string;
   description: string;
-  preview?: string;  // Preview image URL
+  preview?: string;
+  industry: IndustryCategory;
+  tags: string[];
   theme: ThemeSettings;
   defaultHero: Partial<HeroSection>;
   defaultProductCard: ProductCardStyle;

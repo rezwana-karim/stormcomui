@@ -5,7 +5,7 @@
  * Used when creating a new store or resetting settings.
  */
 
-import type { StorefrontConfig, TrustBadge, DiscountBanner, NewsletterSection, TestimonialsSection, BrandsSection, Testimonial, ColorScheme, SectionId, ContentSection } from './types';
+import type { StorefrontConfig, TrustBadge, DiscountBanner, NewsletterSection, TestimonialsSection, BrandsSection, Testimonial, ColorScheme, SectionId, ContentSection, CurrencyConfig, NewArrivalsSection, BestSellersSection } from './types';
 import { getThemeTemplate } from './theme-templates';
 import { createId } from '@paralleldrive/cuid2';
 
@@ -17,6 +17,8 @@ export const DEFAULT_SECTION_ORDER: SectionId[] = [
   'trustBadges',
   'categories',
   'featuredProducts',
+  'newArrivals',
+  'bestSellers',
   'testimonials',
   'brands',
   'newsletter',
@@ -199,6 +201,56 @@ export function getDefaultContentSection(): ContentSection {
 }
 
 /**
+ * Default currency configuration
+ */
+export function getDefaultCurrency(): CurrencyConfig {
+  return {
+    code: 'BDT',
+    symbol: '৳',
+    symbolPosition: 'before',
+    decimalSeparator: '.',
+    thousandsSeparator: ',',
+    decimalPlaces: 2,
+  };
+}
+
+/**
+ * Get default New Arrivals section configuration
+ */
+export function getDefaultNewArrivalsSection(): NewArrivalsSection {
+  return {
+    enabled: true,
+    title: 'New Arrivals',
+    subtitle: 'Fresh additions to our collection',
+    showViewAll: true,
+    productsCount: 8,
+    columns: {
+      mobile: 1,
+      tablet: 2,
+      desktop: 4,
+    },
+  };
+}
+
+/**
+ * Get default Best Sellers section configuration
+ */
+export function getDefaultBestSellersSection(): BestSellersSection {
+  return {
+    enabled: true,
+    title: 'Best Sellers',
+    subtitle: 'Our most popular products',
+    showViewAll: true,
+    productsCount: 8,
+    columns: {
+      mobile: 1,
+      tablet: 2,
+      desktop: 4,
+    },
+  };
+}
+
+/**
  * Get the default storefront configuration
  */
 export function getDefaultStorefrontConfig(storeName: string = 'Store'): StorefrontConfig {
@@ -207,6 +259,7 @@ export function getDefaultStorefrontConfig(storeName: string = 'Store'): Storefr
   return {
     version: 1,
     sectionOrder: DEFAULT_SECTION_ORDER,
+    currency: getDefaultCurrency(),
     theme: template.theme,
     hero: {
       enabled: true,
@@ -262,7 +315,9 @@ export function getDefaultStorefrontConfig(storeName: string = 'Store'): Storefr
       customLinkGroups: [],
       showPoweredBy: true,
     },
-    // New sections
+    // New configurable sections
+    newArrivals: getDefaultNewArrivalsSection(),
+    bestSellers: getDefaultBestSellersSection(),
     newsletter: getDefaultNewsletterSection(),
     testimonials: getDefaultTestimonialsSection(),
     brands: getDefaultBrandsSection(),
@@ -286,6 +341,10 @@ export function mergeWithDefaults(
   return {
     version: partial.version ?? defaults.version,
     sectionOrder: partial.sectionOrder ?? defaults.sectionOrder,
+    currency: {
+      ...defaults.currency,
+      ...partial.currency,
+    },
     theme: {
       ...defaults.theme,
       ...partial.theme,
@@ -293,6 +352,7 @@ export function mergeWithDefaults(
         ...defaults.theme.colors,
         ...partial.theme?.colors,
       },
+      colorsDark: partial.theme?.colorsDark ?? defaults.theme.colorsDark,
       typography: {
         ...defaults.theme.typography,
         ...partial.theme?.typography,
@@ -331,7 +391,24 @@ export function mergeWithDefaults(
       },
       customLinkGroups: partial.footer?.customLinkGroups ?? defaults.footer.customLinkGroups,
     },
-    // New sections
+    // Configurable product sections
+    newArrivals: {
+      ...defaults.newArrivals,
+      ...partial.newArrivals,
+      columns: {
+        ...defaults.newArrivals.columns,
+        ...partial.newArrivals?.columns,
+      },
+    },
+    bestSellers: {
+      ...defaults.bestSellers,
+      ...partial.bestSellers,
+      columns: {
+        ...defaults.bestSellers.columns,
+        ...partial.bestSellers?.columns,
+      },
+    },
+    // Optional sections
     newsletter: partial.newsletter ? {
       ...defaults.newsletter!,
       ...partial.newsletter,

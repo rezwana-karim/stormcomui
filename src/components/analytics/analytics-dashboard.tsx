@@ -121,6 +121,7 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
         const response = await fetch(`/api/analytics/dashboard?${params}`, {
           signal: abortController.signal,
           cache: 'no-store',
+          credentials: 'include',
         });
         if (!response.ok) throw new Error('Failed to fetch analytics');
         
@@ -190,14 +191,14 @@ export function AnalyticsDashboard({ storeId: propStoreId }: AnalyticsDashboardP
       
       {/* Time Range Selector */}
       <Tabs value={timeRange} onValueChange={(value) => setTimeRange(value as TimeRange)}>
-        <TabsList>
-          <TabsTrigger value="7d">Last 7 days</TabsTrigger>
-          <TabsTrigger value="30d">Last 30 days</TabsTrigger>
-          <TabsTrigger value="90d">Last 90 days</TabsTrigger>
-          <TabsTrigger value="1y">Last year</TabsTrigger>
+        <TabsList aria-label="Select time range for analytics data">
+          <TabsTrigger value="7d" aria-label="View data for the last 7 days">Last 7 days</TabsTrigger>
+          <TabsTrigger value="30d" aria-label="View data for the last 30 days">Last 30 days</TabsTrigger>
+          <TabsTrigger value="90d" aria-label="View data for the last 90 days">Last 90 days</TabsTrigger>
+          <TabsTrigger value="1y" aria-label="View data for the last year">Last year</TabsTrigger>
         </TabsList>
 
-        <TabsContent value={timeRange} className="space-y-6" key={`tab-${timeRange}`}>
+        <TabsContent value={timeRange} className="space-y-6" key={`tab-${timeRange}`} aria-label={`Analytics data for the ${timeRange === '7d' ? 'last 7 days' : timeRange === '30d' ? 'last 30 days' : timeRange === '90d' ? 'last 90 days' : 'last year'}`}>
           {/* Metric Cards - use key to force re-render on time range change */}
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4" key={`metrics-${timeRange}-${activeTimeRange}`}>
             <Card className={isRefreshing ? 'opacity-50' : ''}>

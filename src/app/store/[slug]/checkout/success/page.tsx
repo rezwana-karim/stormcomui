@@ -82,7 +82,9 @@ export default function CheckoutSuccessPage() {
     
     try {
       setLoading(true);
-      const response = await fetch(storeApiUrl(`/orders/${orderId}`));
+      const response = await fetch(storeApiUrl(`/orders/${orderId}`), {
+        credentials: 'include',
+      });
       
       if (!response.ok) {
         throw new Error("Failed to fetch order details");

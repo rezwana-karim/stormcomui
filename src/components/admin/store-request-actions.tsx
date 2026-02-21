@@ -42,6 +42,7 @@ export function StoreRequestActions({ requestId, storeName }: StoreRequestAction
       const response = await fetch(`/api/admin/store-requests/${requestId}/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: 'include',
         body: JSON.stringify({ subscriptionPlan }),
       });
 
@@ -76,6 +77,7 @@ export function StoreRequestActions({ requestId, storeName }: StoreRequestAction
       const response = await fetch(`/api/admin/store-requests/${requestId}/reject`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: 'include',
         body: JSON.stringify({ reason: rejectionReason }),
       });
 

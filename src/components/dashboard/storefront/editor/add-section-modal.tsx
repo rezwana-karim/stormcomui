@@ -30,6 +30,12 @@ import {
   TrendingUp,
   Image as ImageIcon,
   Plus,
+  Clock,
+  Flame,
+  MessageSquare,
+  BarChart3,
+  Gift,
+  Truck,
 } from 'lucide-react';
 import type { SectionId } from '@/lib/storefront/types';
 
@@ -96,6 +102,55 @@ const AVAILABLE_SECTIONS: Record<
     description: 'Flexible section with customizable blocks (text, images, videos, CTAs)',
     icon: LayoutGrid,
     keywords: ['content', 'custom', 'blocks', 'flexible', 'rich', 'builder'],
+  },
+  newArrivals: {
+    label: 'New Arrivals',
+    description: 'Showcase recently added products with fresh-in badges',
+    icon: Clock,
+    keywords: ['new', 'arrivals', 'recent', 'latest', 'fresh'],
+  },
+  bestSellers: {
+    label: 'Best Sellers',
+    description: 'Display top-selling products ranked by order volume',
+    icon: Flame,
+    keywords: ['best', 'sellers', 'popular', 'trending', 'top'],
+  },
+  // ── New block-based sections ──────────────────────────────────────
+  features: {
+    label: 'Features',
+    description: 'Highlight store or product selling points with icons',
+    icon: Sparkles,
+    keywords: ['features', 'benefits', 'selling points', 'icons', 'highlights'],
+  },
+  reviews: {
+    label: 'Customer Reviews',
+    description: 'Product or store reviews with star ratings and breakdowns',
+    icon: MessageSquare,
+    keywords: ['reviews', 'ratings', 'feedback', 'stars', 'testimonials', 'social proof'],
+  },
+  stats: {
+    label: 'Stats',
+    description: 'Showcase key business or product metrics with big numbers',
+    icon: BarChart3,
+    keywords: ['stats', 'metrics', 'numbers', 'milestones', 'data'],
+  },
+  ctaSection: {
+    label: 'Call to Action',
+    description: 'Compelling CTA banner to drive purchases or sign-ups',
+    icon: Megaphone,
+    keywords: ['cta', 'call to action', 'banner', 'conversion', 'button'],
+  },
+  promoSection: {
+    label: 'Promo Section',
+    description: 'Promotional full-width section with headline and CTAs',
+    icon: Gift,
+    keywords: ['promo', 'promotion', 'discount', 'sale', 'offer', 'deal'],
+  },
+  incentives: {
+    label: 'Incentives',
+    description: 'Free shipping, easy returns, and secure payment trust strip',
+    icon: Truck,
+    keywords: ['incentives', 'shipping', 'returns', 'secure', 'trust', 'benefits'],
   },
 };
 

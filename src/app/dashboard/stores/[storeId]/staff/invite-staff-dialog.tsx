@@ -76,6 +76,7 @@ export function InviteStaffDialog({ storeId, customRoles }: InviteStaffDialogPro
       const response = await fetch(`/api/stores/${storeId}/staff`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify(body),
       });
       

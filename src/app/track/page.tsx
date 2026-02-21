@@ -33,6 +33,7 @@ export default function TrackOrderPage() {
       const response = await fetch('/api/orders/track', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ query: input }),
       });
 

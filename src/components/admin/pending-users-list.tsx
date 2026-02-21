@@ -77,6 +77,7 @@ export function PendingUsersList({ users: initialUsers }: PendingUsersListProps)
     try {
       const response = await fetch(`/api/admin/users/${user.id}/approve`, {
         method: 'POST',
+        credentials: 'include',
       });
 
       if (!response.ok) {
@@ -113,6 +114,7 @@ export function PendingUsersList({ users: initialUsers }: PendingUsersListProps)
       const response = await fetch(`/api/admin/users/${selectedUser.id}/reject`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ reason: rejectReason }),
       });
 

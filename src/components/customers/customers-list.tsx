@@ -131,7 +131,9 @@ export function CustomersList({ storeId }: CustomersListProps) {
     }
 
     await executeExport(async () => {
-      const response = await fetch(`/api/customers/export?storeId=${storeId}`);
+      const response = await fetch(`/api/customers/export?storeId=${storeId}`, {
+        credentials: 'include',
+      });
       if (!response.ok) throw new Error('Failed to export customers');
 
       const blob = await response.blob();

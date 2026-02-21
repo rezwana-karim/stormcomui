@@ -202,6 +202,7 @@ model Store {
   customRoles        CustomRole[]
   platformActivities PlatformActivity[]
   createdFromRequest StoreRequest? @relation("CreatedFromRequest")
+  newsletterSubscribers NewsletterSubscriber[]
   
   // Integrations
   facebookIntegration FacebookIntegration?
@@ -1779,4 +1780,20 @@ model ConversionEvent {
   @@index([eventName, createdAt]) // Analytics queries
   @@index([createdAt]) // Audit log queries
   @@map("facebook_conversion_events")
+}
+
+// ── Newsletter Subscribers ─────────────────────────────────────────────
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  status    String   @default("active") // active | unsubscribed
+  source    String   @default("storefront_footer") // storefront_footer | checkout | import
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([storeId, email])
+  @@index([storeId, status])
+  @@index([email])
 }

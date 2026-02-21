@@ -49,7 +49,9 @@ export function RevenueOverview() {
 
   const fetchData = useCallback(async () => {
     try {
-      const response = await fetch('/api/admin/revenue');
+      const response = await fetch('/api/admin/revenue', {
+        credentials: 'include',
+      });
       if (!response.ok) throw new Error('Failed to fetch');
       const result: RevenueData = await response.json();
       setData(result);

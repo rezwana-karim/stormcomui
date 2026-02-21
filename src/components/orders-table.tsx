@@ -299,7 +299,9 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
         params.set('dateTo', dateTo.toISOString());
       }
 
-      const response = await fetch(`/api/orders?${params.toString()}`);
+      const response = await fetch(`/api/orders?${params.toString()}`, {
+        credentials: 'include',
+      });
       
       if (!response.ok) {
         throw new Error('Failed to fetch orders');
@@ -346,7 +348,9 @@ export function OrdersTable({ storeId }: OrdersTableProps) {
         since: lastCheckedAtRef.current, // Use ref instead of state
       });
 
-      const response = await fetch(`/api/orders/check-updates?${params.toString()}`);
+      const response = await fetch(`/api/orders/check-updates?${params.toString()}`, {
+        credentials: 'include',
+      });
       
       if (!response.ok) {
         console.error('Failed to check for order updates');

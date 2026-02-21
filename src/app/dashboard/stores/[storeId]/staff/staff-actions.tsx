@@ -80,6 +80,7 @@ export function StaffActions({
       const response = await fetch(`/api/stores/${storeId}/staff/${staffId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ isActive: !isActive }),
       });
       
@@ -113,6 +114,7 @@ export function StaffActions({
       const response = await fetch(`/api/stores/${storeId}/staff/${staffId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify(body),
       });
       
@@ -136,6 +138,7 @@ export function StaffActions({
     try {
       const response = await fetch(`/api/stores/${storeId}/staff/${staffId}`, {
         method: 'DELETE',
+        credentials: 'include',
       });
       
       if (!response.ok) {

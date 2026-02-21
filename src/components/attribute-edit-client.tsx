@@ -22,7 +22,10 @@ export function AttributeEditClient({ id }: AttributeEditClientProps) {
     (async () => {
       try {
         setLoading(true);
-        const res = await fetch(`/api/attributes/${id}`, { cache: 'no-store' });
+        const res = await fetch(`/api/attributes/${id}`, { 
+          cache: 'no-store',
+          credentials: 'include',
+        });
         if (!res.ok) {
           const j = await res.json().catch(() => ({}));
           throw new Error(j?.error || `Failed to load attribute (${res.status})`);

@@ -116,7 +116,9 @@ export default function TransactionsPage() {
       if (gatewayFilter !== 'all') params.append('gateway', gatewayFilter);
       if (searchQuery) params.append('search', searchQuery);
 
-      const response = await fetch(`/api/payments/transactions?${params}`);
+      const response = await fetch(`/api/payments/transactions?${params}`, {
+        credentials: 'include',
+      });
       if (response.ok) {
         const data = await response.json();
         setTransactions(data.transactions || []);

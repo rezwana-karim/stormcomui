@@ -50,7 +50,9 @@ export function BrandSelector({
       setLoading(true);
       setError(null);
       
-      const response = await fetch(`/api/brands?storeId=${storeId}&perPage=100&isPublished=true`);
+      const response = await fetch(`/api/brands?storeId=${storeId}&perPage=100&isPublished=true`, {
+        credentials: 'include',
+      });
       
       if (!response.ok) {
         throw new Error('Failed to fetch brands');

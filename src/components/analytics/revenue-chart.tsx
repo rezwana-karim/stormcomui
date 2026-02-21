@@ -63,7 +63,9 @@ export function RevenueChart({ storeId, timeRange }: RevenueChartProps) {
       setLoading(true);
       try {
         const dateRange = getDateRange(timeRange);
-        const response = await fetch(`/api/analytics/revenue?storeId=${storeId}&from=${dateRange.from}&to=${dateRange.to}`);
+        const response = await fetch(`/api/analytics/revenue?storeId=${storeId}&from=${dateRange.from}&to=${dateRange.to}`, {
+          credentials: 'include',
+        });
         if (!response.ok) throw new Error('Failed to fetch revenue data');
         
         const result = await response.json();
@@ -100,39 +102,60 @@ export function RevenueChart({ storeId, timeRange }: RevenueChartProps) {
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   };
 
+  // Get computed colors for SVG rendering
+  const getPrimaryColor = () => {
+    if (typeof window === 'undefined') return '#3b82f6';
+    // Check if dark mode
+    const isDark = document.documentElement.classList.contains('dark');
+    // Return appropriate color based on theme
+    return isDark ? '#fbbf24' : '#3b82f6'; // amber in dark, blue in light
+  };
+
+  const getChartColor2 = () => {
+    if (typeof window === 'undefined') return '#06b6d4';
+    const isDark = document.documentElement.classList.contains('dark');
+    return isDark ? '#34d399' : '#06b6d4'; // emerald in dark, cyan in light
+  };
+
+  const primaryColor = getPrimaryColor();
+  const chart2Color = getChartColor2();
+
   return (
     <ResponsiveContainer width="100%" height={350}>
       <LineChart data={data}>
-        <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
         <XAxis
           dataKey="date"
           tickFormatter={formatDate}
-          className="text-xs"
+          tick={{ fontSize: 12 }}
         />
         <YAxis
           tickFormatter={formatCurrency}
-          className="text-xs"
+          tick={{ fontSize: 12 }}
         />
         <Tooltip
           formatter={(value: number, name: string) => {
-            if (name === 'revenue') return [formatCurrency(value), 'Revenue'];
+            if (name === 'Revenue') return [formatCurrency(value as number), 'Revenue'];
             return [value, 'Orders'];
           }}
           labelFormatter={formatDate}
+          contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '0.5rem' }}
         />
         <Legend />
         <Line
           type="monotone"
           dataKey="revenue"
-          stroke="hsl(var(--primary))"
+          stroke={primaryColor || '#3b82f6'}
           strokeWidth={2}
+          dot={false}
           name="Revenue"
         />
         <Line
           type="monotone"
           dataKey="orders"
-          stroke="hsl(var(--chart-2))"
+          stroke={chart2Color || '#06b6d4'}
           strokeWidth={2}
+          dot={false}
           name="Orders"
         />
       </LineChart>

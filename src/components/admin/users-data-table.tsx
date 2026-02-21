@@ -255,7 +255,10 @@ export function UsersDataTable({ users: initialUsers }: UsersDataTableProps) {
 
   const handleApprove = async (userId: string) => {
     try {
-      const response = await fetch(`/api/admin/users/${userId}/approve`, { method: 'POST' });
+      const response = await fetch(`/api/admin/users/${userId}/approve`, { 
+        method: 'POST',
+        credentials: 'include',
+      });
       if (!response.ok) throw new Error('Failed to approve');
       toast.success('User approved');
       router.refresh();
@@ -266,7 +269,10 @@ export function UsersDataTable({ users: initialUsers }: UsersDataTableProps) {
 
   const handleUnsuspend = async (userId: string) => {
     try {
-      const response = await fetch(`/api/admin/users/${userId}/suspend`, { method: 'DELETE' });
+      const response = await fetch(`/api/admin/users/${userId}/suspend`, { 
+        method: 'DELETE',
+        credentials: 'include',
+      });
       if (!response.ok) throw new Error('Failed to reactivate');
       toast.success('User reactivated');
       router.refresh();

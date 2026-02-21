@@ -1,6 +1,4 @@
-import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
-import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -8,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Folder } from "lucide-react";
+import { resolveStorefrontStore } from "@/lib/storefront/server/resolve-storefront-store";
 import { getStoreUrlPrefix, buildStoreUrl } from "@/lib/store-url";
 
 interface CategoriesPageProps {
@@ -20,15 +19,12 @@ export const metadata: Metadata = {
 
 export default async function CategoriesPage({ params }: CategoriesPageProps) {
   const { slug } = await params;
-  const headersList = await headers();
-  const storeId = headersList.get("x-store-id");
 
-  const store = await prisma.store.findFirst({
-    where: storeId ? { id: storeId, deletedAt: null } : { slug, deletedAt: null },
-    select: { id: true, name: true, slug: true },
+  const store = await resolveStorefrontStore(slug, {
+    id: true,
+    name: true,
+    slug: true,
   });
-
-  if (!store) notFound();
 
   const prefix = await getStoreUrlPrefix(store.slug);
 

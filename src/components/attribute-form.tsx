@@ -81,6 +81,7 @@ export function AttributeForm({ attributeId, initialData, storeId }: AttributeFo
         headers: {
           'Content-Type': 'application/json',
         },
+        credentials: 'include',
         body: JSON.stringify({
           name: name.trim(),
           values: trimmedValues,

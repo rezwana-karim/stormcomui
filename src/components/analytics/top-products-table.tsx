@@ -40,7 +40,9 @@ export function TopProductsTable({ storeId, timeRange }: TopProductsTableProps) 
       
       setLoading(true);
       try {
-        const response = await fetch(`/api/analytics/products/top?storeId=${storeId}&range=${timeRange}&limit=5`);
+        const response = await fetch(`/api/analytics/products/top?storeId=${storeId}&range=${timeRange}&limit=5`, {
+          credentials: 'include',
+        });
         if (!response.ok) throw new Error('Failed to fetch top products');
         
         const result = await response.json();

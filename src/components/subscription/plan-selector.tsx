@@ -71,7 +71,9 @@ export function PlanSelector({ currentPlanId, billingCycle: initialCycle, onUpgr
 
   const fetchPlans = useCallback(async () => {
     try {
-      const response = await fetch('/api/subscriptions/plans');
+      const response = await fetch('/api/subscriptions/plans', {
+        credentials: 'include',
+      });
       if (!response.ok) throw new Error('Failed to fetch plans');
       const result = await response.json();
       setPlans(result.plans ?? []);

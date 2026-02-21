@@ -85,7 +85,9 @@ export function BillingHistory() {
   const fetchHistory = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch(`/api/billing/history?page=${page}&limit=10`);
+      const response = await fetch(`/api/billing/history?page=${page}&limit=10`, {
+        credentials: 'include',
+      });
       if (!response.ok) throw new Error('Failed to fetch');
       const result: HistoryResponse = await response.json();
       setData(result);

@@ -225,7 +225,9 @@ class SSLCommerzGateway implements PaymentGateway {
       format: 'json',
     });
 
-    const response = await fetch(`${this.validationAPI}?${params.toString()}`);
+    const response = await fetch(`${this.validationAPI}?${params.toString()}`, {
+      credentials: 'include',
+    });
     return response.json() as Promise<SSLCommerzValidationResponse>;
   }
 
@@ -241,7 +243,9 @@ class SSLCommerzGateway implements PaymentGateway {
         format: 'json',
       });
 
-      const response = await fetch(`${refundUrl}?${params.toString()}`);
+      const response = await fetch(`${refundUrl}?${params.toString()}`, {
+        credentials: 'include',
+      });
       const result = await response.json();
 
       return {
@@ -272,7 +276,9 @@ class SSLCommerzGateway implements PaymentGateway {
         format: 'json',
       });
 
-      const response = await fetch(`${statusUrl}?${params.toString()}`);
+      const response = await fetch(`${statusUrl}?${params.toString()}`, {
+        credentials: 'include',
+      });
       const result = await response.json();
 
       const status = result.status === 'VALID' || result.status === 'VALIDATED'

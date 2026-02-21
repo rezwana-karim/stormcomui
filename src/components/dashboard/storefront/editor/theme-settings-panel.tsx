@@ -99,6 +99,7 @@ const FONT_OPTIONS: { value: FontFamily; label: string }[] = [
   { value: 'poppins', label: 'Poppins' },
   { value: 'playfair', label: 'Playfair Display' },
   { value: 'montserrat', label: 'Montserrat' },
+  { value: 'cormorant', label: 'Cormorant Garamond' },
 ];
 
 const LAYOUT_OPTIONS: { value: LayoutVariant; label: string }[] = [

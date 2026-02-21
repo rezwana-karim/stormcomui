@@ -62,7 +62,9 @@ export function NotificationBell() {
 
   const fetchNotifications = async () => {
     try {
-      const response = await fetch("/api/notifications?limit=5");
+      const response = await fetch("/api/notifications?limit=5", {
+        credentials: 'include',
+      });
       if (response.ok) {
         const data = await response.json();
         setNotifications(data.data || []);
@@ -87,6 +89,7 @@ export function NotificationBell() {
       await fetch(`/api/notifications/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
+        credentials: 'include',
         body: JSON.stringify({ read: true }),
       });
       setNotifications((prev) =>
@@ -112,6 +115,7 @@ export function NotificationBell() {
     try {
       await fetch("/api/notifications/mark-all-read", {
         method: "POST",
+        credentials: 'include',
       });
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
       setUnreadCount(0);

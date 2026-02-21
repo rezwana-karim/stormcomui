@@ -16,7 +16,8 @@
  */
 
 import { useEffect, useState, useCallback } from 'react';
-import type { StorefrontConfig } from '@/lib/storefront/types';
+import type { StorefrontConfig, ThemeColors } from '@/lib/storefront/types';
+import { FONT_MAP, RADIUS_MAP, getContrastForeground } from '@/lib/storefront/theme-constants';
 
 export function PreviewBridge() {
   const [inspectorMode, setInspectorMode] = useState(false);
@@ -128,23 +129,13 @@ export function PreviewBridge() {
 const THEME_STYLE_ID = 'stormcom-theme-overrides';
 
 /**
- * Derive a high-contrast foreground color from a hex background.
- * Uses relative luminance to pick white or near-black.
+ * Build CSS variable declarations for a color palette.
+ * Returns an array of `--var: value;` strings.
  */
-function getContrastForeground(hex: string): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.5 ? '#020617' : '#fafafa';
-}
+function buildColorCSSVars(colors: ThemeColors): string[] {
+  const vars: string[] = [];
 
-function applyThemeVariables(theme: StorefrontConfig['theme']) {
-  const root = document.documentElement;
-  const { colors } = theme;
-
-  // ── 1. Set base + mapped color variables via inline style ───────────
-  const colorEntries: Array<{ key: keyof typeof colors; cssName: string }> = [
+  const colorEntries: Array<{ key: keyof ThemeColors; cssName: string }> = [
     { key: 'primary', cssName: 'primary' },
     { key: 'secondary', cssName: 'secondary' },
     { key: 'accent', cssName: 'accent' },
@@ -153,26 +144,15 @@ function applyThemeVariables(theme: StorefrontConfig['theme']) {
     { key: 'muted', cssName: 'muted' },
   ];
 
-  const cssOverrides: string[] = [];
-
   for (const { key, cssName } of colorEntries) {
     const value = colors[key];
     if (!value) continue;
-
-    // Set on documentElement for immediate cascade
-    root.style.setProperty(`--${cssName}`, value);
-    root.style.setProperty(`--color-${cssName}`, value);
-
-    // Collect for <style> fallback
-    cssOverrides.push(`--${cssName}: ${value};`);
-    cssOverrides.push(`--color-${cssName}: ${value};`);
+    vars.push(`--${cssName}: ${value};`);
+    vars.push(`--color-${cssName}: ${value};`);
   }
 
-  // ── 2. Auto-derive foreground variants for contrast ─────────────────
-  const fgDerivations: Array<{
-    base: keyof typeof colors;
-    fgVar: string;
-  }> = [
+  // Foreground contrast derivations
+  const fgDerivations: Array<{ base: keyof ThemeColors; fgVar: string }> = [
     { base: 'primary', fgVar: 'primary-foreground' },
     { base: 'secondary', fgVar: 'secondary-foreground' },
     { base: 'accent', fgVar: 'accent-foreground' },
@@ -183,87 +163,105 @@ function applyThemeVariables(theme: StorefrontConfig['theme']) {
     const bgValue = colors[base];
     if (!bgValue) continue;
     const fg = getContrastForeground(bgValue);
-    root.style.setProperty(`--${fgVar}`, fg);
-    root.style.setProperty(`--color-${fgVar}`, fg);
-    cssOverrides.push(`--${fgVar}: ${fg};`);
-    cssOverrides.push(`--color-${fgVar}: ${fg};`);
+    vars.push(`--${fgVar}: ${fg};`);
+    vars.push(`--color-${fgVar}: ${fg};`);
   }
 
-  // ── 3. Sync card/popover with background/foreground ─────────────────
+  // Sync card/popover
   if (colors.background) {
     for (const v of ['card', 'popover']) {
-      root.style.setProperty(`--${v}`, colors.background);
-      root.style.setProperty(`--color-${v}`, colors.background);
-      cssOverrides.push(`--${v}: ${colors.background};`);
-      cssOverrides.push(`--color-${v}: ${colors.background};`);
+      vars.push(`--${v}: ${colors.background};`);
+      vars.push(`--color-${v}: ${colors.background};`);
     }
   }
   if (colors.foreground) {
     for (const v of ['card-foreground', 'popover-foreground']) {
-      root.style.setProperty(`--${v}`, colors.foreground);
-      root.style.setProperty(`--color-${v}`, colors.foreground);
-      cssOverrides.push(`--${v}: ${colors.foreground};`);
-      cssOverrides.push(`--color-${v}: ${colors.foreground};`);
+      vars.push(`--${v}: ${colors.foreground};`);
+      vars.push(`--color-${v}: ${colors.foreground};`);
     }
   }
 
-  // ── 4. Typography ───────────────────────────────────────────────────
-  if (theme.typography) {
-    if (theme.typography.baseFontSize) {
-      root.style.fontSize = `${theme.typography.baseFontSize}px`;
-    }
+  return vars;
+}
 
-    const fontMap: Record<string, string> = {
-      inter: '"Inter", system-ui, sans-serif',
-      geist: 'var(--font-geist-sans), system-ui, sans-serif',
-      roboto: '"Roboto", system-ui, sans-serif',
-      poppins: '"Poppins", system-ui, sans-serif',
-      playfair: '"Playfair Display", Georgia, serif',
-      montserrat: '"Montserrat", system-ui, sans-serif',
-    };
+function applyThemeVariables(theme: StorefrontConfig['theme']) {
+  const root = document.documentElement;
+  const { colors, colorsDark } = theme;
 
-    if (theme.typography.fontFamily) {
-      const stack = fontMap[theme.typography.fontFamily] ?? fontMap.geist;
-      root.style.setProperty('--font-sans', stack);
-      cssOverrides.push(`--font-sans: ${stack};`);
-    }
+  // ── 1. Build light block CSS vars ───────────────────────────────────
+  const lightVars = buildColorCSSVars(colors);
 
-    if (theme.typography.headingFontFamily) {
-      const stack = fontMap[theme.typography.headingFontFamily] ?? fontMap.geist;
-      root.style.setProperty('--font-heading', stack);
-      cssOverrides.push(`--font-heading: ${stack};`);
-    }
+  // ── 2. Build dark block CSS vars (if dark palette exists) ───────────
+  const darkVars = colorsDark ? buildColorCSSVars(colorsDark) : [];
+
+  // ── 3. Shared (non-color) vars go in the light block ────────────────
+  const sharedVars: string[] = [];
+
+  if (theme.typography?.fontFamily) {
+    const stack = FONT_MAP[theme.typography.fontFamily] ?? FONT_MAP.geist;
+    sharedVars.push(`--font-sans: ${stack};`);
   }
-
-  // ── 5. Border radius ───────────────────────────────────────────────
+  if (theme.typography?.headingFontFamily) {
+    const stack = FONT_MAP[theme.typography.headingFontFamily] ?? FONT_MAP.geist;
+    sharedVars.push(`--font-heading: ${stack};`);
+  }
   if (theme.borderRadius) {
-    const radiusMap: Record<string, string> = {
-      none: '0',
-      sm: '0.25rem',
-      md: '0.5rem',
-      lg: '0.625rem',
-      xl: '1rem',
-    };
-    const r = radiusMap[theme.borderRadius] ?? '0.625rem';
-    root.style.setProperty('--radius', r);
-    cssOverrides.push(`--radius: ${r};`);
+    const r = RADIUS_MAP[theme.borderRadius] ?? '0.625rem';
+    sharedVars.push(`--radius: ${r};`);
   }
 
-  // ── 6. Inject <style> fallback with high specificity ────────────────
+  // ── 4. Scope font-size to [data-storefront-root] ───────────────────
+  if (theme.typography?.baseFontSize) {
+    const storefrontRoot = document.querySelector('[data-storefront-root]') as HTMLElement | null;
+    if (storefrontRoot) {
+      storefrontRoot.style.fontSize = `${theme.typography.baseFontSize}px`;
+    }
+  }
+
+  // ── 5. Remove any previously-set inline color properties ────────────
+  // This ensures the .dark class can switch palettes via the style tag
+  // instead of being blocked by inline specificity.
+  const inlineColorProps = [
+    '--primary', '--color-primary',
+    '--secondary', '--color-secondary',
+    '--accent', '--color-accent',
+    '--background', '--color-background',
+    '--foreground', '--color-foreground',
+    '--muted', '--color-muted',
+    '--primary-foreground', '--color-primary-foreground',
+    '--secondary-foreground', '--color-secondary-foreground',
+    '--accent-foreground', '--color-accent-foreground',
+    '--muted-foreground', '--color-muted-foreground',
+    '--card', '--color-card',
+    '--card-foreground', '--color-card-foreground',
+    '--popover', '--color-popover',
+    '--popover-foreground', '--color-popover-foreground',
+  ];
+  for (const prop of inlineColorProps) {
+    root.style.removeProperty(prop);
+  }
+
+  // ── 6. Inject <style> tag with light + dark blocks ──────────────────
+  const allLightVars = [...lightVars, ...sharedVars];
+  let css = `:root {\n  ${allLightVars.join('\n  ')}\n}`;
+  if (darkVars.length > 0) {
+    css += `\n:root.dark {\n  ${darkVars.join('\n  ')}\n}`;
+  }
+
   let styleEl = document.getElementById(THEME_STYLE_ID) as HTMLStyleElement | null;
   if (!styleEl) {
     styleEl = document.createElement('style');
     styleEl.id = THEME_STYLE_ID;
     document.head.appendChild(styleEl);
   }
-  styleEl.textContent = `:root {\n  ${cssOverrides.join('\n  ')}\n}`;
+  styleEl.textContent = css;
 }
 
 // ---------------------------------------------------------------------------
 // Inject or update custom CSS from theme editor
 // ---------------------------------------------------------------------------
 
-const CUSTOM_CSS_STYLE_ID = 'stormcom-preview-custom-css';
+const CUSTOM_CSS_STYLE_ID = 'stormcom-custom-css';
 
 function applyCustomCSS(customCSS: string | undefined) {
   let styleEl = document.getElementById(CUSTOM_CSS_STYLE_ID) as HTMLStyleElement | null;
@@ -319,6 +317,9 @@ function updateSectionContent(config: StorefrontConfig) {
     'brands',
     'newsletter',
     'discountBanners',
+    'content',
+    'newArrivals',
+    'bestSellers',
   ];
 
   for (const sectionKey of sections) {

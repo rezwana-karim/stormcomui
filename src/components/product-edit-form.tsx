@@ -143,7 +143,9 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
     async function fetchProductStore() {
       try {
         // Fetch minimal product info to get its storeId
-        const response = await fetch(`/api/products/${productId}/store`);
+        const response = await fetch(`/api/products/${productId}/store`, {
+          credentials: 'include',
+        });
         if (response.ok) {
           const data = await response.json();
           if (data.storeId && data.storeId !== storeId) {
@@ -169,7 +171,9 @@ export function ProductEditForm({ productId }: ProductEditFormProps) {
 
       setFetching(true);
       try {
-        const response = await fetch(`/api/products/${productId}?storeId=${storeId}`);
+        const response = await fetch(`/api/products/${productId}?storeId=${storeId}`, {
+          credentials: 'include',
+        });
         if (!response.ok) throw new Error('Failed to fetch product');
 
         const product: FetchedProduct = await response.json();

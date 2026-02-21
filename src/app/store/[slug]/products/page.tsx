@@ -1,6 +1,4 @@
-import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
-import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { Prisma } from "@prisma/client";
 import { ProductFilters } from "../components/product-filters";
@@ -9,6 +7,7 @@ import { EmptyState } from "../components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
+import { resolveStorefrontStore } from "@/lib/storefront/server/resolve-storefront-store";
 import { getStoreUrlPrefix, buildStoreUrl } from "@/lib/store-url";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -80,25 +79,11 @@ export default async function StoreProductsPage({
   const { slug } = await params;
   const search = await searchParams;
 
-  // Get store ID from headers (set by middleware) or lookup by slug
-  const headersList = await headers();
-  const storeId = headersList.get("x-store-id");
-
-  // Get store
-  const store = await prisma.store.findFirst({
-    where: storeId
-      ? { id: storeId, deletedAt: null }
-      : { slug, deletedAt: null },
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-    },
+  const store = await resolveStorefrontStore(slug, {
+    id: true,
+    name: true,
+    slug: true,
   });
-
-  if (!store) {
-    notFound();
-  }
 
   // Parse pagination and filters from search params with validation
   const pageNum = typeof search.page === "string" ? parseInt(search.page) : 1;

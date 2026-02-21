@@ -122,7 +122,9 @@ export function InventoryHistoryDialog({
         params.append('reason', reasonFilter);
       }
 
-      const response = await fetch(`/api/inventory/history?${params}`);
+      const response = await fetch(`/api/inventory/history?${params}`, {
+        credentials: 'include',
+      });
       const data = await response.json();
 
       if (response.ok) {
