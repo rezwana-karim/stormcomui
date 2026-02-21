@@ -1,5 +1,23 @@
 import type { NextConfig } from "next";
 
+/**
+ * Dashboard Zone — Next.js Configuration (Primary Zone)
+ *
+ * This is the primary zone that handles:
+ * - All dashboard routes (/dashboard/*, /admin/*, /settings/*, etc.)
+ * - Authentication (NextAuth)
+ * - API routes
+ * - Proxy (subdomain routing)
+ *
+ * It also rewrites /store/* to the storefront zone (apps/storefront)
+ * when STOREFRONT_URL is configured.
+ *
+ * @see docs/architecture/ZONE_OWNERSHIP.md
+ * @see docs/architecture/ROUTING_CONTRACTS.md
+ */
+
+const STOREFRONT_URL = process.env.STOREFRONT_URL;
+
 const nextConfig: NextConfig = {
   /* config options here */
   // Enable React Compiler for Next.js 16+ optimizations
@@ -160,6 +178,39 @@ const nextConfig: NextConfig = {
     return headers;
   },
   
+  // ─── Multi-Zone Rewrites ───────────────────────────────────────────────────
+  // When STOREFRONT_URL is set, rewrite /store/* and asset paths to the
+  // storefront zone. When not set, fall through to local /store routes.
+  async rewrites() {
+    if (!STOREFRONT_URL) {
+      // No storefront zone configured — use fallback local routes
+      return [];
+    }
+
+    return [
+      // Rewrite storefront zone /_next/* assets (served under /sf prefix)
+      {
+        source: "/sf/_next/:path*",
+        destination: `${STOREFRONT_URL}/_next/:path*`,
+      },
+      // Rewrite /store/* pages to storefront zone
+      {
+        source: "/store/:path*",
+        destination: `${STOREFRONT_URL}/store/:path*`,
+      },
+      // Rewrite /checkout/* pages to storefront zone (checkout lives in storefront)
+      {
+        source: "/checkout/:path*",
+        destination: `${STOREFRONT_URL}/checkout/:path*`,
+      },
+      // Rewrite /track/* pages to storefront zone (order tracking)
+      {
+        source: "/track/:path*",
+        destination: `${STOREFRONT_URL}/track/:path*`,
+      },
+    ];
+  },
+
   // Redirects for www to non-www (production)
   async redirects() {
     return [
@@ -176,6 +227,13 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+
+  // Transpile internal workspace packages
+  transpilePackages: [
+    "@stormcom/shared",
+    "@stormcom/ui",
+    "@stormcom/storefront-engine",
+  ],
 };
 
 export default nextConfig;

@@ -1,0 +1,309 @@
+import { prisma } from "@/lib/prisma";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { Breadcrumb } from "../../components/breadcrumb";
+import { ImageGallery } from "../../components/image-gallery";
+import { ProductDetails } from "../../components/product-details";
+import { ProductGrid } from "../../components/product-grid";
+import { Badge } from "@/components/ui/badge";
+import { ProductTabs } from "./product-tabs";
+import { Package, TruckIcon, RefreshCw, ShieldCheck } from "lucide-react";
+import { resolveStorefrontStore } from "@/lib/storefront/server/resolve-storefront-store";
+import { getStoreUrlPrefix, buildStoreUrl } from "@/lib/store-url";
+
+interface StoreProductPageProps {
+  params: Promise<{ slug: string; productSlug: string }>;
+}
+
+export async function generateMetadata({
+  params,
+}: StoreProductPageProps): Promise<Metadata> {
+  const { slug, productSlug } = await params;
+
+  const store = await resolveStorefrontStore(slug, {
+    id: true,
+    name: true,
+  });
+
+  const product = await prisma.product.findFirst({
+    where: {
+      storeId: store.id,
+      slug: productSlug,
+      status: "ACTIVE",
+      deletedAt: null,
+    },
+    select: {
+      name: true,
+      shortDescription: true,
+      metaTitle: true,
+      metaDescription: true,
+      price: true,
+    },
+  });
+
+  if (!product) {
+    return { title: "Product Not Found" };
+  }
+
+  return {
+    title: product.metaTitle || product.name,
+    description: product.metaDescription || product.shortDescription || undefined,
+    openGraph: {
+      title: product.metaTitle || product.name,
+      description: product.metaDescription || product.shortDescription || undefined,
+    },
+  };
+}
+
+export default async function StoreProductPage({ params }: StoreProductPageProps) {
+  const { slug, productSlug } = await params;
+
+  const store = await resolveStorefrontStore(slug, {
+    id: true,
+    name: true,
+    slug: true,
+  });
+
+  const product = await prisma.product.findFirst({
+    where: {
+      storeId: store.id,
+      slug: productSlug,
+      status: "ACTIVE",
+      deletedAt: null,
+    },
+    include: {
+      category: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
+      brand: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
+      variants: {
+        orderBy: { isDefault: "desc" },
+      },
+    },
+  });
+
+  if (!product) {
+    notFound();
+  }
+
+  // Parse images
+  const images = (() => {
+    try {
+      const parsed = JSON.parse(product.images);
+      return Array.isArray(parsed) && parsed.length > 0
+        ? parsed
+        : product.thumbnailUrl
+        ? [product.thumbnailUrl]
+        : [];
+    } catch {
+      return product.thumbnailUrl ? [product.thumbnailUrl] : [];
+    }
+  })();
+
+  // Fetch related products
+  const relatedProducts = await prisma.product.findMany({
+    where: {
+      storeId: store.id,
+      status: "ACTIVE",
+      deletedAt: null,
+      categoryId: product.categoryId,
+      id: { not: product.id },
+    },
+    take: 4,
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      price: true,
+      compareAtPrice: true,
+      thumbnailUrl: true,
+      images: true,
+      category: {
+        select: { name: true, slug: true },
+      },
+    },
+  });
+
+  // Breadcrumb items
+  const prefix = await getStoreUrlPrefix(store.slug);
+  const breadcrumbItems: Array<{ label: string; href?: string }> = [
+    { label: store.name, href: buildStoreUrl(prefix, "/") },
+    { label: "Products", href: buildStoreUrl(prefix, "/products") },
+  ];
+
+  if (product.category) {
+    breadcrumbItems.push({
+      label: product.category.name,
+      href: buildStoreUrl(prefix, `/categories/${product.category.slug}`),
+    });
+  }
+
+  breadcrumbItems.push({ label: product.name });
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="container mx-auto px-4 py-6">
+        {/* Breadcrumb */}
+        <Breadcrumb items={breadcrumbItems} className="mb-6" />
+
+        {/* Product Details */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 mb-16">
+          {/* Image Gallery */}
+          <div>
+            <ImageGallery images={images} productName={product.name} />
+          </div>
+
+          {/* Product Info */}
+          <div className="space-y-6">
+            {/* Category & Brand */}
+            <div className="flex flex-wrap items-center gap-2">
+              {product.category && (
+                <Badge variant="secondary">{product.category.name}</Badge>
+              )}
+              {product.brand && (
+                <Badge variant="outline">{product.brand.name}</Badge>
+              )}
+              {product.isFeatured && (
+                <Badge className="bg-blue-500">Featured</Badge>
+              )}
+            </div>
+
+            {/* Title */}
+            <div>
+              <h1 className="text-3xl sm:text-4xl font-bold mb-2">
+                {product.name}
+              </h1>
+              {product.shortDescription && (
+                <p className="text-lg text-muted-foreground">
+                  {product.shortDescription}
+                </p>
+              )}
+            </div>
+
+            {/* Product Details - Price, Stock, Variants, Add to Cart */}
+            <ProductDetails
+              product={{
+                id: product.id,
+                name: product.name,
+                slug: product.slug,
+                price: product.price,
+                compareAtPrice: product.compareAtPrice,
+                inventoryQty: product.inventoryQty,
+                lowStockThreshold: product.lowStockThreshold,
+                thumbnailUrl: product.thumbnailUrl,
+                courierPriceInsideDhaka: product.courierPriceInsideDhaka,
+                courierPriceOutsideDhaka: product.courierPriceOutsideDhaka,
+                // Discount fields
+                discountType: product.discountType,
+                discountValue: product.discountValue,
+                discountStartDate: product.discountStartDate,
+                discountEndDate: product.discountEndDate,
+              }}
+              variants={product.variants.map((v) => ({
+                id: v.id,
+                name: v.name,
+                sku: v.sku,
+                price: v.price,
+                compareAtPrice: v.compareAtPrice,
+                inventoryQty: v.inventoryQty,
+                options: v.options,
+                isDefault: v.isDefault,
+                image: v.image,
+                // Discount fields for variant-level discounts
+                discountType: v.discountType,
+                discountValue: v.discountValue,
+                discountStartDate: v.discountStartDate,
+                discountEndDate: v.discountEndDate,
+              }))}
+              storeSlug={store.slug}
+            />
+
+            {/* Product Features */}
+            <div className="grid grid-cols-2 gap-4 pt-6 border-t">
+              <div className="flex items-start gap-3">
+                <TruckIcon className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-medium text-sm">Free Shipping</p>
+                  <p className="text-xs text-muted-foreground">
+                    On orders over ৳5,000
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <RefreshCw className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-medium text-sm">Easy Returns</p>
+                  <p className="text-xs text-muted-foreground">
+                    30-day return policy
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <ShieldCheck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-medium text-sm">Secure Payment</p>
+                  <p className="text-xs text-muted-foreground">
+                    100% secure checkout
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Package className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-medium text-sm">Quality Guarantee</p>
+                  <p className="text-xs text-muted-foreground">
+                    Verified products
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Product Details Tabs — rendered in a client component to prevent
+            Radix UI ID mismatch during SSR→hydration. */}
+        <div className="mb-16">
+          <ProductTabs
+            description={product.description}
+            specs={{
+              sku: product.sku,
+              barcode: product.barcode,
+              weight: product.weight,
+              length: product.length,
+              width: product.width,
+              height: product.height,
+            }}
+          />
+        </div>
+
+        {/* Related Products */}
+        {relatedProducts.length > 0 && (
+          <div>
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold mb-2">You May Also Like</h2>
+              <p className="text-muted-foreground">
+                Similar products from the same category
+              </p>
+            </div>
+            <ProductGrid
+              products={relatedProducts}
+              storeSlug={store.slug}
+              columns={{ mobile: 1, tablet: 2, desktop: 4 }}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

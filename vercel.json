@@ -16,6 +16,15 @@
       ]
     },
     {
+      "source": "/sf/_next/static/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         {
@@ -23,6 +32,20 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/sf/_next/:path(.*)",
+      "destination": "${STOREFRONT_URL}/sf/_next/:path"
+    },
+    {
+      "source": "/store/:slug/:path(.*)",
+      "destination": "${STOREFRONT_URL}/store/:slug/:path"
+    },
+    {
+      "source": "/store/:slug",
+      "destination": "${STOREFRONT_URL}/store/:slug"
     }
   ],
   "functions": {

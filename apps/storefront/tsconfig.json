@@ -1,0 +1,60 @@
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@stormcom/shared": [
+        "../../packages/shared/src/index.ts"
+      ],
+      "@stormcom/shared/*": [
+        "../../packages/shared/src/*"
+      ],
+      "@stormcom/ui": [
+        "../../packages/ui/src/index.ts"
+      ],
+      "@stormcom/ui/*": [
+        "../../packages/ui/src/*"
+      ],
+      "@stormcom/storefront-engine": [
+        "../../packages/storefront-engine/src/index.ts"
+      ],
+      "@stormcom/storefront-engine/*": [
+        "../../packages/storefront-engine/src/*"
+      ]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next"
+  ]
+}

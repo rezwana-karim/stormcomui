@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
           toStatus: subscription.status, // Status stays the same
           reason: reason || `Grace period extended by ${extensionDays} days by super admin`,
           performedByRole: 'admin',
-          performedByUserId: session.user.id,
+          performedBy: session.user.id,
           metadata: JSON.stringify({
             previousGraceEnd: currentGraceEnd.toISOString(),
             newGraceEnd: newGraceEnd.toISOString(),
@@ -86,7 +86,7 @@ export async function POST(request: NextRequest) {
       prisma.platformActivity.create({
         data: {
           targetUserId: session.user.id,
-          initiatorUserId: session.user.id,
+          actorId: session.user.id,
           action: 'SUBSCRIPTION_UPDATED',
           entityType: 'Subscription',
           entityId: subscription.id,
@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: 'Invalid request data', details: error.errors },
+        { error: 'Invalid request data', details: error.issues },
         { status: 400 }
       );
     }

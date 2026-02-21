@@ -1,0 +1,49 @@
+{
+  "name": "@stormcom/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./headers": {
+      "types": "./src/headers.ts",
+      "default": "./src/headers.ts"
+    },
+    "./tenant": {
+      "types": "./src/tenant.ts",
+      "default": "./src/tenant.ts"
+    },
+    "./zones": {
+      "types": "./src/zones.ts",
+      "default": "./src/zones.ts"
+    },
+    "./routes": {
+      "types": "./src/routes.ts",
+      "default": "./src/routes.ts"
+    },
+    "./cross-zone-link": {
+      "types": "./src/cross-zone-link.tsx",
+      "default": "./src/cross-zone-link.tsx"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "*": ["./src/*"]
+    }
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "react": ">=19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

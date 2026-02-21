@@ -1,0 +1,469 @@
+/**
+ * useApiQuery Hook V2 - Enhanced with Request Deduplication & Caching
+ * 
+ * Prevents duplicate API calls when multiple components request the same data.
+ * Uses a module-level cache and in-flight request tracking.
+ * 
+ * @module hooks/useApiQueryV2
+ * 
+ * Key Features:
+ * - Request deduplication: Same URL = single fetch, shared response
+ * - Cache with configurable staleTime: Serve cached data without refetching
+ * - Background revalidation: Fetch fresh data while showing cached data
+ * - Cross-component sharing: All components see the same cached data
+ * 
+ * @example
+ * ```tsx
+ * // Multiple components calling this = ONE network request
+ * const { data, loading } = useApiQuery<Store[]>({
+ *   url: '/api/stores',
+ *   staleTime: 60000, // Data fresh for 1 minute
+ * });
+ * 
+ * // Force refetch
+ * const { refetch } = useApiQuery<Store[]>({ url: '/api/stores' });
+ * await refetch();
+ * 
+ * // Invalidate cache globally
+ * invalidateQueries('/api/stores');
+ * ```
+ */
+
+'use client';
+
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
+
+// ============================================
+// GLOBAL CACHE & IN-FLIGHT REQUEST TRACKING
+// ============================================
+
+interface CacheEntry<T> {
+  data: T;
+  timestamp: number;
+  expiresAt: number;
+}
+
+interface InFlightRequest {
+  promise: Promise<unknown>;
+  abortController: AbortController;
+}
+
+// Module-level singletons (shared across all hook instances)
+const cache = new Map<string, CacheEntry<unknown>>();
+const inFlightRequests = new Map<string, InFlightRequest>();
+const subscribers = new Set<() => void>();
+
+// Cache configuration defaults
+const DEFAULT_CACHE_TIME = 5 * 60 * 1000; // 5 minutes
+const DEFAULT_STALE_TIME = 30 * 1000;     // 30 seconds
+
+function notifySubscribers() {
+  subscribers.forEach(cb => cb());
+}
+
+function getCacheSnapshot() {
+  return cache;
+}
+
+function getServerSnapshot() {
+  return new Map<string, CacheEntry<unknown>>();
+}
+
+// ============================================
+// CACHE KEY BUILDER
+// ============================================
+
+function getCacheKey(url: string, params?: Record<string, string | number | boolean | undefined | null>): string {
+  if (!params) return url;
+  
+  const searchParams = new URLSearchParams();
+  Object.entries(params)
+    .sort(([a], [b]) => a.localeCompare(b)) // Consistent ordering
+    .forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        searchParams.append(key, String(value));
+      }
+    });
+  
+  const queryString = searchParams.toString();
+  return queryString ? `${url}?${queryString}` : url;
+}
+
+// ============================================
+// TYPES
+// ============================================
+
+export interface ApiQueryConfig {
+  /** The API endpoint URL */
+  url: string;
+  /** Query parameters to append to the URL */
+  params?: Record<string, string | number | boolean | undefined | null>;
+  /** HTTP method (default: 'GET') */
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** Request body for POST/PUT/PATCH requests */
+  body?: unknown;
+  /** Additional fetch options */
+  options?: RequestInit;
+  /** Whether to automatically fetch on mount (default: true) */
+  enabled?: boolean;
+  /** Dependencies array - refetch when these values change */
+  dependencies?: unknown[];
+  /** Callback when fetch succeeds */
+  onSuccess?: (data: unknown) => void;
+  /** Callback when fetch fails */
+  onError?: (error: string) => void;
+  
+  // NEW: Caching options
+  /** How long to keep data in cache (ms). Default: 5 minutes */
+  cacheTime?: number;
+  /** How long until data is considered stale (ms). Default: 30 seconds */
+  staleTime?: number;
+  /** Enable request deduplication (default: true) */
+  dedupe?: boolean;
+  /** Skip cache and always fetch fresh data */
+  skipCache?: boolean;
+}
+
+export interface ApiQueryResult<T> {
+  /** The fetched data */
+  data: T | null;
+  /** Loading state (initial fetch or refetch) */
+  loading: boolean;
+  /** Background fetching (revalidation while showing cached data) */
+  isFetching: boolean;
+  /** Whether cached data is stale */
+  isStale: boolean;
+  /** Error message if fetch failed */
+  error: string | null;
+  /** Manually trigger a refetch (invalidates cache first) */
+  refetch: () => Promise<T | null>;
+  /** Clear the current error */
+  clearError: () => void;
+  /** Reset the query to initial state */
+  reset: () => void;
+  /** Invalidate cache for this query */
+  invalidate: () => void;
+}
+
+// ============================================
+// DEDUPLICATION FETCH LOGIC
+// ============================================
+
+async function fetchWithDeduplication<T>(
+  cacheKey: string,
+  fetchFn: (signal: AbortSignal) => Promise<T>,
+  options: { cacheTime: number; dedupe: boolean }
+): Promise<T> {
+  const { cacheTime, dedupe } = options;
+  const now = Date.now();
+  
+  // 1. Check for in-flight request (deduplication)
+  if (dedupe) {
+    const inFlight = inFlightRequests.get(cacheKey);
+    if (inFlight) {
+      // Wait for existing request to complete
+      return inFlight.promise as Promise<T>;
+    }
+  }
+  
+  // 2. Create new request with AbortController
+  const abortController = new AbortController();
+  const promise = fetchFn(abortController.signal);
+  
+  if (dedupe) {
+    inFlightRequests.set(cacheKey, { 
+      promise, 
+      abortController,
+    });
+  }
+  
+  try {
+    const data = await promise;
+    
+    // Update cache
+    cache.set(cacheKey, {
+      data,
+      timestamp: now,
+      expiresAt: now + cacheTime,
+    });
+    
+    notifySubscribers();
+    return data;
+  } finally {
+    // Remove from in-flight regardless of success/failure
+    inFlightRequests.delete(cacheKey);
+  }
+}
+
+// ============================================
+// MAIN HOOK
+// ============================================
+
+export function useApiQuery<T = unknown>(config: ApiQueryConfig): ApiQueryResult<T> {
+  const {
+    url,
+    params,
+    method = 'GET',
+    body,
+    options = {},
+    enabled = true,
+    dependencies = [],
+    onSuccess,
+    onError,
+    cacheTime = DEFAULT_CACHE_TIME,
+    staleTime = DEFAULT_STALE_TIME,
+    dedupe = true,
+    skipCache = false,
+  } = config;
+
+  const cacheKey = getCacheKey(url, params);
+  const [error, setError] = useState<string | null>(null);
+  const [isFetching, setIsFetching] = useState(false);
+  const isMounted = useRef(true);
+  const onSuccessRef = useRef(onSuccess);
+  const onErrorRef = useRef(onError);
+  
+  // Keep callbacks up to date
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+    onErrorRef.current = onError;
+  }, [onSuccess, onError]);
+  
+  // Subscribe to cache changes for reactivity
+  const cacheMap = useSyncExternalStore(
+    useCallback((callback) => {
+      subscribers.add(callback);
+      return () => subscribers.delete(callback);
+    }, []),
+    getCacheSnapshot,
+    getServerSnapshot
+  );
+  
+  const cachedEntry = cacheMap.get(cacheKey) as CacheEntry<T> | undefined;
+  const data = cachedEntry?.data ?? null;
+  const now = Date.now();
+  const isStale = !cachedEntry || now > cachedEntry.timestamp + staleTime;
+  const isExpired = !cachedEntry || now > cachedEntry.expiresAt;
+  
+  // Initial loading state (no cached data yet)
+  const loading = !cachedEntry && isFetching;
+
+  const fetchData = useCallback(async (force = false): Promise<T | null> => {
+    // Skip if not enabled
+    if (!enabled) return null;
+    
+    // Check cache first (unless forced or skipCache)
+    if (!force && !skipCache && cachedEntry && !isExpired) {
+      // If we have valid cached data and it's not stale, use it
+      if (!isStale) {
+        return cachedEntry.data;
+      }
+    }
+    
+    setIsFetching(true);
+    setError(null);
+    
+    try {
+      const result = await fetchWithDeduplication<T>(
+        cacheKey,
+        async (signal) => {
+          const fullUrl = getCacheKey(url, params);
+          
+          const fetchOptions: RequestInit = { 
+            method, 
+            signal,
+            ...options,
+          };
+          
+          if (body && ['POST', 'PUT', 'PATCH'].includes(method)) {
+            fetchOptions.headers = {
+              'Content-Type': 'application/json',
+              ...options.headers,
+            };
+            fetchOptions.body = JSON.stringify(body);
+          }
+          
+          const fetchOptionsWithCredentials: RequestInit = {
+            ...fetchOptions,
+            credentials: 'include',
+          };
+          const response = await fetch(fullUrl, fetchOptionsWithCredentials);
+          
+          if (!response.ok) {
+            let errorMessage = `Request failed with status ${response.status}`;
+            try {
+              const errorData = await response.json();
+              errorMessage = errorData.error || errorData.message || errorMessage;
+            } catch {
+              errorMessage = response.statusText || errorMessage;
+            }
+            throw new Error(errorMessage);
+          }
+          
+          // Handle empty responses
+          const contentType = response.headers.get('content-type');
+          if (!contentType?.includes('application/json')) {
+            return null as T;
+          }
+          
+          return response.json();
+        },
+        { cacheTime, dedupe }
+      );
+      
+      if (isMounted.current && result) {
+        onSuccessRef.current?.(result);
+      }
+      
+      return result;
+    } catch (err) {
+      // Handle abort
+      if (err instanceof Error && err.name === 'AbortError') {
+        return null;
+      }
+      
+      const errorMessage = err instanceof Error ? err.message : 'An error occurred';
+      if (isMounted.current) {
+        setError(errorMessage);
+        onErrorRef.current?.(errorMessage);
+      }
+      return null;
+    } finally {
+      if (isMounted.current) {
+        setIsFetching(false);
+      }
+    }
+  }, [url, params, method, body, options, enabled, cacheKey, cacheTime, dedupe, skipCache, cachedEntry, isStale, isExpired]);
+
+  const invalidate = useCallback(() => {
+    cache.delete(cacheKey);
+    // Cancel any in-flight request
+    const inFlight = inFlightRequests.get(cacheKey);
+    if (inFlight) {
+      inFlight.abortController.abort();
+      inFlightRequests.delete(cacheKey);
+    }
+    notifySubscribers();
+  }, [cacheKey]);
+
+  const refetch = useCallback(async (): Promise<T | null> => {
+    invalidate();
+    return fetchData(true);
+  }, [invalidate, fetchData]);
+
+  const reset = useCallback(() => {
+    invalidate();
+    setError(null);
+    setIsFetching(false);
+  }, [invalidate]);
+
+  const clearError = useCallback(() => setError(null), []);
+
+  // Auto-fetch on mount and dependency changes
+  useEffect(() => {
+    isMounted.current = true;
+    
+    if (enabled) {
+      // Fetch if data is missing or stale
+      if (!cachedEntry || isStale) {
+        fetchData();
+      }
+    }
+    
+    return () => {
+      isMounted.current = false;
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, cacheKey, ...dependencies]);
+
+  return {
+    data,
+    loading,
+    isFetching,
+    isStale,
+    error,
+    refetch,
+    clearError,
+    reset,
+    invalidate,
+  };
+}
+
+// ============================================
+// GLOBAL CACHE UTILITIES
+// ============================================
+
+/**
+ * Invalidate cached queries matching a pattern
+ * @param pattern - URL, pattern string, or RegExp to match against cache keys
+ */
+export function invalidateQueries(pattern?: string | RegExp) {
+  if (!pattern) {
+    cache.clear();
+    // Cancel all in-flight requests
+    for (const [_key, { abortController }] of inFlightRequests) {
+      abortController.abort();
+    }
+    inFlightRequests.clear();
+  } else if (typeof pattern === 'string') {
+    // Invalidate exact match
+    cache.delete(pattern);
+    const inFlight = inFlightRequests.get(pattern);
+    if (inFlight) {
+      inFlight.abortController.abort();
+      inFlightRequests.delete(pattern);
+    }
+  } else {
+    // Invalidate all matching pattern
+    for (const key of cache.keys()) {
+      if (pattern.test(key)) {
+        cache.delete(key);
+      }
+    }
+    for (const [key, { abortController }] of inFlightRequests) {
+      if (pattern.test(key)) {
+        abortController.abort();
+        inFlightRequests.delete(key);
+      }
+    }
+  }
+  notifySubscribers();
+}
+
+/**
+ * Prefetch a query and populate the cache
+ */
+export async function prefetchQuery<T>(
+  url: string, 
+  params?: Record<string, string | number | boolean | undefined | null>,
+  options?: { cacheTime?: number }
+): Promise<T | null> {
+  const cacheKey = getCacheKey(url, params);
+  const cacheTime = options?.cacheTime ?? DEFAULT_CACHE_TIME;
+  
+  try {
+    return await fetchWithDeduplication<T>(
+      cacheKey,
+      async () => {
+        const response = await fetch(cacheKey);
+        if (!response.ok) throw new Error('Prefetch failed');
+        return response.json();
+      },
+      { cacheTime, dedupe: true }
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Get current cache size for debugging
+ */
+export function getCacheStats() {
+  return {
+    cacheSize: cache.size,
+    inFlightRequests: inFlightRequests.size,
+    keys: Array.from(cache.keys()),
+  };
+}
+

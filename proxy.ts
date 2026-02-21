@@ -1,22 +1,37 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import {
+  HEADER_STORE_ID,
+  HEADER_STORE_SLUG,
+  HEADER_STORE_NAME,
+  HEADER_STORE_ACCESS_MODE,
+  ACCESS_MODE_SUBDOMAIN,
+} from "@stormcom/shared/headers";
 
 /**
- * Next.js Middleware
+ * Next.js 16 Proxy (migrated from middleware.ts)
  * 
  * Handles:
  * - Dynamic subdomain routing for multi-tenant stores
  * - Authentication protection for admin routes
  * - Security headers
  * 
- * @see https://nextjs.org/docs/app/building-your-application/routing/middleware
+ * IMPORTANT: proxy runs in the Edge Runtime. Do not rely on shared modules,
+ * globals, or persistent in-memory state between requests in production.
+ * The EdgeCache below is best-effort only; Vercel may spawn multiple
+ * isolates that each get their own instance.
+ * 
+ * @see https://nextjs.org/docs/app/building-your-application/routing/proxy
  */
 
 /**
- * Simple in-memory cache with TTL support
- * Used in Middleware where Prisma isn't available (Edge Runtime compatible)
- * Note: In production, consider using a distributed cache like Redis or Vercel KV
+ * Best-effort in-memory cache with TTL support.
+ * 
+ * ⚠️  WARNING: This cache is NOT guaranteed to persist across requests in
+ * serverless/edge environments. Each Vercel isolate gets its own instance.
+ * Use this only as a performance optimization; never as a source of truth.
+ * In production, consider Vercel KV or a distributed cache.
  */
 class EdgeCache {
   private cache = new Map<string, { data: unknown; expires: number }>();
@@ -170,7 +185,7 @@ async function getStoreBySubdomainOrDomain(
 ): Promise<StoreData | null> {
   const cacheKey = `store:${hostname.split(":")[0]}`;
 
-  // Check cache
+  // Check cache (best-effort — may be empty in new isolate)
   const cached = storeCache.get<StoreData>(cacheKey);
   if (cached) return cached;
 
@@ -207,7 +222,7 @@ async function getStoreBySubdomainOrDomain(
     return null;
   } catch (err) {
     // Don't block on cache/fetch errors - allow request to continue
-    console.error("[middleware] Store lookup failed:", err);
+    console.error("[proxy] Store lookup failed:", err);
     return null;
   }
 }
@@ -238,16 +253,18 @@ function applySecurityHeaders(response: NextResponse, pathname: string): NextRes
 }
 
 /**
- * Middleware handler for subdomain routing and auth protection
+ * Proxy handler for subdomain routing and auth protection
+ * 
+ * Next.js 16 convention: named export `proxy` (replaces `middleware` default export)
  * 
  * Subdomain Routing:
  * - For production: Works automatically with proper DNS (demo.codestormhub.live -> store)
  * - For local development: Requires hosts file setup (127.0.0.1 demo.localhost)
  * - Direct URL access: Always works via /store/[slug] routes
  * 
- * @see https://nextjs.org/docs/app/building-your-application/routing/middleware
+ * @see https://nextjs.org/docs/app/building-your-application/routing/proxy
  */
-export default async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const url = request.nextUrl;
   const hostname = request.headers.get("host") || "";
   const pathname = url.pathname;
@@ -255,7 +272,7 @@ export default async function middleware(request: NextRequest) {
   // Conditional logging: verbose in development, minimal in production
   const isDevelopment = process.env.NODE_ENV === "development";
   if (isDevelopment) {
-    console.log("[middleware] Request:", { hostname, pathname });
+    console.log("[proxy] Request:", { hostname, pathname });
   }
   
   // Construct the proper base URL using the Host header
@@ -284,18 +301,18 @@ export default async function middleware(request: NextRequest) {
     // Preserve query parameters
     storeUrl.search = url.search;
     if (isDevelopment) {
-      console.log("[middleware] Rewriting to:", storeUrl.pathname);
+      console.log("[proxy] Rewriting to:", storeUrl.pathname);
     }
 
     const response = NextResponse.rewrite(storeUrl);
     
     // Pass store data via headers for downstream use
-    response.headers.set("x-store-id", store.id);
-    response.headers.set("x-store-slug", store.slug);
-    response.headers.set("x-store-name", store.name);
+    response.headers.set(HEADER_STORE_ID, store.id);
+    response.headers.set(HEADER_STORE_SLUG, store.slug);
+    response.headers.set(HEADER_STORE_NAME, store.name);
     // Signal that this request arrived via subdomain/custom domain routing
     // so storefront components generate relative URLs instead of /store/{slug} prefixed ones
-    response.headers.set("x-store-access-mode", "subdomain");
+    response.headers.set(HEADER_STORE_ACCESS_MODE, ACCESS_MODE_SUBDOMAIN);
 
     return response;
   }

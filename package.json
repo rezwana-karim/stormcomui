@@ -2,6 +2,10 @@
   "name": "stormcom",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "dev": "next dev",
     "build": "node scripts/build.js",
@@ -37,6 +41,9 @@
     "seed": "node prisma/seed.mjs"
   },
   "dependencies": {
+    "@stormcom/shared": "*",
+    "@stormcom/ui": "*",
+    "@stormcom/storefront-engine": "*",
     "@auth/prisma-adapter": "^2.11.1",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/modifiers": "^9.0.0",

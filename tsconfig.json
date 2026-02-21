@@ -45,6 +45,7 @@
     "coverage/**",
     "**/*.test.ts",
     "**/*.test.tsx",
-    "docs/**/*.ts"
+    "docs/**/*.ts",
+    "apps/storefront/**"
   ]
 }
