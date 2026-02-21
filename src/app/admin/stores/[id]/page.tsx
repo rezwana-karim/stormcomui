@@ -48,6 +48,13 @@ async function getStoreDetails(id: string) {
           },
         },
       },
+      subscription: {
+        include: {
+          plan: {
+            select: { id: true, name: true, slug: true, tier: true },
+          },
+        },
+      },
       staff: {
         where: { isActive: true },
         include: {
@@ -138,11 +145,11 @@ export default async function StoreDetailPage({ params }: PageProps) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Badge className={planColors[store.subscriptionPlan]}>
-            {store.subscriptionPlan}
+          <Badge className={planColors[store.subscription?.plan?.name || store.subscriptionPlan || 'FREE']}>
+            {store.subscription?.plan?.name || store.subscriptionPlan || 'FREE'}
           </Badge>
-          <Badge className={statusColors[store.subscriptionStatus]}>
-            {store.subscriptionStatus}
+          <Badge className={statusColors[store.subscription?.status || store.subscriptionStatus]}>
+            {store.subscription?.status || store.subscriptionStatus}
           </Badge>
         </div>
       </div>
@@ -398,24 +405,46 @@ export default async function StoreDetailPage({ params }: PageProps) {
             <CardContent className="space-y-3">
               <div className="flex justify-between items-center">
                 <span className="text-sm text-muted-foreground">Plan</span>
-                <Badge className={planColors[store.subscriptionPlan]}>
-                  {store.subscriptionPlan}
+                <Badge className={planColors[store.subscription?.plan?.name || store.subscriptionPlan || 'FREE']}>
+                  {store.subscription?.plan?.name || store.subscriptionPlan || 'FREE'}
                 </Badge>
               </div>
               <Separator />
               <div className="flex justify-between items-center">
                 <span className="text-sm text-muted-foreground">Status</span>
-                <Badge className={statusColors[store.subscriptionStatus]}>
-                  {store.subscriptionStatus}
+                <Badge className={statusColors[store.subscription?.status || store.subscriptionStatus]}>
+                  {store.subscription?.status || store.subscriptionStatus}
                 </Badge>
               </div>
-              {store.trialEndsAt && (
+              {store.subscription?.currentPeriodEnd && (
+                <>
+                  <Separator />
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Period Ends</span>
+                    <span className="text-sm font-medium">
+                      {format(new Date(store.subscription.currentPeriodEnd), "MMM dd, yyyy")}
+                    </span>
+                  </div>
+                </>
+              )}
+              {store.trialEndsAt && !store.subscription?.trialEndsAt && (
                 <>
                   <Separator />
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-muted-foreground">Trial Ends</span>
                     <span className="text-sm font-medium">
                       {format(new Date(store.trialEndsAt), "MMM dd, yyyy")}
+                    </span>
+                  </div>
+                </>
+              )}
+              {store.subscription?.trialEndsAt && (
+                <>
+                  <Separator />
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Trial Ends</span>
+                    <span className="text-sm font-medium">
+                      {format(new Date(store.subscription.trialEndsAt), "MMM dd, yyyy")}
                     </span>
                   </div>
                 </>

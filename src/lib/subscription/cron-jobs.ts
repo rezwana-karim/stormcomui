@@ -7,6 +7,7 @@
 
 import { prisma } from '@/lib/prisma';
 import { getPaymentGateway } from './payment-gateway';
+import { calculateBillingPeriodEnd } from './billing-service';
 import {
   notifyExpiryWarning,
 } from './notification-service';
@@ -38,10 +39,7 @@ export async function processExpiredTrials(): Promise<{ processed: number }> {
 
   for (const sub of expiredTrials) {
     if (sub.autoRenew) {
-      const periodEnd = new Date(
-        now.getTime() +
-          (sub.billingCycle === 'MONTHLY' ? 30 : 365) * 24 * 60 * 60 * 1000
-      );
+      const periodEnd = calculateBillingPeriodEnd(now, sub.billingCycle);
 
       await prisma.$transaction([
         prisma.subscription.update({
@@ -247,11 +245,7 @@ export async function retryFailedPayments(): Promise<{ retried: number; succeede
       const result = await gateway.getPaymentStatus(payment.gatewayTransactionId ?? '');
 
       if (result.status === 'success') {
-        const periodEnd = new Date(
-          now.getTime() +
-            (payment.subscription.billingCycle === 'MONTHLY' ? 30 : 365) *
-              24 * 60 * 60 * 1000
-        );
+        const periodEnd = calculateBillingPeriodEnd(now, payment.subscription.billingCycle);
 
         await prisma.$transaction([
           prisma.subPayment.update({
@@ -369,9 +363,7 @@ export async function processAutoRenewals(): Promise<{ renewed: number; failed: 
   for (const sub of expiring) {
     const price =
       sub.billingCycle === 'MONTHLY' ? sub.plan.monthlyPrice : sub.plan.yearlyPrice;
-    const periodEnd = new Date(
-      now.getTime() + (sub.billingCycle === 'MONTHLY' ? 30 : 365) * 24 * 60 * 60 * 1000
-    );
+    const periodEnd = calculateBillingPeriodEnd(now, sub.billingCycle);
 
     // Free plans auto-renew without payment
     if (price === 0) {

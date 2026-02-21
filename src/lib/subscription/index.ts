@@ -38,6 +38,8 @@ export {
   handlePaymentWebhook,
   getBillingHistory,
   getAvailablePlans,
+  calculateBillingPeriodEnd,
+  calculateTrialAndBillingDates,
 } from './billing-service';
 
 export {

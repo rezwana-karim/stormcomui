@@ -93,7 +93,9 @@ export function getRemainingDays(endDate: Date | null): number {
   if (!endDate) return 0;
   const now = new Date();
   const diff = endDate.getTime() - now.getTime();
-  return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+  // Use Math.floor to count only COMPLETE days remaining
+  // This ensures the countdown decreases properly each day
+  return Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)));
 }
 
 export function isExpiringSoon(endDate: Date | null, thresholdDays = 5): boolean {

@@ -1115,6 +1115,7 @@ model SubscriptionPlanModel {
   accountingEnabled   Boolean              @default(false)
   customDomainEnabled Boolean              @default(false)
   apiAccessEnabled    Boolean              @default(false)
+  dedicatedSupport    Boolean              @default(false)
   
   // Plan visibility
   isPublic            Boolean              @default(true)

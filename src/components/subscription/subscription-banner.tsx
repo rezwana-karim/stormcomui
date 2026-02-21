@@ -18,6 +18,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  RefreshCw,
   CreditCard,
   ShieldAlert,
   XCircle,
@@ -59,16 +60,26 @@ export function SubscriptionBanner() {
   
   const [data, setData] = useState<SubscriptionDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleManageSubscription = useCallback(() => {
     router.push('/dashboard/subscriptions');
   }, [router]);
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (isManualRefresh = false) => {
+    if (isManualRefresh) {
+      setRefreshing(true);
+    }
     try {
-      const response = await fetch('/api/subscriptions/current', {
+      // Add cache-busting timestamp and no-cache headers
+      const response = await fetch(`/api/subscriptions/current?t=${Date.now()}`, {
+        cache: 'no-store',
         credentials: 'include',
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+        },
       });
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -82,11 +93,22 @@ export function SubscriptionBanner() {
       setError('Failed to load subscription data');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
+  // Initial fetch on mount
   useEffect(() => {
     fetchData();
+  }, [fetchData]);
+
+  // Auto-refresh subscription data every 5 minutes to keep trial days current
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchData();
+    }, 5 * 60 * 1000); // 5 minutes
+
+    return () => clearInterval(interval);
   }, [fetchData]);
 
   if (loading) {
@@ -181,10 +203,22 @@ export function SubscriptionBanner() {
             <Zap className="h-5 w-5" aria-hidden="true" />
             Subscription
           </CardTitle>
-          <Badge variant={statusConfig.variant}>
-            <StatusIcon className="mr-1 h-3 w-3" aria-hidden="true" />
-            {statusConfig.label}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => fetchData(true)}
+              disabled={refreshing}
+              title="Refresh subscription data"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            </Button>
+            <Badge variant={statusConfig.variant}>
+              <StatusIcon className="mr-1 h-3 w-3" aria-hidden="true" />
+              {statusConfig.label}
+            </Badge>
+          </div>
         </div>
         <CardDescription>
           {data.currentPlan} plan

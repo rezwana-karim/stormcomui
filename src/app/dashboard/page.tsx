@@ -30,7 +30,7 @@ export default async function Page() {
         <div className="flex flex-1 flex-col">
           <div className="@container/main flex flex-1 flex-col gap-2">
             <ErrorBoundary>
-              <DashboardPageClient />
+              <DashboardPageClient isSuperAdmin={session.user.isSuperAdmin} />
             </ErrorBoundary>
           </div>
         </div>
