@@ -1,8 +1,11 @@
 /**
- * POST /api/subscriptions/sslcommerz/success
+ * POST/GET /api/subscriptions/sslcommerz/success
  * 
  * Handles SSLCommerz success callback for subscription payments.
  * Validates the payment, upgrades the subscription, and redirects to billing page.
+ * 
+ * Note: SSLCommerz redirects users via GET request after payment,
+ * while webhooks use POST. Both methods are supported.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -13,7 +16,7 @@ import { getAppUrl } from '@/lib/utils';
 
 const AMOUNT_TOLERANCE = 0.01;
 
-export async function POST(req: NextRequest) {
+async function handleSuccessCallback(req: NextRequest) {
   try {
     const data = await parseFormOrJson(req);
     const appUrl = getAppUrl();
@@ -107,6 +110,14 @@ export async function POST(req: NextRequest) {
     const appUrl = getAppUrl();
     return NextResponse.redirect(`${appUrl}/settings/billing?error=processing_failed`);
   }
+}
+
+export async function POST(req: NextRequest) {
+  return handleSuccessCallback(req);
+}
+
+export async function GET(req: NextRequest) {
+  return handleSuccessCallback(req);
 }
 
 async function parseFormOrJson(req: NextRequest): Promise<Record<string, string>> {
