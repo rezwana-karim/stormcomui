@@ -7,17 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { handlePaymentWebhook } from '@/lib/subscription';
-
-/**
- * Ensures app URL has proper protocol
- */
-function getAppUrl(): string {
-  const envUrl = process.env.NEXT_PUBLIC_APP_URL;
-  if (!envUrl) return 'http://localhost:3000';
-  if (envUrl.startsWith('http://') || envUrl.startsWith('https://')) return envUrl;
-  const protocol = envUrl.includes('localhost') ? 'http://' : 'https://';
-  return `${protocol}${envUrl}`;
-}
+import { getAppUrl } from '@/lib/utils';
 
 export async function POST(req: NextRequest) {
   try {
