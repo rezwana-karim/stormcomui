@@ -93,9 +93,33 @@ export function SSLCommerzIntegrationCard() {
             isActive: data.isActive,
           }));
         }
+      } else if (res.status === 404) {
+        const errorData = await res.json();
+        console.error('[SSLCommerz] Store not found:', errorData.error);
+        // Set a notfound state
+        setStatus({
+          configured: false,
+          isActive: false,
+          isTestMode: true,
+          hasCredentials: false,
+        });
+      } else {
+        console.error('[SSLCommerz] Failed to fetch status:', res.status);
+        setStatus({
+          configured: false,
+          isActive: false,
+          isTestMode: true,
+          hasCredentials: false,
+        });
       }
-    } catch {
-      console.error('Failed to fetch SSLCommerz status');
+    } catch (error) {
+      console.error('[SSLCommerz] Error fetching status:', error);
+      setStatus({
+        configured: false,
+        isActive: false,
+        isTestMode: true,
+        hasCredentials: false,
+      });
     } finally {
       setLoading(false);
     }
