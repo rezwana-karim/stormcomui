@@ -57,7 +57,6 @@ export async function POST(req: NextRequest) {
     });
 
     // Step 1: Resolve store-specific SSLCommerz credentials from the transaction
-    const isSandbox = process.env.SSLCOMMERZ_IS_SANDBOX === 'true';
     let sslService: SSLCommerzService;
     
     try {
@@ -69,6 +68,7 @@ export async function POST(req: NextRequest) {
     }
     
     const isValidHash = sslService.verifyHash(data);
+    const isSandbox = sslService.isSandbox;
     
     console.log('Hash verification:', { isSandbox, isValidHash, hasVerifySign: !!data.verify_sign });
     
@@ -281,8 +281,6 @@ export async function GET(req: NextRequest) {
     // If we have valid data, try to process it
     if (data.val_id) {
       // We have validation data - process it
-      const isSandbox = process.env.SSLCOMMERZ_IS_SANDBOX === 'true';
-      
       let sslService: SSLCommerzService;
       try {
         sslService = await SSLCommerzService.createFromTransactionId(data.tran_id);
@@ -291,6 +289,7 @@ export async function GET(req: NextRequest) {
       }
       
       const isValidHash = sslService.verifyHash(data);
+      const isSandbox = sslService.isSandbox;
       
       if (!isValidHash && !isSandbox) {
         console.error('SSLCommerz Success GET: Invalid hash signature');

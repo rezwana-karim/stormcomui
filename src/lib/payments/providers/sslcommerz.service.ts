@@ -63,6 +63,13 @@ interface SSLCommerzValidationResponse {
 export class SSLCommerzService {
   private config: SSLCommerzConfig;
 
+  /**
+   * Check if this service instance is configured for sandbox mode
+   */
+  get isSandbox(): boolean {
+    return this.config.isSandbox;
+  }
+
   constructor(config?: Partial<SSLCommerzConfig>) {
     const isSandbox = config?.isSandbox ?? (process.env.SSLCOMMERZ_IS_SANDBOX === 'true');
     const baseUrl = isSandbox
