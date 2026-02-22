@@ -8,6 +8,9 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
+const ALLOWED_GATEWAYS = ['SSLCOMMERZ', 'STRIPE', 'BKASH', 'NAGAD', 'MANUAL'] as const;
+type AllowedGateway = (typeof ALLOWED_GATEWAYS)[number];
+
 export async function POST(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -19,18 +22,33 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { gateway, isActive } = body;
 
-    if (!gateway) {
-      return NextResponse.json({ error: 'Gateway is required' }, { status: 400 });
+    if (!gateway || !(ALLOWED_GATEWAYS as readonly string[]).includes(gateway)) {
+      return NextResponse.json(
+        { error: `Invalid gateway. Must be one of: ${ALLOWED_GATEWAYS.join(', ')}` },
+        { status: 400 }
+      );
     }
 
-    // Get user's organization (store owner)
+    if (typeof isActive !== 'boolean') {
+      return NextResponse.json(
+        { error: 'isActive must be a boolean' },
+        { status: 400 }
+      );
+    }
+
+    const validatedGateway = gateway as AllowedGateway;
+
+    // Get user's organization (store owner/admin) for the current organization context
     const membership = await prisma.membership.findFirst({
-      where: { userId: session.user.id, role: { in: ['OWNER', 'ADMIN'] } },
-      include: { organization: { include: { store: true } } },
+      where: {
+        userId: session.user.id,
+        organizationId: session.user.organizationId,
+        role: { in: ['OWNER', 'ADMIN'] },
+      },
     });
 
-    if (!membership?.organization?.store) {
-      return NextResponse.json({ error: 'No store found for this account' }, { status: 404 });
+    if (!membership) {
+      return NextResponse.json({ error: 'Not authorized to manage payment gateways' }, { status: 403 });
     }
 
     // Check if configuration exists first
@@ -38,7 +56,7 @@ export async function POST(req: NextRequest) {
       where: {
         organizationId_gateway: {
           organizationId: membership.organizationId,
-          gateway: gateway,
+          gateway: validatedGateway,
         },
       },
     });
@@ -47,7 +65,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { 
           error: 'Payment gateway not configured',
-          details: `No ${gateway} configuration found for this store. Please set up the gateway first.`
+          details: `No ${validatedGateway} configuration found for this store. Please set up the gateway first.`
         },
         { status: 404 }
       );
@@ -58,23 +76,19 @@ export async function POST(req: NextRequest) {
       where: {
         organizationId_gateway: {
           organizationId: membership.organizationId,
-          gateway: gateway,
+          gateway: validatedGateway,
         },
       },
       data: {
-        isActive: isActive,
+        isActive,
       },
     });
 
     return NextResponse.json({ configuration });
   } catch (error) {
     console.error('Payment gateway toggle error:', error);
-    const errorMsg = error instanceof Error ? error.message : 'Unknown error';
     return NextResponse.json(
-      { 
-        error: 'Failed to toggle payment gateway',
-        details: errorMsg
-      },
+      { error: 'Failed to toggle payment gateway' },
       { status: 500 }
     );
   }
