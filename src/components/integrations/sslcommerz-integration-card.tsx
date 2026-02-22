@@ -197,7 +197,10 @@ export function SSLCommerzIntegrationCard() {
         }),
       });
 
-      if (!res.ok) throw new Error('Failed to toggle');
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || 'Failed to toggle');
+      }
 
       toast.success(
         newActive
@@ -206,8 +209,9 @@ export function SSLCommerzIntegrationCard() {
       );
 
       fetchStatus();
-    } catch {
-      toast.error('Failed to toggle SSLCommerz status');
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : 'Failed to toggle SSLCommerz status';
+      toast.error(errorMsg);
     }
   };
 
