@@ -53,6 +53,7 @@ const nextConfig: NextConfig = {
       { pathname: "/assets/**" },
       { pathname: "/icons/**" },
       { pathname: "/images/**" },
+      { pathname: "/uploads/**" },
     ],
     
     // Remote patterns for CDN and external services

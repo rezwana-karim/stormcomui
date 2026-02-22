@@ -3,6 +3,9 @@
 // Supports file uploads up to 10MB
 // Note: In production, integrate with Vercel Blob Storage or similar service
 
+// Allow up to 30s for large file uploads; increase body size limit to 12MB
+export const maxDuration = 30;
+
 import { apiHandler, createSuccessResponse } from '@/lib/api-middleware';
 import { verifyStoreAccess } from '@/lib/get-current-user';
 import { writeFile, mkdir } from 'fs/promises';

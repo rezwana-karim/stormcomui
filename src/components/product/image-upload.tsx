@@ -47,12 +47,12 @@ import { toast } from 'sonner';
 // Constants
 const MAX_IMAGES = 10;
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+// SVG excluded to match server-side validation (prevents stored XSS)
 const ALLOWED_TYPES = [
   'image/jpeg',
   'image/png',
   'image/gif',
   'image/webp',
-  'image/svg+xml',
 ];
 
 interface ImageUploadProps {
@@ -173,7 +173,7 @@ export function ImageUpload({
   // Handle file validation
   const validateFile = (file: File): string | null => {
     if (!ALLOWED_TYPES.includes(file.type)) {
-      return `Invalid file type: ${file.type}. Allowed: JPEG, PNG, GIF, WebP, SVG`;
+      return `Invalid file type: ${file.type}. Allowed: JPEG, PNG, GIF, WebP`;
     }
     if (file.size > MAX_FILE_SIZE) {
       return `File too large: ${(file.size / (1024 * 1024)).toFixed(1)}MB. Maximum: 10MB`;
@@ -391,7 +391,7 @@ export function ImageUpload({
                   Drop images here or click to upload
                 </p>
                 <p className="text-sm text-muted-foreground mt-1.5">
-                  JPEG, PNG, GIF, WebP, SVG up to 10MB each
+                  JPEG, PNG, GIF, WebP up to 10MB each
                 </p>
               </div>
             </div>
