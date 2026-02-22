@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { encryptJsonCredential, decryptJsonCredential, isEncryptedCredential } from '@/lib/encryption';
 
 async function getStoreOwnership(userId: string) {
   const membership = await prisma.membership.findFirst({
@@ -69,7 +70,29 @@ export async function GET() {
       });
     }
 
-    const configData = config.config as Record<string, unknown> | null;
+    // Decrypt credentials if encrypted, or parse plain JSON (backward compatibility)
+    let configData: Record<string, unknown> | null = null;
+    
+    if (config.config) {
+      if (typeof config.config === 'string') {
+        // Check if it's encrypted
+        if (isEncryptedCredential(config.config)) {
+          try {
+            configData = decryptJsonCredential(config.config);
+          } catch (error) {
+            console.error('Failed to decrypt SSLCommerz credentials:', error);
+            // Return error - don't expose encrypted data
+            return NextResponse.json({ error: 'Failed to decrypt credentials' }, { status: 500 });
+          }
+        } else {
+          // Plain JSON (backward compatibility)
+          configData = JSON.parse(config.config);
+        }
+      } else {
+        configData = config.config as Record<string, unknown>;
+      }
+    }
+    
     const hasCredentials = !!(configData?.storeId && configData?.storePassword);
 
     // Mask credentials for display
@@ -136,6 +159,9 @@ export async function POST(req: NextRequest) {
       storePassword: storePassword.trim(),
     };
 
+    // Encrypt credentials before storing in database
+    const encryptedConfig = encryptJsonCredential(configPayload);
+
     const configuration = await prisma.paymentConfiguration.upsert({
       where: {
         organizationId_gateway: {
@@ -149,13 +175,13 @@ export async function POST(req: NextRequest) {
         gateway: 'SSLCOMMERZ',
         isActive: isActive ?? false,
         isTestMode: isTestMode ?? true,
-        config: configPayload,
+        config: encryptedConfig,
       },
       update: {
         storeId: ownership.store.id,
         isActive: isActive ?? false,
         isTestMode: isTestMode ?? true,
-        config: configPayload,
+        config: encryptedConfig,
       },
     });
 
