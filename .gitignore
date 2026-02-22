@@ -134,3 +134,4 @@ dev-session*.log
 .auth/
 /apps/storefront/.next
 /apps/storefront/node_modules
+/tailwind-css-prebuild-ui-themes
