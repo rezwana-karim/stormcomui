@@ -90,10 +90,13 @@ export async function GET(req: NextRequest) {
       ? String(configData.storeId).substring(0, 4) + '****'
       : '';
 
-    // Get store name only when storeId is available
+    // Get store name only when storeId is available and scoped to the current organization
     const store = storeId
-      ? await prisma.store.findUnique({
-          where: { id: storeId },
+      ? await prisma.store.findFirst({
+          where: {
+            id: storeId,
+            organizationId,
+          },
           select: { name: true },
         })
       : null;

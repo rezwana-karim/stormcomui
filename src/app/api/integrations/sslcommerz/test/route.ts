@@ -55,18 +55,24 @@ export async function POST(req: NextRequest) {
     });
 
     if (!response.ok) {
-      return NextResponse.json({
-        success: false,
-        message: `SSLCommerz endpoint returned an error (HTTP ${response.status}). Please verify your credentials and try again.`,
-      });
+      return NextResponse.json(
+        {
+          success: false,
+          message: `SSLCommerz endpoint returned an error (HTTP ${response.status}). Please verify your credentials and try again.`,
+        },
+        { status: 502 }
+      );
     }
 
     const contentType = response.headers.get('content-type') ?? '';
     if (!contentType.includes('application/json')) {
-      return NextResponse.json({
-        success: false,
-        message: 'Unexpected response from SSLCommerz. Please check your credentials and network connectivity.',
-      });
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Unexpected response from SSLCommerz. Please check your credentials and network connectivity.',
+        },
+        { status: 502 }
+      );
     }
 
     const result = await response.json();

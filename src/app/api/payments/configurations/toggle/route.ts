@@ -38,9 +38,13 @@ export async function POST(req: NextRequest) {
 
     const validatedGateway = gateway as AllowedGateway;
 
-    // Get user's organization (store owner/admin) - no store join required
+    // Get user's organization (store owner/admin) for the current organization context
     const membership = await prisma.membership.findFirst({
-      where: { userId: session.user.id, role: { in: ['OWNER', 'ADMIN'] } },
+      where: {
+        userId: session.user.id,
+        organizationId: session.user.organizationId,
+        role: { in: ['OWNER', 'ADMIN'] },
+      },
     });
 
     if (!membership) {

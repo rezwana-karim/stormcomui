@@ -97,9 +97,10 @@ const storeId = (session.user as any).storeId;
 
 1. **Encryption Key Required:** `CREDENTIALS_ENCRYPTION_KEY` must be set in all environments
    - Must be a 64-character hexadecimal string (32 bytes), for example: `openssl rand -hex 32`
-   - The application will throw on startup if this variable is missing or not a valid 64-character hex key
+   - Encryption/decryption of credentials will fail if this variable is missing or not a valid 64-character hex key, preventing credentials from being saved or read
 
-2. **Multi-Tenant Isolation:** All queries filter by BOTH `organizationId` AND `storeId`
+2. **Multi-Tenant Isolation:** All payment configuration queries filter by `organizationId`
+   - `PaymentConfiguration` is uniquely keyed by `(organizationId, gateway)`
    - Prevents cross-organization data leakage
    - Session data already validated by NextAuth
 
