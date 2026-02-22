@@ -26,7 +26,11 @@ export const metadata: Metadata = {
   keywords: ["Next.js", "React", "TypeScript", "SaaS", "Multi-tenant", "Authentication"],
   authors: [{ name: "StormCom Team" }],
   creator: "StormCom",
-  metadataBase: new URL(process.env.NEXTAUTH_URL || "http://localhost:3000"),
+  metadataBase: new URL(
+    (typeof process.env.NEXTAUTH_URL === 'string' && process.env.NEXTAUTH_URL.length > 0)
+      ? process.env.NEXTAUTH_URL.replace(/^["']|["']$/g, '').trim()
+      : "http://localhost:3000"
+  ),
   openGraph: {
     type: "website",
     locale: "en_US",
