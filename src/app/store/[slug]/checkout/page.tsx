@@ -63,7 +63,7 @@ const checkoutSchema = z.object({
   billingCountry: z.string().optional(),
   
   // Payment method
-  paymentMethod: z.enum(["CASH_ON_DELIVERY", "CREDIT_CARD", "MOBILE_BANKING", "BANK_TRANSFER"]).default("CASH_ON_DELIVERY"),
+  paymentMethod: z.enum(["CASH_ON_DELIVERY", "CREDIT_CARD", "MOBILE_BANKING", "BANK_TRANSFER", "NAGAD", "STRIPE"]).default("CASH_ON_DELIVERY"),
   
   // Discount code (optional)
   discountCode: z.string().optional(),

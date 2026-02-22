@@ -95,9 +95,9 @@ const storeId = (session.user as any).storeId;
 
 ## 🔒 Security Notes
 
-1. **Encryption Key Required:** `CREDENTIALS_ENCRYPTION_KEY` must be set in production
-   - Dev mode uses default: `dev-secret-key-32-characters-long`
-   - Production: Must be 32 characters or longer
+1. **Encryption Key Required:** `CREDENTIALS_ENCRYPTION_KEY` must be set in all environments
+   - Must be a 64-character hexadecimal string (32 bytes), for example: `openssl rand -hex 32`
+   - The application will throw on startup if this variable is missing or not a valid 64-character hex key
 
 2. **Multi-Tenant Isolation:** All queries filter by BOTH `organizationId` AND `storeId`
    - Prevents cross-organization data leakage

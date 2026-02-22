@@ -54,6 +54,21 @@ export async function POST(req: NextRequest) {
       headers: { 'Content-Type': 'application/json' },
     });
 
+    if (!response.ok) {
+      return NextResponse.json({
+        success: false,
+        message: `SSLCommerz endpoint returned an error (HTTP ${response.status}). Please verify your credentials and try again.`,
+      });
+    }
+
+    const contentType = response.headers.get('content-type') ?? '';
+    if (!contentType.includes('application/json')) {
+      return NextResponse.json({
+        success: false,
+        message: 'Unexpected response from SSLCommerz. Please check your credentials and network connectivity.',
+      });
+    }
+
     const result = await response.json();
 
     // SSLCommerz returns specific error codes for invalid credentials

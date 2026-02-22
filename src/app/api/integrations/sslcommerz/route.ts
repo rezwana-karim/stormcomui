@@ -24,10 +24,7 @@ export async function GET(req: NextRequest) {
     const organizationId = (session.user as any).organizationId;
     const storeId = (session.user as any).storeId;
 
-    console.log('[SSLCommerz GET] Session data:', { organizationId, storeId });
-
     if (!organizationId) {
-      console.warn('[SSLCommerz GET] No organizationId in session');
       return NextResponse.json({ 
         error: 'No organization found - please set up your organization first',
         configured: false,
@@ -93,11 +90,13 @@ export async function GET(req: NextRequest) {
       ? String(configData.storeId).substring(0, 4) + '****'
       : '';
 
-    // Get store name
-    const store = await prisma.store.findUnique({
-      where: { id: storeId },
-      select: { name: true },
-    });
+    // Get store name only when storeId is available
+    const store = storeId
+      ? await prisma.store.findUnique({
+          where: { id: storeId },
+          select: { name: true },
+        })
+      : null;
 
     return NextResponse.json({
       configured: true,
@@ -127,14 +126,7 @@ export async function POST(req: NextRequest) {
     const organizationId = (session.user as any).organizationId;
     const storeId = (session.user as any).storeId;
 
-    console.log('[SSLCommerz POST] Session data:', { 
-      organizationId, 
-      storeId,
-      userId: session.user.id 
-    });
-
     if (!organizationId) {
-      console.error('[SSLCommerz POST] No organizationId in session');
       return NextResponse.json({ 
         error: 'No organization found for this account. Please contact support.' 
       }, { status: 404 });
@@ -142,13 +134,6 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const { storeId: sslStoreId, storePassword, isTestMode, isActive } = body;
-
-    console.log('[SSLCommerz POST] Request body:', { 
-      sslStoreId: sslStoreId ? '***' : undefined,
-      hasPassword: !!storePassword,
-      isTestMode,
-      isActive 
-    });
 
     if (!sslStoreId || !storePassword) {
       return NextResponse.json(
@@ -177,12 +162,9 @@ export async function POST(req: NextRequest) {
       storePassword: storePassword.trim(),
     };
 
-    console.log('[SSLCommerz POST] Encrypting credentials...');
     // Encrypt credentials before storing in database
     const encryptedConfig = encryptJsonCredential(configPayload);
-    console.log('[SSLCommerz POST] Credentials encrypted successfully');
 
-    console.log('[SSLCommerz POST] Upserting configuration...');
     const configuration = await prisma.paymentConfiguration.upsert({
       where: {
         organizationId_gateway: {
@@ -206,8 +188,6 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    console.log('[SSLCommerz POST] Configuration saved successfully:', configuration.id);
-
     return NextResponse.json({
       success: true,
       id: configuration.id,
@@ -217,15 +197,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     console.error('[SSLCommerz Integration POST] Error:', error);
-    console.error('[SSLCommerz Integration POST] Error details:', {
-      name: error instanceof Error ? error.name : 'Unknown',
-      message: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-    });
-    return NextResponse.json({ 
-      error: 'Internal server error',
-      details: error instanceof Error ? error.message : 'Unknown error'
-    }, { status: 500 });
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
@@ -237,12 +209,8 @@ export async function DELETE(req: NextRequest) {
     }
 
     const organizationId = (session.user as any).organizationId;
-    const storeId = (session.user as any).storeId;
-
-    console.log('[SSLCommerz DELETE] Session data:', { organizationId, storeId });
 
     if (!organizationId) {
-      console.warn('[SSLCommerz DELETE] No organizationId in session');
       return NextResponse.json({ 
         error: 'No organization found for this account' 
       }, { status: 404 });
@@ -268,8 +236,6 @@ export async function DELETE(req: NextRequest) {
         gateway: 'SSLCOMMERZ',
       },
     });
-
-    console.log('[SSLCommerz DELETE] Configuration removed successfully');
 
     return NextResponse.json({
       success: true,
