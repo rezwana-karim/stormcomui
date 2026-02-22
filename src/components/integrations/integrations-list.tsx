@@ -25,6 +25,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { ConnectIntegrationDialog } from './connect-integration-dialog';
+import { SSLCommerzIntegrationCard } from './sslcommerz-integration-card';
 
 interface Integration {
   id: string;
@@ -150,6 +151,19 @@ export function IntegrationsList() {
 
   return (
     <div className="space-y-8">
+      {/* Payment Gateway Integrations */}
+      <div className="space-y-4">
+        <div>
+          <h2 className="text-xl font-semibold">Payment Gateways</h2>
+          <p className="text-sm text-muted-foreground">
+            Configure payment gateways for your storefront checkout
+          </p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <SSLCommerzIntegrationCard />
+        </div>
+      </div>
+
       {connectedIntegrations.length > 0 && (
         <div className="space-y-4">
           <div>

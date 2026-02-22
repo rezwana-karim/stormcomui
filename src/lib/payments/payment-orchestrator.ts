@@ -5,6 +5,7 @@
 
 import { prisma } from '@/lib/prisma';
 import { SSLCommerzService } from './providers/sslcommerz.service';
+import { isEncryptedCredential, decryptJsonCredential } from '@/lib/encryption';
 import type { PaymentConfiguration } from '@prisma/client';
 import type {
   CreatePaymentParams,
@@ -155,9 +156,14 @@ export class PaymentOrchestrator {
       throw new Error('SSLCommerz configuration is missing');
     }
 
-    const sslConfig = typeof config.config === 'string' 
-      ? (JSON.parse(config.config) as unknown as SSLCommerzConfig)
-      : (config.config as unknown as SSLCommerzConfig);
+    let sslConfig: SSLCommerzConfig;
+    if (typeof config.config === 'string') {
+      sslConfig = isEncryptedCredential(config.config)
+        ? decryptJsonCredential<SSLCommerzConfig>(config.config)
+        : (JSON.parse(config.config) as SSLCommerzConfig);
+    } else {
+      sslConfig = config.config as unknown as SSLCommerzConfig;
+    }
 
     const service = new SSLCommerzService({
       storeId: sslConfig.storeId,

@@ -57,18 +57,21 @@ export async function POST(req: NextRequest) {
     });
 
     // Step 1: Resolve store-specific SSLCommerz credentials from the transaction
-    const isSandbox = process.env.SSLCOMMERZ_IS_SANDBOX === 'true';
+    // CRITICAL: Multi-tenant platform must NEVER use fallback env vars
     let sslService: SSLCommerzService;
     
     try {
       sslService = await SSLCommerzService.createFromTransactionId(data.tran_id);
-    } catch {
-      console.error('SSLCommerz Success: Could not load store credentials for tran_id:', data.tran_id);
-      // Fallback to env vars for backward compatibility
-      sslService = new SSLCommerzService();
+    } catch (error) {
+      console.error('SSLCommerz Success: Could not load store credentials for tran_id:', data.tran_id, error);
+      console.error('CRITICAL: In multi-tenant SaaS, all payments MUST have store-specific credentials configured in database');
+      return NextResponse.redirect(
+        `${getAppUrl()}/checkout/failure?reason=gateway_not_configured&message=${encodeURIComponent('Payment gateway not properly configured for this store')}`
+      );
     }
     
     const isValidHash = sslService.verifyHash(data);
+    const isSandbox = sslService.isSandbox;
     
     console.log('Hash verification:', { isSandbox, isValidHash, hasVerifySign: !!data.verify_sign });
     
@@ -281,16 +284,18 @@ export async function GET(req: NextRequest) {
     // If we have valid data, try to process it
     if (data.val_id) {
       // We have validation data - process it
-      const isSandbox = process.env.SSLCOMMERZ_IS_SANDBOX === 'true';
-      
       let sslService: SSLCommerzService;
       try {
         sslService = await SSLCommerzService.createFromTransactionId(data.tran_id);
-      } catch {
-        sslService = new SSLCommerzService();
+      } catch (error) {
+        console.error('SSLCommerz Success GET: Could not load store credentials for tran_id:', data.tran_id, error);
+        return NextResponse.redirect(
+          `${getAppUrl()}/checkout/failure?reason=gateway_not_configured&message=${encodeURIComponent('Payment gateway not properly configured for this store')}`
+        );
       }
       
       const isValidHash = sslService.verifyHash(data);
+      const isSandbox = sslService.isSandbox;
       
       if (!isValidHash && !isSandbox) {
         console.error('SSLCommerz Success GET: Invalid hash signature');
