@@ -6,6 +6,7 @@
  */
 
 import { prisma } from '@/lib/prisma';
+import { getAppUrl } from '@/lib/utils';
 import { getRemainingDays, getExpiryDate, isExpiringSoon } from './state-machine';
 import { getEffectiveFeatureLimits, getUsageStats } from './feature-enforcer';
 import { getPaymentGateway } from './payment-gateway';
@@ -21,6 +22,7 @@ const SUBSCRIPTION_INCLUDE = {
       tier: true,
       monthlyPrice: true,
       yearlyPrice: true,
+      trialDays: true, // Added to support trial period calculations
       maxProducts: true,
       maxStaff: true,
       storageLimitMb: true,
@@ -34,6 +36,66 @@ const SUBSCRIPTION_INCLUDE = {
     },
   },
 } as const;
+
+/**
+ * Calculate billing period end date using accurate calendar months/years.
+ * This ensures billing dates align with actual calendar dates, not just 30/365 days.
+ * 
+ * @param startDate - The billing period start date
+ * @param billingCycle - MONTHLY or YEARLY
+ * @returns The end date of the billing period
+ * 
+ * @example
+ * // Monthly: Jan 15 → Feb 15, Feb 15 → Mar 15 (handles varying month lengths)
+ * calculateBillingPeriodEnd(new Date('2026-01-15'), 'MONTHLY')
+ * // → 2026-02-15
+ * 
+ * // Yearly: Feb 15 2026 → Feb 15 2027 (handles leap years)
+ * calculateBillingPeriodEnd(new Date('2026-02-15'), 'YEARLY')
+ * // → 2027-02-15
+ */
+export function calculateBillingPeriodEnd(startDate: Date, billingCycle: BillingCycle): Date {
+  const endDate = new Date(startDate);
+  
+  if (billingCycle === 'MONTHLY') {
+    // Add exactly 1 calendar month
+    endDate.setMonth(endDate.getMonth() + 1);
+  } else {
+    // Add exactly 1 calendar year
+    endDate.setFullYear(endDate.getFullYear() + 1);
+  }
+  
+  return endDate;
+}
+
+/**
+ * Calculate trial end date and billing start date for a plan with trial.
+ * The billing period starts AFTER the trial ends.
+ * 
+ * @param now - Current date/time (usually new Date())
+ * @param trialDays - Number of trial days from the plan
+ * @param billingCycle - MONTHLY or YEARLY
+ * @returns Object with trial end date and when billing period ends
+ * 
+ * @example
+ * // Plan with 14-day trial, monthly billing starting Feb 15
+ * const result = calculateTrialAndBillingDates(new Date('2026-02-15'), 14, 'MONTHLY');
+ * // result.trialEndDate → 2026-03-01 (14 days later)
+ * // result.billingPeriodEnd → 2026-04-01 (1 month after trial ends)
+ */
+export function calculateTrialAndBillingDates(
+  now: Date,
+  trialDays: number,
+  billingCycle: BillingCycle
+): { trialEndDate: Date; billingPeriodEnd: Date } {
+  // Calculate trial end (trial days from now)
+  const trialEndDate = new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000);
+  
+  // Billing period starts from trial end date
+  const billingPeriodEnd = calculateBillingPeriodEnd(trialEndDate, billingCycle);
+  
+  return { trialEndDate, billingPeriodEnd };
+}
 
 export async function getSubscription(storeId: string): Promise<SubscriptionWithPlan | null> {
   return prisma.subscription.findUnique({
@@ -121,33 +183,67 @@ export async function upgradePlan(
 
   const price = billingCycle === 'MONTHLY' ? newPlan.monthlyPrice : newPlan.yearlyPrice;
   const now = new Date();
-  const periodEnd = new Date(
-    now.getTime() + (billingCycle === 'MONTHLY' ? 30 : 365) * 24 * 60 * 60 * 1000
-  );
-
-  const updated = await prisma.subscription.update({
-    where: { storeId },
-    data: {
-      planId: newPlanId,
-      billingCycle,
-      currentPrice: price,
+  
+  // Check if new plan has trial days (only for users upgrading from free/trial)
+  const shouldStartTrial = newPlan.trialDays > 0 && 
+    (subscription.status === 'TRIAL' || subscription.plan.tier === 'FREE');
+  
+  let updateData: any = {
+    planId: newPlanId,
+    billingCycle,
+    currentPrice: price,
+    scheduledDowngradePlanId: null,
+    scheduledDowngradeAt: null,
+  };
+  
+  if (shouldStartTrial) {
+    // Start trial period first, then billing
+    const { trialEndDate, billingPeriodEnd } = calculateTrialAndBillingDates(
+      now,
+      newPlan.trialDays,
+      billingCycle
+    );
+    
+    updateData = {
+      ...updateData,
+      status: 'TRIAL',
+      currentPrice: 0, // Free during trial
+      trialStartedAt: now,
+      trialEndsAt: trialEndDate,
+      currentPeriodStart: null,
+      currentPeriodEnd: null,
+      nextPaymentAt: trialEndDate, // Payment due after trial
+    };
+  } else {
+    // Immediate billing - no trial
+    const periodEnd = calculateBillingPeriodEnd(now, billingCycle);
+    
+    updateData = {
+      ...updateData,
       status: 'ACTIVE',
       currentPeriodStart: now,
       currentPeriodEnd: periodEnd,
       nextPaymentAt: periodEnd,
-      scheduledDowngradePlanId: null,
-      scheduledDowngradeAt: null,
-    },
+      trialStartedAt: null,
+      trialEndsAt: null,
+    };
+  }
+
+  const updated = await prisma.subscription.update({
+    where: { storeId },
+    data: updateData,
     include: SUBSCRIPTION_INCLUDE,
   });
 
   await logSubscriptionChange(subscription.id, {
     changeType: 'UPGRADED',
     fromStatus: subscription.status,
-    toStatus: 'ACTIVE',
+    toStatus: shouldStartTrial ? 'TRIAL' : 'ACTIVE',
     fromPlanId: subscription.planId,
     toPlanId: newPlanId,
-    reason: `Upgraded from ${subscription.plan.name} to ${newPlan.name}`,
+    reason: shouldStartTrial 
+      ? `Upgraded from ${subscription.plan.name} to ${newPlan.name} with ${newPlan.trialDays}-day trial`
+      : `Upgraded from ${subscription.plan.name} to ${newPlan.name}`,
     performedBy,
     performedByRole: 'store_owner',
   });
@@ -298,10 +394,7 @@ export async function reactivateSubscription(
   });
 
   const now = new Date();
-  const periodEnd = new Date(
-    now.getTime() +
-      (subscription.billingCycle === 'MONTHLY' ? 30 : 365) * 24 * 60 * 60 * 1000
-  );
+  const periodEnd = calculateBillingPeriodEnd(now, subscription.billingCycle);
 
   const updated = await prisma.subscription.update({
     where: { storeId },
@@ -373,7 +466,7 @@ export async function processPaymentCheckout(
   const idempotencyKey = `sub_${storeId}_${request.planId}_${request.billingCycle}_${Date.now()}`;
 
   const owner = subscription.store?.organization?.memberships?.[0]?.user;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  const appUrl = getAppUrl();
 
   const result = await gateway.createPayment({
     amount: price,
@@ -460,10 +553,8 @@ export async function handlePaymentWebhook(
       }
     }
 
-    const periodEnd = new Date(
-      now.getTime() +
-        (targetBillingCycle === 'MONTHLY' ? 30 : 365) * 24 * 60 * 60 * 1000
-    );
+    // Calculate billing period using accurate calendar dates
+    const periodEnd = calculateBillingPeriodEnd(now, targetBillingCycle);
 
     const isUpgrade = targetPlanId !== subscription.planId;
 

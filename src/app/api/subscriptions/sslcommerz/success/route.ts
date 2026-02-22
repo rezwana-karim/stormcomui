@@ -1,21 +1,25 @@
 /**
- * POST /api/subscriptions/sslcommerz/success
+ * POST/GET /api/subscriptions/sslcommerz/success
  * 
  * Handles SSLCommerz success callback for subscription payments.
  * Validates the payment, upgrades the subscription, and redirects to billing page.
+ * 
+ * Note: SSLCommerz redirects users via GET request after payment,
+ * while webhooks use POST. Both methods are supported.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSSLCommerzGateway } from '@/lib/subscription/payment-gateway';
 import { handlePaymentWebhook } from '@/lib/subscription';
+import { getAppUrl } from '@/lib/utils';
 
 const AMOUNT_TOLERANCE = 0.01;
 
-export async function POST(req: NextRequest) {
+async function handleSuccessCallback(req: NextRequest) {
   try {
     const data = await parseFormOrJson(req);
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const appUrl = getAppUrl();
 
     console.log('[sub/sslcommerz/success] Callback received:', {
       status: data.status,
@@ -25,7 +29,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!data.tran_id) {
-      return NextResponse.redirect(`${appUrl}/settings/billing?error=missing_transaction`);
+      return NextResponse.redirect(`${appUrl}/payment/error?reason=missing_transaction`);
     }
 
     // Find the subscription payment record
@@ -40,12 +44,12 @@ export async function POST(req: NextRequest) {
 
     if (!payment) {
       console.error('[sub/sslcommerz/success] Payment not found for:', data.tran_id);
-      return NextResponse.redirect(`${appUrl}/settings/billing?error=payment_not_found`);
+      return NextResponse.redirect(`${appUrl}/payment/error?reason=payment_not_found&txn=${data.tran_id}`);
     }
 
     // Idempotency: already processed
     if (payment.status === 'SUCCESS') {
-      return NextResponse.redirect(`${appUrl}/settings/billing?upgraded=true`);
+      return NextResponse.redirect(`${appUrl}/payment/success?upgraded=true&txn=${data.tran_id}`);
     }
 
     // Verify hash signature
@@ -56,7 +60,7 @@ export async function POST(req: NextRequest) {
       const verification = await sslGateway.verifyWebhook(JSON.stringify(data), '');
       if (!verification.isValid) {
         console.error('[sub/sslcommerz/success] Invalid hash signature');
-        return NextResponse.redirect(`${appUrl}/settings/billing?error=invalid_signature`);
+        return NextResponse.redirect(`${appUrl}/payment/error?reason=invalid_signature&txn=${data.tran_id}`);
       }
     }
 
@@ -66,7 +70,7 @@ export async function POST(req: NextRequest) {
 
       if (validation.status !== 'VALID' && validation.status !== 'VALIDATED') {
         console.error('[sub/sslcommerz/success] Payment validation failed:', validation.status);
-        return NextResponse.redirect(`${appUrl}/settings/billing?error=validation_failed`);
+        return NextResponse.redirect(`${appUrl}/payment/error?reason=validation_failed&txn=${data.tran_id}`);
       }
 
       // Verify amount matches
@@ -76,7 +80,7 @@ export async function POST(req: NextRequest) {
           expected: payment.amount,
           received: paidAmount,
         });
-        return NextResponse.redirect(`${appUrl}/settings/billing?error=amount_mismatch`);
+        return NextResponse.redirect(`${appUrl}/payment/error?reason=amount_mismatch&txn=${data.tran_id}`);
       }
     }
 
@@ -99,13 +103,21 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    console.log('[sub/sslcommerz/success] Payment processed, redirecting to billing');
-    return NextResponse.redirect(`${appUrl}/settings/billing?upgraded=true&txn=${data.tran_id}`);
+    console.log('[sub/sslcommerz/success] Payment processed, redirecting to success page');
+    return NextResponse.redirect(`${appUrl}/payment/success?upgraded=true&txn=${data.tran_id}`);
   } catch (error) {
     console.error('[sub/sslcommerz/success] Error:', error);
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-    return NextResponse.redirect(`${appUrl}/settings/billing?error=processing_failed`);
+    const appUrl = getAppUrl();
+    return NextResponse.redirect(`${appUrl}/payment/error?reason=processing_failed`);
   }
+}
+
+export async function POST(req: NextRequest) {
+  return handleSuccessCallback(req);
+}
+
+export async function GET(req: NextRequest) {
+  return handleSuccessCallback(req);
 }
 
 async function parseFormOrJson(req: NextRequest): Promise<Record<string, string>> {

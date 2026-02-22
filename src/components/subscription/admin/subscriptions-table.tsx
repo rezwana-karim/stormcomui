@@ -38,6 +38,7 @@ import {
   Play,
   Plus,
   Search,
+  ArrowUpCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -60,6 +61,19 @@ interface PaginatedResult {
   page: number;
   limit: number;
   totalPages: number;
+}
+
+interface SubscriptionPlan {
+  id: string;
+  name: string;
+  slug: string;
+  tier: string;
+  monthlyPrice: number;
+  yearlyPrice: number;
+  description: string | null;
+  maxProducts: number;
+  maxStaff: number;
+  isActive: boolean;
 }
 
 const STATUS_OPTIONS = ['', 'TRIAL', 'ACTIVE', 'GRACE_PERIOD', 'PAST_DUE', 'EXPIRED', 'SUSPENDED', 'CANCELLED'];
@@ -99,13 +113,18 @@ export function SubscriptionsTable() {
   const [search, setSearch] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [actionDialog, setActionDialog] = useState<{
-    type: 'extend' | 'suspend' | 'reactivate';
+    type: 'extend' | 'suspend' | 'reactivate' | 'upgrade';
     storeId: string;
     storeName: string;
+    currentPlanId?: string;
+    currentBillingCycle?: string;
   } | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [extendDays, setExtendDays] = useState('30');
   const [actionReason, setActionReason] = useState('');
+  const [availablePlans, setAvailablePlans] = useState<SubscriptionPlan[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState('');
+  const [selectedBillingCycle, setSelectedBillingCycle] = useState<'MONTHLY' | 'YEARLY'>('MONTHLY');
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -129,6 +148,21 @@ export function SubscriptionsTable() {
     fetchData();
   }, [fetchData]);
 
+  useEffect(() => {
+    // Fetch available subscription plans
+    const fetchPlans = async () => {
+      try {
+        const response = await fetch('/api/subscription-plans');
+        if (!response.ok) throw new Error('Failed to fetch plans');
+        const result = await response.json();
+        setAvailablePlans(result.plans ?? []);
+      } catch {
+        toast.error('Failed to load subscription plans');
+      }
+    };
+    fetchPlans();
+  }, []);
+
   const handleSearch = () => {
     setSearch(searchInput);
     setPage(1);
@@ -137,6 +171,11 @@ export function SubscriptionsTable() {
   const handleAction = async () => {
     if (!actionDialog || !actionReason.trim()) {
       toast.error('Please provide a reason');
+      return;
+    }
+
+    if (actionDialog.type === 'upgrade' && !selectedPlanId) {
+      toast.error('Please select a plan');
       return;
     }
 
@@ -150,6 +189,11 @@ export function SubscriptionsTable() {
 
       if (actionDialog.type === 'extend') {
         body.days = parseInt(extendDays);
+      }
+
+      if (actionDialog.type === 'upgrade') {
+        body.newPlanId = selectedPlanId;
+        body.billingCycle = selectedBillingCycle;
       }
 
       const response = await fetch('/api/admin/subscriptions', {
@@ -167,6 +211,8 @@ export function SubscriptionsTable() {
       toast.success(result.message);
       setActionDialog(null);
       setActionReason('');
+      setSelectedPlanId('');
+      setSelectedBillingCycle('MONTHLY');
       fetchData();
     } catch {
       toast.error('Something went wrong');
@@ -294,6 +340,23 @@ export function SubscriptionsTable() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          title="Upgrade/Change Plan"
+                          aria-label={`Upgrade plan for ${sub.store.name}`}
+                          onClick={() =>
+                            setActionDialog({
+                              type: 'upgrade',
+                              storeId: sub.storeId,
+                              storeName: sub.store.name,
+                              currentPlanId: sub.plan.slug,
+                              currentBillingCycle: sub.billingCycle,
+                            })
+                          }
+                        >
+                          <ArrowUpCircle className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           title="Extend subscription"
                           aria-label={`Extend subscription for ${sub.store.name}`}
                           onClick={() =>
@@ -382,13 +445,24 @@ export function SubscriptionsTable() {
         </nav>
       )}
 
-      <Dialog open={!!actionDialog} onOpenChange={(open) => !open && setActionDialog(null)}>
+      <Dialog
+        open={!!actionDialog}
+        onOpenChange={(open) => {
+          if (!open) {
+            setActionDialog(null);
+            setActionReason('');
+            setSelectedPlanId('');
+            setSelectedBillingCycle('MONTHLY');
+          }
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
               {actionDialog?.type === 'extend' && 'Extend Subscription'}
               {actionDialog?.type === 'suspend' && 'Suspend Subscription'}
               {actionDialog?.type === 'reactivate' && 'Reactivate Subscription'}
+              {actionDialog?.type === 'upgrade' && 'Upgrade/Change Plan'}
             </DialogTitle>
             <DialogDescription>
               {actionDialog?.type === 'extend' &&
@@ -397,6 +471,8 @@ export function SubscriptionsTable() {
                 `Suspend the subscription for ${actionDialog.storeName}. The store will lose access.`}
               {actionDialog?.type === 'reactivate' &&
                 `Reactivate the subscription for ${actionDialog.storeName}.`}
+              {actionDialog?.type === 'upgrade' &&
+                `Change the subscription plan for ${actionDialog.storeName}.`}
             </DialogDescription>
           </DialogHeader>
 
@@ -413,6 +489,63 @@ export function SubscriptionsTable() {
                   onChange={(e) => setExtendDays(e.target.value)}
                 />
               </div>
+            )}
+
+            {actionDialog?.type === 'upgrade' && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="plan-select">Select New Plan</Label>
+                  <Select value={selectedPlanId} onValueChange={setSelectedPlanId}>
+                    <SelectTrigger id="plan-select">
+                      <SelectValue placeholder="Choose a plan..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availablePlans.map((plan) => (
+                        <SelectItem key={plan.id} value={plan.id}>
+                          <div className="flex flex-col">
+                            <span className="font-medium">{plan.name}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {plan.tier} • {plan.maxProducts} products • {plan.maxStaff} staff
+                            </span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="billing-cycle">Billing Cycle</Label>
+                  <Select
+                    value={selectedBillingCycle}
+                    onValueChange={(v) => setSelectedBillingCycle(v as 'MONTHLY' | 'YEARLY')}
+                  >
+                    <SelectTrigger id="billing-cycle">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="MONTHLY">Monthly</SelectItem>
+                      <SelectItem value="YEARLY">Yearly</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {selectedPlanId && (
+                  <div className="rounded-lg border bg-muted/30 p-4">
+                    <p className="text-sm font-medium mb-2">Price Preview</p>
+                    {(() => {
+                      const plan = availablePlans.find((p) => p.id === selectedPlanId);
+                      if (!plan) return null;
+                      const price = selectedBillingCycle === 'MONTHLY' ? plan.monthlyPrice : plan.yearlyPrice;
+                      return (
+                        <p className="text-sm text-muted-foreground">
+                          {formatCurrency(price)}/{selectedBillingCycle === 'YEARLY' ? 'yr' : 'mo'}
+                        </p>
+                      );
+                    })()}
+                  </div>
+                )}
+              </>
             )}
 
             <div className="space-y-2">

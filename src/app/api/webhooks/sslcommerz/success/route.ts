@@ -12,6 +12,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { SSLCommerzService } from '@/lib/payments/providers/sslcommerz.service';
+import { getAppUrl } from '@/lib/utils';
 
 // Amount tolerance for floating point comparison (0.01 = 1 cent/paisa)
 const AMOUNT_TOLERANCE = 0.01;
@@ -56,18 +57,21 @@ export async function POST(req: NextRequest) {
     });
 
     // Step 1: Resolve store-specific SSLCommerz credentials from the transaction
-    const isSandbox = process.env.SSLCOMMERZ_IS_SANDBOX === 'true';
+    // CRITICAL: Multi-tenant platform must NEVER use fallback env vars
     let sslService: SSLCommerzService;
     
     try {
       sslService = await SSLCommerzService.createFromTransactionId(data.tran_id);
-    } catch {
-      console.error('SSLCommerz Success: Could not load store credentials for tran_id:', data.tran_id);
-      // Fallback to env vars for backward compatibility
-      sslService = new SSLCommerzService();
+    } catch (error) {
+      console.error('SSLCommerz Success: Could not load store credentials for tran_id:', data.tran_id, error);
+      console.error('CRITICAL: In multi-tenant SaaS, all payments MUST have store-specific credentials configured in database');
+      return NextResponse.redirect(
+        `${getAppUrl()}/checkout/failure?reason=gateway_not_configured&message=${encodeURIComponent('Payment gateway not properly configured for this store')}`
+      );
     }
     
     const isValidHash = sslService.verifyHash(data);
+    const isSandbox = sslService.isSandbox;
     
     console.log('Hash verification:', { isSandbox, isValidHash, hasVerifySign: !!data.verify_sign });
     
@@ -75,7 +79,7 @@ export async function POST(req: NextRequest) {
     if (!isValidHash && !isSandbox) {
       console.error('SSLCommerz Success: Invalid hash signature');
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=invalid_signature`
+        `${getAppUrl()}/checkout/failure?reason=invalid_signature`
       );
     }
 
@@ -108,7 +112,7 @@ export async function POST(req: NextRequest) {
       if (!order) {
         console.error('SSLCommerz Success: Order not found', orderId);
         return NextResponse.redirect(
-          `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=order_not_found`
+          `${getAppUrl()}/checkout/failure?reason=order_not_found`
         );
       }
       
@@ -121,7 +125,7 @@ export async function POST(req: NextRequest) {
           orderId,
         });
         return NextResponse.redirect(
-          `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=amount_mismatch`
+          `${getAppUrl()}/checkout/failure?reason=amount_mismatch`
         );
       }
       
@@ -150,7 +154,7 @@ export async function POST(req: NextRequest) {
           const redirectPath = store?.slug 
             ? `/store/${store.slug}/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`
             : `/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`;
-          return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
+          return NextResponse.redirect(`${getAppUrl()}${redirectPath}`);
         }
         
         const metadataStr = paymentAttempt.metadata || '{}';
@@ -247,20 +251,20 @@ export async function POST(req: NextRequest) {
           ? `/store/${store.slug}/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`
           : `/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`;
           
-        return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
+        return NextResponse.redirect(`${getAppUrl()}${redirectPath}`);
       }
     }
 
     // If validation failed, redirect to failure page
     console.error('Payment validation failed:', validation);
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=validation_failed`
+      `${getAppUrl()}/checkout/failure?reason=validation_failed`
     );
 
   } catch (error) {
     console.error('SSLCommerz success webhook error:', error);
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=processing_error`
+      `${getAppUrl()}/checkout/failure?reason=processing_error`
     );
   }
 }
@@ -280,21 +284,23 @@ export async function GET(req: NextRequest) {
     // If we have valid data, try to process it
     if (data.val_id) {
       // We have validation data - process it
-      const isSandbox = process.env.SSLCOMMERZ_IS_SANDBOX === 'true';
-      
       let sslService: SSLCommerzService;
       try {
         sslService = await SSLCommerzService.createFromTransactionId(data.tran_id);
-      } catch {
-        sslService = new SSLCommerzService();
+      } catch (error) {
+        console.error('SSLCommerz Success GET: Could not load store credentials for tran_id:', data.tran_id, error);
+        return NextResponse.redirect(
+          `${getAppUrl()}/checkout/failure?reason=gateway_not_configured&message=${encodeURIComponent('Payment gateway not properly configured for this store')}`
+        );
       }
       
       const isValidHash = sslService.verifyHash(data);
+      const isSandbox = sslService.isSandbox;
       
       if (!isValidHash && !isSandbox) {
         console.error('SSLCommerz Success GET: Invalid hash signature');
         return NextResponse.redirect(
-          `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=invalid_signature`
+          `${getAppUrl()}/checkout/failure?reason=invalid_signature`
         );
       }
 
@@ -341,18 +347,18 @@ export async function GET(req: NextRequest) {
           ? `/store/${store.slug}/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`
           : `/checkout/success?orderId=${orderId}&tranId=${data.tran_id}`;
           
-        return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
+        return NextResponse.redirect(`${getAppUrl()}${redirectPath}`);
       }
     }
 
     // If we don't have proper data or validation fails, redirect to failure
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=validation_failed`
+      `${getAppUrl()}/checkout/failure?reason=validation_failed`
     );
   } catch (error) {
     console.error('SSLCommerz success webhook GET error:', error);
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/checkout/failure?reason=processing_error`
+      `${getAppUrl()}/checkout/failure?reason=processing_error`
     );
   }
 }
