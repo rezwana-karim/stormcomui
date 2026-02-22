@@ -36,12 +36,17 @@ export async function POST(req: NextRequest) {
     });
 
     // Step 1: Load store-specific SSLCommerz credentials and verify hash
+    // CRITICAL: Multi-tenant platform must NEVER use fallback env vars
     let sslService: SSLCommerzService;
     try {
       sslService = await SSLCommerzService.createFromTransactionId(data.tran_id);
-    } catch {
-      console.error('SSLCommerz IPN: Could not load store credentials for tran_id:', data.tran_id);
-      sslService = new SSLCommerzService();
+    } catch (error) {
+      console.error('SSLCommerz IPN: Could not load store credentials for tran_id:', data.tran_id, error);
+      console.error('CRITICAL: In multi-tenant SaaS, all payments MUST have store-specific credentials configured in database');
+      return NextResponse.json({ 
+        error: 'Gateway not configured',
+        message: 'Payment gateway not properly configured for this store'
+      }, { status: 500 });
     }
 
     const isValid = sslService.verifyHash(data);

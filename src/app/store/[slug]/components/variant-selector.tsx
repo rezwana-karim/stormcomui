@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -25,6 +24,7 @@ export interface Variant {
 
 interface VariantSelectorProps {
   variants: Variant[];
+  selectedVariantId?: string | null;
   onVariantChange?: (variant: Variant) => void;
   className?: string;
 }
@@ -36,14 +36,17 @@ interface VariantSelectorProps {
  */
 export function VariantSelector({
   variants,
+  selectedVariantId,
   onVariantChange,
   className,
 }: VariantSelectorProps) {
-  const defaultVariant = variants.find((v) => v.isDefault) || variants[0] || null;
-  const [selectedVariant, setSelectedVariant] = useState<Variant | null>(defaultVariant);
+  // Use external selectedVariantId if provided, otherwise manage locally
+  const selectedVariant = selectedVariantId
+    ? variants.find((v) => v.id === selectedVariantId) ?? null
+    : null;
 
   // Early return if no variants
-  if (variants.length === 0 || !selectedVariant) {
+  if (variants.length === 0) {
     return null;
   }
 
@@ -69,7 +72,6 @@ export function VariantSelector({
   });
 
   const handleVariantSelect = (variant: Variant) => {
-    setSelectedVariant(variant);
     onVariantChange?.(variant);
   };
 
@@ -80,12 +82,12 @@ export function VariantSelector({
         <div className="space-y-2">
           <Label>
             Variant:{" "}
-            <span className="font-semibold">{selectedVariant.name}</span>
+            <span className="font-semibold">{selectedVariant ? selectedVariant.name : "Select a variant"}</span>
           </Label>
 
           <div className="flex flex-wrap gap-2">
             {variants.map((variant) => {
-              const isSelected = selectedVariant.id === variant.id;
+              const isSelected = selectedVariant?.id === variant.id;
               const isOutOfStock = variant.inventoryQty === 0;
 
               return (
@@ -133,9 +135,10 @@ export function VariantSelector({
             {optionName}:{" "}
             <span className="font-semibold">
               {(() => {
+                if (!selectedVariant) return "Select";
                 try {
                   const opts = JSON.parse(selectedVariant.options);
-                  return opts[optionName];
+                  return opts[optionName] || "";
                 } catch {
                   return "";
                 }
@@ -157,7 +160,7 @@ export function VariantSelector({
 
               if (!matchingVariant) return null;
 
-              const isSelected = selectedVariant.id === matchingVariant.id;
+              const isSelected = selectedVariant?.id === matchingVariant.id;
               const isOutOfStock = matchingVariant.inventoryQty === 0;
 
               return (

@@ -6,6 +6,7 @@
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { getAppUrl } from '@/lib/utils';
+import { decryptJsonCredential, isEncryptedCredential } from '@/lib/encryption';
 import type {
   CreatePaymentParams,
   SSLCommerzPaymentResult,
@@ -63,6 +64,32 @@ interface SSLCommerzValidationResponse {
 export class SSLCommerzService {
   private config: SSLCommerzConfig;
 
+  /**
+   * Check if this service instance is configured for sandbox mode
+   */
+  get isSandbox(): boolean {
+    return this.config.isSandbox;
+  }
+
+  /**
+   * Create SSLCommerzService instance with configuration
+   * 
+   * @param config - SSLCommerz configuration (storeId, storePassword, isSandbox)
+   * 
+   * ⚠️ MULTI-TENANT WARNING:
+   * - Environment variables (SSLCOMMERZ_*) are used as fallbacks ONLY for:
+   *   - Backward compatibility with single-tenant setups
+   *   - Development/testing environments
+   *   - Initial setup before DB configuration exists
+   * 
+   * - In production multi-tenant SaaS, you MUST use:
+   *   - SSLCommerzService.createForStore(storeId) - loads from database
+   *   - SSLCommerzService.createFromTransactionId(tranId) - loads from database
+   *   - OR pass explicit config parameter from database
+   * 
+   * - NEVER call `new SSLCommerzService()` in payment webhooks or processing
+   *   without explicit config - this would use wrong credentials in multi-tenant!
+   */
   constructor(config?: Partial<SSLCommerzConfig>) {
     const isSandbox = config?.isSandbox ?? (process.env.SSLCOMMERZ_IS_SANDBOX === 'true');
     const baseUrl = isSandbox
@@ -109,9 +136,18 @@ export class SSLCommerzService {
       throw new Error(`No active SSLCommerz configuration found for store ${storeId}`);
     }
 
-    const sslConfig = typeof config.config === 'string'
-      ? (JSON.parse(config.config) as { storeId: string; storePassword: string })
-      : (config.config as unknown as { storeId: string; storePassword: string });
+    // Decrypt credentials if encrypted, or parse plain JSON (backward compatibility)
+    let sslConfig: { storeId: string; storePassword: string };
+    
+    if (typeof config.config === 'string') {
+      if (isEncryptedCredential(config.config)) {
+        sslConfig = decryptJsonCredential<{ storeId: string; storePassword: string }>(config.config);
+      } else {
+        sslConfig = JSON.parse(config.config);
+      }
+    } else {
+      sslConfig = config.config as unknown as { storeId: string; storePassword: string };
+    }
 
     return new SSLCommerzService({
       storeId: sslConfig.storeId,

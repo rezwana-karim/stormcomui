@@ -17,41 +17,25 @@ import { useCart } from "@/lib/stores/cart-store";
 import { useStoreUrl } from "@/components/storefront/store-url-provider";
 import { toast } from "sonner";
 
-// Payment method options
-const PAYMENT_METHODS = [
+// Default fallback method (always available)
+const FALLBACK_PAYMENT_METHODS = [
   {
     id: "CASH_ON_DELIVERY",
     label: "Cash on Delivery",
     description: "Pay when you receive your order",
-    icon: Banknote,
+    icon: "banknote",
     available: true,
-    placeholder: false,
+    gateway: null,
   },
-  {
-    id: "CREDIT_CARD",
-    label: "Credit/Debit Card (SSLCommerz)",
-    description: "Visa, Mastercard, Amex, bKash, Nagad",
-    icon: CreditCard,
-    available: true, // SSLCommerz enabled
-    placeholder: false,
-  },
-  {
-    id: "MOBILE_BANKING",
-    label: "Mobile Banking",
-    description: "bKash, Nagad, Rocket",
-    icon: Smartphone,
-    available: false, // Placeholder - not yet implemented
-    placeholder: true,
-  },
-  {
-    id: "BANK_TRANSFER",
-    label: "Bank Transfer",
-    description: "Direct bank transfer",
-    icon: Building2,
-    available: false, // Placeholder - not yet implemented
-    placeholder: true,
-  },
-] as const;
+];
+
+// Map icon string IDs to Lucide components
+const ICON_MAP: Record<string, typeof Banknote> = {
+  banknote: Banknote,
+  "credit-card": CreditCard,
+  smartphone: Smartphone,
+  building: Building2,
+};
 
 // Checkout form validation schema
 const checkoutSchema = z.object({
@@ -111,6 +95,10 @@ export default function CheckoutPage() {
   const storeSlug = params.slug;
   const { storeUrl, storeApiUrl } = useStoreUrl();
   
+  // Dynamic payment methods from API
+  const [paymentMethods, setPaymentMethods] = useState(FALLBACK_PAYMENT_METHODS);
+  const [methodsLoading, setMethodsLoading] = useState(true);
+
   // Use Zustand selectors for proper reactive subscriptions
   // (destructuring pattern doesn't create reactive subscriptions in Next.js)
   const items = useCart((state) => state.items);
@@ -127,6 +115,26 @@ export default function CheckoutPage() {
   useEffect(() => {
     setStoreSlug(storeSlug);
   }, [storeSlug, setStoreSlug]);
+
+  // Fetch available payment methods for this store
+  useEffect(() => {
+    const fetchMethods = async () => {
+      try {
+        const res = await fetch(storeApiUrl("/payment-methods"));
+        if (res.ok) {
+          const data = await res.json();
+          if (data.methods && data.methods.length > 0) {
+            setPaymentMethods(data.methods);
+          }
+        }
+      } catch {
+        console.error("Failed to load payment methods");
+      } finally {
+        setMethodsLoading(false);
+      }
+    };
+    fetchMethods();
+  }, [storeApiUrl]);
 
   // Validate cart items against database on mount
   useEffect(() => {
@@ -665,45 +673,42 @@ export default function CheckoutPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
+                  {methodsLoading ? (
+                    <div className="flex items-center justify-center py-6">
+                      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                      <span className="ml-2 text-sm text-muted-foreground">Loading payment methods...</span>
+                    </div>
+                  ) : (
                   <RadioGroup
                     value={selectedPaymentMethod}
                     onValueChange={(value) => setValue("paymentMethod", value as CheckoutFormData["paymentMethod"])}
                     className="space-y-3"
                   >
-                    {PAYMENT_METHODS.map((method) => {
-                      const Icon = method.icon;
-                      const isDisabled = !method.available;
+                    {paymentMethods.map((method) => {
+                      const Icon = ICON_MAP[method.icon] || CreditCard;
                       
                       return (
                         <div
                           key={method.id}
                           className={`flex items-center space-x-3 p-4 border rounded-lg transition-colors ${
-                            isDisabled 
-                              ? "opacity-50 cursor-not-allowed bg-muted" 
-                              : selectedPaymentMethod === method.id
-                                ? "border-primary bg-primary/5"
-                                : "hover:border-primary/50"
+                            selectedPaymentMethod === method.id
+                              ? "border-primary bg-primary/5"
+                              : "hover:border-primary/50"
                           }`}
                         >
                           <RadioGroupItem
                             value={method.id}
                             id={method.id}
-                            disabled={isDisabled}
                           />
                           <Label
                             htmlFor={method.id}
-                            className={`flex-1 cursor-pointer ${isDisabled ? "cursor-not-allowed" : ""}`}
+                            className="flex-1 cursor-pointer"
                           >
                             <div className="flex items-center gap-3">
-                              <Icon className="h-5 w-5 text-muted-foreground" />
+                              <Icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
                               <div>
                                 <p className="font-medium">
                                   {method.label}
-                                  {method.placeholder && (
-                                    <span className="ml-2 text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">
-                                      Coming Soon
-                                    </span>
-                                  )}
                                 </p>
                                 <p className="text-sm text-muted-foreground">
                                   {method.description}
@@ -715,6 +720,7 @@ export default function CheckoutPage() {
                       );
                     })}
                   </RadioGroup>
+                  )}
                   
                   {/* COD Notice */}
                   {selectedPaymentMethod === "CASH_ON_DELIVERY" && (
